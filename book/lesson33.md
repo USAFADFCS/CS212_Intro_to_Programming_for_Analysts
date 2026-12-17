@@ -1,0 +1,173 @@
+# Lesson 33 · Final project launch and design studio
+
+**PEX3 is due before class.** The final project begins after PEX3 submission.
+
+:::{admonition} Lesson objectives
+:class: learning-objectives
+
+1. Analyze an analytical problem to identify the intended user, inputs, outputs, constraints, assumptions, and success criteria.
+2. Define a feasible software scope that can be completed within the course timeline.
+3. Design a preliminary software architecture that separates data, computation, testing, and presentation concerns.
+4. Develop an initial validation and testing strategy appropriate to the proposed project.
+5. Identify and prioritize technical risks, dependencies, and unresolved design questions.
+:::
+
+## Project scope and vocabulary
+
+Work in teams of **2–3 cadets** to build a modular Python product that
+helps a user make a decision. The project is worth **150 points**.
+Under **USAFA GenAI Level 4**, you may co-create and revise work with
+GenAI. Evaluate, revise, test and document that work. Each team member
+must be able to explain the submitted product.
+
+| Term | Meaning | Motor pool example |
+|---|---|---|
+| Decision | Choice the user needs to make | A dispatcher selects a vehicle for a trip. |
+| Scope | The part of the problem the product covers | Check a vehicle’s range for one round trip. Scheduling chargers is outside this scope. |
+| Constraint | A condition an acceptable choice must meet | Keep at least 10 miles of estimated range in reserve. |
+| Assumption | A claim the calculation relies on | The route distance includes the return leg. |
+| Success criterion | An observable result that demonstrates the product works | Show whether the vehicle meets the reserve and by how many miles. |
+| Interface | What one component accepts and returns | A function accepts three distances and returns a signed number of miles. |
+
+## Choose an output the user can act on
+
+A dispatcher has a vehicle with 36 miles of estimated range. The route
+covers 13 miles each way. The motor pool wants 10 miles left on return.
+Reporting “36 miles available” leaves the dispatcher to calculate whether
+the vehicle qualifies. A **range margin** makes that comparison explicit.
+Subtract the full trip distance and the reserve from the estimated range.
+
+| Estimated range | Round trip | Reserve | Range margin | Message to the dispatcher |
+|---:|---:|---:|---:|---|
+| 36 mi | 26 mi | 10 mi | 0 mi | Meets reserve exactly |
+| 35 mi | 26 mi | 10 mi | −1 mi | Short by 1 mi |
+| 39 mi | 26 mi | 10 mi | +3 mi | Exceeds reserve by 3 mi |
+
+A margin of zero means the vehicle is expected to return with all 10
+reserve miles. One mile less starting range changes the decision.
+The estimate cannot tell the dispatcher whether a vehicle is available
+or whether weather will reduce its range. Label the result as a range
+check so the user knows which checks remain.
+
+## Test the assumption that could reverse the decision
+
+The route file contains a field called `distance`. If the field records
+a one-way distance, using it as the whole trip makes the vehicle look
+more capable. Predict the sign of each margin for a 14-mile outward
+trip with an equally long return.
+
+```python
+remaining_mi = 36
+distance = 14
+reserve_mi = 10
+
+for route_mi in (distance, 2 * distance):
+    margin_mi = remaining_mi - route_mi - reserve_mi
+    print(route_mi, margin_mi)
+```
+
+```text
+14 12
+28 -2
+```
+
+The first calculation omits the return leg. The second accounts for
+all 28 miles and shows a 2-mile shortfall. A unit test can verify the
+subtraction in both cases. To validate the input, compare the source
+description and a known trip with the stored distance. If the file
+already records the full route, doubling it would count the return twice.
+
+This is a useful first experiment in a notebook. Keep the two
+interpretations beside the source evidence and record which one applies.
+If the source cannot establish the distance, use a known round trip
+to develop the calculation and flag the unknown distance for follow-up.
+
+## Turn the experiment into a testable design
+
+Give each step one responsibility. Agree on the values that cross each
+interface before teammates start coding.
+
+| Component | Input | Result |
+|---|---|---|
+| Read and validate | Trip record and range estimate | Whole miles for the complete route and available range, or a warning if either value is missing |
+| Compute | Validated distances and the chosen reserve | Signed margin in miles |
+| Present | Margin or warning | A labeled comparison or a request to check the record |
+| Test | Small records with independently calculated answers | Evidence that the components work alone and together |
+
+### Move the rule into a Python module
+
+Once the input meaning is settled, put the reusable calculation in
+`dispatch.py`. The caller supplies nonnegative whole miles. All three
+values are explicit, so the function works in a new Python session
+without rerunning the exploration.
+
+```python
+def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
+    """Return miles above or below the reserve after the complete route."""
+    return remaining_mi - route_mi - reserve_mi
+```
+
+### Check the boundary independently
+
+In `test_dispatch.py` beside the module, use expected values computed
+from the trip description. A one-mile change in starting range should
+move the margin from zero to negative one.
+
+```python
+from dispatch import range_margin
+
+
+def test_reserve_boundary():
+    assert range_margin(36, 26, 10) == 0
+    assert range_margin(35, 26, 10) == -1
+```
+
+Run `python -m pytest -q` from that folder. The test passes with the
+function above. A function that rounds negative margins up to zero would
+fail the second assertion and hide the shortfall from the dispatcher.
+
+If you keep an exploration notebook, import the tested function there
+and in the product. Restart the {ref}`kernel <local-kernel-setup>` and
+run all cells. The same trip should produce the same margin in both
+places. The notebook can explain the finding while the modules and tests
+let teammates reproduce it.
+
+## Design your team’s first working version
+
+Use your own defense, government, public-service, scientific or operational
+problem. A short report, ranked list or status display can support the
+decision as well as a dashboard. Choose the output that makes the user's
+next action clear.
+
+1. **Name the user and decision.** Draft one example of the output.
+   Mark the quantity, units and condition that would change the decision.
+2. **Limit the first version.** List the essential behaviors and the
+   features that can wait. Choose a small input you can explain by hand.
+   Include one case that should produce a warning or a different decision.
+3. **Sketch the data flow.** Identify the source, required fields or
+   computational inputs, dependencies and assumptions. Label the values
+   passed between two components. Assign each component and its tests to
+   a teammate.
+4. **Try the riskiest assumption.** Run a small calculation or inspect
+   a record in VS Code. Compare it with your expected result. Record what
+   you verified, what remains uncertain and who will investigate it.
+5. **Get feedback on scope.** Show your instructor the example output,
+   the proposed interfaces and the evidence from your trial. Adjust the
+   plan to fit the time available.
+
+Keep the design notes and sample input with your team’s project work
+for the shared repository. **You are ready to build** when a teammate
+can trace the input to the decision, state a testable expected result
+and identify the first two components to connect.
+
+## Project milestones
+
+| Lesson | What to prepare |
+|---|---|
+| 34 | Set up the shared repository and practice reviewing changes. This activity is ungraded. |
+| 35 | Complete the controlled PEX3 review first. Then use project time to connect components. |
+| 36 | At the project’s one formal progress checkpoint, show working components together, initial tests and individual commits. Explain risks and next steps. |
+| 40 | Rehearse the demonstration from a clean start using the README. This self-check is ungraded. |
+| 41 | Submit before class and present the product, the decision it supports and the evidence for its results. |
+
+**Next lesson** · [Collaborative development with Git and GitHub](lesson34.md).

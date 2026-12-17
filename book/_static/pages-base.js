@@ -1,0 +1,494 @@
+// JupyterLite reads this before registering its worker. Keep it inside this site.
+(() => {
+  let config = document.getElementById("jupyter-config-data");
+  const settings = config ? JSON.parse(config.textContent || "{}") : {};
+  settings.baseUrl ??= new URL(".", window.location.href).pathname;
+  if (!config) {
+    config = document.createElement("script");
+    config.id = "jupyter-config-data";
+    config.type = "application/json";
+    document.head.appendChild(config);
+  }
+  config.textContent = JSON.stringify(settings);
+})();
+
+// The two measures use different units and share a fixed pair of observations.
+document.addEventListener("DOMContentLoaded", () => {
+  for (const demo of document.querySelectorAll("[data-room-demo]")) {
+    const selector = demo.querySelector("select");
+    const bars = demo.querySelectorAll(".scale-bars b");
+    function refreshMeasure() {
+      const ratio = selector.value === "ratio";
+      const values = ratio ? [84 / 60, 48 / 24] : [84, 48];
+      const scale = ratio ? 2.5 : 120;
+      bars.forEach((bar, i) => {
+        bar.style.width = (100 * values[i] / scale) + "%";
+        bar.textContent = String(values[i]);
+      });
+      demo.querySelector('[role="status"]').textContent = ratio
+        ? "Room B has more visitors per seat."
+        : "Room A has the larger visitor count.";
+    }
+    selector.addEventListener("change", refreshMeasure);
+    refreshMeasure();
+  }
+});
+
+// This example only changes the diagram. No files or repositories are touched.
+document.addEventListener("DOMContentLoaded", () => {
+  const trace = document.querySelector("[data-git-trace]");
+  if (!trace) return;
+  // Each row holds working file, index, HEAD and GitHub after the action.
+  const steps = [
+    [[10, 8, 8, 8], "Save in VS Code", "Only the working file changes. Git sees an unstaged edit."],
+    [[10, 10, 8, 8], "git add report.py", "The staging area now holds the saved version with 10."],
+    [[12, 10, 8, 8], "Save in VS Code", "The working file holds 12. The next commit will record the staged value, 10."],
+    [[12, 10, 10, 8], 'git commit -m "Raise cutoff"', "The commit records 10. The newer edit to 12 stays in the working file."],
+    [[12, 10, 10, 10], "git push", "GitHub receives 10. To send 12, stage the file again, commit and push."],
+  ];
+  const buttons = trace.querySelectorAll(".git-actions button");
+  const places = trace.querySelectorAll(".git-locations > div");
+  function showStep(index) {
+    const [values, command, explanation] = steps[index];
+    buttons.forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === index)));
+    places.forEach((place, i) => {
+      place.querySelector("code").textContent = "limit = " + values[i];
+      place.classList.toggle("git-updated", values[i] !== (index ? steps[index - 1][0][i] : 8));
+    });
+    trace.querySelector(".git-command").textContent = command;
+    trace.querySelector(".git-result").textContent = explanation;
+  }
+  buttons.forEach((btn, i) => btn.addEventListener("click", () => showStep(i)));
+  showStep(0);
+  trace.querySelector(".git-actions").hidden = false;
+});
+
+// Lesson 1 simulations. Leave the static examples readable without JavaScript.
+document.addEventListener("DOMContentLoaded", () => {
+  const editor = document.querySelector("[data-save-demo]");
+  if (editor) {
+    const save = editor.querySelector("[data-save]");
+    const disk = editor.querySelector(".l01-disk b");
+    const saved = editor.querySelector(".l01-file-state");
+    const output = editor.querySelector(".l01-last-run");
+    const note = editor.querySelector('[role="status"]');
+    const initial = disk.textContent;
+    const edit = editor.querySelector(".l01-code b").textContent;
+    function reset() {
+      disk.textContent = initial;
+      saved.textContent = "● Unsaved";
+      save.disabled = false;
+      output.textContent = "";
+      note.textContent = "Run the script, save the file, then run it again. Compare the terminal output with the value on disk.";
+    }
+    editor.querySelector("[data-run]").addEventListener("click", () => {
+      output.textContent = "Cutoff: " + disk.textContent;
+      note.textContent = save.disabled
+        ? "Python read the saved file again. The terminal now shows the new cutoff."
+        : "Python read 8 from disk. Save the edit to write 10 to disk before the next run.";
+    });
+    save.addEventListener("click", () => {
+      disk.textContent = edit;
+      saved.textContent = "Saved";
+      save.disabled = true;
+      note.textContent = "The file now holds 10. Saving leaves the terminal unchanged. Run the script again.";
+    });
+    editor.querySelector("[data-reset]").addEventListener("click", reset);
+    reset();
+    editor.querySelector(".l01-actions").hidden = false;
+  }
+
+  const debug = document.querySelector("[data-debug-demo]");
+  if (debug) {
+    const step = debug.querySelector("[data-step]");
+    const line = debug.querySelector(".l01-break");
+    const note = debug.querySelector('[role="status"]');
+    const question = Array.from(note.childNodes);
+    step.addEventListener("click", () => {
+      const after = line.classList.contains("l01-current");
+      line.classList.toggle("l01-current", !after);
+      line.nextElementSibling.classList.toggle("l01-current", after);
+      const paused = after ? "Paused at line 4" : "Paused at line 3";
+      debug.querySelector(".l01-paused").textContent = paused;
+      debug.setAttribute("aria-label", "Simulated debugger · " + paused);
+      debug.querySelector(".l01-total").textContent = after ? '"666"' : "Unassigned";
+      debug.querySelector(".l01-type").textContent = after ? "str" : "";
+      step.textContent = after ? "Restart" : "Step Over";
+      if (after) note.textContent = 'Line 3 repeated the text three times. Line 4 will print 666 next.';
+      else note.replaceChildren(...question);
+    });
+    debug.querySelector(".l01-actions").hidden = false;
+  }
+});
+
+// Follow the original delay.py call. Both paths rejoin at the same return value.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.querySelector("[data-frame-demo]");
+  if (!demo) return;
+  const caller = demo.querySelector("[data-caller]");
+  const helper = demo.querySelector("[data-helper]");
+  const story = [
+    [6, "Breakpoint", "The caller is about to pass two arguments. Step Into to see where each value goes, or Step Over to see the result."],
+    [2, "Inside the helper", "The first argument is 8. In the helper it takes the name delay. The caller still has delay = 9."],
+    [7, "Back in the caller", "The comparison 8 > 9 returned False. The helper’s frame is gone and the caller is about to test late."],
+    [0, "Finished", "The program printed On time. Both calls have finished and their local variables are gone."],
+  ];
+  const buttons = demo.querySelectorAll("button");
+  const target = {into: 1, over: 2, out: 2, continue: 3, restart: 0};
+  function draw(state) {
+    const [line, title, note] = story[state];
+    demo.querySelector(".l01-paused").textContent = title;
+    for (const row of demo.querySelectorAll("[data-at]")) {
+      row.classList.toggle("l01-current", Number(row.dataset.at) === line);
+    }
+    caller.querySelector("span").textContent = ["Active", "Waiting", "Active", "Finished"][state];
+    caller.querySelector("[data-late]").textContent = state === 2 ? "False" : "Unassigned";
+    helper.querySelector("span").textContent = ["Not called yet", "Active", "Returned", "Finished"][state];
+    helper.querySelector(".l01-frame").hidden = state !== 1;
+    const empty = helper.querySelector(".l01-inactive");
+    empty.hidden = state === 1;
+    empty.textContent = ["No frame yet", "", "Returned False", "No active frame"][state];
+    caller.querySelector(".l01-frame").hidden = state === 3;
+    caller.querySelector(".l01-inactive").hidden = state !== 3;
+    caller.classList.toggle("l01-focus", state === 0 || state === 2);
+    helper.classList.toggle("l01-focus", state === 1);
+    const enabled = [["into", "over"], ["out", "restart"], ["continue", "restart"], ["restart"]][state];
+    for (const btn of buttons) btn.disabled = !enabled.includes(btn.dataset.action);
+    demo.querySelector('[role="status"]').textContent = note;
+  }
+  for (const btn of buttons) btn.addEventListener("click", () => {
+    draw(target[btn.dataset.action]);
+    if (btn.disabled) demo.querySelector("button:enabled").focus({preventScroll: true});
+  });
+  draw(0);
+  demo.querySelector(".l01-actions").hidden = false;
+});
+
+// Lesson 2. Highlight the assignments reached for the same input in both programs.
+document.addEventListener("DOMContentLoaded", () => {
+  const example = document.querySelector("[data-temperature-trace]");
+  if (!example) return;
+  const buttons = example.querySelectorAll("button");
+  const [checks, chain] = example.querySelectorAll(".l02-columns > div");
+  const note = example.querySelector('[role="status"]');
+
+  function showAssignments(panel, values) {
+    panel.querySelectorAll("code span").forEach(line => {
+      const value = line.textContent.match(/label = "(.*)"/)?.[1];
+      line.classList.toggle("l02-ran", values.includes(value));
+    });
+    panel.querySelector(".l02-values").textContent = values.join(" → ");
+  }
+
+  function trace(button) {
+    const t = Number(button.textContent);
+    buttons.forEach(b => b.setAttribute("aria-pressed", String(button === b)));
+    const values = ["cool"];
+    if (t >= 30) values.push("hot");
+    if (t >= 20) values.push("warm");
+    showAssignments(checks, values);
+    showAssignments(chain, [t >= 30 ? "hot" : t >= 20 ? "warm" : "cool"]);
+    note.textContent = "At " + t + "°C, " + (t >= 30
+      ? "both tests are true. The second if overwrites “hot” with “warm”. The chain stops at “hot”."
+      : t >= 20
+        ? "only the second test is true. Both programs finish with “warm”."
+        : "both tests are false. The first program keeps “cool”. The chain reaches else.");
+  }
+  buttons.forEach(b => b.addEventListener("click", () => trace(b)));
+  trace(example.querySelector('[aria-pressed="true"]'));
+  example.querySelector(".l02-buttons").hidden = false;
+});
+
+// Lesson 3. Compare the same retries with the two assignments reversed.
+document.addEventListener("DOMContentLoaded", () => {
+  const trace = document.querySelector("[data-retry-trace]");
+  if (!trace) return;
+  const buttons = trace.querySelectorAll("button");
+  const panels = trace.querySelectorAll(".l03-pair > div");
+  function showRetry(step) {
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === step)));
+    const times = Array.from(panels, (panel, column) => {
+      let minute = 0, wait = 1, calculation = "0 minutes elapsed";
+      const minutes = [];
+      for (let i = 0; i < step; i++) {
+        if (column === 1) wait *= 2;
+        calculation = minute + " + " + wait + " = " + (minute + wait) + " min";
+        minute += wait;
+        minutes.push(minute);
+        if (column === 0) wait *= 2;
+      }
+      panel.querySelector(".l03-times b").textContent = minutes.join(" → ") || "—";
+      panel.querySelector(".l03-calc").textContent = calculation;
+      return minute;
+    });
+    trace.querySelector('[role="status"]').textContent = step
+      ? "Retry " + step + " occurs at minute " + times[0] + " if you advance the clock first, or minute " +
+        times[1] + " if you double first. Both now have wait = " + (2 ** step) + "."
+      : "Both clocks start at zero. Predict the first retry time for each version.";
+  }
+  buttons.forEach((button, i) => button.addEventListener("click", () => showRetry(i)));
+  showRetry(0);
+  trace.querySelector(".l03-actions").hidden = false;
+});
+
+// Presentation mode is opt-in. Reference chapters use the normal reading view.
+document.addEventListener("DOMContentLoaded", () => {
+  const article = document.querySelector("article.bd-article");
+  const lesson = location.pathname.match(/\/lesson(\d+)\.html$/);
+  const bar = document.querySelector(".header-article-items__start .header-article-item");
+  if (!lesson || !article?.querySelector("[data-lesson-slides]") || !bar) return;
+
+  const slides = [];
+  function collect(section) {
+    for (const el of section.children) {
+      if (el.matches("section")) {
+        collect(el);
+        continue;
+      }
+      if (el.matches("h1,h2,h3,.practice,.experiment") &&
+          !["next-lesson", "workspace"].includes(section.id)) {
+        const heading = el.querySelector(".admonition-title") || el;
+        slides.push({ title: heading.textContent.replace(/#$/, "").trim(), items: [] });
+      }
+      if (slides.length && !el.matches("script,.toctree-wrapper,.tag_thebe-remove-input-init")) {
+        slides.at(-1).items.push(el);
+      }
+    }
+  }
+  const root = article.querySelector(":scope > section");
+  if (!root) return;
+  collect(root);
+  if (!slides.length) return;
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "lesson-toggle";
+  toggle.textContent = "Present";
+  toggle.setAttribute("aria-label", "Present");
+  toggle.title = "Show one screen at a time";
+  toggle.setAttribute("aria-pressed", "false");
+  bar.append(toggle);
+  const controls = document.createElement("nav");
+  controls.className = "lesson-controls";
+  controls.setAttribute("aria-label", "Presentation");
+  controls.innerHTML = [
+    '<span class="lesson-number">CS 212 &nbsp; / &nbsp; Lesson ' + Number(lesson[1]) + '</span>',
+    '<button type="button" title="Previous slide (Left arrow)">← Previous</button>',
+    '<select aria-label="Go to slide"></select>',
+    '<span class="slide-counter" role="status" aria-atomic="true"></span>',
+    '<button type="button" title="Next slide (Right arrow)">Next →</button>',
+  ].join("");
+  const [prev, next] = controls.querySelectorAll("button");
+  const jump = controls.querySelector("select");
+  slides.forEach(({title}, i) => jump.add(new Option((i + 1) + " · " + title, i)));
+  document.body.append(controls);
+
+  let current = -1;
+  const page = document.documentElement;
+  function fit() {
+    if (current < 0) return;
+    // Keep a readable lower bound. Small windows and long run outputs can scroll.
+    article.style.removeProperty("--slide-size");
+    const floor = article.clientWidth < 760 ? 16 : 18;
+    let size = Math.round(parseFloat(getComputedStyle(article).fontSize));
+    while (article.scrollHeight > article.clientHeight + 1 && size > floor) {
+      article.style.setProperty("--slide-size", --size + "px");
+    }
+  }
+  function show(index) {
+    if (index < 0 || index >= slides.length) return;
+    page.classList.add("lesson-presenting");
+    toggle.textContent = "Exit slides";
+    toggle.setAttribute("aria-label", "Exit slides");
+    toggle.title = "Return to the book (Escape)";
+    toggle.setAttribute("aria-pressed", "true");
+    current = index;
+    slides.forEach(({items}, i) => {
+      items.forEach(el => el.classList.toggle("slide-hidden", i !== index));
+    });
+    jump.selectedIndex = index;
+    prev.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    controls.querySelector(".slide-counter").textContent = (index + 1) + " / " + slides.length;
+    const url = new URL(location.href);
+    url.searchParams.set("slide", index + 1);
+    url.hash = "";
+    history.replaceState(history.state, "", url);
+    article.scrollTop = 0;
+    // Thebe can initialize an editor while its screen is hidden.
+    slides[index].items.forEach(el => {
+      el.querySelectorAll(".CodeMirror").forEach(cm => cm.CodeMirror?.refresh());
+    });
+    fit();
+  }
+  function exitSlides() {
+    const first = slides[current].items[0];
+    current = -1;
+    page.classList.remove("lesson-presenting");
+    article.style.removeProperty("--slide-size");
+    article.querySelectorAll(".slide-hidden").forEach(el => el.classList.remove("slide-hidden"));
+    toggle.textContent = "Present";
+    toggle.setAttribute("aria-label", "Present");
+    toggle.title = "Show one screen at a time";
+    toggle.setAttribute("aria-pressed", "false");
+    const url = new URL(location.href);
+    url.searchParams.delete("slide");
+    history.replaceState(history.state, "", url);
+    first.scrollIntoView({block: "start", behavior: "instant"});
+    toggle.focus({preventScroll: true});
+  }
+  toggle.addEventListener("click", () => {
+    if (current >= 0) return exitSlides();
+    const index = slides.findLastIndex(s => s.items[0].getBoundingClientRect().top <= 110);
+    show(Math.max(0, index));
+  });
+  prev.addEventListener("click", () => show(current - 1));
+  next.addEventListener("click", () => show(current + 1));
+  jump.addEventListener("change", () => {
+    show(jump.selectedIndex);
+    jump.blur();
+  });
+  document.addEventListener("keydown", e => {
+    if (current < 0 || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+        e.target.closest("input, textarea, select, [contenteditable], .CodeMirror, .cm-editor, .dropdown-menu")) return;
+    if (e.key === "Escape") exitSlides();
+    else if (e.key === "ArrowLeft") show(current - 1);
+    else if (e.key === "ArrowRight") show(current + 1);
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener("resize", fit);
+  document.fonts.ready.then(fit);
+  const initial = Number(new URL(location.href).searchParams.get("slide"));
+  if (Number.isInteger(initial) && initial > 0) show(initial - 1);
+});
+
+// Load Plotly only on chapters with interactive figures. The previews are
+// generated by the displayed notebook code, independently of the browser kernel.
+document.addEventListener("DOMContentLoaded", async () => {
+  for (const demo of document.querySelectorAll("[data-match-demo]")) {
+    const input = demo.querySelector("select");
+    function compare() {
+      const first = Number(input.value);
+      const total = first + 4;
+      demo.querySelector("[data-first]").textContent = first;
+      demo.querySelector("[data-total]").textContent = total + " points";
+      demo.querySelector("[role=status]").textContent =
+        "The best combination earns " + (32 - total) + " more points.";
+    }
+    input.addEventListener("change", compare);
+    compare();
+  }
+  const examples = document.querySelectorAll("[data-chart]");
+  if (!examples.length) return;
+  const library = document.createElement("script");
+  library.src = new URL("_static/plotly.min.js", document.baseURI).href;
+  const ready = new Promise((resolve, reject) => {
+    library.onload = resolve;
+    library.onerror = reject;
+  });
+  document.head.append(library);
+  try {
+    const response = await fetch("_static/plot-previews.json");
+    if (!response.ok) throw new Error("Chart data unavailable");
+    const charts = await response.json();
+    await ready;
+    for (const example of examples) {
+      const key = example.dataset.chart;
+      const panel = example.querySelector(".plot-view");
+      const control = example.querySelector("select");
+      const fallback = panel.textContent;
+      async function render() {
+        // Plotly updates its inputs while drawing. Begin each comparison
+        // with fresh copies, so returning to the first option is reversible.
+        if (key === "overfit" || key === "building") {
+          const model = charts[key];
+          const traces = [];
+          const layout = {
+            height: 370, margin: {l: 60, r: 22, t: 52, b: 92},
+            font: {family: "Arial, sans-serif", size: 13, color: "#213650"},
+            legend: {orientation: "h", x: .5, xanchor: "center", y: -.27, yanchor: "top"},
+            annotations: []
+          };
+          const axis = {gridcolor: "#e3edf3", zerolinecolor: "#8094a4", fixedrange: true};
+          if (key === "overfit") {
+            const showValid = control.value === "valid";
+            for (const [i, fit] of model.fits.entries()) {
+              const suffix = i ? String(i + 1) : "";
+              const pane = {xaxis: "x" + suffix, type: "scatter", showlegend: !i};
+              const start = i * .345;
+              layout["xaxis" + suffix] = {...axis, range: [-14, 38], domain: [start, start + .31],
+                tickvals: [-12, 0, 12, 24, 36], title: {text: i === 1 ? "Temperature (°C)" : ""}};
+              layout.annotations.push({xref: "paper", yref: "paper", x: start + .155,
+                y: 1.02, xanchor: "center", yanchor: "bottom", showarrow: false,
+                text: "<b>Degree " + fit.degree + "</b><br>MAE " + fit[control.value].toFixed(2)});
+              traces.push({...pane, x: model.grid, y: fit.y, name: "Fit", mode: "lines",
+                line: {color: "#156599", width: 2.25}, hovertemplate: "%{x} °C · %{y:.2f} kWh<extra>Fit</extra>"});
+              traces.push({...pane, x: model.x, y: model.y, name: "Training", mode: "markers",
+                marker: {color: "#163248", size: 6}});
+              if (showValid) traces.push({...pane, x: model.v, y: model.observed, mode: "markers",
+                name: "Validation", marker: {color: "#be4715", size: 8, symbol: "x"}});
+            }
+            layout.yaxis = {...axis, range: [-14, 21], title: {text: "Energy (kWh)"}};
+          } else {
+            layout.margin.t = 22;
+            layout.xaxis = {...axis, title: {text: "Elapsed time (hours)"}, range: [0, 6]};
+            layout.yaxis = {...axis, title: {text: "Temperature (°C)"}, range: [14, 20.5]};
+            for (const [i, y] of model[control.value].entries()) {
+              traces.push({x: y.map((_, j) => j / 4), y, name: i ? "Slab" : "Air", type: "scatter",
+                mode: "lines", line: {color: i ? "#aa4617" : "#12629b", width: 3, dash: i ? "dash" : "solid"},
+                hovertemplate: "%{x} h · %{y:.2f} °C"});
+            }
+          }
+          await Plotly.react(panel, traces, layout, {responsive: true, displayModeBar: false});
+          return;
+        }
+        const {data, layout} = structuredClone(charts[key]);
+        const accent = ["#12629b", "#aa4617"];
+        data.forEach((trace, i) => {
+          trace.marker = {...trace.marker, color: accent[i]};
+          if (trace.type === "scatter") {
+            trace.marker.size = 11;
+            trace.line = {...trace.line, width: 2.5, color: accent[i]};
+          }
+        });
+        if (key === "wind") data[0].mode = control.value;
+        if (key === "sites") layout.yaxis.range = [Number(control.value), 30];
+        if (key === "groups") layout.barmode = control.value;
+        if (key === "sessions" && control.value === "median") {
+          data[1].y = [8, 8, 8];
+          data[1].name = "Median session rate";
+        }
+        const title = layout.title?.text;
+        layout.margin = {l: 68, r: 26, t: title ? 68 : 24, b: 62};
+        layout.height = 370;
+        layout.font = {family: "Arial, sans-serif", size: 14, color: "#213650"};
+        layout.legend = {orientation: "h", x: 0, y: -0.26, yanchor: "top"};
+        layout.showlegend = data.length > 1;
+        if (title) layout.title = {text: title, x: 0.085, xanchor: "left"};
+        for (const axis of [layout.xaxis, layout.yaxis]) {
+          Object.assign(axis, {automargin: true, gridcolor: "#dbe6ee"});
+        }
+        await Plotly.react(panel, data, layout, {responsive: true, displayModeBar: false});
+      }
+      try {
+        panel.textContent = "";
+        await render();
+        if (control) {
+          control.addEventListener("change", render);
+          control.closest("label").classList.add("plot-ready");
+        }
+        new ResizeObserver(() => {
+          if (panel.offsetWidth > 0) Plotly.Plots.resize(panel);
+        }).observe(example);
+      } catch (error) {
+        panel.textContent = fallback;
+        console.error("Could not show chart", key, error);
+      }
+    }
+  } catch (error) {
+    console.error("Could not load the course chart previews", error);
+  }
+});

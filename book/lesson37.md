@@ -1,0 +1,408 @@
+---
+jupytext:
+  text_representation:
+    extension: .md
+    format_name: myst
+kernelspec:
+  display_name: Python 3
+  language: python
+  name: python3
+---
+
+# Lesson 37 · Performance, profiling and scaling
+
+:::{admonition} Lesson objectives
+:class: learning-objectives
+
+1. Measure program execution time or resource usage using appropriate profiling tools.
+2. Identify computational bottlenecks using profiler output and code inspection.
+3. Relate observed performance problems to algorithm, data-structure, or implementation choices.
+4. Modify a program to improve performance while preserving required behavior.
+5. Evaluate whether a proposed optimization produces a meaningful improvement relative to its added complexity.
+:::
+
+## Vocabulary and performance tools
+
+| Term | Meaning in this lesson | Example |
+|---|---|---|
+| Objective | Quantity a search tries to improve | Reduce the average cost of heating the workshop |
+| Trial | One evaluation of a candidate setting | Run a 22 °C thermostat setting on the same five shifts |
+| Baseline | A simple method for comparison | Try eight evenly spaced settings |
+| Surrogate model | An approximation built from the trials so far | Predict the score and uncertainty at an untried setting |
+| Profile | Breakdown of calls and time by function | Count how often the simulator reads weather data |
+| Bottleneck | Work responsible for enough elapsed time to limit performance | Most of a run is spent advancing temperatures |
+| Regression | A change that breaks behavior that used to work | A faster calculation drops the last interval |
+
+| Tool | How to read it |
+|---|---|
+| `max(trials, key=...)` | Return the entire trial whose key is largest. |
+| `np.linspace(18, 24, 8)` | Generate eight evenly spaced values, including both endpoints. |
+| `profiler.runcall(f, x)` | Run `f(x)` under a profiler and return the result of `f`. |
+| `timeit.repeat(f, number=3, repeat=5)` | Return five times in seconds. Each time covers three calls to `f`. |
+
+(setup-37)=
+### Install Bayesian Optimization for the notebook
+
+Open the submitted HW6 clone locally. In the VS Code terminal with the
+course interpreter selected, run these commands.
+
+```sh
+python -m pip install bayesian-optimization==3.1.0
+python -c "from bayes_opt import BayesianOptimization; print(BayesianOptimization.__name__)"
+```
+
+The package installs as `bayesian-optimization` and imports as
+`bayes_opt`. The second command should print `BayesianOptimization`.
+Use `practice/lesson37.md` and `practice/lesson37.ipynb`.
+Restart the {ref}`course kernel <local-kernel-setup>` and run the opening
+cells. If the import works in the terminal but fails in the notebook,
+compare `sys.executable` in both environments and select the matching
+kernel. A saved set of trials lets you continue if installation fails.
+Use {ref}`Live Code <browser-live>` for the short examples on this page.
+
+## Tune a thermostat against a fixed measure of comfort
+
+In {ref}`Lesson 35 <l35-review-simulation>`, a 4 kW heater used the
+same energy on every six-hour shift. A controller can reduce power as
+the room warms. The motor pool now wants to choose **one thermostat
+setting** in the range 18–24 °C for several different shifts.
+
+### Trace one control decision
+
+At the start of each 15-minute interval, measure how far the air falls
+below the setting. Apply 2 kW per degree, limited to the heater's range
+of 0 to 8 kW. Keep that power fixed during the step. Predict the power
+when the room is warmer than the requested setting.
+
+```{code-cell} python
+setting = 22
+for air in [16, 20, 23]:
+    request = 2 * (setting - air)
+    power = min(8, max(0, request))
+    print(air, power, power * 0.25)
+```
+
+Expected output
+
+```text
+16 8 2.0
+20 4 1.0
+23 0 0.0
+```
+
+The columns are air temperature in °C, heater power in kW and energy
+used during the interval in kWh. The first request is 12 kW, above the
+heater's capacity. The last is negative, so the heater turns off.
+Raise the setting to 24 °C. The coldest case still receives 8 kW,
+but the 23 °C room now receives 2 kW and uses 0.5 kWh.
+
+The thermostat setting controls heater power. A separate **comfort
+threshold** stays at 20 °C for every trial. Lowering the setting can
+save energy. A fair comparison must still count every degree-hour
+below 20 °C, even when the operator asks for only 18 °C.
+
+### Convert competing outcomes into one target
+
+Use one cost point per kWh and four points per degree-hour of cold
+exposure. Those weights express a preference about the tradeoff.
+The library **maximizes** its target, so a cost of 16 points becomes
+a target of −16. A lower cost of 12 gives a larger target of −12.
+
+:::{admonition} Browser experiment A · Change the value of comfort
+:class: experiment
+
+Two trials give different energy and cold-exposure totals. Predict the
+winner when each degree-hour costs four points. Reduce the penalty to
+one point and predict whether the same trial wins.
+:::
+
+```{code-cell} python
+penalty = 4
+outcomes = {"Cooler": (12, 3), "Warmer": (16, 1)}
+targets = {}
+for name, (energy, exposure) in outcomes.items():
+    targets[name] = -(energy + penalty * exposure)
+print(targets)
+print(max(targets, key=targets.get))
+```
+
+At four points per degree-hour, the warmer trial wins −20 to −24.
+Its four extra kWh avert two degree-hours, worth eight points.
+At one point per degree-hour, the cooler trial wins −15 to −17.
+The simulator's outputs stayed fixed. The operator changed how to value
+them. In the notebook, each candidate earns the negative **mean** cost
+over the same shifts so that a warm day cannot give one setting a head start.
+
+### Spend eight trials two different ways
+
+::::{grid} 1 1 2 2
+:gutter: 3
+:class-container: comparison-grid
+
+:::{grid-item-card} Evenly spaced grid
+:class-card: comparison-card
+
+Choose all eight settings before seeing any scores. The spacing is
+`(24 - 18) / 7`, about 0.86 °C. The grid samples the entire range
+but may miss a peak between two settings.
+:::
+:::{grid-item-card} Bayesian optimization
+:class-card: comparison-card
+
+Start with three random settings. Fit a model of the scores already
+observed. For each of five more trials, choose a setting using both its
+predicted score and uncertainty. Run the simulator, then update the model.
+:::
+::::
+
+A setting near a strong result can improve the best score so far.
+A setting in a poorly sampled region can reveal an overlooked peak.
+An **acquisition function** uses the model's predictions and uncertainty
+to trade off those two reasons for sampling. A trial always records the
+**simulated** score at the selected setting. A promising prediction
+alone cannot win.
+
+The [Bayesian Optimization basic tour](https://bayesian-optimization.github.io/BayesianOptimization/master/basic-tour.html)
+shows the interface used in the VS Code notebook. Read this excerpt with
+`search` standing for the notebook function that runs one setting.
+
+```python
+from bayes_opt import BayesianOptimization
+
+optimizer = BayesianOptimization(
+    f=search,
+    pbounds={"setting": (18, 24)},
+    random_state=212,
+    verbose=0,
+)
+optimizer.maximize(init_points=3, n_iter=5)
+print(optimizer.max)
+```
+
+The key `"setting"` matches the parameter in `search(setting)`. The
+search seed controls the choice of trial settings. A separate weather
+seed controls outdoor temperatures. `optimizer.res` holds the individual
+observations. `optimizer.max` identifies the best observed parameters
+and target in those trials.
+
+Lock in each method's best setting **before** evaluating on fresh shifts.
+For example, a setting that saves three points on a mild day and costs
+five extra points on a cold day costs one extra point per day on average
+across that pair. Show the paired results alongside their mean. Five
+synthetic shifts leave considerable uncertainty about an entire winter.
+
+In Lesson 36 a solver reporting `OPTIMAL` could certify the best feasible
+assignment for its stated model. Eight thermostat trials support a narrower
+claim about the settings and weather actually sampled. Either search can win.
+Even with equal trial counts, fitting the surrogate takes extra time. That
+expense may be worthwhile when evaluating a single trial is costly.
+
+<p class="l01-practice"><strong>Try P37.1</strong> in <code>practice/lesson37.md</code> to score shifts and compare two searches on fresh weather.</p>
+
+(l37-review-profiling)=
+## Profile the computation before changing it
+
+Keep the chosen settings and weather fixed. Now the goal is to compute
+the **same answers** with less work. Start by counting how many times
+the program enters the part you plan to change.
+
+### Count the repeated work
+
+The notebook reports mean heater energy for a grid of settings. Each
+setting runs on every shift. Each shift advances the state once for
+every outdoor reading. Predict the number of steps and rate estimates.
+
+```{code-cell} python
+settings, shifts, intervals = 8, 5, 24
+runs = settings * shifts
+steps = runs * intervals
+print(runs, steps, 4 * steps)
+```
+
+Expected output
+
+```text
+40 960 3840
+```
+
+Each of 40 simulated shifts uses 24 steps. Classical RK4 needs four
+rate estimates per step. Halving the time step while covering the same
+six hours requires 48 intervals and 7,680 rate estimates. Doubling the
+number of candidate settings as well would raise that count to 15,360.
+
+### Locate the time inside a call
+
+The VS Code notebook runs the original grid calculation with Python's
+built-in `cProfile`. This excerpt passes the function itself to
+`runcall` so the profiler sees the work. Calling `original_grid(...)`
+before starting the profiler would time the wrong operation.
+
+```python
+import cProfile
+import pstats
+
+profile = cProfile.Profile()
+values = profile.runcall(original_grid, raw_days, settings)
+pstats.Stats(profile).strip_dirs().sort_stats("cumulative").print_stats(10)
+```
+
+One local run produced these rounded times in seconds. Use the call
+counts to check the loop structure. Times depend on the machine.
+
+| Function | `ncalls` | `tottime` | `cumtime` |
+|---|---:|---:|---:|
+| `original_grid` | 1 | 0.000 | 0.014 |
+| `run_day` | 40 | 0.001 | 0.014 |
+| `rk4_step` | 960 | 0.008 | 0.012 |
+| `parse_day` | 40 | 0.000 | 0.000 |
+
+**Total time** (`tottime`) measures the function's own work. **Cumulative
+time** (`cumtime`) includes functions it calls. The 0.012 seconds spent
+inside `rk4_step` are already included in `run_day`. Adding the column
+would count that time repeatedly. A displayed 0.000 can also mean that
+a small positive time rounded to zero.
+
+### Check the effect of doing less work
+
+:::{admonition} Browser experiment B · Bound the possible speedup
+:class: experiment
+
+Suppose a longer run spends 2 milliseconds parsing and 98 milliseconds
+simulating. Predict the time saved if parsing becomes eight times faster.
+Then swap the original times and keep the same improvement to parsing.
+:::
+
+```{code-cell} python
+parse_ms, simulate_ms = 2, 98
+before = parse_ms + simulate_ms
+after = parse_ms / 8 + simulate_ms
+print("Saved (ms)", before - after)
+print("Speedup", round(before / after, 2))
+```
+
+The first change saves 1.75 ms. The overall speedup is only 1.02 times.
+Even eliminating parsing entirely could save at most 2 ms. When parsing
+takes 98 ms and simulation takes 2 ms, the same improvement saves
+85.75 ms and gives about a sevenfold speedup. A count of calls alone
+cannot tell these workloads apart.
+
+### Compare the results before measuring speed
+
+Use the same weather, settings and output order in both runs. Check
+the list length first and compare results to a tolerance justified by
+the reported units. The notebook uses a tight absolute tolerance because
+reusing identical inputs should leave every arithmetic operation unchanged.
+
+```python
+assert len(baseline) == len(updated)
+assert np.allclose(baseline, updated, rtol=0, atol=1e-9)
+```
+
+Time both versions **without** the profiler using `timeit.repeat`.
+With three grids per timed run, divide each total by three to compare
+time per grid. If repeated measurements overlap, a single faster run
+gives weak evidence of a speedup. Consider readability and the cost of
+retaining parsed rows in memory. Changing the physical time step to
+make the code faster also changes the model's numerical results and
+requires a separate accuracy check.
+
+[Python profiling tools](https://docs.python.org/3.11/library/profile.html) ·
+[Scientific Python Lectures on profiling](https://lectures.scientific-python.org/advanced/optimizing/index.html#profiling-python-code)
+
+<p class="l01-practice"><strong>Try P37.2</strong> in <code>practice/lesson37.md</code> to profile repeated parsing, reuse the weather and measure the result.</p>
+
+(l37-gr-self-check)=
+## Cumulative GR review · Trace a failure and justify a repair
+
+A report function receives a list in collection order. Its contract
+requires a sorted copy for display and the original readings in their
+original order. A caller also uses the first reading to label the
+start of the shift.
+
+### Trace both names through the call
+
+Predict the displayed report and the first item the caller sees after
+the function returns.
+
+```{code-cell} python
+def report(values):
+    rows = values
+    rows.sort()
+    return rows
+
+readings = [19, 17, 20]
+result = report(readings)
+print(result)
+print(readings[0])
+print(result is readings)
+```
+
+Expected output
+
+```text
+[17, 19, 20]
+17
+True
+```
+
+The printed report is correctly sorted. The original first reading
+should still be 19, so a test of the caller's first item fails.
+`rows = values` gives the same list another name. `rows.sort()`
+rearranges that list in place. The identity test confirms that the
+function returned the caller's object.
+
+### Use documentation to choose a repair
+
+The [Python documentation for sorted](https://docs.python.org/3.11/library/functions.html#sorted)
+promises a new list. Returning `sorted(values)` therefore preserves
+collection order while creating the report. The additional list takes
+space proportional to the number of entries. If order matters to another
+caller, that cost protects a required behavior.
+
+:::{admonition} Browser experiment C · Check the input as well as the result
+:class: experiment
+
+Run the repaired version. Then replace `return sorted(values)` with
+`return values`. Predict which check first fails on already sorted
+readings and which first fails on unsorted readings.
+:::
+
+```{code-cell} python
+def report(values):
+    return sorted(values)
+
+for readings in [[17, 19], [19, 17]]:
+    original = readings.copy()
+    result = report(readings)
+    print(result == [17, 19], readings == original, result is not readings)
+```
+
+All three checks pass on each input with the repair. Returning the
+original list gives `True True False` for the already sorted case.
+Only the identity test exposes the missing copy. The unsorted case
+gives `False True False`. Its order also exposes the missing sort.
+A failing test should distinguish these faults so a repair addresses
+the right part of the contract.
+
+<p class="l01-practice"><strong>Try P37.3</strong> in <code>practice/lesson37.md</code> to write two regression tests and repair a numerical comparison.</p>
+
+### Rehearse a reasoning step from each block
+
+| Skill | Work through a small example | Check the reasoning |
+|---|---|---|
+| [Trace control flow](lesson09.ipynb) | A loop examines `[0, 4, 7]` and breaks at the first positive number. | It sees 0 and 4. The break skips 7 and the loop's `else`. |
+| {ref}`Evaluate a design <l16-review-refactoring>` | Two displays calculate the same quantity with different rounding rules. | Share the unrounded calculation. Test each display's formatting separately. |
+| {ref}`Interpret a join <l21-review-joins>` | Two measurements for one officer match three rows for the same ID. | The join produces six pairs. Check lookup-key uniqueness before trusting totals. |
+| {ref}`Test a simulation <l35-review-simulation>` | A team halves the step size but keeps 24 steps. | The run now covers three hours. Double the steps to compare the original six-hour shift. |
+| {ref}`Read a profile <l37-review-profiling>` | A caller takes 15 ms including an 11 ms helper. | The helper already accounts for 11 of those 15 ms. Inspect the remaining 4 ms separately. |
+
+## Final project and next lesson
+
+Use the team's checkpoint feedback to address a risk or strengthen one
+test. Reproduce the issue on a small input, make the change and verify
+the original behavior on an unaffected case. Save the evidence with the
+team's work.
+
+Run `python check.py --practice 37` in your local HW6 root. Review
+the [Lesson 38 cumulative Graded Review scope](lesson38.md) before
+the controlled assessment.

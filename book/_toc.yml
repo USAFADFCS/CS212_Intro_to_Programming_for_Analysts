@@ -1,0 +1,54 @@
+format: jb-book
+root: intro
+parts:
+  - chapters:
+      - file: resources
+        sections:
+          - file: workspace
+  - caption: Block 1 · Programming foundations
+    chapters:
+      - file: lesson01
+      - file: lesson02
+      - file: lesson03
+      - file: lesson04
+      - file: lesson05
+      - file: lesson06
+      - file: lesson07
+      - file: lesson08
+      - file: lesson09
+      - file: lesson10
+  - caption: Block 2 · Software development
+    chapters:
+      - file: lesson11
+      - file: lesson12
+      - file: lesson13
+      - file: lesson14
+      - file: lesson15
+      - file: lesson16
+      - file: lesson17
+      - file: lesson18
+      - file: lesson19
+  - caption: Block 3 · Programming with data
+    chapters:
+      - file: lesson20
+      - file: lesson21
+      - file: lesson22
+      - file: lesson23
+      - file: lesson24
+      - file: lesson25
+      - file: lesson26
+      - file: lesson27
+      - file: lesson28
+      - file: lesson29
+      - file: lesson30
+  - caption: Block 4 · Programming in analytical domains
+    chapters:
+      - file: lesson31
+      - file: lesson32
+      - file: lesson33
+      - file: lesson34
+      - file: lesson35
+      - file: lesson36
+      - file: lesson37
+      - file: lesson38
+      - file: lesson39

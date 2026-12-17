@@ -1,0 +1,6 @@
+_site/
+.venv/
+.DS_Store
+__pycache__/
+.ruff_cache/
+.ipynb_checkpoints/
