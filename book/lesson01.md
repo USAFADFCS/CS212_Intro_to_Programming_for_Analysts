@@ -33,6 +33,9 @@ into programs that load data, compare alternatives and present results.
 | VS Code | Write, run and debug your own programs. Your homework folder includes ungraded practice. |
 | GitHub | Check which version you submitted and read its history. |
 
+During practice, try looking up syntax in the {ref}`provided Python quick reference <course-syntax>`.
+For a check or programming assessment, close the textbook and use that reference.
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -41,10 +44,6 @@ into programs that load data, compare alternatives and present results.
 3. Interpret repository status and commit history to determine the current state of a project.
 4. Distinguish appropriate uses of Python scripts and Jupyter notebooks in an analytical workflow.
 :::
-
-For a check or programming assessment, close the textbook and use the
-**provided Python quick reference**. Find it under
-{ref}`Resources → Downloads <course-syntax>`.
 
 (install-vscode)=
 ## Development environment
@@ -124,13 +123,14 @@ you type shell commands. Run these from the HW1 root.
 
 | Command | What to look for |
 |---|---|
-| `git status` | A fresh clone reports a clean working tree. |
+| `git status` | A fresh clone reports a clean working tree. This means Git sees no pending file changes. |
 | `git remote` | `origin` is the saved remote name. This check also works offline. |
 | `python --version` | `Python 3.11.4` |
 | `python check.py --help` | The options include `--practice`, `--lesson` and `--task`. |
 
-If you reopen a clean clone, run `git pull` before you edit to bring in
-updates. A fresh clone already has the starting files.
+A fresh clone already has the starting files. When you return to the
+project, check `git status` first. If the working tree is clean, run
+`git pull` to bring in updates before editing.
 
 (setup-01)=
 ### Install Ruff and check the starter
@@ -340,12 +340,13 @@ print(f"Travel time: {duration} min")
 - The `f` before the quotation mark creates a formatted string. Python
   evaluates the expression in braces, giving `Travel time: 18 min`.
 
-Use descriptive names such as `duration` or `cutoff_minutes`. A comment
-starts with `#` and can explain a decision that a reader cannot infer from the calculation.
+The name `duration` tells the reader what the calculation produces.
+A comment starts with `#` and can explain a choice the numbers alone
+cannot convey. For instance, a round trip counts as two trips here.
 
 ```python
-# Use the cutoff in effect when the report was issued.
-cutoff_minutes = 8
+# Count the return trip even if the vehicle is empty.
+duration = trip_minutes(6, 2)
 ```
 
 ### Printing a result and returning a value
@@ -408,7 +409,7 @@ runs when the checker loads the file.
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
-<p class="l01-practice"><strong>Try P1.1</strong> in <code>practice/lesson01.md</code> to return a value another function can use.</p>
+<p class="l01-practice"><strong>Try P1.1</strong> · Return a value another function can use.</p>
 
 ## Debugging
 
@@ -552,7 +553,7 @@ only tells you about the case you ran.
 [VS Code · Debug controls](https://code.visualstudio.com/docs/debugtest/debugging)
 · [Python debugger](https://code.visualstudio.com/docs/python/debugging)
 
-<p class="l01-practice"><strong>Try P1.2</strong> in <code>practice/lesson01.md</code> to trace a value from a caller into a helper.</p>
+<p class="l01-practice"><strong>Try P1.2</strong> · Trace a call into a helper.</p>
 
 ### A debugging routine
 
@@ -683,7 +684,7 @@ version, review the diff, commit and push again.
 [Pro Git · Recording changes](https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository)
 · [VS Code · Staging and committing](https://code.visualstudio.com/docs/sourcecontrol/staging-commits)
 
-<p class="l01-practice"><strong>Try P1.3</strong> in <code>practice/lesson01.md</code> to predict what Git will commit.</p>
+<p class="l01-practice"><strong>Try P1.3</strong> · Predict what Git will commit.</p>
 
 ### A clean working tree can still have unpushed commits
 
@@ -814,19 +815,14 @@ Private checks can use other inputs covered by the assignment requirements.
 
 ### Submit and verify
 
-1. Open `lesson01.md` and `lesson01.py` at the root of HW1. Save the file
-   and run the graded lesson check. Compare any failure with the requirement
-   and the actual result.
-2. Record assistance and your Task 1.2 correction in `DOCUMENTATION.md`.
-   Review the changes, stage the intended files, inspect the staged diff
-   and commit with a message that describes the change.
-3. Push the commit. Open the assigned repository on GitHub, match its
-   short commit ID to your local history and inspect the submitted file.
-4. For Task 1.3, record the verified **code commit** and what you checked.
-   Commit and push that documentation update. It receives a new ID because
-   it is a later commit. The earlier ID still identifies the code you verified.
+1. Run the graded lesson check and complete the entries in `DOCUMENTATION.md`.
+2. Inspect the staged changes, commit the files and push. Compare the
+   commit ID on GitHub with the one shown by `git log --oneline -1`.
+   Open the submitted file and verify the code.
+3. If you record the verified **code commit** in a later documentation
+   update, that update gets a new ID. The earlier ID still identifies
+   the code you checked.
 
 **Next lesson** · [Expressions, decisions and functions](lesson02.ipynb).
-Reopen the same HW1 folder. Complete all three lesson sections and submit
-HW1 **before class at Lesson 4**. Checks 1 and 2 are at Lessons 4 and 7.
+HW1 is due **before class at Lesson 4**. Checks 1 and 2 are at Lessons 4 and 7.
 PA1 is at Lesson 10.

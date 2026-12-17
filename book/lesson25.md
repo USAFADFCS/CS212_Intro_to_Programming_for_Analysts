@@ -11,8 +11,7 @@ kernelspec:
 
 # Lesson 25 · Learning an unfamiliar API
 
-**Complete the controlled PEX2 code review first.** After submitting,
-open **HW6** in VS Code and return to this chapter.
+**Complete the controlled PEX2 code review first.**
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -34,7 +33,7 @@ open **HW6** in VS Code and return to this chapter.
 | Contract | Expected inputs, result and behavior at the boundaries | Return a flag at each input label, including missing codes |
 | Literal | Text interpreted exactly as written | A dot in a printed part number |
 | Regular expression | Pattern in which some characters have special meanings | `.` can match a single character |
-| Adapter | Code that translates one interface into another | Convert a mask into a list of roll IDs |
+| Adapter | Code that translates one interface into another | Convert a mask of matching rows into a list of record IDs |
 | Counterexample | Input on which two plausible implementations disagree | `"AB1"` when searching for `"A.1"` |
 
 ### Choose what to inspect
@@ -45,21 +44,19 @@ open **HW6** in VS Code and return to this chapter.
 | Result type and dimensions | `type(result)`, then `result.shape` for a table or array | Identify the object first. A Series has one dimension and a DataFrame has two. |
 | Available attribute | `hasattr(obj, "name")` | `True` says the attribute is available. It may be data or a method. |
 | Callable object | `callable(obj)` | A callable may still require arguments. |
-| Accepted arguments | `help(codes.str.contains)` | Read parameters, defaults, return type and examples. Omit the call parentheses inside `help`. |
+| Accepted arguments | `help(codes.str.contains)` | Pass the method itself to `help` to see parameters, defaults, return type and examples. |
 
-Open `practice/lesson25.md` and `practice/lesson25.py`. Use
-{ref}`Live Code <browser-live>` for the short experiments. No new
-package is needed. The local examples use {ref}`pandas 2.2.3 <setup-17>`.
+The examples use {ref}`pandas 2.2.3 <setup-17>`.
 
 (l25-review-apis)=
 ## Read a signature as a contract
 
-A fabric inspector needs the IDs of rolls marked with the literal
-code `"A.1"` anywhere in their description. The mark is case sensitive.
-Missing descriptions should produce the flag `False`. Before
-searching a complete file, choose a known match (`"A.1"`), a near
-miss (`"AB1"`) and a missing value (`None`). These three cases expose
-different assumptions about the method.
+A fabric inspector needs the IDs of rolls marked `"A.1"` anywhere in
+their descriptions. The dot and capitalization matter. Including `"AB1"`
+would send the inspector to the wrong roll. A missing description
+should produce `False`.
+Before searching a complete file, try a known match (`"A.1"`), a near
+miss (`"AB1"`) and a missing value (`None`).
 
 ### Locate the feature
 
@@ -98,10 +95,11 @@ codes = pd.Series(["A.1", "AB1", None])
 help(codes.str.contains)
 ```
 
-The signature names the required search argument and the options
-you can change. Check the documentation for the meaning of `regex`
-and `na`. For this Series, the method returns a Series with one result
-at each input label.
+The method `contains` searches each entry and returns a Series with
+one result per input label. Its signature lists the required search
+argument, `pat`, and optional parameters. Two options matter even
+for this short list. The `regex` setting controls whether the dot has
+a special meaning, and `na` sets the result for a missing entry.
 
 <div class="syntax-strip" role="group" aria-label="Series string methods, pattern, and optional keyword arguments"><code><span class="syntax-iterate">codes.str</span>.contains(<span class="syntax-select">pat</span>, case=True, na=…, <span class="syntax-result">regex=True</span>)</code><div class="syntax-key"><span class="syntax-iterate">receiver</span><span class="syntax-select">required pattern</span><span class="syntax-result">default interpretation</span></div></div>
 
@@ -118,9 +116,10 @@ dtype. Setting `na=False` makes the decision explicit.
 :::{admonition} Browser experiment A · Probe the default
 :class: experiment
 
-Run once with both options set to `True`. Set `regex=False` and
-compare the second flag. Keep that setting, change `case` to `False`
-and compare the third flag.
+The list now includes `"a.1"` to test capitalization. Run once with
+`case=True` and `regex=True`. Set `regex=False` and compare the second
+flag. Keep that setting, change `case` to `False` and compare the third
+flag. Leave `na=False` throughout.
 :::
 
 ```{code-cell} python
@@ -149,15 +148,17 @@ miss and the lowercase example matter.
 
 [pandas · Series.str.contains](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.str.contains.html)
 
-<p class="l01-practice"><strong>Try P25.1</strong> in <code>practice/lesson25.md</code> to identify the clock format, the expected output type and the signal for an invalid time.</p>
+<p class="l01-practice"><strong>Try P25.1</strong> · Inspect a time parser’s contract.</p>
 
 ## Adapt a result to its caller
 
 ### Watch for a change in shape
 
-A shelf label stores a location and a color. An existing caller wants
-the pieces of a single label. Trace the colon in `"XY:blue"` through
-both calls to `partition` and compare the two return types.
+A method's options can also change the shape of its result. The string
+method `partition` splits a shelf label at the first separator. For
+`"XY:blue"`, the caller wants the location, the colon and the color.
+Predict the shape of the expanded table and the first tuple returned
+with `expand=False`.
 
 ```{code-cell} python
 import pandas as pd
@@ -193,9 +194,10 @@ for `"shelf:"` and `""` when there is no separator.
 
 ### Translate rows into identifiers
 
-The inspector needs to find physical rolls. A pair of identical text
-values cannot tell the inspector which rolls to pull. A mask has the
-right length, but it needs the original index to recover the IDs.
+Return to the fabric inspector. Two rolls can carry identical marks,
+so returning their descriptions would leave the inspector without
+their IDs. Use the Boolean mask from `contains` to select the matching
+labels from the Series index.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -264,7 +266,7 @@ or displaying a report. If two matching rows carry the same ID, the
 current function returns that ID twice. Document that behavior so a
 caller knows whether to expect repeats.
 
-<p class="l01-practice"><strong>Try P25.2</strong> in <code>practice/lesson25.md</code> to translate a time difference into the quantity and units the caller needs.</p>
+<p class="l01-practice"><strong>Try P25.2</strong> · Convert an elapsed time.</p>
 
 ## Test a recommendation before adopting it
 
@@ -361,7 +363,7 @@ matches. A blank search could send the inspector every roll with
 a description. If the inspector must supply a mark, have the caller
 reject an empty string before searching and document that precondition.
 
-<p class="l01-practice"><strong>Try P25.3</strong> in <code>practice/lesson25.md</code> to separate the displayed clock label from the timestamp used in calculations.</p>
+<p class="l01-practice"><strong>Try P25.3</strong> · Format a clock label.</p>
 
 ## Diagnose an unfamiliar call
 
@@ -388,8 +390,6 @@ intact.
 | Practice | `practice/lesson25.md` and `practice/lesson25.py` | `python check.py --practice 25` |
 | Homework | `lesson25.md` and `lesson25.py` | `python check.py --lesson 25` |
 
-Complete the unfinished API work outside class. **Check 6 starts
-Lesson 26** before the interactive applications lesson. Review how
-to trace a CSV field through a transformation, read a supplied method
-signature and select an input that exposes a default. HW6 is due
-before Lesson 28.
+**Check 6 starts Lesson 26.** Review how to trace a CSV field through
+a transformation, read a supplied method signature and choose an input
+that exposes a default. **HW6 is due before Lesson 28.**

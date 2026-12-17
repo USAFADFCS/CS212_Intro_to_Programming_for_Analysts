@@ -43,9 +43,6 @@ kernelspec:
 (setup-37)=
 ### Install Bayesian Optimization for the notebook
 
-Open the submitted HW6 clone locally. In the VS Code terminal with the
-course interpreter selected, run these commands.
-
 ```sh
 python -m pip install bayesian-optimization==3.1.0
 python -c "from bayes_opt import BayesianOptimization; print(BayesianOptimization.__name__)"
@@ -53,12 +50,10 @@ python -c "from bayes_opt import BayesianOptimization; print(BayesianOptimizatio
 
 The package installs as `bayesian-optimization` and imports as
 `bayes_opt`. The second command should print `BayesianOptimization`.
-Use `practice/lesson37.md` and `practice/lesson37.ipynb`.
 Restart the {ref}`course kernel <local-kernel-setup>` and run the opening
 cells. If the import works in the terminal but fails in the notebook,
 compare `sys.executable` in both environments and select the matching
 kernel. A saved set of trials lets you continue if installation fails.
-Use {ref}`Live Code <browser-live>` for the short examples on this page.
 
 ## Tune a thermostat against a fixed measure of comfort
 
@@ -66,6 +61,9 @@ In {ref}`Lesson 35 <l35-review-simulation>`, a 4 kW heater used the
 same energy on every six-hour shift. A controller can reduce power as
 the room warms. The motor pool now wants to choose **one thermostat
 setting** in the range 18–24 °C for several different shifts.
+Each new setting requires another simulation. First compare energy use
+and exposure to cold. Then measure which parts of the simulation take
+the most time and check that a faster version produces the same results.
 
 ### Trace one control decision
 
@@ -105,8 +103,10 @@ below 20 °C, even when the operator asks for only 18 °C.
 
 Use one cost point per kWh and four points per degree-hour of cold
 exposure. Those weights express a preference about the tradeoff.
-The library **maximizes** its target, so a cost of 16 points becomes
-a target of −16. A lower cost of 12 gives a larger target of −12.
+The Bayesian optimization library searches for the **largest** target.
+Use negative cost as the target so that lower costs win. A cost of
+16 points gives a target of −16. A lower cost of 12 gives a larger
+target of −12.
 
 :::{admonition} Browser experiment A · Change the value of comfort
 :class: experiment
@@ -149,9 +149,10 @@ but may miss a peak between two settings.
 :::{grid-item-card} Bayesian optimization
 :class-card: comparison-card
 
-Start with three random settings. Fit a model of the scores already
-observed. For each of five more trials, choose a setting using both its
-predicted score and uncertainty. Run the simulator, then update the model.
+Start with three random settings. Fit a **surrogate model** that
+estimates how scores vary with the thermostat setting. For each of
+five more trials, choose a setting using both its predicted score and
+uncertainty. Run the simulator, then update the model.
 :::
 ::::
 
@@ -163,7 +164,7 @@ to trade off those two reasons for sampling. A trial always records the
 alone cannot win.
 
 The [Bayesian Optimization basic tour](https://bayesian-optimization.github.io/BayesianOptimization/master/basic-tour.html)
-shows the interface used in the VS Code notebook. Read this excerpt with
+shows the interface used in the notebook. Read this excerpt with
 `search` standing for the notebook function that runs one setting.
 
 ```python
@@ -186,10 +187,12 @@ observations. `optimizer.max` identifies the best observed parameters
 and target in those trials.
 
 Lock in each method's best setting **before** evaluating on fresh shifts.
-For example, a setting that saves three points on a mild day and costs
-five extra points on a cold day costs one extra point per day on average
-across that pair. Show the paired results alongside their mean. Five
-synthetic shifts leave considerable uncertainty about an entire winter.
+On each fresh shift, compare the cost of the two selected settings.
+Suppose the setting from the guided search costs three points less
+than the grid’s choice on a mild day and five points more on a cold
+day. Across those days it costs `(-3 + 5) / 2 = 1` extra point per
+day on average. Report the paired results alongside their mean.
+Five synthetic shifts leave considerable uncertainty about an entire winter.
 
 In Lesson 36 a solver reporting `OPTIMAL` could certify the best feasible
 assignment for its stated model. Eight thermostat trials support a narrower
@@ -197,7 +200,7 @@ claim about the settings and weather actually sampled. Either search can win.
 Even with equal trial counts, fitting the surrogate takes extra time. That
 expense may be worthwhile when evaluating a single trial is costly.
 
-<p class="l01-practice"><strong>Try P37.1</strong> in <code>practice/lesson37.md</code> to score shifts and compare two searches on fresh weather.</p>
+<p class="l01-practice"><strong>Try P37.1</strong> · Compare two searches on fresh weather.</p>
 
 (l37-review-profiling)=
 ## Profile the computation before changing it
@@ -208,9 +211,12 @@ the program enters the part you plan to change.
 
 ### Count the repeated work
 
-The notebook reports mean heater energy for a grid of settings. Each
-setting runs on every shift. Each shift advances the state once for
-every outdoor reading. Predict the number of steps and rate estimates.
+For the timing exercise the notebook reports **mean heater energy**
+in kWh per shift for each grid setting. The earlier search also charged
+a penalty for cold exposure. The timing exercise checks that the mean
+energy values stay the same as we change the implementation. Each
+setting runs on every shift. Each outdoor reading advances the state
+one step. Predict the number of steps and rate estimates.
 
 ```{code-cell} python
 settings, shifts, intervals = 8, 5, 24
@@ -225,15 +231,19 @@ Expected output
 40 960 3840
 ```
 
-Each of 40 simulated shifts uses 24 steps. Classical RK4 needs four
-rate estimates per step. Halving the time step while covering the same
-six hours requires 48 intervals and 7,680 rate estimates. Doubling the
-number of candidate settings as well would raise that count to 15,360.
+Each of 40 simulated shifts uses 24 steps. Lesson 35’s fourth-order
+Runge–Kutta method (RK4) needs four rate estimates per step. Halving
+the time step while covering the same six hours requires 48 intervals
+and 7,680 rate estimates. Doubling the number of settings as well
+would raise that count to 15,360.
 
 ### Locate the time inside a call
 
-The VS Code notebook runs the original grid calculation with Python's
-built-in `cProfile`. This excerpt passes the function itself to
+In the notebook, `settings` is the list of eight temperatures. The
+counting example above used only its length. For each setting,
+`original_grid` calls `parse_day` to convert the same five rows of
+weather data into numbers again. Use Python’s built-in `cProfile` to measure how much
+time that repetition costs. This excerpt passes the function itself to
 `runcall` so the profiler sees the work. Calling `original_grid(...)`
 before starting the profiler would time the wrong operation.
 
@@ -288,9 +298,11 @@ cannot tell these workloads apart.
 
 ### Compare the results before measuring speed
 
-Use the same weather, settings and output order in both runs. Check
-the list length first and compare results to a tolerance justified by
-the reported units. The notebook uses a tight absolute tolerance because
+Moving `parse_day` outside the loop over settings reduces 40 calls
+to five. Compare the original list of mean energy values (`baseline`)
+with the revised list (`updated`) using the same weather, settings and
+output order. Check the list length first, then compare results using
+a tolerance justified by the reported units. The notebook uses a tight absolute tolerance because
 reusing identical inputs should leave every arithmetic operation unchanged.
 
 ```python
@@ -309,7 +321,7 @@ requires a separate accuracy check.
 [Python profiling tools](https://docs.python.org/3.11/library/profile.html) ·
 [Scientific Python Lectures on profiling](https://lectures.scientific-python.org/advanced/optimizing/index.html#profiling-python-code)
 
-<p class="l01-practice"><strong>Try P37.2</strong> in <code>practice/lesson37.md</code> to profile repeated parsing, reuse the weather and measure the result.</p>
+<p class="l01-practice"><strong>Try P37.2</strong> · Measure the effect of reusing weather data.</p>
 
 (l37-gr-self-check)=
 ## Cumulative GR review · Trace a failure and justify a repair
@@ -384,7 +396,7 @@ gives `False True False`. Its order also exposes the missing sort.
 A failing test should distinguish these faults so a repair addresses
 the right part of the contract.
 
-<p class="l01-practice"><strong>Try P37.3</strong> in <code>practice/lesson37.md</code> to write two regression tests and repair a numerical comparison.</p>
+<p class="l01-practice"><strong>Try P37.3</strong> · Test a numerical comparison for regressions.</p>
 
 ### Rehearse a reasoning step from each block
 
@@ -396,6 +408,8 @@ the right part of the contract.
 | {ref}`Test a simulation <l35-review-simulation>` | A team halves the step size but keeps 24 steps. | The run now covers three hours. Double the steps to compare the original six-hour shift. |
 | {ref}`Read a profile <l37-review-profiling>` | A caller takes 15 ms including an 11 ms helper. | The helper already accounts for 11 of those 15 ms. Inspect the remaining 4 ms separately. |
 
+**HW6 practice** · `python check.py --practice 37`
+
 ## Final project and next lesson
 
 Use the team's checkpoint feedback to address a risk or strengthen one
@@ -403,6 +417,5 @@ test. Reproduce the issue on a small input, make the change and verify
 the original behavior on an unaffected case. Save the evidence with the
 team's work.
 
-Run `python check.py --practice 37` in your local HW6 root. Review
-the [Lesson 38 cumulative Graded Review scope](lesson38.md) before
+Review the [Lesson 38 cumulative Graded Review scope](lesson38.md) before
 the controlled assessment.

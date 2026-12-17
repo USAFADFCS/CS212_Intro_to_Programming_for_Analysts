@@ -11,6 +11,8 @@ kernelspec:
 
 # Lesson 15 · Unit testing with pytest
 
+**PEX1 was due before class.**
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -23,16 +25,14 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A print shop fits eight labels on each sheet. Eight labels need exactly
-one sheet. That requirement gives you both an input, `8`, and an expected
-result, `1`, before you know how the program calculates the sheet count.
-
 | Term | Meaning | Example |
 |---|---|---|
+| **Test runner** | A tool that finds test functions, runs them and reports failures | `pytest` runs the tests in `test_printing.py`. |
 | **Unit test** | A check of one small piece of behavior in isolation | Count sheets without sending a job to a physical printer. |
 | **Test case** | A starting state, an action and an expected outcome | Start with an empty queue, submit job 41 and expect one entry. |
 | **Assertion** | A claim the program can check | `assert sheets(8) == 1` |
-| **Boundary** | A limit or a point where a rule changes | The ninth label needs a second sheet. |
+| **Equivalence class** | A group of inputs handled by the same rule | A partial sheet counts as one more sheet, whether it holds one label or seven. |
+| **Boundary** | A limit or a point where a rule changes | With eight labels per sheet, the ninth needs a second sheet. |
 | **Test suite** | Tests you run together | Check empty jobs, full sheets and partial sheets. |
 | **Regression** | A change that breaks behavior that used to work | A repair for full sheets starts undercounting partial ones. |
 
@@ -55,35 +55,28 @@ validation and `raise` in the application. The test checks that promise.
 
 ## Running tests in VS Code
 
-**PEX1 was due before class.** Open **HW4** in VS Code. Use
-`practice/lesson15.py` for ungraded practice. The chapter's
-{ref}`Live Code <browser-live>` cells run independently and print
-observations. Run pytest in your VS Code terminal to collect tests
-and inspect failures.
-
 (setup-15)=
 ### Install pytest
 
-Use pytest to discover and run your test functions. In a new VS Code terminal
-with the course Python interpreter selected, run these commands once.
+In a VS Code terminal with the course interpreter selected, run these commands once.
 
 ```sh
 python -m pip install pytest==8.4.2
 python -m pytest --version
 ```
 
-Check for `pytest 8.4.2`. Run the practice and homework tests from the HW4
-folder so Python can find your files.
+Check for `pytest 8.4.2`.
 
 ### Test discovery and selection
 
-A **test runner** finds test functions, calls them and reports the
-results. By default, pytest looks for files named `test_*.py` or
+By default, pytest looks for files named `test_*.py` or
 `*_test.py` and functions whose names start with `test`. Use `test_`
 followed by the behavior you want to protect.
 
-Try this pair of files in a scratch folder. The sheet calculation has
-a defect. Predict whether the test will catch it.
+A print shop fits eight labels on each sheet. A job with eight labels
+needs one sheet. A job with nine needs two. Try this pair of files in
+a scratch folder. The sheet calculation has a defect. Predict whether
+the test will catch it.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -132,9 +125,9 @@ test never exercises a job that fills a sheet exactly.
 | Select tests with `sheet` in their names | `python -m pytest -q test_printing.py -k sheet` |
 | Run the folder's discovered tests | `python -m pytest -q` |
 
-In HW4 the practice file is named `practice/lesson15.py`. Supply that
-path explicitly so pytest collects the tests inside it. Return to the
-HW4 root before running the commands in the practice instructions.
+The HW4 practice filename falls outside pytest’s discovery patterns.
+Run `python -m pytest -q practice/lesson15.py` from the HW4 root to
+select the file explicitly.
 
 [pytest · Selecting and running tests](https://docs.pytest.org/en/8.4.x/how-to/usage.html)
 
@@ -182,43 +175,50 @@ A test that only prints a comparison can pass even when it prints `False`.
 A test function that returns `False` can also pass, with a warning.
 Use `assert` so pytest can identify the failed claim.
 
+(swe-l15)=
 ### Choose a case on each side of a transition
 
-The print shop accepts a nonnegative integer label count. A partly used
-sheet still counts. An empty job uses no paper.
+Each sheet holds eight labels. The print shop accepts nonnegative
+whole numbers of labels. A partly used sheet still counts. An empty job uses no paper.
 
-| Labels | Expected sheets | What the case checks |
-|---:|---:|---|
-| 0 | 0 | Smallest permitted job |
-| 7 | 1 | One open space on the sheet |
-| 8 | 1 | No open spaces and no extra sheet |
-| 9 | 2 | The first label on a second sheet |
+**Equivalence partitioning** groups inputs that the requirement treats
+the same way. Choose one representative from each group before looking
+at the code. For this job, group counts by what happens to the last
+sheet. [SWEBook §10.4.1](https://www.swebook.org/chapters/10-testing/index.html#1041-equivalence-class-coverage)
+calls these groups *equivalence classes*.
+
+| Kind of job | Representative | Expected sheets | Reason |
+|---|---:|---:|---|
+| Empty | 0 | 0 | There is nothing to print. |
+| Ends on a full sheet | 8 | 1 | All labels fit exactly. |
+| Ends on a partial sheet | 9 | 2 | One label needs a second sheet. |
+
+**Boundary values** help catch a rule that changes one step too early
+or too late. Following [SWEBook §10.4.2](https://www.swebook.org/chapters/10-testing/index.html#1042-boundary-value-coverage),
+include the neighbors of 8. Seven and nine both end on a partial sheet,
+but seven needs one sheet and nine needs two. The shared rule is to
+count the partial sheet. The total can differ.
 
 :::{admonition} Browser experiment A · A misleading pass
 :class: experiment
 
-Predict which label count will give the wrong number of sheets.
-Run the cell, then add `(0, 0)` and `(16, 2)` to the list on line 4.
-Compare each failing input's remainder after division by 8.
+Predict which comparisons will print `False`. Run the cell, then add
+`(16, 2)` to the list on line 4 to check a second exact fit.
 :::
 
 ```{code-cell} python
 def sheets(labels):
     return labels // 8 + 1
 
-for labels, expected in [(7, 1), (8, 1), (9, 2)]:
+for labels, expected in [(0, 0), (7, 1), (8, 1), (9, 2)]:
     actual = sheets(labels)
     print(labels, "expected", expected, "got", actual, actual == expected)
 ```
 
-Line 2 counts full sheets with integer division and then adds one for
-every input. Seven labels give `0 + 1`. Eight give `1 + 1` even though
-there is no ninth label. The original sheet counts are `1, 2, 2`.
-The added cases expose the same defect. Zero labels give 1 instead
-of 0, and 16 labels give 3 instead of 2. Every failing input leaves
-a remainder of zero, so there are no leftover labels for the extra sheet.
-
-The cases 7, 8 and 9 test the rule just below, at and just above a full sheet. See [SWEBook §10.4.2 · Boundary values](https://www.swebook.org/chapters/10-testing/index.html#1042-boundary-value-coverage) for another example with both a lower and an upper limit.
+The comparisons fail for 0 and 8. Line 2 always adds a sheet. For
+seven and nine labels that extra sheet holds the leftover labels.
+For eight, `8 // 8` already counts the only sheet needed. The added case
+gives `2 + 1` instead of 2. All three failures leave a remainder of zero.
 
 A new test should capture the reason for the failure. Add this to
 `test_printing.py`, then run the entire file again.
@@ -228,7 +228,7 @@ def test_full_sheet_needs_no_extra_paper():
     assert sheets(8) == 1
 ```
 
-<p class="l01-practice"><strong>Try P15.1</strong> in <code>practice/lesson15.md</code> to write search tests that reveal a defect before you edit the function.</p>
+<p class="l01-practice"><strong>Try P15.1</strong> · Expose a search defect with a test.</p>
 
 (l15-review-tests)=
 ## Reading failures and protecting a repair
@@ -253,15 +253,29 @@ E        +  where 2 = sheets(8)
 | Eight labels fit on one sheet. | The requirement supports the test. Repair the calculation. |
 
 A failure tells you the two values disagree. The requirement decides
-which value to trust. Check the setup too. A test that reuses a printer
-from an earlier test may begin with a job already in its queue.
+which value to trust. Here the test uses the shop’s stated capacity of
+eight, so the extra sheet comes from the calculation.
 
 ### Keep the failing case as a regression test
 
-A **regression test** detects a defect if it returns after a repair.
-Keep the eight-label case in the suite. In `printing.py` replace
-the original body with a calculation that separates complete sheets
-from the leftover labels.
+Removing `+ 1` looks like a repair. Predict the result for nine labels
+before comparing the two tests.
+
+| Calculation | Eight labels, expect 1 | Nine labels, expect 2 |
+|---|---|---|
+| `labels // 8 + 1` | 2, fails | 2, passes |
+| `labels // 8` | 1, passes | 1, fails |
+
+The second version introduces a **regression**. A partial sheet used
+to count, and now the ninth label has nowhere to go. Keep both tests.
+The eight-label test first reproduces the defect. Once the repair
+passes, that same case becomes a **regression test** that catches the
+defect if it returns. [SWEBook §10.1.7](https://www.swebook.org/chapters/10-testing/index.html#1017-debugging-from-failure-to-regression-test)
+describes how to turn a failure into a lasting check.
+
+In `printing.py`, use `divmod(labels, 8)` to get the number of full
+sheets and the number of labels left over. Add a sheet only when
+labels remain.
 
 ```python
 def sheets(labels):
@@ -271,22 +285,25 @@ def sheets(labels):
     return full
 ```
 
-For eight labels, `divmod(8, 8)` returns `(1, 0)` and the last line
-returns 1. For nine, `(1, 1)` takes the other path. Run the failing
-test first to confirm the repair, then run the entire file. Returning
-only `full` would pass the full-sheet test and fail the partial-sheet
-test. Each test protects a different decision.
+For eight labels, `divmod(8, 8)` returns `(1, 0)`. The zero remainder
+skips the `if` body and the last line returns 1. For nine, `(1, 1)`
+gives a nonzero remainder, so the function returns 2. Rerun the
+full-sheet test, then the entire file. Both tests should pass.
 
 Keep unrelated behaviors in separate named functions. The first failed
 assertion stops that test function. Pytest normally continues to the next
 test, so a failure in one behavior need not hide a failure in another.
 
+The sheet counter had the wrong calculation. A test can also have the
+wrong expectation. Compare both against the shop’s rule for marking
+print jobs urgent.
+
 :::{admonition} Browser experiment B · Distinguish a test error from a function error
 :class: experiment
 
-A priority is urgent at **12 or higher**. Use that rule to decide the
-expected results for 11, 12 and 13. Find one error in the test data
-and one in the function. Fix them on separate runs.
+A priority is urgent at **12 or higher**. The two groups are below 12
+and at least 12. Predict the results just below, at and just above 12.
+Correct the expectation for 11 first and rerun before editing the function.
 :::
 
 ```{code-cell} python
@@ -316,15 +333,16 @@ must also agree with the rule.
 [pytest · Interpreting assertions](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
 · [Python · Quotient and remainder](https://docs.python.org/3.11/library/functions.html#divmod)
 
-<p class="l01-practice"><strong>Try P15.2</strong> in <code>practice/lesson15.md</code> to repair the search and rerun the same tests.</p>
+<p class="l01-practice"><strong>Try P15.2</strong> · Repair the search and rerun the tests.</p>
 
 ## Choosing the right expectation
 
 ### An exception can be the intended result
 
-A reciprocal calculation accepts positive lengths. For a nonpositive
-length the contract requires `ValueError`. Predict whether the first
-`print` call on line 7 finishes when the length is zero.
+So far the tests have expected a return value. A function that computes
+the reciprocal of a length, `1 / length`, accepts only positive lengths.
+For a nonpositive length its contract requires `ValueError`. Predict
+whether the first `print` call on line 7 finishes when the length is zero.
 
 ```{code-cell} python
 def reciprocal(length):
@@ -335,13 +353,13 @@ def reciprocal(length):
 try:
     print(reciprocal(0))
 except ValueError as exc:
-    print(type(exc).__name__, str(exc))
+    print(exc)
 ```
 
 Expected output
 
 ```text
-ValueError length must be positive
+length must be positive
 ```
 
 The function raises on line 3 before performing the division. Control
@@ -408,10 +426,10 @@ Use exact equality for counts, identifiers and required text.
 
 ### Capture the earlier state
 
-A method can return the right value and still change the wrong object.
-Before testing a change, decide what evidence of the old state you
-will need. Predict which name below will still describe the queue
-before the append.
+To check whether a print queue changed, you need a record of its
+earlier contents. The list below starts with one job, `"a"`. Predict
+whether `alias` or `snapshot` will still show just that job after the
+program adds `"b"`.
 
 ```{code-cell} python
 queue = ["a"]
@@ -444,11 +462,14 @@ can still share their inner lists.
 
 ### Check that each printer owns its queue
 
-A printer accepts each job ID once. Sending job 41 twice to printer A
-should leave one entry in A and no entry in B. Trace the required
-state before you inspect the implementation.
+Each printer should have its own queue and accept each job ID once.
+Compare the implementation below with these **required** states.
 
-<div class="object-visual" role="group" aria-label="The desired state after submitting job 41 twice to printer A is a single entry for A and an empty queue for printer B."><div class="object-labels"><code>A.jobs</code><span>→</span><code>B.jobs</code><span>↘</span></div><div class="object-list"><span class="visual-caption">A after each submission</span><div class="slots"><span><small>first</small><b>[41]</b></span><span><small>second</small><b>[41]</b></span></div></div><div class="object-binding"><code>B.jobs</code><strong>[]</strong><span>B received no job</span></div></div>
+| Action | Expected `a.jobs` | Expected `b.jobs` |
+|---|---|---|
+| Create both printers | `[]` | `[]` |
+| First `a.submit(41)` | `[41]` | `[]` |
+| Second `a.submit(41)` | `[41]` | `[]` |
 
 :::{admonition} Browser experiment C · Detect an accidentally shared queue
 :class: experiment
@@ -519,7 +540,7 @@ use job 41, so an implementation that always stores 41 could pass both.
 To expose that defect, submit 72 to a fresh printer and verify that its
 queue contains exactly `[72]`.
 
-<p class="l01-practice"><strong>Try P15.3</strong> in <code>practice/lesson15.md</code> to check a method’s result, the remaining history and a second instance.</p>
+<p class="l01-practice"><strong>Try P15.3</strong> · Test a method’s result and object state.</p>
 
 ## Troubleshooting
 
@@ -537,16 +558,14 @@ you cannot identify one, reconsider the input or the assertion.
 
 ## Assignments and submission
 
-Save your changes and run checks from the **HW4 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW4 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson15.md` and `practice/lesson15.py` | `python check.py --practice 15` |
-| Graded homework | `lesson15.md`, `test_lesson15.py` and `lesson15.py` | `python check.py --lesson 15` |
+| Homework | `lesson15.md`, `test_lesson15.py` and `lesson15.py` | `python check.py --lesson 15` |
 
-Use `python -m pytest -q test_lesson15.py` to see the individual homework
-test results. Complete the Lesson 15 entry in `DOCUMENTATION.md`. Commit,
-push and verify your work on GitHub. **HW4 is due before class at Lesson 18.**
+`python -m pytest -q test_lesson15.py` runs the homework tests directly.
+
+**HW4 is due before class at Lesson 18.**
 
 **Next lesson** · [Design and refactoring](lesson16.ipynb) starts with
 **Check 4** on material through Lesson 15. Bring the provided Python

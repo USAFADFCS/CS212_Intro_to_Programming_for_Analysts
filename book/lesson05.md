@@ -23,12 +23,7 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-Suppose a sensor reports the readings `[4, 9, 6]` in order. If you need
-the number of readings above 5, the answer is `2`. If you need the
-readings themselves, the answer is `[9, 6]`. Decide what one item
-contributes to your answer before choosing a loop.
-
-| Term | What the operation keeps | Example |
+| Term | Meaning | Example with `[4, 9, 6]` |
 |---|---|---|
 | **Filter** | Items that meet a condition | Readings above 5 give `[9, 6]`. |
 | **Transform** | A new value for each item | Adding 10 gives `[14, 19, 16]`. |
@@ -36,6 +31,7 @@ contributes to your answer before choosing a loop.
 | **Aggregate** | A summary of many values | The total of all three readings is `19`. |
 | **Search** | A match or its position | The first 9 is at index `1`. |
 | **State** | Information needed on the next iteration | When you reach 6, the previous reading was 9. |
+| **Boolean mask** | One `True` or `False` for each position | Checking which readings exceed 5 gives `[False, True, True]`. |
 | **Accumulator** | A variable that holds a running result | A running total goes from `0` to `4` to `13` to `19`. |
 
 ### Keywords and built-in functions
@@ -48,16 +44,12 @@ contributes to your answer before choosing a loop.
 | `[x for x in readings if x > 5]` | Build a list of readings above 5. |
 | `continue` | Skip the rest of this pass and try the next item or condition test. |
 | `break` | Exit the innermost loop and skip its `else` clause. |
-| `else:` aligned with `for` or `while` | Run this block once when the loop finishes normally, even after zero passes. |
+| `else:` aligned with `for` or `while` | Run this block once when a `for` loop runs out of items or a `while` condition becomes false, even if the body ran zero times. A `break` exits the loop early and skips this block. |
 
 `enumerate` and `zip` supply their results as the loop asks for them.
 The commas in the loop header **unpack** each pair into two names.
 The bracketed expression is a **list comprehension**. It builds the
 whole result list.
-
-Use {ref}`Live Code <browser-live>` to try the examples. For practice,
-open **HW2** in VS Code and edit `practice/lesson05.py`. Use the
-environment with {ref}`NumPy from Lesson 4 <setup-04>`.
 
 ## Loop variables and list items
 
@@ -80,15 +72,28 @@ a comparison and the index to locate its position in the original list.
 
 ### Reassigning a name and replacing a list item
 
-In the diagram, `readings` and `alias` refer to one list. On the
-first pass, the loop assigns `4` to `reading`. Adding 10 produces a new
-integer, `14`. The target on the left of `=` determines where Python
-stores the result.
+After `alias = readings`, **two names refer to one list**. You can
+look up its first item as either `readings[0]` or `alias[0]`. Both lookups
+give `4`. Each pass of the loop starts by assigning the current item to a third name, `reading`.
 
-<div class="object-visual" role="group" aria-label="Two names refer to one list; the loop variable refers to an element. Rebinding the loop variable does not replace a list slot.">
-  <div class="object-labels"><code>readings</code><span>↘</span><code>alias</code><span>↗</span></div>
-  <div class="object-list"><span class="visual-caption">one list object</span><div class="slots"><span><small>index 0</small><b>4</b></span><span><small>index 1</small><b>9</b></span><span><small>index 2</small><b>6</b></span></div></div>
-  <div class="object-binding"><code>reading</code><span>binds to the current integer</span><strong>4 → 14</strong><span>rebinding this name leaves index 0 alone</span></div>
+The two runs below start with the same values. On the first pass,
+`reading = reading + 10` makes `reading` refer to `14`. The list still
+contains `4` at index 0. The run on the right takes one more step.
+It writes `14` into the list at that index.
+
+<div class="l04-map pass-demo" data-pass-demo role="group" aria-label="Compare two runs of the loop at the end of each pass">
+<div class="l04-operation"><code>readings = [4, 9, 6]
+alias = readings</code></div>
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Show the end of a loop pass"><span>Show</span><button type="button" aria-pressed="true">Pass 1</button><button type="button" aria-pressed="false">Pass 2</button><button type="button" aria-pressed="false">Pass 3</button></div>
+</div>
+<div class="pass-step"><code>index = 0</code><code>reading = 4 + 10</code><b>reading now holds 14</b></div>
+<div class="pass-pair">
+<div><strong>Reassign the loop variable</strong><code>reading = reading + 10</code><span>List shared by <code>readings</code> and <code>alias</code></span><div class="pass-values"><b class="selected">4</b><b>9</b><b>6</b></div></div>
+<div><strong>Also replace the list item</strong><code>reading = reading + 10
+readings[index] = reading</code><span>List shared by <code>readings</code> and <code>alias</code></span><div class="pass-values"><b class="selected">14</b><b>9</b><b>6</b></div></div>
+</div>
+<div role="status" aria-atomic="true">At index 0, both names still show 4 in the first run. In the second run both show 14.</div>
 </div>
 
 :::{admonition} Browser experiment A · Trace the two assignments
@@ -114,18 +119,14 @@ print("readings:", readings)
 print("alias:", alias, "same list:", alias is readings)
 ```
 
-| After the first pass | `reading` | `readings[0]` | `alias[0]` |
-|---|---:|---:|---:|
-| `replace_slots = False` | 14 | 4 | 4 |
-| `replace_slots = True` | 14 | 14 | 14 |
+Line 6 changes what `reading` refers to. On the next pass the loop
+assigns the next item to `reading`, so the previous calculation is lost
+unless you saved it. Line 8 saves it by replacing the list item.
 
-Line 6 assigns the new integer to `reading`. The next pass assigns
-another item from the list to that same name. Only line 8 writes
-the result back to the list. With `replace_slots = False`, both
-`readings` and `alias` still show `[4, 9, 6]` at the end of the loop.
-With `replace_slots = True`, both show `[14, 19, 16]`.
-The identity test `is` gives `True` in both runs because the two names
-still refer to the same list.
+With `replace_slots = False`, both names still show `[4, 9, 6]` after the
+loop. With `True`, both show `[14, 19, 16]`. The identity test
+`alias is readings` gives `True` in both runs because the two names
+refer to the very same list.
 
 Keep the flag on. Change line 2 to `alias = readings.copy()`. Now
 `alias` keeps `[4, 9, 6]` and the identity test gives `False`.
@@ -366,7 +367,7 @@ Inside a function, `return` ends the entire call. Use it when the caller
 can have the result immediately. Use `break` when the function still has
 work to do after the loop. Revisit {ref}`skipping a record and stopping a loop <l03-loop-control>`.
 
-<p class="l01-practice"><strong>Try P5.1</strong> in <code>practice/lesson05.md</code> to distinguish finding a second match from exhausting the list.</p>
+<p class="l01-practice"><strong>Try P5.1</strong> · Find a second match or exhaust the list.</p>
 
 ### One last attempt and the retry limit
 
@@ -480,7 +481,7 @@ a break in the run before checking the best length, the report can miss
 the final record. Cover both a reset and a run that reaches the end when
 you test a loop.
 
-<p class="l01-practice"><strong>Try P5.2</strong> in <code>practice/lesson05.md</code> to distinguish a change across a threshold from a reading that stays high.</p>
+<p class="l01-practice"><strong>Try P5.2</strong> · Detect crossings of a threshold.</p>
 
 ## Pairing records
 
@@ -562,89 +563,134 @@ places.
 
 [Python · zip](https://docs.python.org/3.11/library/functions.html#zip)
 
-## Lists and NumPy arrays
+(lists-and-numpy-arrays)=
+## Comparing a loop with NumPy
 
-### Repetition and scaling
+### Count extra seats where they are needed
 
-A Python list and a one-dimensional NumPy array can display the same
-numbers. The type determines what `*` does. Predict the length of each
-result for three input values.
+Four classes meet in separate rooms at the same time. Each class
+must stay in its assigned room. Calculate how many extra seats to
+bring in. An empty seat in room C cannot help anyone in room A.
 
-:::{admonition} Browser experiment C · Compare operations
+| Room | A | B | C | D |
+|---|---:|---:|---:|---:|
+| People | 23 | 16 | 12 | 19 |
+| Seats | 20 | 16 | 15 | 17 |
+| People minus seats | 3 | 0 | −3 | 2 |
+| Needs more seats | True | False | False | True |
+
+Room A needs three seats and D needs two. Adding **all** four
+differences gives 2 because the three spare seats in C cancel A’s
+shortage. To get the required **5**, add only positive differences.
+
+Both versions use `people = [23, 16, 12, 19]` and `seats = [20, 16, 15, 17]`.
+Position 0 in both lists describes A, position 1 describes B, and so on.
+In the array version, `np` is the usual alias for NumPy.
+
+::::{grid} 1 1 2 2
+:gutter: 3
+:class-container: comparison-grid
+
+:::{grid-item-card} Loop · decide one room at a time
+:class-card: comparison-card
+
+```python
+total = 0
+for count, limit in zip(people, seats):
+    gap = count - limit
+    if gap > 0:
+        total += gap
+```
+:::
+:::{grid-item-card} NumPy · select with a Boolean mask
+:class-card: comparison-card
+
+```python
+counts = np.array(people)
+limits = np.array(seats)
+gaps = counts - limits
+over = gaps > 0
+extra = gaps[over]
+total = extra.sum()
+```
+:::
+::::
+
+The loop uses `if` to decide whether to add each difference.
+NumPy subtracts the two arrays **element by element**. For room C,
+the subtraction at index 2 gives `12 - 15`, or `-3`.
+
+In {ref}`Lesson 4 <l04-arrays>` a comparison produced a
+**Boolean mask**. Here we use that mask as an index. The expression
+`gaps[over]` keeps each value whose matching flag is `True`, in the
+original order. The result can be shorter than the input.
+
+| Expression | Values | What one position represents |
+|---|---|---|
+| `gaps` | `[3, 0, -3, 2]` | One difference per room |
+| `over` | `[True, False, False, True]` | One decision per room |
+| `gaps[over]` | `[3, 2]` | The shortage in one over-capacity room |
+
+The second value in `extra` comes from D, at index 3 in `gaps`.
+Keep the mask if you need to know **which** rooms are over capacity.
+Use `extra.sum()` when you need the combined shortage. Combining
+many values into one result this way is called a **reduction**.
+
+:::{admonition} Browser experiment C · Check the two totals
 :class: experiment
 
-Run the cell and compare values and types. Replace `-2` with `0`
-and check the middle value of the mask. Restore `-2`, then multiply
-both the list and the array by 3 on lines 5 and 6. Compare the lengths
-of the two results.
+Run both versions. Then replace `> 0` with `>= 0` in **both** tests.
+Predict what changes in the mask, the selected values and the totals.
 :::
 
 ```{code-cell} python
 import numpy as np
 
-values = [3, -2, 5]
-array = np.array(values)
-print("list * 2:", values * 2)
-print("array * 2:", array * 2)
-print("array > 0:", array > 0)
-print("result types:", type(values * 2).__name__, type(array * 2).__name__)
-```
+people = [23, 16, 12, 19]
+seats = [20, 16, 15, 17]
 
-| Expression | Original result | Type |
-|---|---|---|
-| `values * 2` | `[3, -2, 5, 3, -2, 5]` | `list` |
-| `array * 2` | `[6, -4, 10]` | `ndarray` of integers |
-| `array > 0` | `[True, False, True]` | `ndarray` of Booleans |
+loop_total = 0
+for count, limit in zip(people, seats):
+    gap = count - limit
+    if gap > 0:
+        loop_total += gap
 
-List multiplication repeats the sequence. NumPy multiplies each
-element and keeps the shape. The comparison also produces one
-Boolean per element.
-
-- Replacing −2 with zero leaves the middle flag `False` because zero
-  fails `0 > 0`. With zero still in the array, `array >= 0` gives three
-  `True` values.
-- With the original data and a multiplier of 3, the list contains
-  three copies of the original three values, for a length of 9.
-  The array contains just three values, `[9, -6, 15]`. The printed
-  labels still say `* 2` unless you edit the quoted text too.
-
-### Comparing two implementations
-
-A program already uses Python lists. You want to compare its results
-with a version that uses arrays. Predict what changing the array results
-to lists will do to their lengths.
-
-```{code-cell} python
-import numpy as np
-
-values = [3, -2, 5]
-array = np.array(values)
-
-print(values * 2)
-print((array * 2).tolist())
-print((array > 0).tolist())
+counts = np.array(people)
+limits = np.array(seats)
+gaps = counts - limits
+over = gaps > 0
+extra = gaps[over]
+print("Over capacity:", over.tolist())
+print("Selected gaps:", extra.tolist())
+print("Totals:", loop_total, extra.sum())
 ```
 
 ```text
-[3, -2, 5, 3, -2, 5]
-[6, -4, 10]
-[True, False, True]
+Over capacity: [True, False, False, True]
+Selected gaps: [3, 2]
+Totals: 5 5
 ```
 
-`.tolist()` converts the array values into a Python list. It preserves
-the three positions. Conversion takes place **after** the calculation,
-so it cannot make scaling and repetition equivalent.
+With `>= 0`, room B also qualifies. The mask becomes
+`[True, True, False, True]` and the selected gaps become `[3, 0, 2]`.
+Both totals still equal 5 because the extra zero adds nothing.
+Checking only the total would miss a mistake in the rule for flagging rooms.
 
-Replace `print(values * 2)` with `print([x * 2 for x in values])`.
-Now the first two lines agree. In the list version, `x` is a number,
-so multiplication scales one value at a time. Compare the original
-result types as well as their contents when the caller expects a
-particular type.
+Restore `> 0` and change `people` to `[20, 16, 12, 17]`. No room is
+over capacity. All four flags are `False`, the selection is empty and
+both totals are zero. The loop keeps its initial value and NumPy
+returns zero for the sum of an empty selection.
 
-[NumPy · Basic operations](https://numpy.org/doc/2.4/user/quickstart.html#basic-operations)
-· [NumPy · Converting an array to a list](https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.tolist.html)
+Use a loop when the next decision depends on an earlier result or
+when the search can stop early. Here each room can be checked
+independently, so the array version lets you inspect all the differences
+and decisions together. Both versions require the two inputs to describe
+the same rooms in the same order.
 
-<p class="l01-practice"><strong>Try P5.3</strong> in <code>practice/lesson05.md</code> to compare a loop and an array calculation on paired measurements.</p>
+[NumPy · Boolean indexing](https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing)
+· [NumPy · Summing array elements](https://numpy.org/doc/2.4/reference/generated/numpy.sum.html)
+
+<p class="l01-practice"><strong>Try P5.3</strong> · Compare a loop and an array calculation.</p>
 
 ## Troubleshooting
 
@@ -659,23 +705,20 @@ particular type.
 | A paired report has fewer rows than expected. | Compare lengths and confirm the ordering of the records before using `zip`. |
 | Two results look alike but the checker disagrees. | Inspect the type of each result and, for arrays, its shape and element type. |
 
-When refactoring, try the same inputs on both versions. Include an
-empty collection if the contract allows one, a value exactly at the
-boundary and a match in the last position. Check that the input stays
+When comparing two ways to solve a problem, try the same inputs on
+both. Include an empty collection if the input rules allow one, a
+value exactly at the boundary and a match in the last position. Check that the input stays
 unchanged if the caller needs to reuse it. Choose the version whose
 updates and result you can explain most easily.
 
 ## Assignments and submission
 
-Run the checks from the **HW2 root** after saving your files.
-
-| Work | Instructions and code | Check |
+| Work in HW2 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson05.md` and `practice/lesson05.py` | `python check.py --practice 5` |
-| Graded homework | `lesson05.md` and `lesson05.py` | `python check.py --lesson 5` |
+| Homework | `lesson05.md` and `lesson05.py` | `python check.py --lesson 5` |
 
-Record assistance in `DOCUMENTATION.md`. Review, commit and push your
-changes. **HW2 is due before class at Lesson 9.**
+**HW2 is due before class at Lesson 9.**
 
 **Next lesson** · [Function design, decomposition and recursion](lesson06.ipynb).
-Keep using HW2. **Check 2 is at Lesson 7.**
+**Check 2 is at Lesson 7.**

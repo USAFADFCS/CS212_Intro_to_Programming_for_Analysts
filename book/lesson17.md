@@ -11,8 +11,7 @@ kernelspec:
 
 # Lesson 17 · pandas DataFrames and selection
 
-**Complete the controlled PEX1 code review first.** Open HW4 in VS Code
-after you submit your review.
+**Complete the controlled PEX1 code review first.**
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -36,11 +35,8 @@ python -m pip install numpy==2.4.6 pandas==2.2.3
 python -c "import pandas as pd; print(pd.__version__)"
 ```
 
-Check for `2.2.3` before opening the practice file.
-
-In HW4, use `practice/lesson17.md` and `practice/lesson17.py` for practice.
-Each {ref}`Live Code <browser-live>` example creates its own data.
-If the browser displays a PyArrow warning, look below it for your output.
+Check for `2.2.3`. If the browser displays a PyArrow warning,
+look below it for your output.
 
 ## Vocabulary and pandas syntax
 
@@ -48,16 +44,17 @@ If the browser displays a PyArrow warning, look below it for your output.
 |---|---|---|
 | **Series** | A one-dimensional collection of values with labels | A visitor count for each exhibit ID |
 | **DataFrame** | A table whose columns share a row index | Gallery names and counts for the same exhibits |
-| **Index** | The ordered labels on an axis | The row labels `42, 17, 1` |
+| **Index** | The ordered labels along an axis, such as the rows of a table | The row labels `42, 17, 1` |
 | **Position** | A zero-based offset in the current order | Row position 1 is the second row |
 | **Shape** | The size of each dimension | `(3, 2)` means three rows and two columns |
-| **dtype** | The data type used to store values in a Series | `float64` can represent a missing count with `NaN` |
+| **dtype** | The data type used to store values in a Series | `float64` stores floating-point numbers. `NaN` stands for “not a number” and can mark a missing count. |
 | **Boolean mask** | A sequence of true or false selection decisions | Keep only exhibits with recorded counts below 10 |
 
 ### Reading pandas expressions
 
 The usual import is `import pandas as pd`. The name `pd` refers to the
-module. The name `exhibits` below refers to one DataFrame.
+module. `exhibits` below is a DataFrame with one row per exhibit.
+`counts` is its `visitors` column, a Series.
 
 | Expression | What to look for |
 |---|---|
@@ -77,13 +74,12 @@ brackets. Both show the first two rows.
 
 ### Count data columns separately from the index
 
-A museum sorts its exhibits by visitor count. The exhibit ID stays
-with the gallery when it moves. Its position in the report can change.
-In the table below, exhibit ID 1 identifies Textiles, while position 1
-identifies Maps, the second row.
+A museum records a visitor count for each exhibit. An exhibit’s ID stays
+with it when the report changes order. Its position may change. Here,
+exhibit ID 1 identifies Textiles, while position 1 identifies Maps,
+the second row.
 
-The museum uses exhibit IDs as its index. Only the last two columns below
-are data. The left side shows two different ways to identify each row.
+The exhibit IDs form the index. Only the last two columns are data.
 
 | Position | Index label (ID) | Gallery | Visitors |
 |---:|---:|---|---:|
@@ -97,6 +93,9 @@ The Textiles counter went offline. Replacing that missing count with
 zero would claim that nobody visited.
 
 ### Build a labeled column
+
+Start with just the gallery names. Give the Series the exhibit IDs as
+its index. Predict which name each lookup returns.
 
 ```python
 import pandas as pd
@@ -114,12 +113,53 @@ with `names = names.loc[[17, 42, 1]]` instead. Repeat both lookups.
 because exhibit 42 occupies the second position. To catch a mistaken
 positional lookup, move the specific record you want to find.
 
+### Read a table from CSV
+
+`pd.read_csv` takes column names from the header. Set `index_col="id"`
+to give the rows the same labels as the Series above. The example
+writes three records to `lesson17_exhibits.csv`, then reads that file
+into a DataFrame.
+
+:::{admonition} Browser experiment A · Inspect a missing observation
+:class: experiment
+
+Predict the shape and the number of missing visitor counts. Then change
+`1,Textiles,` to `1,Textiles,0`, rerun and compare how pandas displays
+the entire `visitors` column.
+:::
+
+```{code-cell} python
+import pandas as pd
+
+with open("lesson17_exhibits.csv", "w") as output:
+    output.write("id,gallery,visitors\n")
+    output.write("42,Glass,18\n")
+    output.write("17,Maps,0\n")
+    output.write("1,Textiles,\n")
+
+exhibits = pd.read_csv("lesson17_exhibits.csv", index_col="id")
+print(exhibits.head())
+print("Shape", exhibits.shape)
+print("Column types", exhibits.dtypes.to_dict())
+print("Missing counts", exhibits["visitors"].isna().sum())
+```
+
+The first run shows shape `(3, 2)` and one missing visitor count.
+Pandas infers `float64` for `visitors`
+and displays `18.0`, `0.0` and `NaN`. Use `.isna()` for a missing
+value because even `NaN` compared with itself fails an equality test.
+
+With the original data, `len(exhibits)` counts three rows while
+`exhibits["visitors"].count()` counts two observations. Entering zero
+for Textiles gives three observations and zero missing counts. The
+shape stays `(3, 2)`, and pandas now infers an integer column displaying
+`18`, `0` and `0`. Only the last entry in the CSV changed.
+
 ### Select a column or a table
 
-Both snippets use the three-row `exhibits` table above. To run them,
-create `exhibits` with the CSV cell in experiment A below, then append
-one snippet to that cell. Predict the shape with one pair of brackets
-and then with two.
+Append either snippet to experiment A. Both select the same three
+gallery names from `exhibits`. Predict the shape with one pair of
+brackets and then with two.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -151,12 +191,15 @@ A list of column labels keeps both dimensions.
 :::
 ::::
 
-`pd.DataFrame({"gallery": labels, "visitors": counts})` can build a frame
-from two equal-length lists. With a CSV, `pd.read_csv` uses the header for
-column names. Set `index_col` when one field identifies the records.
+### Build a table from records
 
-For rows already in memory, give each tuple position a column name. Move
-the ID column onto the row axis with `.set_index()`.
+If `labels` and `counts` are equal-length lists of gallery names and
+visitor counts, `pd.DataFrame({"gallery": labels, "visitors": counts})`
+builds a table with one column for each list.
+
+You can also supply rows. Here each tuple holds an ID followed by a wing
+name. Give those fields column names, then use `.set_index("id")` to
+move the IDs into the index.
 
 ```python
 records = [(3, "East"), (9, "West")]
@@ -165,42 +208,6 @@ print(wings.index.name, wings.shape)  # id (2, 1)
 ```
 
 The two IDs still label the rows. Only `wing` remains a data column.
-
-:::{admonition} Browser experiment A · Inspect a missing observation
-:class: experiment
-
-This CSV lives in memory so you can edit it here. Predict the shape and
-the number of missing visitor counts. Replace the last blank count with
-`0`, rerun and compare how pandas displays the entire `visitors` column.
-:::
-
-```{code-cell} python
-from io import StringIO
-import pandas as pd
-
-csv_text = """id,gallery,visitors
-42,Glass,18
-17,Maps,0
-1,Textiles,
-"""
-exhibits = pd.read_csv(StringIO(csv_text), index_col="id")
-print(exhibits.head())
-print("Shape", exhibits.shape)
-print("Column types", exhibits.dtypes.to_dict())
-print("Missing counts", exhibits["visitors"].isna().sum())
-```
-
-`StringIO` lets `read_csv` read the text as if it came from a file.
-The `id` field supplies the index. The first run shows shape `(3, 2)`
-and one missing visitor count. Pandas infers `float64` for `visitors`
-and displays `18.0`, `0.0` and `NaN`. Use `.isna()` for a missing
-value because even `NaN` compared with itself fails an equality test.
-
-With the original data, `len(exhibits)` counts three rows while
-`exhibits["visitors"].count()` counts two observations. Entering zero
-for Textiles gives three observations and zero missing counts. The
-shape stays `(3, 2)`, and pandas now infers an integer column displaying
-`18`, `0` and `0`. Only the last entry in the CSV changed.
 
 ### Recover numbers from a text column
 
@@ -238,7 +245,7 @@ recoverable once you verify the expected unit.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Converting to numbers](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
 
-<p class="l01-practice"><strong>Try P17.1</strong> in <code>practice/lesson17.md</code> to keep photo IDs attached to their exposure times.</p>
+<p class="l01-practice"><strong>Try P17.1</strong> · Match exposure times to photo IDs.</p>
 
 ## Choose an ID or a position
 
@@ -357,7 +364,7 @@ would give a Series instead.
 
 [pandas · Indexing and selecting data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
 
-<p class="l01-practice"><strong>Try P17.2</strong> in <code>practice/lesson17.md</code> to arrange a contact sheet and check its shape for a single photo.</p>
+<p class="l01-practice"><strong>Try P17.2</strong> · Check the shape of a contact sheet.</p>
 
 ## Make a decision for each row
 
@@ -414,11 +421,6 @@ Use `&` for both conditions, `|` for either, and `~` to invert the mask.
 Parenthesize each comparison. Python's `and` and `or` try to reduce an
 entire Series to one truth value, which is ambiguous.
 
-To ask whether each value belongs to a collection, use `.isin()`. Try
-`print(exhibits["gallery"].isin(["Glass", "Maps"]))` in experiment C.
-Glass and Maps receive `True`. Adding `"Prints"` to the list of names
-makes ID 26 a match too. The visitor counts play no role in this test.
-
 :::{admonition} Browser experiment C · Check the boundary
 :class: experiment
 
@@ -456,10 +458,21 @@ The third policy uses `|`, so either condition can admit a row. Textiles
 qualifies through `isna()` and Maps qualifies through `< 10`. Restoring
 the strict comparison excludes Prints. The visitor counts stay intact.
 
+To ask whether each value belongs to a collection, use `.isin()`. Try
+`print(exhibits["gallery"].isin(["Glass", "Maps"]))` at the end of experiment C.
+Glass and Maps receive `True`. Adding `"Prints"` to the list of names
+makes ID 26 a match too. The visitor counts play no role in this test.
+
+(swe-l17)=
 ### Keep a mask aligned when rows move
 
-A museum collects three fees. Before reversing their order, mark
-the fees below 7. Trace which IDs keep their flags after the reversal.
+The museum also checks admission fees. It sends the IDs of exhibits
+with fees below 7 to a reviewer. The display may reorder the rows.
+The **same IDs** must still qualify in the new display order. A check that only counts the selected
+rows could miss a swap.
+
+Read the three fees first. B and C qualify. Predict the order of those
+IDs after the reversal, then compare the two selection methods.
 
 ```{code-cell} python
 import pandas as pd
@@ -467,18 +480,20 @@ import pandas as pd
 fees = pd.Series([8, 4, 6], index=["A", "B", "C"])
 low = fees < 7
 reordered = fees.iloc[::-1]
-print(reordered.index.tolist())
-print(reordered.loc[low].index.tolist())
-print(reordered.iloc[low.to_numpy()].index.tolist())
+by_id = reordered.loc[low].index.tolist()
+by_position = reordered.iloc[low.to_numpy()].index.tolist()
+
+for selected in [by_id, by_position]:
+    print(selected, len(selected) == 2, set(selected) == {"B", "C"})
 ```
 
-Expected output
+| Selection | IDs displayed | Two rows | Correct IDs |
+|---|---|---|---|
+| `by_id` | `['C', 'B']` | `True` | `True` |
+| `by_position` | `['B', 'A']` | `True` | `False` |
 
-```text
-['C', 'B', 'A']
-['C', 'B']
-['B', 'A']
-```
+The two methods start from the same three flags. Trace which flag
+each record receives when the order changes.
 
 | Position after reversal | ID and fee | Flag matched by ID | Original flag at this position |
 |---|---|---|---|
@@ -486,10 +501,19 @@ Expected output
 | 1 | B, 4 | True | True, previously B |
 | 2 | A, 8 | False | True, previously C |
 
-Line 7 uses the labels on `low` to align the decisions with the
-reordered records. Line 8 discards the labels with `.to_numpy()`.
-The old positions now admit A even though its fee is 8. Both answers
-have length two, so checking only the count misses the defect.
+Line 6 matches each decision to its ID. Line 7 drops the labels with
+`.to_numpy()`, so the flag for C now admits A even though its fee is 8.
+
+**Check each promise separately.** Comparing sets ignores order. It
+checks membership because these IDs are unique. Comparing `by_id`
+with `["C", "B"]` also checks the display order for this particular run.
+If a caller sorted those IDs alphabetically, the set check would still
+pass and the order check would fail.
+
+[SWEBook §10.1.4 · Test oracles](https://www.swebook.org/chapters/10-testing/index.html#1014-test-oracles-evaluating-the-response-to-a-test)
+describes testing a property that should survive a change to the input.
+Here, reordering rows may change the order of the result while preserving
+which exhibits qualify.
 
 Change line 5 to `reordered = fees.iloc[[1, 2, 0]]`. The new order is
 B, C, A. The labeled mask selects B and C. The old positional mask
@@ -499,7 +523,7 @@ Add `low = reordered < 7` just after line 5. This rebuilds the flags
 as `[True, True, False]` in the new order. Both selections now return
 B and C because the positions and labels describe the same rows again.
 
-<p class="l01-practice"><strong>Try P17.3</strong> in <code>practice/lesson17.md</code> to decide which photos need review while preserving their IDs.</p>
+<p class="l01-practice"><strong>Try P17.3</strong> · Select photos for review.</p>
 
 ## Troubleshooting
 
@@ -520,9 +544,13 @@ rows were checked and none qualified.
 
 ## Assignments and submission
 
-Finish **HW4 Lesson 17** in `lesson17.md` and `lesson17.py` at the
-repository root. Run `python check.py --lesson 17`. Commit, push and
-verify your submission **before Lesson 18**.
+| Work in HW4 | Files | Check from the repository root |
+|---|---|---|
+| Practice | `practice/lesson17.md` and `practice/lesson17.py` | `python check.py --practice 17` |
+| Homework | `lesson17.md` and `lesson17.py` | `python check.py --lesson 17` |
+| Full homework | All graded lessons | `python check.py` |
+
+**HW4 is due before class at Lesson 18.**
 
 [Lesson 18](lesson18.ipynb) covers code review, integration and PA2
 preparation. **PA2 excludes pandas.** You will use it again in Lesson 20.

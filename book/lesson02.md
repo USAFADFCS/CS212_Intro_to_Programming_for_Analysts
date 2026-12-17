@@ -23,20 +23,15 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A weather station records **18°C** and **26°C**. In
-`mean = (18 + 26) / 2`, Python evaluates the expression on the right,
-then assigns the result to `mean`. A later statement can use that value
-to decide whether to flag the report.
-
 | Term | Meaning | Example |
 |---|---|---|
-| **Expression** | Code that produces a value | `(18 + 26) / 2` gives `22.0`. |
-| **Operator** | A symbol or keyword that acts on values | `+` adds the two readings. |
-| **Assignment** | Binding a name to a value | `mean = 22.0` gives the result a name. |
-| **Boolean** | A value of type `bool` | `True` or `False` |
-| **Condition** | An expression used to make a decision | `mean >= 20` is `True` here. |
-| **Branch** | A path through a decision | A reading of 22 takes the warm branch. |
-| **Function** | A named block of code you can call | `average(18, 26)` asks for the mean. |
+| **Expression** | Code that produces a value | `18 + 26` evaluates to `44`. |
+| **Operator** | A symbol or keyword that acts on values | In `18 + 26`, the `+` operator adds two integers. |
+| **Assignment** | Giving a name to a value | `total = 18 + 26` assigns `44` to `total`. |
+| **Boolean** | One of the two values of type `bool` | `True` or `False` |
+| **Condition** | An expression that determines whether to run a block of code | `total > 0` is true when `total` is `44`. |
+| **Branch** | One possible path through a decision | With `total = 44`, Python runs the indented code under `if total > 0:`. |
+| **Function** | A named operation you can call | `abs(-6)` returns `6`. |
 
 ### Keywords and built-in functions
 
@@ -45,7 +40,7 @@ a name Python makes available without an import.
 
 | Keywords | How to read them |
 |---|---|
-| `if`, `elif`, `else` | Test a condition, try another if it fails, then handle any remaining case. |
+| `if`, `elif`, `else` | `if` tests the first condition. Each `elif` tests another condition if no earlier branch ran. The `else` branch runs if all conditions were false. |
 | `and`, `or`, `not` | Require both conditions, accept either one, or reverse a truth value. |
 | `def`, `return` | Define a function and send a result back to its caller. |
 | `True`, `False`, `None` | The first two are Boolean values. `None` represents the absence of a value. |
@@ -54,40 +49,41 @@ a name Python makes available without an import.
 |---|---|---|
 | `type("18")` | Identify the type of the value. | `<class 'str'>` |
 | `isinstance("18", int)` | Check whether the value is an integer. | `False` |
+| `help(isinstance)` | Look up how to call a function. | Signature and documentation |
 
-### How to read a docstring
+### Read a function’s documentation with `help()`
 
-A **docstring** documents an object. In a Python terminal, try
-`help(isinstance)`. To see just the documentation text, read the
-`__doc__` attribute. Predict the last two lines of output. The quotes
-in `"18"` tell Python to construct a string containing two digits.
-
-Use the rocket menu and choose **Live Code** to edit and run the examples.
-Each cell in this chapter can run on its own. See
-{ref}`Browser help <browser-live>` for startup and offline options.
+A **docstring** describes what a function does. Pass the function itself
+to `help()` to see its signature and documentation. For example,
+`help(isinstance)` lets you check which argument goes first.
 
 ```{code-cell} python
-print(type.__doc__)
+help(isinstance)
 print(type("18"))
 print(isinstance("18", int))
 ```
 
-Read the first line of the documentation, `type(object) -> the object's type`.
-The parentheses show what you supply. The arrow points to what you get
-back. Line 2 passes the string `"18"` to `type`. Line 3 checks whether that string
-is an instance of `int`. The result is `False`.
+Find `isinstance(obj, class_or_tuple, /)` near the top of the help text.
+Read the call on line 3 against that signature.
 
-Remove the quotation marks around both occurrences of `18`. Now the
-last two lines display `<class 'int'>` and `True`. Replace `type.__doc__`
-with `isinstance.__doc__` and match the call to the signature. In
-`isinstance(18, int)`, the first argument supplies the value to inspect.
-The second names the type to check.
+| Part of the signature | What goes in the call |
+|---|---|
+| `obj` | `"18"` is the value to inspect. |
+| `class_or_tuple` | `int` is the type to check against. |
+| `/` | Supply the preceding arguments in order, without naming them. Leave the slash out of the call. |
 
-[Python · Built-in functions](https://docs.python.org/3.11/library/functions.html#isinstance)
+The final two lines print `<class 'str'>` and `False`. The function
+`type("18")` returns the class `str`. Python displays that class as
+`<class 'str'>` when you print it. The quotes around `"18"` make
+it a string, even though both characters are digits. Remove the
+quotes on lines 2 and 3. The same calls now print `<class 'int'>` and `True`.
 
-For the three practice activities, reopen **HW1** in VS Code. Write your
-practice code in `practice/lesson02.py`. The file `lesson02.py` at the
-top of HW1 holds your graded work.
+Compare `help(isinstance)` with `help(isinstance("18", int))`. In the
+second expression Python runs the inner call first, so you get help on
+the Boolean result `False`.
+
+[Python · `help()`](https://docs.python.org/3.11/library/functions.html#help)
+· [`isinstance()`](https://docs.python.org/3.11/library/functions.html#isinstance)
 
 ## Expressions and arithmetic
 
@@ -128,11 +124,11 @@ For two strings, `+` joins the text in order. For two integers, `+` adds
 their values. Mixing the two in `"18" + 26` raises `TypeError`. Inspect
 both operands if a calculation fails or produces a surprising result.
 
-If the station sends a quantity as text, use `int("18")` for a whole
-number or `float("18.5")` for a decimal. Convert at the point where you
-know what the text represents. For a station ID such as `"018"`,
-keeping the text preserves the leading zero. Converting back with
-`str(18)` gives `"18"`.
+Decide what the digits represent before converting them. If `"018"`
+is a count, `int("018")` gives the number `18` for arithmetic. If it is
+an ID, keep the string. Converting `18` back with `str(18)` gives
+`"18"` and loses the leading zero. For a decimal value, `float("18.5")`
+gives the number `18.5`.
 
 ### Order of operations
 
@@ -143,38 +139,37 @@ followed by **addition and subtraction**. Multiplication and division
 share a level. Addition and subtraction also share a level. Work left
 to right within each of those pairs.
 
-Compare the part of each expression that Python divides by two.
+The mean of 18 and 26 is their **sum divided by two**. The bold
+operation in each expression shows what Python calculates first.
 
-<div class="l02-math" role="group" aria-label="Compare division before addition with addition inside parentheses.">
-<div><strong>Division first</strong><code>18 + <b>26 / 2</b></code><code>18 + 13.0</code><b>31.0°C</b></div>
-<div><strong>Parentheses first</strong><code><b>(18 + 26)</b> / 2</code><code>44 / 2</code><b>22.0°C</b></div>
+<div class="l02-math" role="group" aria-label="Without parentheses, Python halves 26. With parentheses, Python halves the sum of 18 and 26.">
+<div><strong>Division first</strong><code>18 + <b>26 / 2</b></code><code>18 + 13.0</code><b>31.0</b></div>
+<div><strong>Parentheses first</strong><code><b>(18 + 26)</b> / 2</code><code>44 / 2</code><b>22.0</b></div>
 </div>
 
-A mean of two readings lies between them. The first calculation gives
-31.0°C, greater than either reading. That rules it out immediately.
-A result inside the range can still be wrong. With two readings, the
-mean must be equally far from each.
+The first expression halves only `26` and adds `18`. Its result, `31.0`,
+is larger than both inputs. The second expression halves `44`, giving
+`22.0`. That is exactly four away from each input.
 
 :::{admonition} Browser experiment A · Check the midpoint
 :class: experiment
 
-Run the original calculation, then change `first` to `-6`. Predict both
-results before rerunning. Compare the distance from each result to
-both readings.
+Run the cell. Change `first` to `-6` and predict the two results before
+rerunning. Check how far each result is from each input.
 :::
 
 ```{code-cell} python
 :tags: [experiment]
 first = 18
 second = 26
-print("Divide one reading:", first + second / 2)
+print("Divide the second value:", first + second / 2)
 print("Divide the sum:", (first + second) / 2)
 ```
 
-With −6°C and 26°C, the two results are **7.0** and **10.0**. Both
-fit the range. The distances from 7.0 are 13 and 19 degrees.
-Only 10.0 lies halfway between the readings, 16 degrees from each. In line 3, division halves the second reading alone. In
-line 4, parentheses make the entire sum the numerator.
+With `-6` and `26`, both results now lie between the inputs. Line 3
+gives `7.0`, which is 13 away from `-6` and 19 away from `26`.
+Line 4 gives `10.0`, which is 16 away from each. Checking both
+distances catches a mistake that a range check alone would miss.
 
 ### Division, floor division and remainder
 
@@ -188,31 +183,37 @@ many multiples of the divisor.
 | Division | `9 / 4 → 2.25` | `-9 / 4 → -2.25` |
 | Floor division | `9 // 4 → 2` | `-9 // 4 → -3` |
 | Remainder | `9 % 4 → 1` | `-9 % 4 → 3` |
+| Both results with `divmod()` | `divmod(9, 4) → (2, 1)` | `divmod(-9, 4) → (-3, 3)` |
 
-**A negative dividend.** On a number line, −9 lies between
-the multiples −12 and −8. Floor division chooses the lower multiple for
-this positive divisor. From −12, move three places to the right to reach
-−9. Predict the two lines this program prints.
+The built-in `divmod(a, b)` gives both results in one call. Read the
+pair from left to right. The first number is `a // b` and the second is
+`a % b`.
+
+**A negative dividend.** On a number line, −9 lies between −12 and −8,
+two multiples of 4. Floor division rounds −2.25 down to −3. Starting at
+−3 × 4 = −12, move three places to the right to reach −9. That makes
+the remainder 3.
 
 ```{code-cell} python
 value = -9
 divisor = 4
-whole = value // divisor
-remainder = value % divisor
-print(whole, remainder)
-print(whole * divisor + remainder)
+print(divmod(value, divisor))
+print((value // divisor) * divisor + value % divisor)
 ```
 
-The first line displays `-3 3`. The second checks the answer by rebuilding
-the original value, `(-3) * 4 + 3`. Try `value = 9`, then `value = 8`.
-With 9, two groups of four leave one over. With 8, two groups use all
-eight items. A remainder of zero means the division is exact.
+Line 3 prints `(-3, 3)`. Line 4 uses the quotient and remainder
+to reconstruct the original number. It prints `-9` because
+`(-3) * 4 + 3` equals `-9`.
+
+Try `value = 9`, then `value = 8`. The pairs are `(2, 1)` and `(2, 0)`.
+A remainder of zero means the division is exact.
 
 The operators `*`, `/`, `//` and `%` share a precedence level.
 `18 // 4 * 2` groups as `(18 // 4) * 2` and gives `8`. Moving the
 parentheses to `18 // (4 * 2)` gives `2`.
 
 [Python tutorial · Numbers](https://docs.python.org/3.11/tutorial/introduction.html#numbers)
+· [`divmod()`](https://docs.python.org/3.11/library/functions.html#divmod)
 · [Python · Operator precedence](https://docs.python.org/3.11/reference/expressions.html#operator-precedence)
 
 ## Conditions and early returns
@@ -220,8 +221,9 @@ parentheses to `18 // (4 * 2)` gives `2`.
 ### From a comparison to a decision
 
 A comparison produces a Boolean. `=` assigns a value to a name, while
-`==` checks whether two values are equal. With `t = 20`, a single
-character can decide which side of a boundary includes 20.
+`==` checks whether two values are equal. A weather station reports
+a temperature `t` in degrees Celsius. Set `t = 20` and compare the
+results of `>` and `>=` at that exact value.
 
 | Condition | Expression | Result |
 |---|---|---|
@@ -232,9 +234,10 @@ character can decide which side of a boundary includes 20.
 | Below 20 | `t < 20` | `False` |
 | At most 20 | `t <= 20` | `True` |
 
-An `if` statement runs its indented block when its condition is true.
-A colon ends the condition. Indent the block four spaces. Returning
-to the previous indentation level ends the block.
+In `if t >= 20:`, the condition is true at 20°C, so Python takes
+the `if` branch. With `if t > 20:`, Python skips that branch.
+A colon ends the header. Indent the statements in the branch four
+spaces and return to the previous indentation level to end the block.
 
 ### Type hints and a guard clause
 
@@ -275,57 +278,51 @@ branch ran, even though subtraction would give the same result. Now
 try `"26"`. Python accepts the call, but line 2
 raises `TypeError` because it cannot order a string and a number.
 Type hints describe the expected types. They leave the supplied values
-unchanged. To guard against either of two conditions, combine the
-comparisons with `or`. For example, `t < -40 or t > 50` detects a
-reading outside a sensor’s range of −40°C through 50°C.
+unchanged.
 
 [Python tutorial · Function annotations](https://docs.python.org/3.11/tutorial/controlflow.html#function-annotations)
-
-<p class="l01-practice"><strong>Try P2.1</strong> in <code>practice/lesson02.md</code> to guard a calculation when either dimension leaves no usable space.</p>
 
 ## Short-circuit evaluation
 
 ### Evaluating comparisons from left to right
 
-The station marks readings that equal either 20°C or 30°C. A match
-with just one threshold is enough, so the expression uses `or`.
-Predict the output at 22°C. Then change `t` to 20 and to 30.
+A weather station sends a report for review if it has **no readings**
+or if its **mean temperature is at least 20°C**. Otherwise it files the
+report automatically. The station records the sum of the temperatures
+as `total` and the number of readings as `count`.
+
+With no readings, `total / count` would divide by zero. Trace line 3
+from left to right to see why this program can still make a decision.
 
 ```{code-cell} python
-t = 22
-at_boundary = t == 20 or t == 30
-print(at_boundary)
-print(not at_boundary)
+total = 0
+count = 0
+needs_review = count == 0 or total / count >= 20
+print("Needs review:", needs_review)
+print("File automatically:", not needs_review)
 ```
 
-At 22°C the program prints `False`, then `True`. Both comparisons fail.
-`not` reverses the Boolean result. At 20°C and 30°C the program prints
-`True`, then `False`, but the route to that answer differs.
+Python tests `count == 0` first. It gets `True`, which is enough to make
+the entire `or` expression true. **Python skips the division.** Line 4
+prints `Needs review: True`. On line 5, `not` reverses the Boolean
+value, so the program prints `File automatically: False`.
 
-| `t` | `t == 20` | `t == 30` | `at_boundary` |
-|---|---|---|---|
-| `20` | `True` | Skipped | `True` |
-| `30` | `False` | `True` | `True` |
-| `22` | `False` | `False` | `False` |
+This is **short-circuit evaluation**. Python stops as soon as it knows
+the result. Set `total = 44` and try `count = 2`, then `count = 3`.
+Both times the first comparison is false, so the mean decides the result.
 
-**Short-circuit evaluation** means Python stops once it can determine
-the result. For two comparisons `A` and `B`, Python evaluates `A` first.
-
-| Expression | If `A` is false | If `A` is true |
-|---|---|---|
-| `A and B` | Skip `B`. The result is `False`. | Evaluate `B` and use its result. |
-| `A or B` | Evaluate `B` and use its result. | Skip `B`. The result is `True`. |
-
-**Each side of `or` is a separate expression.** Try `print(t == 20 or 30)` with `t = 22`.
-The result is the number `30`. Python evaluates `(t == 20) or 30`.
-The first operand is false, so `or` returns the second operand. A
-nonzero number counts as true in an `if`. Write the full comparison
-on each side when you need a Boolean answer.
+| Total | Count | `count == 0` | `total / count >= 20` | `needs_review` |
+|---|---|---|---|---|
+| 0 | 0 | `True` | Skipped | `True` |
+| 44 | 2 | `False` | `True` (mean = 22.0) | `True` |
+| 44 | 3 | `False` | `False` (mean ≈ 14.67) | `False` |
 
 ### Guarding a division
 
-A station flags a mean of at least 20°C. An empty report should produce
-`False`. The expression `total / count` would fail if `count` were zero.
+The reviewer also needs to know whether the mean reached 20°C.
+An empty report requires review, but it has no mean. To flag a high
+mean, the report must have at least one reading **and** the mean
+must reach 20°C.
 
 :::{admonition} Browser experiment B · Skip division when the count is zero
 :class: experiment
@@ -338,23 +335,34 @@ Then set `total = 44` and compare `count = 2` with `count = 3`.
 :tags: [experiment]
 total = 0
 count = 0
-flagged = count > 0 and total / count >= 20
-print("Flagged:", flagged)
+high_mean = count > 0 and total / count >= 20
+print("High mean:", high_mean)
 ```
 
-| Total | Count | `count > 0` | Mean calculation | Flag |
+| Total | Count | `count > 0` | Mean calculation | `high_mean` |
 |---|---|---|---|---|
 | 0 | 0 | `False` | Skipped | `False` |
 | 44 | 2 | `True` | `44 / 2 = 22.0` | `True` |
 | 44 | 3 | `True` | `44 / 3 ≈ 14.67` | `False` |
 
-Return to zero readings. Reverse the two comparisons on line 3.
-Python now attempts the division first and raises `ZeroDivisionError`.
-Place the test that makes an operation safe **before** that operation.
-For a longer calculation, an early return can make the same rule
-easier to follow.
+At zero readings both programs skip the same division. The `or`
+expression stops at `True` because either reason is enough for review.
+The `and` expression stops at `False` because both conditions must hold
+for a high mean.
+
+| For two comparisons `A` and `B` | If `A` is false | If `A` is true |
+|---|---|---|
+| `A or B` | Evaluate `B` and use its result. | Skip `B`. The result is `True`. |
+| `A and B` | Skip `B`. The result is `False`. | Evaluate `B` and use its result. |
+
+Set `count = 0` again. Reverse the comparisons on line 3 so it reads
+`high_mean = total / count >= 20 and count > 0`. Python attempts the
+division first and raises `ZeroDivisionError` before it can check the
+count. Put the guard first to make the calculation safe.
 
 [Python · Boolean operations](https://docs.python.org/3.11/library/stdtypes.html#boolean-operations-and-or-not)
+
+<p class="l01-practice"><strong>Try P2.1</strong> · Guard an area calculation.</p>
 
 ## Decisions and boundaries
 
@@ -374,11 +382,16 @@ The chained comparison `20 <= t < 30` requires both `20 <= t` and
 `t < 30`. The lower endpoint belongs to the warm range. The upper one
 belongs to the hot range.
 
-An `if` / `elif` / `else` chain chooses the **first true condition**.
-Python considers an `elif` only when all earlier conditions failed.
-An `else` has no condition and covers whatever remains.
+At 19°C the first comparison, `20 <= t`, is false, so Python skips
+`t < 30`. At 22°C the first comparison is true, so Python checks the
+upper limit too. Both comparisons succeed, placing 22°C in the warm band.
 
 ### Independent decisions and mutually exclusive branches
+
+An `if` / `elif` / `else` chain runs the **first branch whose
+condition is true**. Python checks each `elif` only if every earlier
+condition was false. If none match, the `else` branch runs.
+Two separate `if` statements each make their own decision.
 
 Select **22**, then **30**. Before each selection, predict the final
 value of `label` on each side. The highlighted lines show which
@@ -425,7 +438,7 @@ Use a chain when the report needs one category. Use separate `if`
 statements when both actions should be possible. For example, a station
 can issue a heat alert **and** request a battery change in the same report.
 
-<p class="l01-practice"><strong>Try P2.2</strong> in <code>practice/lesson02.md</code> to decide where each endpoint belongs in a band.</p>
+<p class="l01-practice"><strong>Try P2.2</strong> · Classify the endpoints of a band.</p>
 
 ### Branch order sets priority
 
@@ -548,9 +561,11 @@ The original version would try to compare `None` with `20` and raise
 
 ### Return a mean and a label together
 
-A report needs both the numeric mean and a category for display.
-A **tuple** holds values in order. The hint `tuple[float, str]` says
-that the first value is a number and the second is text.
+A weather report needs both the mean temperature and its category.
+The ordered pair you saw with `divmod` is called a **tuple**. Here the
+function returns the mean and label as a single tuple. The hint
+`tuple[float, str]` says the first value is a floating-point number and
+the second is text.
 
 Before running the example, predict the label for readings of 18°C
 and 26°C. Trace the value assigned to `mean` before following the branches.
@@ -585,7 +600,7 @@ that checks only the mean misses this classification error.
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Tuples and unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
-<p class="l01-practice"><strong>Try P2.3</strong> in <code>practice/lesson02.md</code> to trace how a Boolean input changes a rectangle’s orientation.</p>
+<p class="l01-practice"><strong>Try P2.3</strong> · Trace how a Boolean changes a rectangle’s orientation.</p>
 
 ## Troubleshooting
 
@@ -605,17 +620,11 @@ explain the discrepancy. Inspect the values and their types.
 
 ## Assignments and submission
 
-Run the checks from the **HW1 root** after saving your edits.
-
-| Work | Instructions and code | Check |
+| Work in HW1 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson02.md` and `practice/lesson02.py` | `python check.py --practice 2` |
-| Graded homework | `lesson02.md` and `lesson02.py` | `python check.py --lesson 2` |
-
-Record assistance under **Lesson 2** in `DOCUMENTATION.md`. Review your
-changes, commit and push. Verify the submitted version in your assigned
-GitHub repository.
+| Homework | `lesson02.md` and `lesson02.py` | `python check.py --lesson 2` |
 
 **Next lesson** · [Iteration, file I/O and functions](lesson03.ipynb).
-Reopen HW1 for its last set of tasks. **HW1 is due before class at Lesson 4**,
+**HW1 is due before class at Lesson 4**,
 when you take Check 1.

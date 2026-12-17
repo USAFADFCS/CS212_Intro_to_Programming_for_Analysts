@@ -22,14 +22,16 @@
 
 ## Trace one input from the caller to the result
 
-A motor pool dispatcher reads a status report before assigning a vehicle.
-The report uses a fixed reserve of 10 miles. The team wants the report
-to show a warning when a range estimate is missing. Start with a record
+Return to the range calculation from Lesson 33. A teammate has built
+a status report around it. The dispatcher reads that report before
+assigning a vehicle, and the report assumes a 10-mile reserve.
+The team wants a warning when a range estimate is missing. Start with a record
 the current program can already handle.
 
-Look in the README for the command or function that produces the report.
-Search for the displayed text to find the caller. Here the caller is
-`range_status()` in `report.py`.
+In an unfamiliar project, start with the run command in the README
+and search the code for a displayed message. In this example, searching
+for `"Meets reserve"` leads to `range_status()` in `report.py`. That
+function calls `range_margin()` in a separate module.
 
 ```python
 from dispatch import range_margin
@@ -43,7 +45,9 @@ def range_status(remaining_mi: int, route_mi: int) -> str:
 ```
 
 Follow the import to `dispatch.py`. Its function works with the
-complete route distance, including the return trip.
+complete route distance, including the return trip. To run this example,
+save the two excerpts as `report.py` and `dispatch.py` in the same
+scratch folder, separate from your team’s project.
 
 ```python
 def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
@@ -125,9 +129,10 @@ tests now pass. Changing the check to `if not remaining_mi:` would
 send both `None` and `0` to the warning branch. The measured-zero test
 would fail even though the new warning still worked.
 
-Run `python -m pytest -q` to check the rest of the project. If a
-notebook also displays this status, import `range_status` from the
-module, restart the kernel and run all cells with the same examples.
+In a larger project, run `python -m pytest -q` to check the rest of
+the codebase after the focused tests pass. If a notebook also displays
+this status, import `range_status` from the module, restart the
+kernel and run all cells with the same examples.
 A notebook that kept an earlier import can show an old result after
 the module changes.
 

@@ -26,19 +26,15 @@ record, one rejected record and at least one executable assertion.
 
 ## Vocabulary and built-ins
 
-A drawing program has two pens. Each pen remembers its own color and
-distance drawn. Both use the same unit for display. A class gives you
-a place to define which values belong to each pen, which defaults they
-share and how a stroke changes the drawing.
-
 | Term | Meaning | Example |
 |---|---|---|
-| **Class** | A type that defines what its objects can do | `Pen` defines the operation `draw`. |
+| **Class** | A type that defines what its objects can do | `Pen` defines how a drawing pen responds to `draw`. |
 | **Instance** | One object of a particular class | `red = Pen("red")` creates a pen and assigns it to `red`. |
 | **Instance attribute** | A value stored on one object and accessed with a dot | `red.distance` records the distance drawn by one pen. |
 | **Class attribute** | A value defined on the class that instances can share | `Pen.unit` gives the default unit for displaying lengths. |
 | **State** | The values an object remembers between calls | A pen starts at zero and keeps the distance it has drawn. |
 | **Method** | A function defined on a class that you can call through an object | `red.draw(6)` asks the red pen to draw. |
+| **Encapsulation** | Keeping state together with the operations that maintain it | A pen updates its own distance each time a tool calls `draw`. |
 | **Receiver** | The object that receives a method call | The receiver in `red.draw(6)` is the object named `red`. |
 | **Alias** | A second name for the same object | After `selected = red`, either name reaches the same pen. |
 | **Invariant** | A rule that must hold after each operation | Moving backward can decrease position, but total distance can never decrease. |
@@ -50,7 +46,7 @@ share and how a stroke changes the drawing.
 | `class Pen:` | Define the type `Pen`. Indent the class body. |
 | `def __init__(self, color):` | Initialize a newly created pen using the supplied color. |
 | `self.color = color` | Save the argument on the current pen. |
-| `def draw(self, length):` | Define an instance method with one argument supplied by the caller. |
+| `def draw(self, delta):` | Define an instance method with one argument supplied by the caller. |
 | `isinstance(red, Pen)` | Check whether `red` is an instance of `Pen` or one of its subclasses. |
 | `selected is red` | Check whether both names refer to the very same object. |
 | `def __str__(self):` | Define the text returned by `str(pen)` and used by `print(pen)`. |
@@ -60,19 +56,14 @@ name by convention. Names such as `__init__` and `__str__` have two
 underscores on each side because Python recognizes those exact spellings
 for particular operations.
 
-Open **HW3** in VS Code. Write practice code in `practice/lesson12.py`.
-The graded file `lesson12.py` is in the repository root. Each
-{ref}`Live Code <browser-live>` cell defines the version of the class
-that it needs. Run each cell from the top when you change a definition.
-See {ref}`Homework and practice checks <course-homework>` for the repository workflow.
-
 ## From a record to a class
 
 ### Put the update rule in one place
 
-The two programs below both record a single stroke of length 6.
-In the first, the caller decides how to change the distance. In the
-second, the caller supplies the length and the pen updates itself.
+A drawing program tracks the distance drawn by each pen. The signed
+movement `delta` tells the pen how far to move and in which direction.
+A stroke of `-6` moves six units left. Both `-6` and `6` add six to the
+total distance. Compare where the two programs apply that rule.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -87,10 +78,11 @@ red = {
     "distance": 0
 }
 
-red["distance"] += 6
+delta = -6
+red["distance"] += abs(delta)
 ```
 
-`red["distance"]` increases from 0 to 6. Every caller that repeats this assignment must follow the same rule.
+The caller takes the absolute value. A second tool that adds `delta` directly would record a distance of −6.
 :::
 :::{grid-item-card} A pen with an operation
 :class-card: comparison-card
@@ -101,14 +93,14 @@ class Pen:
         self.color = color
         self.distance = 0
 
-    def draw(self, length):
-        self.distance += length
+    def draw(self, delta):
+        self.distance += abs(delta)
 
 red = Pen("red")
-red.draw(6)
+red.draw(-6)
 ```
 
-`red.distance` increases from 0 to 6. Three different tools can call `draw` and share one implementation.
+The pen takes the absolute value. Every tool that calls `draw(-6)` adds 6 to the distance.
 :::
 ::::
 
@@ -117,11 +109,10 @@ variables may be enough. A dictionary works well for a saved record
 whose fields you read together. A class becomes useful when many
 callers need the same operations to maintain related values.
 
-**Encapsulation** means giving an object responsibility for its own
-state and the operations that maintain it. In the class above a caller
-can still write `red.distance = -20`. Using `red.draw(...)` gives all
-callers one place to apply the drawing rule. You can change that rule
-later without rewriting every caller.
+**Encapsulation** gives the pen responsibility for updating its state.
+The caller supplies the signed movement. The pen decides how to count
+it. A caller can still bypass that rule by writing `red.distance = -20`.
+Python allows the assignment even though it breaks the pen’s invariant.
 
 ### Creating and initializing an instance
 
@@ -145,7 +136,7 @@ returns `None`. Let it reach the end of its body after the assignments.
 
 ### The receiver becomes `self`
 
-<div class="syntax-strip" role="group" aria-label="red dot draw of 6 invokes Pen draw with red as self and 6 as length."><code><span class="syntax-result">red</span>.<span class="syntax-iterate">draw</span>(<span class="syntax-select">6</span>)<br>Pen.<span class="syntax-iterate">draw</span>(<span class="syntax-result">red</span>, <span class="syntax-select">6</span>)</code><div class="syntax-key"><span class="syntax-result">receiver bound to self</span><span class="syntax-iterate">method on the class</span><span class="syntax-select">length argument</span></div></div>
+<div class="syntax-strip" role="group" aria-label="red dot draw of 6 invokes Pen draw with red as self and 6 as delta."><code><span class="syntax-result">red</span>.<span class="syntax-iterate">draw</span>(<span class="syntax-select">6</span>)<br>Pen.<span class="syntax-iterate">draw</span>(<span class="syntax-result">red</span>, <span class="syntax-select">6</span>)</code><div class="syntax-key"><span class="syntax-result">receiver bound to self</span><span class="syntax-iterate">method on the class</span><span class="syntax-select">signed movement</span></div></div>
 
 These are two ways to make **one** call. In the first form Python
 supplies the receiver as the first argument. In the second you supply
@@ -219,8 +210,8 @@ class Pen:
         self.color = color
         self.distance = 0
 
-    def draw(self, length):
-        self.distance += length
+    def draw(self, delta):
+        self.distance += abs(delta)
 
 red = Pen("red")
 blue = Pen("blue")
@@ -252,17 +243,9 @@ different arrow.
 
 ### Look up an instance setting or a class default
 
-Color and distance belong to each pen. A display unit is a useful
-shared default because a canvas can change how it labels all the
-pens at once. Give the class an attribute called `unit`. Record
-a separate value on a pen only if it needs its own display setting.
-
-<div class="object-visual" role="group" aria-label="Pens red and blue have distances eight and zero. Both use class attribute Pen.unit, initially millimeters."><div class="object-labels"><code>red</code><span>→</span><code>blue</code><span>→</span></div><div class="object-list"><span class="visual-caption">distance per pen</span><div class="slots"><span><small>red</small><b>8</b></span><span><small>blue</small><b>0</b></span></div></div><div class="object-binding"><code>Pen.unit</code><strong>"mm"</strong><span>shared display unit</span></div></div>
-
-For these ordinary data attributes, reading `red.unit` looks first
-on `red`. If there is no individual setting, Python continues to
-`Pen.unit`. Assigning `red.unit` creates or replaces a value on
-`red`. Assigning `Pen.unit` changes the class default.
+Each pen has its own color. The class supplies a default display unit
+through `Pen.unit`. When Python reads `blue.unit`, it first checks for
+an individual setting on `blue`. If it finds none, it uses `Pen.unit`.
 
 :::{admonition} Browser experiment B · Change the default or one pen
 :class: experiment
@@ -287,11 +270,11 @@ Pen.unit = "px"
 print(red.unit, blue.unit)
 ```
 
-| After statement | Class default | Individual setting on blue | Printed pair |
+| After statement | Source of `red.unit` | Source of `blue.unit` | Printed pair |
 |---|---|---|---|
-| `blue = Pen("blue")` | `"mm"` | None set | `mm mm` |
-| `blue.unit = "pt"` | `"mm"` | `"pt"` | `mm pt` |
-| `Pen.unit = "px"` | `"px"` | `"pt"` | `px pt` |
+| `blue = Pen("blue")` | Class default `"mm"` | Class default `"mm"` | `mm mm` |
+| `blue.unit = "pt"` | Class default `"mm"` | Blue’s own `"pt"` | `mm pt` |
+| `Pen.unit = "px"` | Class default `"px"` | Blue’s own `"pt"` | `px pt` |
 
 Both pens existed before the last change. Red picks up the new
 default because lookup still reaches the class. The individual
@@ -355,58 +338,70 @@ preserving references to its elements.
 [Python · Class and instance variables](https://docs.python.org/3.11/tutorial/classes.html#class-and-instance-variables)
 · [Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
-## Displaying an object's current state
+(swe-l12)=
+## Updating and displaying an object's state
 
-A brush description should reflect the current width. Trace the two
-calls to `__str__` and predict which value of `self.width` each reads.
+A brush starts three pixels wide. A slider and a keyboard shortcut can
+both request a new width. Each supplies an integer. The brush accepts
+positive widths and keeps its last valid width if it rejects a request.
+Predict what each call to `resize` returns and what the brush displays
+afterward.
 
 ```{code-cell} python
 class Brush:
-    def __init__(self, width):
-        self.width = width
+    def __init__(self):
+        self._width = 3
+
+    def resize(self, width):
+        if width <= 0:
+            return False
+        self._width = width
+        return True
 
     def __str__(self):
-        return f"Brush {self.width} px"
+        return f"Brush {self._width} px"
 
-brush = Brush(3)
+brush = Brush()
 print(brush)
-brush.width = 5
-print(str(brush))
+for width in [5, 0]:
+    accepted = brush.resize(width)
+    print(accepted, str(brush))
 ```
 
 Expected output
 
 ```text
 Brush 3 px
-Brush 5 px
+True Brush 5 px
+False Brush 5 px
 ```
 
-The first `print` asks for the string form of `brush`. Line 6 reads
-the current width when `__str__` runs. Line 10 changes the width.
-The second call uses `str(brush)` explicitly and gets a newly computed
-string. The caller decides whether to print, save or combine it with
-other text.
+Both `print(brush)` and `str(brush)` use `__str__` to read the current
+width. The first request stores 5. The second returns `False` **before**
+the assignment, so the brush still reports 5. Change the second request
+from 0 to 1 and the last line becomes `True Brush 1 px`. One pixel is the
+smallest valid width.
 
-Change line 10 to `brush.width = 12`. The second line becomes
-`Brush 12 px` because `__str__` reads the current attribute each time.
-If the initializer had saved the whole description once and `__str__`
-returned that stored text, the report would still say `Brush 3 px`.
-Computing the description on demand keeps the report consistent with
-the width used to draw.
+The two controls need only `resize` and `str`. Keeping the choice of
+how to store the width inside `Brush` is **information hiding**. The
+leading underscore in `_width` signals that callers should leave it
+alone. Python still permits direct access. A shortcut that writes
+`brush._width = 0` skips the check and the next display says `Brush 0 px`.
+See [SWEBook §6.2.1 · The modularity principle](https://www.swebook.org/chapters/06-design-and-architecture/index.html#621-the-modularity-principle).
 
 [Python · The `__str__` method](https://docs.python.org/3.11/reference/datamodel.html#object.__str__)
 
-<p class="l01-practice"><strong>Try P12.1</strong> in <code>practice/lesson12.md</code> to place independent cursors and display their current settings.</p>
+<p class="l01-practice"><strong>Try P12.1</strong> · Create two independent cursors.</p>
 
 ## Keeping related values consistent
 
 ### Track position and total distance separately
 
-A pen can move backward while its total distance drawn increases.
-A **displacement** includes direction. A **distance** counts the length
-of a stroke in either direction. For a one-dimensional drawing, a
-displacement of `-4` moves the pen four units left and adds four to
-the distance.
+The first `Pen` tracked distance. This version also remembers
+its position on a line, starting at zero. A stroke’s **displacement**
+changes the position by a signed amount. Its **distance** counts the
+length of the stroke. A displacement of `-4` moves the pen four units
+left and adds four to the distance.
 
 | Call in sequence | Old position | Displacement | New position | Total distance |
 |---|---:|---:|---:|---:|
@@ -458,12 +453,12 @@ Adding `-9` to position 6 takes the pen three units left of zero.
 Adding `abs(-9)` to the distance counts all nine units traveled.
 Line 9 returns just the position, which the caller saves on line 17.
 
-Try removing `abs` on line 8. The positions are unchanged, but the
-total distance now decreases on a backward stroke. This is a defect
-that a test of only the return values would miss. Check the state
-as well as the result of a method call.
+With the original strokes, replace `abs(delta)` with `delta`. The caller
+still collects `[6, 2, 2]` in `positions`, but the distance drops from
+6 to 2 on the second stroke. A check of `positions` alone would pass.
+Checking `pen.distance == 10` catches the error.
 
-<p class="l01-practice"><strong>Try P12.2</strong> in <code>practice/lesson12.md</code> to move a cursor and check both coordinates when one reaches an edge.</p>
+<p class="l01-practice"><strong>Try P12.2</strong> · Check cursor movement at an edge.</p>
 
 ### Save a reference or a snapshot
 
@@ -511,7 +506,7 @@ same pen after every stroke would make all entries show its final
 state. Record the values at the time of each stroke to preserve a
 history.
 
-<p class="l01-practice"><strong>Try P12.3</strong> in <code>practice/lesson12.md</code> to record a trail and compare the starting position with the final one.</p>
+<p class="l01-practice"><strong>Try P12.3</strong> · Compare the start and end of a trail.</p>
 
 ## Troubleshooting
 
@@ -535,16 +530,12 @@ own empty list, create it inside `__init__`.
 
 ## Assignments and submission
 
-Save your changes and run the checks from the **HW3 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW3 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson12.md` and `practice/lesson12.py` | `python check.py --practice 12` |
-| Graded homework | `lesson12.md` and `lesson12.py` | `python check.py --lesson 12` |
+| Homework | `lesson12.md` and `lesson12.py` | `python check.py --lesson 12` |
+| Full homework | All graded lessons | `python check.py` |
 
-Complete the Lesson 12 assistance entry and the Task 12.2 boundary
-check in `DOCUMENTATION.md`. Run `python check.py` for both lessons.
-Commit and push your work, then verify the commit and files on GitHub.
 **HW3 is due before class at Lesson 13.**
 
 **Next lesson** · [Composition and interfaces](lesson13.ipynb).

@@ -72,12 +72,13 @@ your team's project.
 
 ## Workspaces
 
-Use browser experiments to predict, change, and explain short pieces of code.
-Use VS Code for lesson practice and homework. Complete pages 1–2 of the
+Use {ref}`Live Code <browser-live>` to try browser examples. Use VS Code for
+{ref}`practice and homework <course-homework>`. Complete pages 1–2 of the
 {ref}`Lesson 1 setup guide <install-vscode>` before class. In class, learn
 {ref}`how to get your copy of HW1 <git-first-copy>` and follow page 3.
 [Resources](resources.md) lists course downloads and reference links.
-[Workspace help](workspace.md) covers repositories, Live Code and notebooks.
+[Workspace help](workspace.md) covers repositories, check commands and
+{ref}`notebook setup <local-kernel-setup>`.
 
 Submit homework **before class** on its due lesson. HW1 is due at L4, HW2 at
 L9, HW3 at L13, HW4 at L18, HW5 at L23 and HW6 at L28. Finish remaining work outside class.

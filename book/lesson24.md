@@ -31,15 +31,19 @@ kernelspec:
 | Trace | One series of related marks and its drawing instructions | `fig.data[0]` contains the first series |
 | Layout | Settings shared across the figure | Title, axes, legend and margins |
 | Baseline | Reference from which a length or change is measured | A bar starts at zero, a change starts at an earlier reading |
-| Hover label | Details revealed by pointing at a mark | Site name and the two measured values |
+| Hover label | Details revealed by pointing at a mark | Site name, wind speed and particle count |
 
 ### From columns to a figure
+
+A field team records wind speed and airborne particles per litre.
+In Plotly Express, pass the table and two column names to `px.scatter`
+to draw one point for each pair of readings.
 
 <div class="syntax-strip" role="group" aria-label="Plotly Express uses columns from a table to construct a figure"><code><span class="syntax-result">fig</span> = px.scatter(<span class="syntax-iterate">samples</span>, <span class="syntax-select">x="wind", y="count"</span>)</code><div class="syntax-key"><span class="syntax-result">returned figure</span><span class="syntax-iterate">source table</span><span class="syntax-select">column names</span></div></div>
 
 | Python expression | What to look for |
 |---|---|
-| `import plotly.express as px` | Start with a complete chart built from a table. |
+| `import plotly.express as px` | Use the short name `px` for Plotly Express. |
 | `px.scatter(df, x="wind", y="count")` | One point per pair of measurements. |
 | `px.bar(df, x="site", y="count")` | Compare lengths across categories. Check the number of rows per site. |
 | `px.line(df, x="hour", y="count", markers=True)` | Connect observations in the order supplied. |
@@ -65,22 +69,20 @@ python -c "import plotly, nbformat; print(plotly.__version__, nbformat.__version
 ```
 
 Look for `7.2.0 5.11.1`. Select the same environment in your notebook
-and restart a running kernel. Open `practice/lesson24.md` and
-`practice/lesson24.ipynb`. Use a scratch notebook for the examples here.
+and restart a running kernel.
 
-**On this page**, hover over the charts and use their controls. The
-{ref}`Live Code <browser-live>` cells let you change the data and check
-your predictions. **In VS Code**, run the Plotly examples to build and
-edit the figures themselves. The book's charts keep their original data.
+The charts on this page have controls and hover labels. To change
+the plotted data, run the Plotly examples in a VS Code notebook.
+Editing a browser cell leaves the book's charts unchanged.
 
 (l24-review-charts)=
 ## Choose the chart that answers the question
 
-A field team records a site, a wind speed and a particle count for
-each air sample. To compare sites, use a bar per site. To see whether
-wind speed and particle count vary together, use one point per sample.
-These two surveys illustrate how the meaning of a mark determines
-the choice of chart.
+The first survey reports a particle count for each site. The second
+pairs a wind speed with each count. These are different surveys, so
+the first row in one table need not describe the same sample as the
+first row in the other. Decide what one mark should represent in each
+chart.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -139,8 +141,9 @@ together.
 
 ### Plotly Express in a notebook
 
-For three new samples, predict which point is furthest to the right.
-Run this cell in VS Code. Read the first trace's coordinates before
+Return to the three wind and particle pairs in the second survey.
+The `site` column now identifies each sample. Predict which point
+will be furthest right. Read the first trace's coordinates before
 looking at the chart.
 
 ```python
@@ -199,7 +202,7 @@ measured pairs without implying a path.
 [Plotly Express overview](https://plotly.com/python/plotly-express/) ·
 [Connecting points in a line chart](https://plotly.com/python/line-charts/)
 
-<p class="l01-practice"><strong>Try P24.1</strong> in <code>practice/lesson24.md</code> to compare the units on the two sets of plant measurements.</p>
+<p class="l01-practice"><strong>Try P24.1</strong> · Compare units in plant measurements.</p>
 
 ## Read the baseline before comparing lengths
 
@@ -258,8 +261,8 @@ that excess explicitly and label the axis “Particles per litre above 15.”
 
 ### Change an axis without editing the table
 
-In a VS Code notebook, run this example. Change the lower end of the
-range to 15, then print the data and range again.
+Change the lower end of the range to 15, then print the data and
+range again.
 
 ```python
 import plotly.express as px
@@ -286,8 +289,9 @@ when small differences are the point of the analysis.
 :::{admonition} Browser experiment B · Check for repeated categories
 :class: experiment
 
-A second team collected another sample at Hill. Compare the sum and
-the mean for Hill. Then append `"Park"` to the site list and `18` to
+The site chart had one row per bar. A second sample at Hill now
+gives that site two rows. Compare the sum and the mean for Hill.
+Then append `"Park"` to the site list and `18` to
 the count list to see how a repeated reading affects each statistic.
 :::
 
@@ -344,7 +348,7 @@ decreased from 9 to 7.
 
 [Plotly bar charts](https://plotly.com/python/bar-charts/)
 
-<p class="l01-practice"><strong>Try P24.2</strong> in <code>practice/lesson24.md</code> to express growth relative to the initial observation and interpret the sign.</p>
+<p class="l01-practice"><strong>Try P24.2</strong> · Measure growth from a starting value.</p>
 
 ## Return a figure the caller can inspect
 
@@ -356,8 +360,10 @@ application can reuse it.
 
 ### Check the meaning of a label
 
-Predict the printed label and the last value. Change the label to
-`"Distance (m)"` and run the cell again.
+A figure stores axis labels separately from the values in a trace.
+This small example uses a dictionary and a list to show why that
+matters. The distances are in kilometres. Change only the label to
+`"Distance (m)"` and predict the last value.
 
 ```{code-cell} python
 labels = {"distance": "Distance (km)"}
@@ -380,8 +386,10 @@ A chart test needs to check the units and the plotted values together.
 
 ### Build a time series with Express
 
-Run this example in VS Code. Decide which line would need to change if
-the notebook should save an interactive report instead of displaying it.
+The rooftop sensor now supplies one reading per hour. Time gives the
+samples a meaningful order, so a line can show how the count changed.
+Identify the line that controls whether the caller displays the
+chart or saves it.
 
 ```python
 import plotly.express as px
@@ -467,7 +475,7 @@ connect the samples. We have no measurements between those times.
 [Graph objects](https://plotly.com/python/graph-objects/) ·
 [Creating and updating figures](https://plotly.com/python/creating-and-updating-figures/)
 
-<p class="l01-practice"><strong>Try P24.3</strong> in <code>practice/lesson24.md</code> to keep days paired with measurements and check the labels of both growth trajectories.</p>
+<p class="l01-practice"><strong>Try P24.3</strong> · Check both growth curves.</p>
 
 ## Troubleshooting a chart
 
@@ -486,6 +494,5 @@ connect the samples. We have no measurements between those times.
 | Practice | `practice/lesson24.md` and `practice/lesson24.ipynb` | `python check.py --practice 24` |
 | Homework | `lesson24.md` and `lesson24.py` | `python check.py --lesson 24` |
 
-Save the notebook before checking. Complete unfinished work outside
-class and push HW6 before Lesson 28. The **PEX2 code review** starts
-Lesson 25. Be ready to explain your submitted code and your tests.
+The **PEX2 code review** starts Lesson 25. Be ready to explain your
+submitted code and your tests. **HW6 is due before Lesson 28.**

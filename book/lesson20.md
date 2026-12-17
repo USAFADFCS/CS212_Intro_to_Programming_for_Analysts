@@ -24,7 +24,10 @@ kernelspec:
 (setup-20)=
 ## Install ipykernel
 
-The VS Code Jupyter extension opens notebooks. The kernel runs their Python cells.
+The VS Code Jupyter extension opens notebooks. A **kernel** is the
+process that runs the Python code in their cells. The `ipykernel`
+package lets your Python environment serve as that kernel.
+
 Use your Lesson 17 environment with pandas. If you created a fresh environment for
 HW5, run `python -m pip install numpy==2.4.6 pandas==2.2.3` there first.
 
@@ -35,12 +38,12 @@ python -m pip install ipykernel==7.4.0
 python -c "import sys, ipykernel, pandas; print(sys.executable)"
 ```
 
-Open **HW5** in VS Code. In `practice/lesson20.ipynb`, choose **Select
-Kernel** and match the path printed above. Keep `practice/lesson20.md`
-beside it. See {ref}`notebook setup <local-kernel-setup>` if the environment
-is missing from the list. The chapter's {ref}`Live Code <browser-live>`
-cells run separately. If pandas prints a PyArrow warning in the browser,
-look below it for the result.
+In HW5's `practice/lesson20.ipynb`, choose **Select Kernel** and match
+the path printed above. See {ref}`notebook setup <local-kernel-setup>`
+if the environment is missing from the list. The browser's
+{ref}`Live Code <browser-live>` cells run separately from this kernel.
+If pandas prints a PyArrow warning in the browser, look below it for
+the result.
 
 ## Vocabulary and pandas syntax
 
@@ -49,16 +52,18 @@ look below it for the result.
 | **Notebook** | A saved sequence of code and text cells | A table of production runs, a calculation and a note interpreting it |
 | **Kernel** | The running process that holds your Python objects | A DataFrame created in one cell is available to the next cell you run. |
 | **Derived column** | A new measurement calculated from existing data | Usable parts equal parts built minus parts scrapped. |
-| **Group key** | One or more values that decide which rows belong together | All runs at the Mill form one station group. |
+| **Group key** | One or more values that decide which rows belong together | Group production runs by machine name. |
 | **Aggregation** | A calculation that reduces multiple observations to a summary | A single total for all runs at a station |
-| **Transformation** | A calculation that produces a value at each original row | Attach the station's maximum to each of its runs. |
-| **Denominator** | The quantity a fraction uses as its reference | Parts built in the same period as the usable parts |
+| **Transformation** | A calculation that produces a value at each original row | Label each package with the heaviest weight on its rack. |
+| **Denominator** | The quantity a fraction uses as its reference | Total parts built when calculating the fraction that passed inspection |
 
 ### Choosing a result shape
 
-A report might need one total for the workshop, one total per station
-or one value per original run. Choose the result shape before writing
-the expression. In this example, three runs took place at two stations.
+A workshop records one row per production run. The DataFrame `runs`
+has three rows, two for the Mill and one for the Lathe. The `station`
+column names the machine and `usable` counts the parts that passed
+inspection. A report can show one total for the workshop, one per
+station or a station total beside each run.
 
 | Expression | Meaning of one result | Number of results |
 |---|---|---:|
@@ -79,6 +84,7 @@ above it. **Shift+Enter** runs the current cell and selects the next
 one. A final expression displays its value, so putting a DataFrame on
 the last line displays a table.
 
+For the first Mill run, the machine built 20 parts and scrapped 2.
 Try these statements as two cells in a scratch notebook.
 
 ::::{grid} 1 1 2 2
@@ -126,8 +132,8 @@ defines it and then the cells that call it.
 
 **Restart the kernel** to clear the old names and **Run All** from
 the top. A `NameError` now points to a dependency the saved notebook
-could not recreate in order. The HW5 checker reads the saved code in
-a fresh process. Save your changes before using it.
+could not recreate in order. The HW5 checker also runs the saved
+code in a fresh process.
 
 [VS Code · Jupyter notebooks](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
@@ -198,9 +204,11 @@ print(report.columns.tolist())  # ['built', 'scrap', 'usable']
 
 ### Keep a group statistic on each record
 
-A load sheet lists one package per row. A loader needs to compare each
-package's weight with the maximum weight on its rack. Predict how many
-rows should receive the maximum for rack a.
+A row can also depend on other rows in its group. On a load sheet,
+each package needs the maximum weight on its rack beside its own weight.
+Use `groupby` to gather packages by rack and `transform` to return the
+maximum to each package row. Predict how many rows receive rack a's
+maximum.
 
 ```{code-cell} python
 import pandas as pd
@@ -228,17 +236,17 @@ index before calling `.tolist()`. Assigning the two rack-indexed
 values directly to `d["peak"]` would leave all three rows missing.
 None of the integer row labels matches a rack name.
 
-<p class="l01-practice"><strong>Try P20.1</strong> in <code>practice/lesson20.md</code> to calculate a signed margin while keeping each game's original label.</p>
+<p class="l01-practice"><strong>Try P20.1</strong> · Calculate a margin for each game.</p>
 
 (l20-review-aggregation)=
 ## Summarize one group at a time
 
 ### Build a named aggregation
 
-For a station report, the Mill's two runs combine into one row. The
-Lathe contributes one row as well. Grouping defines the membership.
-The aggregation determines what the values in each output row mean.
-Here, `accepted` adds up the usable parts from all runs at that station.
+Return to the workshop table with a `station` column. This report
+needs one row per station, so combine the Mill's two runs into one
+row and keep one row for the Lathe. The `accepted` column totals the
+usable parts for each station.
 
 <div class="syntax-strip" role="group" aria-label="Group by station, calculate the sum of usable values, name the result accepted.">
 <code>runs.groupby(<span class="syntax-iterate">"station"</span>, as_index=False).agg(<span class="syntax-result">accepted</span>=(<span class="syntax-select">"usable"</span>, "sum"))</code>
@@ -264,9 +272,9 @@ with missing group keys matter, decide whether to retain them with
 :::{admonition} Browser experiment B · Count runs or readings
 :class: experiment
 
-The second Mill inspection has no usable count. Predict which count
-changes when you record `0` in place of `None`. Then keep the zero and
-change the second Mill shift to `"PM"`.
+Suppose the inspector has yet to record the second Mill run's usable
+count. Predict which column changes when you record `0` in place of
+`None`. Then keep the zero and change the second Mill shift to `"PM"`.
 :::
 
 ```{code-cell} python
@@ -326,13 +334,14 @@ still needs counting, `.get("XL", None)` leaves the count unknown.
 [Learning Data Science §6.2 · Aggregation](https://learningds.org/ch/06/pandas_aggregating.html) ·
 [pandas · Grouping, aggregation and transformation](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html)
 
-<p class="l01-practice"><strong>Try P20.2</strong> in <code>practice/lesson20.md</code> to count observed outcomes and consider an empty season.</p>
+<p class="l01-practice"><strong>Try P20.2</strong> · Count outcomes across a season.</p>
 
 ## Choose the denominator before averaging
 
 ### Compare run averages with the overall pass rate
 
-The Mill produced 18 usable parts out of 20, then 76 out of 80. If
+Return to the complete workshop data. The Mill produced 18 usable
+parts out of 20, then 76 out of 80. If
 every run gets equal weight, a part from the smaller run contributes
 more to the result. Compute the two rates before choosing which to report.
 
@@ -418,8 +427,10 @@ original table to inspect individual runs.
 
 ### Make a tie rule explicit
 
-A report ranks names by count, then alphabetically within each tie.
-Predict which of the two rows with count 7 will be first.
+Once a summary has one row per group, the report still needs an
+ordering rule. Here, `n` counts observations for each name. Rank the
+names by decreasing count, then alphabetically within a tie. Predict
+which of the two rows with count 7 comes first.
 
 ```{code-cell} python
 import pandas as pd
@@ -448,7 +459,7 @@ prevents the old row labels from becoming a new column.
 
 [pandas · Sorting by one or more columns](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sort_values.html)
 
-<p class="l01-practice"><strong>Try P20.3</strong> in <code>practice/lesson20.md</code> to compare scores by venue and check the order of the summary.</p>
+<p class="l01-practice"><strong>Try P20.3</strong> · Compare scores by venue.</p>
 
 ## Troubleshooting
 
@@ -462,12 +473,12 @@ prevents the old row labels from becoming a new column.
 
 ## Assignments and submission
 
-Save `practice/lesson20.ipynb`. Restart its kernel, run all cells
-and check your work from the HW5 root with `python check.py --practice 20`.
+| Work in HW5 | Files | Check from the repository root |
+|---|---|---|
+| Practice | `practice/lesson20.md` and `practice/lesson20.ipynb` | `python check.py --practice 20` |
+| Homework | `lesson20.md` and `lesson20.py` | `python check.py --lesson 20` |
 
-Complete **HW5 Lesson 20** using `lesson20.md` and `lesson20.py`. Run
-`python check.py --lesson 20` and record help in `DOCUMENTATION.md`.
-Save, commit, push and verify your work. HW5 is due **before Lesson 23**.
+**HW5 is due before Lesson 23.**
 
-The **PEX2 checkpoint is at Lesson 21**. In [Lesson 21](lesson21.ipynb)
-you will match records across tables using one or more keys.
+[Lesson 21](lesson21.ipynb) covers matching records across tables
+and includes the **PEX2 checkpoint**.

@@ -12,8 +12,7 @@ kernelspec:
 # Lesson 26 · Interactive analytical applications
 
 **Complete Check 6 first.** Close the TeachBook for the check. Use the
-provided Python quick reference. After submitting, reopen the chapter
-and your **HW6** folder in VS Code.
+provided Python quick reference.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -29,11 +28,11 @@ and your **HW6** folder in VS Code.
 
 | Term | Meaning | Example |
 |---|---|---|
-| Widget | A control that exposes a Python value | A dropdown with two measures |
-| Event | A change the program can respond to | The selected measure changes |
-| Callback | A function supplied to run when an event occurs | Rebuild the display for the new measure |
-| State | Information retained between events | Current measure and selected room |
-| Derived value | A result calculated from the current inputs | 48 visitors divided by 24 seats |
+| Widget | A control that exposes a Python value | A dropdown offering visitors or visitors per seat |
+| Event | A change the program can respond to | A reader selects visitors per seat |
+| Callback | A function supplied to run when an event occurs | Recalculate a chart when the user changes the units |
+| State | Information retained between events | A dropdown’s current selection |
+| Derived value | A result calculated from the current inputs | 48 visitors divided by 24 seats gives 2 visitors per seat |
 | Validation | Checking whether an input is meaningful before using it | Reject a zero denominator |
 | Stale result | An output that belongs to a previous choice | Visitor counts under a “per seat” label |
 
@@ -63,20 +62,16 @@ python -c "import ipywidgets; print(ipywidgets.__version__)"
 
 Check for `8.1.9`. Use the {ref}`same notebook kernel <local-kernel-setup>`
 as in Lesson 24 and restart it if it was running during installation.
-Keep `practice/lesson26.md` and `practice/lesson26.py` open in HW6.
-
-Use the selector below and {ref}`Live Code <browser-live>` to test the
-logic with ordinary Python values. Run the **notebook** examples in a
-scratch VS Code notebook. The HW6 rental preview uses ipywidgets for
-its slider and text box. Streamlit enters later in PEX3.
+This lesson uses ipywidgets in a notebook. PEX3 introduces Streamlit.
 
 (l26-review-widgets)=
 ## Choose the input that changes a decision
 
-A gallery is reviewing seating in two rooms. Room A has 84 visitors
-and 60 seats. Room B has 48 visitors and 24 seats. Compare the larger
-visitor count with the larger number of visitors per seat. Switch the
-measure and watch the units and the bar lengths change together.
+A gallery manager compares daily visitor counts and visitors per
+seat. Room A had 84 visitors and has 60 seats. Room B had 48
+visitors and has 24 seats. Predict which room leads on each
+measure. Switch the dropdown to compare the rankings and watch
+the units change with the bar lengths.
 
 <div class="room-demo" data-room-demo><label>Measure <select aria-label="Measure used for the gallery comparison"><option value="visitors">Visitors</option><option value="ratio">Visitors per seat</option></select></label><div class="scale-bars" aria-live="polite"><div>Room A <b style="width:70%">84</b></div><div>Room B <b style="width:40%">48</b></div></div><p role="status">Room A has the larger visitor count.</p></div>
 
@@ -107,9 +102,10 @@ like “Visitors per seat” into a stable value like `"ratio"`.
 :::{admonition} Browser experiment A · Run the analysis without a window
 :class: experiment
 
-Run both measures with the original inputs. Then set B's seat count
-to zero and repeat both calls. Predict which mode can still produce
-a result.
+The last line requests `"ratio"` for both rooms. Run it, then change
+only that argument to `"visitors"`. With `"visitors"` selected, replace
+`(48, 24)` with `(48, 0)`. Predict what happens when you switch back
+to `"ratio"`.
 :::
 
 ```{code-cell} python
@@ -142,9 +138,10 @@ every caller, including scripts that never display a widget.
 
 ### Pass a function by name
 
-A Python function is an object. Writing `label` refers to the function.
-Adding parentheses and an argument, as in `label(32)`, calls it.
-Trace the function from the dictionary to the last line.
+A widget needs a function it can call later when the selection
+changes. Writing `label` passes the function itself. Writing `label(32)`
+calls it immediately. The dictionary below stores a function for
+later use, just as a widget stores a callback.
 
 ```{code-cell} python
 def label(value):
@@ -169,14 +166,15 @@ If you store `label(32)` in the dictionary, Python immediately calls
 then returns `False`, and line 5 raises `TypeError` because a string
 cannot accept a function call.
 
-<p class="l01-practice"><strong>Try P26.1</strong> in <code>practice/lesson26.md</code> to test the smallest and largest valid party sizes and the values just outside them.</p>
+<p class="l01-practice"><strong>Try P26.1</strong> · Check party size limits.</p>
 
 ## Connect a notebook control to a function
 
 ### Start with one input using interact
 
-Run this self-contained cell in a **VS Code notebook**. Look for the
-initial report before you touch the dropdown.
+Run this self-contained cell in a **VS Code notebook**. Here `report`
+combines the two calculations from experiment A with their printed
+labels. Look for the initial report before you touch the dropdown.
 
 ```python
 import ipywidgets as widgets
@@ -267,8 +265,10 @@ interacting with the dropdown.
 
 ### Read current state once per event
 
-Predict both numbers. Compare two calls on one state object with
-two independent calls that each start on page 1.
+A report with several pages needs to remember which page is open.
+Each click advances from that page. The dictionary below holds the
+current page between calls. Predict the page after advancing by two
+and then by one.
 
 ```{code-cell} python
 state = {"page": 1}
@@ -287,24 +287,26 @@ Expected output
 ```
 
 Python evaluates the arguments to `print` from left to right. The
-first call advances from 1 to 3. The second starts at 3 and returns
-4. The function mutates the dictionary, so rebinding a global name
-is unnecessary. Move the dictionary initialization inside the function
-and rerun. The output becomes `3 2` because each call resets the page.
+first call advances from page 1 to page 3. The second starts at 3
+and returns 4. Both calls update the same dictionary. Move the
+dictionary initialization inside the function and rerun. The output
+becomes `3 2` because each call resets the page.
 
 When two panels need independent page numbers, give each its own
 state. When two values always come from the same selection, read the
 selection once and derive both results from it.
 
-<p class="l01-practice"><strong>Try P26.2</strong> in <code>practice/lesson26.md</code> to build the available showtimes for one film before deciding what the control should display.</p>
+<p class="l01-practice"><strong>Try P26.2</strong> · List showtimes for a film.</p>
 
 ## Update several outputs together
 
+(l26-widget-callback)=
 ### Observe a change explicitly
 
-Use `observe` when you want to control where a callback sends its
-results or need both the old and new selections. This notebook
-example updates a status message and a Plotly figure from one choice.
+Return to the gallery dropdown. With `interact`, the function receives
+the selected value directly. With `observe`, the widget sends a record
+of the change to a callback. Here the callback reads the new measure
+and updates a status message and a Plotly figure in one output area.
 It uses the {ref}`Plotly installation from Lesson 24 <setup-24>`.
 
 ```python
@@ -432,7 +434,7 @@ A real handler should verify that the choice is supported before
 storing it. On an invalid choice, explain the problem and retain the
 last valid selection.
 
-<p class="l01-practice"><strong>Try P26.3</strong> in <code>practice/lesson26.md</code> to keep or replace a selected hour when the set of valid options changes.</p>
+<p class="l01-practice"><strong>Try P26.3</strong> · Update a selected hour.</p>
 
 ## Diagnose a notebook interface
 
@@ -457,10 +459,7 @@ time would help distinguish actual crowding from a long opening day.
 | Practice | `practice/lesson26.md` and `practice/lesson26.py` | `python check.py --practice 26` |
 | Homework | `lesson26.md` and `lesson26.py` | `python check.py --lesson 26` |
 
-After your functions pass, open `rental_app.ipynb` in VS Code. Use
-**Run All**, move the days slider, enter an invalid budget, then try a
-valid budget. Watch the display recover. The notebook calls your
-functions in `lesson26.py`. Only the script is graded for this lesson.
+Use **Run All** in `rental_app.ipynb` to preview your functions with
+ipywidgets. Only `lesson26.py` is graded.
 
-Lesson 27 covers testing data pipelines. Finish any remaining work
-outside class and submit **HW6 before Lesson 28**.
+**HW6 is due before Lesson 28.** Lesson 27 covers testing data pipelines.

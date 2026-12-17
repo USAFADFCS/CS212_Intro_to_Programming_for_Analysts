@@ -22,7 +22,12 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "book"
 SITE = ROOT / "_site"
 HTML = SITE / "main"
-DOWNLOADS = ("cs212-setup.pdf", "python-quick-reference.pptx")
+DOWNLOADS = (
+    "cs212-setup.pdf",
+    "python-quick-reference.pdf",
+    "pandas-cheat-sheet.pdf",
+    "plotly-quick-reference.pdf",
+)
 STATIC = {"DFCS_nobg.png", "pages-base.js", "pilot.css", "plot-previews.json"}
 
 
@@ -131,7 +136,12 @@ def check_downloads(directory):
     """Check both the stable URLs and the copies made by MyST download roles."""
     DIRECT_DOWNLOADS = {name: SOURCE / "downloads" / name for name in DOWNLOADS}
     require(
-        set(DIRECT_DOWNLOADS) == {"cs212-setup.pdf", "python-quick-reference.pptx"},
+        set(DIRECT_DOWNLOADS) == {
+            "cs212-setup.pdf",
+            "python-quick-reference.pdf",
+            "pandas-cheat-sheet.pdf",
+            "plotly-quick-reference.pdf",
+        },
         "Unexpected download allowlist",
     )
     expected = {}
@@ -252,6 +262,12 @@ def stage(book):
     shutil.copytree(book / "downloads", HTML / "downloads", dirs_exist_ok=True)
     for path in HTML.glob("*.html"):
         content, _ = dedupe_thebe_declarations(path.read_text())
+        # Limit ScrollSpy to the rendered Contents list. The theme's missing
+        # target falls back to the whole page, including numeric SWEBook anchors.
+        if 'id="pst-page-toc-nav"' in content:
+            content = content.replace(
+                'data-bs-target=".bd-toc-nav"', 'data-bs-target="#pst-page-toc-nav"'
+            )
         path.write_text(number_python_lines(content))
     (SITE / "index.html").write_text(
         '<!doctype html><html lang="en"><meta charset="utf-8">'
@@ -341,7 +357,7 @@ def main():
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(run_example, cells))
     print(
-        f"Verified {len(cells)} examples, {pages} pages, {links} local references and both downloads."
+        f"Verified {len(cells)} examples, {pages} pages, {links} local references and {len(DOWNLOADS)} downloads."
     )
 
 

@@ -11,6 +11,8 @@ kernelspec:
 
 # Lesson 11 · Modules and software reuse
 
+Accept the **HW3** Classroom50 invitation. Keep PEX1 in its own repository.
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -23,17 +25,13 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-In `import textwrap`, Python makes a module available under the name
-`textwrap`. In `textwrap.shorten(message, width=20)`, the dot tells Python
-where to look for `shorten`. The parentheses tell it to call what it found.
-
 | Term | Meaning | Example |
 |---|---|---|
 | **Module** | An object that collects related definitions under one name | The standard library module `textwrap` supplies several text layout tools. |
 | **Namespace** | A mapping from names to objects | Your script and `textwrap` can each have a name called `shorten`. |
 | **Binding** | The association between a name and an object | `import textwrap` binds the name `textwrap` in your script. |
 | **Alias** | Another name for an object | `import textwrap as tw` lets you write `tw.shorten`. |
-| **Attribute** | A name you look up on an object | In `tw.shorten`, `shorten` is an attribute of the module. |
+| **Attribute** | A name you look up on an object | `shorten` is an attribute of the `textwrap` module. |
 | **Interface** | What callers need to know to use a module | The name of a function, the arguments it accepts and what it returns. |
 | **Side effect** | An observable action beyond returning a value | Printing a notice when a caller imports your file. |
 
@@ -59,12 +57,6 @@ Pass the function itself to `help`. In `help(tw.shorten("Hi", width=10))`,
 Python calls `shorten` first and passes its result, `"Hi"`, to `help`.
 In that case, `help` searches for a topic named `Hi`. Only the first
 form gives it the function whose signature you need.
-
-Accept the **HW3** Classroom50 invitation and open the cloned repository
-in VS Code. Use `practice/lesson11.py` for practice. Keep PEX1 in its own
-repository. The editable examples run independently in
-{ref}`Live Code <browser-live>`. Use VS Code for examples with two files.
-See {ref}`Homework and practice checks <course-homework>` for the repository workflow.
 
 (l11-review-imports)=
 ## Names created by imports
@@ -103,10 +95,11 @@ to the module, so use `statistics.mean(values)` to reach it.
 
 ### Compare qualified and direct imports
 
-A signboard has room for 14 characters. The default placeholder in
-`shorten` takes up six characters, including the space before the
-brackets. Count those six characters when predicting how many whole
-words will fit.
+A signboard has room for 14 characters. The `textwrap` module can
+shorten a notice to fit. A **qualified** call names the module, as in
+`textwrap.shorten(...)`. A direct import lets
+you call `shorten(...)` alone. Both forms use the same default mark for
+omitted words, `" [...]"`. Allow six characters for it, including the space.
 
 <div class="syntax-strip" role="group" aria-label="Import the textwrap module, find its shorten function, then pass text and a width."><code>import <span class="syntax-result">textwrap</span><br><span class="syntax-result">textwrap</span>.<span class="syntax-iterate">shorten</span>(<span class="syntax-select">label, width=14</span>)</code><div class="syntax-key"><span class="syntax-result">name in this file</span><span class="syntax-iterate">attribute in the module</span><span class="syntax-select">arguments for this call</span></div></div>
 
@@ -213,7 +206,7 @@ A shortened message can lose words. For a multiline display,
 the lines with `len` or rearrange them before display. Inspect
 `help(tw.wrap)` for the available options.
 
-<p class="l01-practice"><strong>Try P11.1</strong> in <code>practice/lesson11.md</code> to wrap a notice and inspect the type of the result.</p>
+<p class="l01-practice"><strong>Try P11.1</strong> · Wrap a notice and inspect the result.</p>
 
 ## Reusing a rule across files
 
@@ -247,16 +240,69 @@ moving a function when callers need the same rule, when you can describe
 its purpose independently, or when testing it currently requires running
 an entire application.
 
-[SWEBook §6.2.1 · Modularity](https://www.swebook.org/chapters/06-design-and-architecture/index.html#621-the-modularity-principle) explains how to choose what a module hides. The choice of omission mark
-belongs in `notices.py`. Changing it there updates both displays the next time
-they run. Each caller still passes one message to `summary`.
+(swe-l11)=
+### Change a shared rule in one place
+
+Both teams agree on an 18-character limit for the notice itself. The
+signboard adds a location and the digest adds a bullet outside that
+limit. A new display font lacks the ellipsis character `…`, so the teams
+choose `" [...]"` to mark omitted words.
+
+Predict which words will still fit after the change. Run the cell once,
+then replace `"…"` with `" [...]"` inside `summary`. Leave both callers alone.
+
+```{code-cell} python
+from textwrap import shorten
+
+def summary(message):
+    return shorten(message, width=18, placeholder="…")
+
+def signboard(message):
+    return "Hall A · " + summary(message)
+
+def digest_item(message):
+    return "* " + summary(message)
+
+notice = "North stairs are closed"
+print(signboard(notice))
+print(digest_item(notice))
+```
+
+| Caller | Original mark | New mark |
+|---|---|---|
+| `signboard` | `Hall A · North stairs are…` | `Hall A · North stairs [...]` |
+| `digest_item` | `* North stairs are…` | `* North stairs [...]` |
+
+`North stairs are` takes 16 characters. The single `…` brings the total
+to 17, within the limit of 18. The new mark needs six characters, so
+`shorten` drops `are` as well. Change the notice
+to `"Open"`. Both callers keep their own prefixes and neither adds a mark.
+
+This is **information hiding**. Each caller relies on `summary(message)`
+to produce a notice that fits. Only `summary` chooses the mark and asks
+`shorten` to make room for it. If each caller sliced the message itself,
+both would need an edit when the mark changed. A change to the digest’s
+bullet, on the other hand, belongs in `digest_item` alone.
+
+**Check the message as well as the length.** Both versions lose the
+word `closed`. If the status must always be visible, start the notice
+with `"Closed: North stairs"`. With the new mark the result is
+`Closed: [...]`. To keep both the location and the status, try the
+18-character notice `"North steps closed"`. The entire message fits.
+
+[SWEBook §6.2.1 · Modularity](https://www.swebook.org/chapters/06-design-and-architecture/index.html#621-the-modularity-principle)
+explains how to group code around a decision that may change.
 
 ### Refactor without changing the results
 
-To try the split in VS Code, use two files in the same scratch folder.
-Start with the left-hand code in `signboard.py` and add the last three
-statements from the right, dropping the `notices.` prefixes. Record
-what the program prints. Then split the code as shown.
+Moving a working rule to its own file is a separate change. Use the
+original `…` mark for both runs so a formatting change cannot hide a
+mistake in the move.
+
+In a VS Code scratch folder, start with the left-hand code in
+`signboard.py`. Add the last three statements from the right, dropping
+the `notices.` prefixes. Record what the program prints. Then split
+the code as shown.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -269,6 +315,7 @@ what the program prints. Then split the code as shown.
 from textwrap import shorten
 
 DEFAULT_WIDTH = 18
+
 
 def summary(message):
     return shorten(
@@ -389,7 +436,7 @@ produce the same two lines because `wide` already had width 16.
 A caller that needs to group lines into pages can use the list directly.
 A caller that wants a block of text can print the string.
 
-<p class="l01-practice"><strong>Try P11.2</strong> in <code>practice/lesson11.md</code> to group display lines into pages independently of the wrapping rule.</p>
+<p class="l01-practice"><strong>Try P11.2</strong> · Group wrapped lines into pages.</p>
 
 ## Running a file and importing it
 
@@ -458,7 +505,7 @@ The changed names give `wrap is a function` and `TextWrapper is a type`.
 The word `type` here identifies `TextWrapper` as a class. Line 6
 inspects each object without calling it.
 
-<p class="l01-practice"><strong>Try P11.3</strong> in <code>practice/lesson11.md</code> to combine the helpers and compare a direct run with a quiet import.</p>
+<p class="l01-practice"><strong>Try P11.3</strong> · Compare a direct run with an import.</p>
 
 ## Troubleshooting imports
 
@@ -482,25 +529,21 @@ module. In a fresh VS Code terminal, inspect `textwrap.__file__` after
 `import textwrap`. If it points to your file, rename the file and
 restart Python.
 
-**Diagnose duplicate output.** If the signboard prints twice when a
-program imports it and calls its display function, first run
-`python -c "import signboard"`. This command makes no explicit display
-call. Any notice you see came from code executed during import. Move
-the demonstration call behind a main guard and repeat the command.
-A quiet import leaves the caller in charge of when to display the notice.
+**Diagnose unexpected output.** In the scratch folder, run
+`python -c "import signboard"`. The main guard in `notices.py` keeps
+its demonstration quiet, but `signboard.py` still prints the width and
+notice during import. Put the two `print` calls in `signboard.py` under
+its own main guard. Now importing it is quiet and running
+`python signboard.py` still displays both lines.
 
 ## Assignments and submission
 
-Save your files and check your work from the **HW3 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW3 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson11.md` and `practice/lesson11.py` | `python check.py --practice 11` |
-| Graded homework | `lesson11.md`, `map_tools.py` and `lesson11.py` | `python check.py --lesson 11` |
+| Homework | `lesson11.md`, `map_tools.py` and `lesson11.py` | `python check.py --lesson 11` |
 
-Complete the Lesson 11 assistance entry in `DOCUMENTATION.md`. Commit
-and push your progress, then verify the commit on GitHub. Submit both
-lessons of **HW3 before class at Lesson 13**.
+**HW3 is due before class at Lesson 13.**
 
 **Next lesson** · [Objects and classes](lesson12.ipynb). For the **PEX1
 checkpoint**, have working count validation, one accepted record,

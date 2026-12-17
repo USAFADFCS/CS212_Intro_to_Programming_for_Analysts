@@ -24,21 +24,19 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A timing report turns 137 seconds into `2 min 17 sec`. One function
-can split the duration into two numbers. Another can format those
-numbers as text. The caller can decide where to display that text.
-Separating these jobs lets you change the display format without
-rewriting the arithmetic.
-
 | Term | Meaning | Example |
 |---|---|---|
-| **Interface** | How a caller uses a function | `split_seconds(137)` returns a pair of integers. |
-| **Contract** | What the caller must supply and what the function promises | For nonnegative whole seconds, the second part of the pair is between 0 and 59. |
+| **Interface** | How a caller uses a function | `elapsed_parts(10, 147)` returns `(2, 17)` for 2 minutes and 17 seconds. |
+| **Contract** | What the caller must supply and what the function promises | Given start and end times in whole seconds with `end >= start`, `elapsed_parts` returns whole minutes and 0–59 remaining seconds. |
 | **Side effect** | A change visible outside the call | Printing a line or appending to a caller’s list |
 | **Scope** | Where Python can look up a name | A parameter belongs to the function’s local scope. |
-| **Decomposition** | Dividing work into tasks with distinct responsibilities | Split the duration, format it, then display it. |
+| **Decomposition** | Dividing work into tasks with distinct responsibilities | Calculate elapsed time, format it, then display it. |
 | **Refactoring** | Restructuring code while preserving its behavior | Replace repeated arithmetic with a helper. |
-| **Recursion** | Solving a problem by calling the same function on a smaller problem | Follow a nested list to its first label. |
+| **Recursion** | Solving a problem by calling the same function on a smaller problem | Search a folder by searching each of its entries. |
+| **Stack** | A collection where the last item added is the first one removed (last in, first out) | `pending.append(item)` adds to the top. `pending.pop()` removes the top item. |
+| **Call stack** | The stack of active function calls, including callers waiting for results | When `root` is waiting for the search of `flight`, the call for `flight` is above the call for `root`. |
+| **Base case** | An input the function can handle without calling itself | Compare a filename directly with the target. |
+| **Recursive case** | An input whose answer depends on a call to the same function on a smaller input | Search one subfolder before moving to the next entry. |
 
 ### Keywords and built-in functions
 
@@ -48,12 +46,8 @@ rewriting the arithmetic.
 | `return` | Ends the current call and sends a value back to the caller. |
 | `None` | Can signal that a result is absent. Python also returns `None` when a function reaches the end without returning a value. |
 | `isinstance(node, str)` | Returns `True` if `node` is a string, including an empty string. |
-| `len(node)` | For a list, counts its immediate elements. A nested list counts as one element. |
-
-Use the rocket menu and choose **Live Code** to edit the examples. Each
-cell runs independently. See {ref}`Browser help <browser-live>` for
-startup and offline options. In **HW2**, edit `practice/lesson06.py` for
-practice. Keep graded work in the separate `lesson06.py` at the root.
+| `divmod(total, 60)` | Returns the quotient and remainder as a pair of integers when `total` is an integer. |
+| `pending.pop()` | Removes and returns the last item in a nonempty list. |
 
 ## Function interfaces
 
@@ -166,12 +160,14 @@ by searching for a global name with the same spelling.
 
 ### Rebinding a name or mutating an object
 
-When a function starts, each parameter refers to the object supplied
-by its caller. An assignment inside the function can make the local
-name refer to a different object. **Mutation** changes the object itself.
-Every name referring to that object can observe the change.
+At the start of a call, the parameter and the caller’s argument refer
+to the **same object**. The two names belong to different scopes. To
+predict what the caller will see, look at what the function changes.
 
-<div class="object-visual" role="group" aria-label="The caller's width is 8. The function parameter initially refers to 8 and is then rebound to 10. Returning 10 does not rebind the caller's width."><div class="object-labels"><code>caller: width</code><span>→</span><code>local: width</code><span>→</span></div><div class="object-list"><span class="visual-caption">separate name bindings</span><div class="slots"><span><small>caller</small><b>8</b></span><span><small>local after +2</small><b>10</b></span></div></div><div class="object-binding"><code>return width</code><strong>10</strong><span>caller chooses where to store the result</span></div></div>
+- **Rebinding** assigns a different object to a local name. The caller
+  still has its own name for the original object.
+- **Mutation** changes the object itself. Anyone who still has a
+  reference to that object can see the change.
 
 :::{admonition} Browser experiment A · Return values and shared objects
 :class: experiment
@@ -198,329 +194,481 @@ print("returned count:", attach_label(labels))
 print("caller labels:", labels)
 ```
 
-| Call | Returned result | State visible to the caller |
+```text
+returned width: 10
+caller width: 8
+returned count: 2
+caller labels: ['draft', 'checked']
+```
+
+**Line 5 changes the local name.** The caller’s `width` and the parameter
+`width` both start out referring to the integer `8`. Integers are immutable. The expression
+`width + 2` gives a different integer, `10`, and the assignment makes
+only the function’s `width` refer to it. Line 12 prints the returned
+`10`. It never assigns that result to the caller’s `width`, so line 13
+still prints `8`.
+
+**Line 9 changes the shared list.** Python passes a reference to the
+caller’s list into `attach_label`. The call to `append` adds `"checked"`
+to that list in place. By the time line 10 counts the labels, the
+caller’s list already contains both strings. The function returns the
+integer `2`, and the caller sees the updated list on line 15.
+
+### Change one line and compare what the caller sees
+
+Replace line 9 with `labels = labels + ["checked"]`. The function
+still returns `2`. The last line of output changes.
+
+| Line 9 inside `attach_label` | What happens to the list | Caller prints on line 15 |
 |---|---|---|
-| `widen(width)` | `10` | `width` still refers to `8`. |
-| `attach_label(labels)` | `2` | `labels` now contains `["draft", "checked"]`. |
+| `labels.append("checked")` | The two names still refer to the same list. It now has two items. | `caller labels: ['draft', 'checked']` |
+| `labels = labels + ["checked"]` | The `+` builds a second list. Only the local name refers to it. | `caller labels: ['draft']` |
 
-Line 5 assigns a new integer to the local name `width`. The caller
-prints that integer and keeps its own `width` bound to 8. Line 9
-appends to the very list the caller supplied, so both the function
-and its caller see the new label.
+Both versions return `2` because `len(labels)` counts the items in the
+list that the local name refers to. Looking at the return value alone would miss the
+difference. A function’s contract should say whether it changes any
+object supplied by its caller.
 
-Try these edits separately.
-
-- Replace `print("returned width:", widen(width))` with
-  `width = widen(width)`. The caller now saves the return value.
-  The next line displays `caller width: 10`.
-- Restore the cell and change `labels.append("checked")` to
-  `labels = labels + ["checked"]`. The `+` builds a new list. The
-  local name `labels` now refers to that two-item list, so the function
-  still returns 2. The caller's `labels` still refers to the original
-  list containing only `"draft"`.
+To make the caller keep the wider value, change line 12 to
+`width = widen(width)`. Now the caller reassigns its own name, and
+line 13 prints `caller width: 10`.
 
 [Python tutorial · Scopes and namespaces](https://docs.python.org/3.11/tutorial/classes.html#python-scopes-and-namespaces)
 
-<p class="l01-practice"><strong>Try P6.1</strong> in <code>practice/lesson06.md</code> to return formatted text using a width supplied by the caller.</p>
+<p class="l01-practice"><strong>Try P6.1</strong> · Format text to a specified width.</p>
 
 ## Decomposition and refactoring
 
-### Return a pair and unpack it
+### Find the repeated work in a script
 
-An event log stores the total duration in seconds. The display needs
-whole minutes and leftover seconds. Predict the quotient and remainder
-when Python divides 137 by 60.
+A stopwatch records the start and end of each event in whole seconds
+since the timer started. A report displays each duration in minutes
+and seconds. The first event begins at 10 and ends at 147. The
+second begins at 200 and ends at 260.
 
 ```{code-cell} python
-def split_seconds(total):
-    return total // 60, total % 60
+start, end = 10, 147
+total = end - start
+minutes = total // 60
+seconds = total % 60
+print(f"{minutes} min {seconds} sec")
 
-minutes, seconds = split_seconds(137)
-print(minutes, seconds)
+start, end = 200, 260
+total = end - start
+minutes = total // 60
+seconds = total % 60
+print(f"{minutes} min {seconds} sec")
 ```
 
-The quotient `137 // 60` gives 2 full minutes. The remainder `137 % 60`
-gives 17 seconds. The comma in the `return` statement groups the two
-numbers into one **tuple**. Line 4 unpacks that tuple in order, so
-`minutes` is 2 and `seconds` is 17. The last line prints `2 17`.
-
-Try `split_seconds(60)` and `split_seconds(0)`. Both inputs are exact
-multiples of 60, so both remainders are zero. The pairs are `(1, 0)`
-and `(0, 0)`.
-
-Two conditions together check the conversion.
-
-1. `minutes * 60 + seconds` must reproduce the original duration.
-   For 137, both `(2, 17)` and `(1, 77)` pass this check.
-2. The leftover seconds must satisfy `0 <= seconds < 60`. This rules
-   out `(1, 77)` because 77 seconds contains another whole minute.
-
-[Python tutorial · Tuples and unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
-
-### Extract the repeated work
-
-Consider a report that displays the durations of two events. Look for
-the calculation and formatting rules that the two lines share.
-
-```python
-first = 137
-second = 60
-print(f"{first // 60} min {first % 60} sec")
-print(f"{second // 60} min {second % 60} sec")
+```text
+2 min 17 sec
+1 min 0 sec
 ```
 
-If the display changes to `2:17`, both lines need editing. Separate
-the arithmetic from the text so each rule has one place to change.
+Only the input times change. The script repeats the subtraction, the
+conversion and the format. A third event would require another copy of
+all four lines. If the report switches to a clock display such as
+`2:17`, it would be easy to update one copy and miss another.
 
-| Function | Receives | Returns or displays |
+Use these two output lines to check each revision. **Refactoring** changes how the
+program is organized while preserving what its callers observe. For
+this script, both lines should stay exactly the same after each step.
+Changing the display comes later.
+
+### Extract one reusable function
+
+Turn the values that vary into **parameters**. Give the repeated work
+a name that describes what the caller gets. Here `duration_text` returns
+a string, so the caller decides where to display it.
+
+```{code-cell} python
+def duration_text(start: int, end: int) -> str:
+    total = end - start
+    minutes = total // 60
+    seconds = total % 60
+    return f"{minutes} min {seconds} sec"
+
+print(duration_text(10, 147))
+print(duration_text(200, 260))
+```
+
+The two calls produce the original two lines. Add
+`print(duration_text(300, 363))`. The new event lasts 63 seconds, so the
+third line reads `1 min 3 sec`. Adding an event now takes one call.
+The conversion and formatting rules each appear once.
+
+### Separate the calculation from the display
+
+The same timer also drives a scoreboard with **two numeric fields**.
+It needs the integers `2` and `17` for the first event. Asking it to
+pull numbers back out of `"2 min 17 sec"` would make the scoreboard
+depend on the report’s wording.
+
+**Decomposition** means giving each part of the problem a focused
+job. The calculation can serve both the scoreboard and the report
+if it returns the two numbers before anyone formats them.
+
+| Function | Input | What its caller receives for `(10, 147)` |
 |---|---|---|
-| `split_seconds` | Total seconds | A pair of integers such as `(2, 17)` |
-| `duration_text` | Total seconds | A string such as `"2 min 17 sec"` |
-| Caller | The formatted string | Displays it or saves it to the report |
+| `elapsed_parts` | Start and end times in seconds | The pair `(2, 17)` for the scoreboard or formatter |
+| `duration_text` | The same two times | The report string `"2 min 17 sec"` |
 
-:::{admonition} Browser experiment B · Follow a result through calls
+Both functions assume whole-second readings with `0 <= start <= end`.
+The helper uses `divmod(total, 60)` from [Lesson 2](lesson02.ipynb).
+It returns the same two integers as `total // 60` and `total % 60`,
+in that order, as a single tuple.
+
+:::{admonition} Browser experiment B · Follow the return values
 :class: experiment
 
-Predict both outputs for 137 seconds. Count how often `split_seconds`
-runs, including calls made by another function. Change `total` to 60,
-then 0. Compare the returned pair with the formatted text in each run.
+Run the two report calls. Compare the output with the original script.
+Then add `print(elapsed_parts(10, 147))` to inspect what the scoreboard
+would receive.
 :::
 
 ```{code-cell} python
-def split_seconds(total):
-    return total // 60, total % 60
+def elapsed_parts(start: int, end: int) -> tuple[int, int]:
+    total = end - start
+    return divmod(total, 60)
 
-def duration_text(total):
-    minutes, seconds = split_seconds(total)
+def duration_text(start: int, end: int) -> str:
+    minutes, seconds = elapsed_parts(start, end)
     return f"{minutes} min {seconds} sec"
 
-total = 137
-print("helper result:", split_seconds(total))
-try:
-    print("composed result:", duration_text(total))
-except TypeError as error:
-    print("Caller could not unpack the helper result:", type(error).__name__)
+print(duration_text(10, 147))
+print(duration_text(200, 260))
 ```
 
-The example calls `split_seconds` twice. Line 9 calls it directly to
-show the pair. Line 11 calls `duration_text`, which needs its own pair.
-Follow that second path in execution order.
+The report still displays `2 min 17 sec` and `1 min 0 sec`. The added
+call prints `(2, 17)`. Follow the first report call in execution order.
 
-| Line | What happens for 137 seconds |
+| Line | What happens |
 |---|---|
-| 11 | The caller asks `duration_text` for text. |
-| 5 | `duration_text` calls `split_seconds` and waits for the pair. |
-| 2 | `split_seconds` returns `(2, 17)` to the waiting call. |
-| 5 | `duration_text` binds its local `minutes` to 2 and `seconds` to 17. |
-| 6 | The call returns `"2 min 17 sec"`. |
-| 11 | The caller displays `composed result: 2 min 17 sec`. |
+| 9 | Python needs the result of `duration_text(10, 147)` before it can print. |
+| 6 | `duration_text` calls `elapsed_parts(10, 147)` and waits for the pair. |
+| 2–3 | The helper computes `147 - 10`, then returns `divmod(137, 60)`, which is `(2, 17)`. |
+| 6 | Execution resumes here. Tuple unpacking assigns `2` to `minutes` and `17` to `seconds`. |
+| 7 | The formatter returns `"2 min 17 sec"`. |
+| 9 | The outer `print` displays the returned string. |
 
-For 60 seconds, the helper returns `(1, 0)` and the formatter returns
-`"1 min 0 sec"`. For 0 seconds, they return `(0, 0)` and `"0 min 0 sec"`.
+### Change one requirement after checking the refactor
 
-Restore `total = 137` and change line 2 to `print(total // 60, total % 60)`.
-The helper now prints `2 17` each time it runs. The first call also
-produces `helper result: None` because the helper has no `return`.
-In the second call, line 5 tries to unpack `None` into two names.
-Python raises `TypeError` and the `except` block reports the failure.
-[Lesson 7](lesson07.ipynb) explains how that handler works. Restore
-the `return` before continuing.
+The report now needs a clock display. Change only line 7.
 
-### Check the refactor
+```python
+    return f"{minutes}:{seconds:02d}"
+```
 
-Replace the two original report lines with `print(duration_text(first))`
-and `print(duration_text(second))` in a script containing the helper
-definitions. Keep `first = 137` and `second = 60`. Check that the
-new version still displays `2 min 17 sec` and `1 min 0 sec`.
+The `02d` format gives the seconds at least two digits, filling with a
+leading zero when needed. The report now prints `2:17` and `1:00`.
+The scoreboard still receives `(2, 17)` and `(1, 0)` from `elapsed_parts`.
 
-Changing the **format** is a separate step. Try returning
-`f"{minutes}:{seconds:02d}"` from `duration_text`. The format code
-`02d` displays an integer in at least two positions with leading zeros
-when needed. For 60 seconds, `duration_text` now returns `"1:00"`.
-The tests for `split_seconds` still apply because the arithmetic and
-the pair `(1, 0)` stay the same.
+For a boundary check, try `elapsed_parts(60, 60)`. No time elapsed,
+so the pair is `(0, 0)`. For any valid input, the minutes and seconds
+must reconstruct `end - start` and the seconds must be between 0 and
+59. Both `(2, 17)` and `(1, 77)` add up to 137 seconds, but only the
+first pair satisfies both rules.
 
-<p class="l01-practice"><strong>Try P6.2</strong> in <code>practice/lesson06.md</code> to compose a display card from the line helper you wrote in P6.1.</p>
+The first extraction removed duplication. The second gave two
+callers access to the same calculation. If the report were the only
+caller and it always needed text, the one-function version might be
+enough.
+
+[SWEBook · Refactoring in small steps](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests)
+· [SWEBook · Coupling and cohesion](https://www.swebook.org/chapters/06-design-and-architecture/index.html#622-coupling-and-cohesion)
+· [Python · Tuple unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
+
+<p class="l01-practice"><strong>Try P6.2</strong> · Build a display card with your line helper.</p>
 
 ## Recursion and base cases
 
-### Recognize a smaller problem
+### Represent folders and files with lists and strings
 
-A **tree** can represent the sections of a document. In this example
-a **node** is either a string or a list of nodes. A string is a
-**leaf**, a label with no children. The elements directly inside a list
-are its **children**. Children of the same parent are **siblings**.
+A search needs to determine whether a folder contains a file named
+`"brief.txt"`, either directly or inside any subfolder. The number of
+levels can vary. A loop over just the top folder would miss files
+farther down.
 
-```text
-outer list
-├── nested list
-│   ├── nested list
-│   │   └── "appendix"
-│   └── "notes"
-└── "cover"
+We can model this search in memory. A **string** represents one file.
+A **list** represents a folder, and its items are the entries directly
+inside it. The names `archive`, `flight`, `empty` and `root` let us
+refer to those lists in Python.
+
+```python
+archive = ["log.csv"]
+flight = ["map.pdf", archive]
+empty = []
+root = [flight, empty, "brief.txt"]
 ```
 
-Follow the first child at every level until you reach a label or run
-out of children. A **base case** returns a result without another
-call. A **recursive case** calls the same function on a smaller input.
+This arrangement is a **tree**. The top folder, `root`, has three
+**children**. Its first two children are lists and its third is a
+string. Each folder or file is a **node**. A file is a **leaf** because
+there is nothing inside it to search. The empty folder also has no
+children.
 
-| Current node | Action | Reason |
+```text
+root                         list with three entries
+├── flight                   list with two entries
+│   ├── "map.pdf"            string
+│   └── archive              list with one entry
+│       └── "log.csv"        string
+├── empty                    empty list
+└── "brief.txt"              string
+```
+
+The expression `root[0][1][0]` reaches `"log.csv"`. The first index
+selects `flight`, the second selects `archive`, and the last selects
+the file. A search function must find a file without knowing its path
+in advance.
+
+### Decide when to stop and when to search a smaller part
+
+Give `contains_file(node, target)` one job. Return `True` if the
+target filename occurs anywhere in `node`. Otherwise return `False`.
+The same question makes sense for the whole tree, a subfolder or
+a single file.
+
+| Input to this call | Decision | Why |
 |---|---|---|
-| A string | Return the string. | The search reached a label. |
-| An empty list | Return `None`. | There is no first child. |
-| A nonempty list | Return the result of searching `node[0]`. | The first child is one level closer to the end of this path. |
+| A string such as `"map.pdf"` | **Base case.** Return `node == target`. | One comparison settles the question for this file. |
+| An empty list `[]` | **Base case.** Return `False`. | There are no entries to search. |
+| A list with entries | **Recursive case.** Call `contains_file` on each child until one returns `True` or all have returned `False`. | Each child represents a smaller part of the same search. |
 
-For a finite tree, each move down a level leaves fewer levels to
-explore. This progress is what makes the recursion reach a base case.
+A **base case** answers the question for the current call without
+calling the function again. A **recursive case** uses the answers
+from smaller calls. Each step down this finite tree removes a level
+from the path still to explore. A file or an empty folder always
+ends that path.
 
-### Trace the calls and returns
+### Search every branch until a match
 
-:::{admonition} Browser experiment C · A smaller problem at each call
+:::{admonition} Browser experiment C · Find a file in a later branch
 :class: experiment
 
-Predict the number and order of the `visit:` lines. Count a visit
-only when the function receives a node as its argument. A printed
-list can contain many labels.
+Run the search for `"brief.txt"`. Then change only `target` to
+`"log.csv"` and finally to `"lost.txt"`. Predict which entries Python
+can skip once a call succeeds.
 :::
 
 ```{code-cell} python
-def first_branch_label(node):
-    print("visit:", node)
+def contains_file(node, target):
     if isinstance(node, str):
-        return node
+        return node == target
     if not node:
-        return None
-    return first_branch_label(node[0])
+        return False
 
-tree = [[["appendix"], "notes"], "cover"]
-print("result:", first_branch_label(tree))
+    for child in node:
+        if contains_file(child, target):
+            return True
+    return False
+
+archive = ["log.csv"]
+flight = ["map.pdf", archive]
+empty = []
+root = [flight, empty, "brief.txt"]
+target = "brief.txt"
+print(contains_file(root, target))
 ```
 
-| Call | Local `node` | Next action |
-|---|---|---|
-| 1 | Whole outer list | Wait for call 2. |
-| 2 | `[["appendix"], "notes"]` | Wait for call 3. |
-| 3 | `["appendix"]` | Wait for call 4. |
-| 4 | `"appendix"` | Return the label. |
+The first run prints `True`. Lines 2–5 handle the two base cases.
+The string check comes first so a filename is compared as a whole.
+Only lists reach the loop.
 
-Each call has its own **frame**, a record of its local names and where
-execution should resume. The four `visit:` lines appear in order
-1 → 2 → 3 → 4. Only `"appendix"` receives a call of its own among
-the three labels. The other labels, `"notes"` and `"cover"`, appear in
-the printed lists but lie off the first-child path.
+**Line 8 is the recursive call.** The search of `root` pauses while
+a new call searches `flight`. If `flight` returns `False`, the loop in
+`root` moves to `empty` and then to `"brief.txt"`.
 
-Call 4 returns `"appendix"` to call 3. Each waiting call returns the
-same string to its own caller, in order 3 → 2 → 1. The final line
-displays `result: appendix`.
+**Line 9 can return early.** One match proves the file exists.
+A failed search of one child only rules out that child. Line 10
+returns `False` after the loop has checked every child.
 
-Replace `return first_branch_label(node[0])` with just
-`first_branch_label(node[0])`. The visits stay the same. The leaf
-returns its string, but the waiting call discards it and reaches the
-end of its body. The outermost caller now receives `None`.
+### Why the loop checks the result before returning
 
-### Stopping at an empty first branch
-
-Both trees below contain `"cover"`. Predict whether either call will
-reach that label.
-
-```{code-cell} python
-def first_branch_label(node):
-    if isinstance(node, str):
-        return node
-    if not node:
-        return None
-    return first_branch_label(node[0])
-
-print(first_branch_label([[["appendix"]], "cover"]))
-print(first_branch_label([[], "cover"]))
-```
-
-The first call prints `appendix`. The second follows the first child
-to `[]`, hits the empty-list base case and returns `None`. A request
-for the **first available label anywhere** would require a different
-search that could continue to the next sibling.
-
-Change the first child in the second call from `[]` to `""`. The output
-is now a blank line. Use `print(repr(first_branch_label(["", "cover"])))`
-to see the empty string as `''`. The string check must come first
-because both `""` and `[]` have a false truth value.
-
-## Iteration or recursion
-
-### Follow a single path
-
-These implementations follow the same path through the tree. Compare
-what changes after one step.
+Imagine searching `flight` for `"log.csv"`. The first child is
+`"map.pdf"`. The second is `archive`, which contains `"log.csv"`.
+The first comparison returns `False` in both versions below.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
 
-:::{grid-item-card} Loop · Update the current node
+:::{grid-item-card} Search every child until a match
 :class-card: comparison-card
 
 ```python
-def first_branch_label(node):
-    while isinstance(node, list):
-        if not node:
-            return None
-        node = node[0]
-    return node
+for child in node:
+    if contains_file(child, target):
+        return True
+return False
 ```
 
-One frame keeps the current node.
+`False` skips the body of the `if`. The loop tries `archive`,
+finds `"log.csv"` and returns **`True`**.
 :::
-:::{grid-item-card} Recursion · Enter a new call
+:::{grid-item-card} Stop after the first child
 :class-card: comparison-card
 
 ```python
-def first_branch_label(node):
-    if isinstance(node, str):
-        return node
-    if not node:
-        return None
-    return first_branch_label(node[0])
+for child in node:
+    return contains_file(child, target)
 ```
 
-Each new frame holds its own node while its caller waits.
+`return` sends **`False`** straight back to the caller. The
+search of `flight` is over. It never checks `archive`.
 :::
 ::::
 
-For a single path the loop can replace `node` at each step. It needs
-only the current node. Recursion keeps a separate frame for each
-waiting call. A sufficiently deep chain can exceed Python’s recursion
-limit and raise `RecursionError` even when each step moves closer to a
-leaf.
+In a folder with only one child, such as `archive`, the child's
+answer is enough. With several children, **one match proves presence,
+but one miss cannot prove absence**.
 
-### Visit every branch
+Run the original search with `target = "map.pdf"`, then with
+`target = "log.csv"`. Now replace lines 7–10 with the two lines
+from the second version, keeping the `for` indented inside the
+function. Repeat both searches.
 
-Now suppose a report needs **all** labels in document order. After
-visiting `"appendix"`, the program must remember where to resume
-so it can visit `"notes"` and then `"cover"`. One way to keep track is
-to loop over the children of a list and handle each child with a
-recursive call. Each waiting call remembers its place in its own loop.
+| Target in `root` | Check each child until a match | Return the first child's result |
+|---|---|---|
+| `"map.pdf"` | `True` | `True` |
+| `"log.csv"` | `True` | `False` |
+| `"brief.txt"` | `True` | `False` |
 
-```text
-handle a leaf directly
-for each child of a container:
-    ask the same question of that child
-combine the child answers
-return the container's answer
+The second version follows only the first child **at every level**.
+It searches `root`, then `flight`, then `"map.pdf"` and stops.
+Moving line 10 inside the original loop would cause the same early
+exit on a miss. Restore the original loop for the trace.
+
+(l06-call-stack)=
+### Trace the calls and returns
+
+A **stack** is a standard data structure with a **last in, first out**
+rule. Adding an item to the top is a *push*. Removing the top item
+is a *pop*. The most recently added item comes off first.
+
+Python uses a **call stack** to remember unfinished work. Each call
+pushes a **frame** containing its local variables and the place where
+execution can resume. When the call returns, Python pops its frame
+and resumes the caller immediately below it. Recursive calls to the
+same function each have their own frame and their own place in the loop.
+
+Read the call stack from left to right. The rightmost frame is on top.
+Choose `brief.txt` and advance to step 3. The stack shows the search
+of `root` waiting for `flight`, which is waiting for `"map.pdf"`.
+At step 4 the file comparison returns `False`. Its frame leaves the
+stack, so `flight` can continue with `archive`. The tree keeps the
+result of each completed call visible.
+
+<div class="l04-map file-search" data-file-search role="group" aria-label="Step through a recursive file search">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Target filename"><span>Find</span><button type="button" data-target="brief.txt" aria-pressed="true">brief.txt</button><button type="button" data-target="log.csv" aria-pressed="false">log.csv</button><button type="button" data-target="lost.txt" aria-pressed="false">lost.txt</button></div>
+<div role="group" aria-label="Trace navigation"><button type="button" data-move="start">Restart</button><button type="button" data-move="prev">Previous</button><button type="button" data-move="next">Next step</button><button type="button" data-move="last">Finish</button><b data-step></b></div>
+</div>
+<div class="l04-operation"><code>contains_file(root, "brief.txt")</code></div>
+<div class="search-stack" hidden><strong>Call stack</strong><ol aria-label="Active calls from the bottom of the stack to the top"></ol></div>
+<ul class="search-tree" aria-label="Folder tree and call results">
+<li><div><code>root</code><span>Folder</span><b>True</b></div>
+<ul>
+<li><div><code>flight</code><span>Folder</span><b>False</b></div>
+<ul>
+<li><div><code>"map.pdf"</code><span>File</span><b>False</b></div></li>
+<li><div><code>archive</code><span>Folder</span><b>False</b></div>
+<ul><li><div><code>"log.csv"</code><span>File</span><b>False</b></div></li></ul>
+</li>
+</ul>
+</li>
+<li><div><code>empty</code><span>Empty folder</span><b>False</b></div></li>
+<li><div><code>"brief.txt"</code><span>File</span><b>True</b></div></li>
+</ul>
+</li>
+</ul>
+<div role="status" aria-atomic="true">The first two folders return False. The final filename matches, so the search of root returns True.</div>
+</div>
+
+| Target | Files compared, in order | What happens next |
+|---|---|---|
+| `"brief.txt"` | `"map.pdf"`, `"log.csv"`, `"brief.txt"` | The last file matches. The call for `root` returns `True`. |
+| `"log.csv"` | `"map.pdf"`, `"log.csv"` | `archive`, `flight` and `root` each return `True` in that order. Python skips `empty` and `"brief.txt"`. |
+| `"lost.txt"` | `"map.pdf"`, `"log.csv"`, `"brief.txt"` | Every file comparison fails. The loop in `root` finishes and returns `False`. |
+
+## Iteration or recursion
+
+### Keep track of unfinished work with a list
+
+A loop can do the same search without making recursive calls. It needs
+a place to save work that would otherwise stay in the waiting frames.
+Here the list `pending` acts as an **explicit stack**. It holds the
+entries still to visit.
+
+Both stacks follow the same last-in, first-out rule. What they store
+differs. When the search reaches `"map.pdf"`, the call stack tells us
+**who is waiting**. The explicit stack tells us **what to visit next**.
+
+| At the moment `"map.pdf"` is checked | Bottom to top | What happens after a miss |
+|---|---|---|
+| Python’s search frames | `root`, `flight`, `"map.pdf"` | The file call returns. The loop in `flight` resumes with `archive`. |
+| The loop’s `pending` list | `"brief.txt"`, `empty`, `archive` | The loop pops `archive` next. It has already popped `"map.pdf"`. |
+
+In a Python list, use the right end as the top of the stack.
+`pending.pop()` removes and returns the last entry. To push all
+the children, `pending.extend(node[::-1])` adds them in reverse
+order. That leaves the first child on top, ready for the next pass.
+
+```{code-cell} python
+def contains_file_loop(root, target):
+    pending = [root]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, str):
+            if node == target:
+                return True
+        else:
+            pending.extend(node[::-1])
+    return False
+
+archive = ["log.csv"]
+flight = ["map.pdf", archive]
+empty = []
+root = [flight, empty, "brief.txt"]
+print(contains_file_loop(root, "brief.txt"))
 ```
 
-In the diagram, the first nested list contributes `"appendix"` and
-`"notes"` in order. The outer list adds `"cover"` last. An empty list
-contributes no labels.
+The loop prints `True`. Read each row from left to right. The item on
+the **right** will be checked next.
 
-Move `"cover"` to the front of the outer list. Visiting every branch
-now gives `"cover"`, `"appendix"`, `"notes"` in that order. The path to
-`"appendix"` still passes through three lists. Reordering siblings
-changes which branch you visit first while leaving the depth of each
-branch unchanged.
+| Point in the loop | `pending` with folder names shown | Next item |
+|---|---|---|
+| Before the first pass | `[root]` | `root` |
+| After opening `root` | `["brief.txt", empty, flight]` | `flight` |
+| After opening `flight` | `["brief.txt", empty, archive, "map.pdf"]` | `"map.pdf"` |
+| After checking `"map.pdf"` | `["brief.txt", empty, archive]` | `archive` |
 
-[Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
+Remove `[::-1]` on line 9. Now `"brief.txt"` is the last item added
+when the loop opens `root`, so the first file it checks is already a
+match. The order changed, but both versions correctly report that the
+file exists.
 
-<p class="l01-practice"><strong>Try P6.3</strong> in <code>practice/lesson06.md</code> to trace the deepest path through nested containers.</p>
+### Choose a way to keep track of the search
+
+For a flat list of filenames, a simple loop is enough. For nested
+folders, some readers find recursion intuitive because searching a
+folder means doing the same search on its children. Others find it
+easier to follow one loop and inspect `pending` than to keep track of
+several calls that are paused at the same line.
+
+An explicit stack also lets the loop search a very deep folder chain
+without making a new Python call for each level. The recursive version
+can hit Python’s recursion limit even with correct base cases. Both
+approaches need memory for unfinished work.
+
+The search can stop at the first match. A calculation that needs
+information from every branch must finish checking the remaining
+children before returning its answer.
+
+[Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
+· [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
+
+<p class="l01-practice"><strong>Try P6.3</strong> · Trace the deepest path through nested containers.</p>
 
 ## Troubleshooting
 
@@ -530,20 +678,17 @@ branch unchanged.
 | A helper works only after another cell runs. | Look for an input read from a global name. Supply it as a parameter. |
 | The caller’s list changes unexpectedly. | Inspect names pointing to the same list before the first mutation. |
 | Unpacking fails. | Inspect the helper’s actual result, its type and the number of values. |
-| Recursion repeats the same input. | Check which child the next call receives and whether a base case can handle it. |
-| A recursive result omits later siblings. | Check whether the function returns from inside a loop before the remaining children run. |
+| Recursion repeats the same input. | Check that line 8 passes `child` to the next call. Passing `node` would search the same folder again. |
+| A search misses files in later folders. | Check the indentation of `return False`. A failed child should leave the loop free to check the next entry. |
 
 ## Assignments and submission
 
-Save your work and run checks from the **HW2 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW2 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson06.md` and `practice/lesson06.py` | `python check.py --practice 6` |
-| Graded homework | `lesson06.md` and `lesson06.py` | `python check.py --lesson 6` |
+| Homework | `lesson06.md` and `lesson06.py` | `python check.py --lesson 6` |
 
-Record any assistance under **Lesson 6** in `DOCUMENTATION.md`.
-Review your edits, commit and push. **HW2 is due before class at Lesson 9**.
+**HW2 is due before class at Lesson 9.**
 
 **Next lesson** · [Debugging and explicit error policies](lesson07.ipynb)
 begins with **Check 2** on material through Lesson 6. Bring the

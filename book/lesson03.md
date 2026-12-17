@@ -24,30 +24,27 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A weather station sends one reading every five minutes. As each reading
-arrives, the current temperature changes. To report the highest temperature
-for the day, the program also needs to remember an earlier value.
-
 | Term | Meaning | Example |
 |---|---|---|
-| **Iteration** | One pass through a loop body | Process one reading. |
-| **State** | Values the program holds at a given step | The highest temperature so far is `21`. |
-| **Iterable** | An object that supplies items one at a time | A file supplies lines of text. |
-| **Truth value** | How a condition treats a value | An empty string counts as false in an `if` statement. |
+| **Iteration** | One pass through the body of a loop | In `for i in range(3):`, the first iteration uses `i = 0`, the second `i = 1` and the third `i = 2`. |
+| **Iterable** | An object that supplies items to a loop one at a time | `range(3)` supplies integers. An open text file supplies lines. |
+| **State** | The values the program holds at a particular step | After two passes through a counting loop, `count` has changed from `0` to `2`. |
+| **Truth value** | Whether a value counts as true or false in a condition | An empty string counts as false. |
+| **Context manager** | An object that handles entry into and exit from a `with` block | In `with open("temps.txt") as source:`, the file closes when the block ends. |
 | **Record** | Related values that belong together | One row contains a location and its temperature. |
 | **Sentinel** | A value that signals the end of the data to process | A line containing `END` marks the end of a recording session. |
-| **Parsing** | Separating a record into fields according to its format | Read `"north, annex"` as one location. |
+| **Parsing** | Separating a record into fields according to its format | In a CSV record, the quotes around `"north, annex"` keep the comma inside one field. |
 
 ### Keywords and built-in functions
 
 | Keywords | What they do |
 |---|---|
-| `for … in` | Take one item at a time from an iterable. |
+| `for ... in <iterable>:` | Replace `...` with a loop variable. On each pass, Python assigns the next item from the iterable to that variable. |
 | `while` | Test a condition before each pass. |
 | `continue` | Skip the rest of this pass. A `for` loop asks for the next item. A `while` loop checks its condition again. |
 | `break` | Leave the innermost loop and resume after it. |
 | `return` | Leave the entire function and give control back to its caller. |
-| `with … as` | Manage a resource such as a file and give it a name. |
+| `with ... as ...:` | Enter a context manager. The name after `as` receives the value it provides. The manager handles cleanup when the block ends. |
 | `import`, `from … import` | Load a module or bring a name from it into your code. |
 
 | Built-in call | What it gives you |
@@ -55,20 +52,21 @@ for the day, the program also needs to remember an earlier value.
 | `range(3)` | A sequence of integers starting at `0` and stopping before `3`. |
 | `min(a, b)`, `max(a, b)` | The smaller or larger value. |
 | `open("temps.txt")` | A file ready to read as text. |
-| `repr(line)` | A string that makes spaces and newline characters easier to see. |
 | `next(reader)` | The next record from a CSV reader. |
-
-Use {ref}`Live Code <browser-live>` to change and rerun any of the
-browser examples independently. Reopen **HW1** in VS Code for practice.
-Edit `practice/lesson03.py` there. The `lesson03.py` file at the root
-of the repository holds your graded work.
 
 ## Choosing a loop
 
-Use `for` to take each item in turn. Use `while` when a condition tells
-you whether to run another iteration. Either loop can run zero times.
+In `for minute in range(0, 15, 5):`, `minute` is the **loop variable**
+and `range(0, 15, 5)` is the **iterable**. A weather station takes a
+reading every five minutes. The loop runs once at each scheduled time.
+
+During calibration, the station keeps adjusting its sensor until the
+error falls to 2 or less. A `while` loop tests the error before each
+adjustment. If the first test is false, the loop runs zero times.
+
 Compare the first value each loop prints. The `for` loop prints the
-first value from `range`. The `while` loop halves the error before printing it.
+first minute from `range`. The `while` loop halves the error before
+printing it.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -104,7 +102,7 @@ Each adjustment halves the error. The next test fails at `1.5`.
 
 ### Start, stop and step in a range
 
-Run `print(range.__doc__)` and read the first two lines. In
+Run `help(range)` and find the two forms of `range` near the top. In
 `range(start, stop[, step])`, the brackets in the documentation mark an
 optional argument. Omit the step and Python uses `1`. Supply just the
 stop, as in `range(3)`, and the start defaults to `0`.
@@ -239,62 +237,61 @@ minute 30. With zero attempts the range is empty. The final `print`
 still runs and displays `Elapsed: 0` because line 1 initialized `minute`
 before the loop.
 
-<p class="l01-practice"><strong>Try P3.1</strong> in <code>practice/lesson03.md</code> to trace a countdown one tick at a time.</p>
+<p class="l01-practice"><strong>Try P3.1</strong> · Trace a countdown one tick at a time.</p>
 
 ## Reading and filtering text
 
 ### Read the lines and close the file
 
-For a small file, read the lines into memory and close the file before
-processing them. `readlines()` returns a **list**, an ordered collection
-of values. Here each value is a string containing one line of text.
-For a file named `temps.txt` in your working directory, use this pattern.
+Use `open()` to read a file in the current working directory. The file
+object acts as a [context manager](https://docs.python.org/3.11/glossary.html#term-context-manager).
+Inside the `with` block, `source` names the open file. The call to
+`readlines()` saves the remaining lines in a **list**, an ordered
+collection of values. Each item is a string.
 
 ```python
 with open("temps.txt") as source:
     lines = source.readlines()
 
 for line in lines:
-    print(repr(line))
+    print(line, end="")
 ```
 
-| File state | What happens |
-|---|---|
-| **Open** · inside `with` | `source` refers to the open file. `readlines()` reads its contents. |
-| **Closed** · after `with` | The loop uses `lines`. You can loop over this list again. |
+The indentation tells you how long the file stays open. On line 2,
+Python reads the file. As execution leaves the `with` block, Python
+closes it, even if an error occurs. The loop on line 4 reads from the
+saved list, so it can run again without reopening the file.
 
-The file is a **context manager**. Python closes it when execution leaves
-the `with` block, even if an error occurs. At line 4, `source.closed` is
-`True` and the list remains available. For a file too large to hold in
-memory, {ref}`stream one line at a time <l03-streaming>`.
-
-**File encoding.** These examples use only ASCII characters.
-In Python 3.11, the default text encoding can vary by computer. For UTF-8
-files, add `encoding="utf-8"` to `open()` so names like `Montréal` read
-correctly on Windows too.
+By default, `print()` adds a newline after each value. Here `end=""`
+lets each line supply its own line ending.
 
 ### Blank lines and trailing newlines
 
-The station recorded three temperatures. `print(lines)` reveals a blank
-line and a line of spaces between the first two readings.
+Suppose `temps.txt` contains the text `" 18 \n\n   \n0\n26"`. Each
+`\n` represents one newline character. Calling `print(lines)` after
+`readlines()` shows exactly where those characters went.
 
 ```text
 [' 18 \n', '\n', '   \n', '0\n', '26']
 ```
 
-`readlines()` keeps the newline (`\n`) when one is present. Compare these files.
+The list has **five strings**. The first four end in `\n`. The second
+contains only a newline, and the third contains three spaces and a
+newline. The fifth contains `26` because the file ends immediately
+after the digit `6`.
 
-| File contents | `source.readlines()` | Lines |
+| Text in the file | Result of `source.readlines()` | Why |
 |---|---|---|
-| `""` | `[]` | 0 |
-| `"\n"` | `['\n']` | 1 |
-| `"26"` | `['26']` | 1 |
-| `"26\n"` | `['26\n']` | 1 |
-| `"26\n\n"` | `['26\n', '\n']` | 2 |
+| `""` | `[]` | The file is empty. |
+| `"\n"` | `['\n']` | One blank line contains a newline. |
+| `"26"` | `['26']` | The end of the file finishes the line. |
+| `"26\n"` | `['26\n']` | The newline is part of the first line. |
+| `"26\n\n"` | `['26\n', '\n']` | The second newline is a blank line of its own. |
 
-A final newline ends the current line. Adding `\n` after `26` changes
-the last string to `'26\n'` and leaves the count at five. To add a
-blank line after that reading, end the file with `26\n\n`.
+A trailing newline stays with the line it ends. `readlines()` adds no
+extra empty string at the end of the file.
+
+For a large file, {ref}`stream one line at a time <l03-streaming>` to limit memory use.
 
 ### Remove whitespace or just the newline
 
@@ -311,31 +308,8 @@ Both methods below return new text. The original `line` stays the same.
 `strip()` removes whitespace from both ends. `rstrip("\n")` removes
 only trailing newline characters. Both preserve interior spaces.
 
-**Use the saved lines after closing the file.** `StringIO` lets you use text
-in memory like an open file. Predict the first two lines of output
-and count the readings that will reach `float`.
-
-```{code-cell} python
-from io import StringIO
-
-with StringIO(" 7 \n\n   \n0\n-2") as source:
-    lines = source.readlines()
-
-print("File closed?", source.closed)
-print(lines)
-for line in lines:
-    text = line.strip()
-    if text:
-        print(float(text))
-```
-
-The first line confirms the file is closed. The next shows five strings.
-The loop prints just `7.0`, `0.0` and `-2.0`. On lines 9–10 the program
-cleans each string before deciding whether to convert it.
-
-Replace `line.strip()` with `line.rstrip("\n")`. The third string still
-contains spaces after the newline is gone. The condition succeeds, but
-`float("   ")` raises `ValueError`. Restore `strip()` before rerunning.
+For a numeric reading, use `strip()` so a line of spaces becomes `""`.
+For text where indentation matters, `rstrip("\n")` preserves those spaces.
 
 ### Implicit Boolean evaluation
 
@@ -355,21 +329,31 @@ and every nonempty string counts as true.
 |---|---|
 | `if text != "":` | `if text:` |
 
-For the string `text`, the two tests above make the same decision.
-Predict what happens to a single space, the digit zero and the word
-“False” before running the next example. `repr` shows the quotes around
-strings.
+For the string `text`, the two tests make the same decision. Python
+checks whether a string contains any characters. Even a single space
+counts until you strip it.
+
+**A Boolean and its spelling have different types.** Compare the
+truth value of each word with the result of testing its spelling.
 
 ```{code-cell} python
-for value in ("", " ", "0", 0, "True", True, "False", False):
-    print(repr(value), "->", bool(value))
+for word in ("true", "false", "True", "False"):
+    print(word, bool(word), word == "true")
+
+print("Boolean False:", bool(False))
 ```
 
-A space is a character, so `" "` evaluates to `True` until you strip it.
-Both `"True"` and `"False"` also evaluate to `True` because each string
-has characters. The Boolean `False` evaluates to `False`. If a file uses
-the words `"True"` and `"False"` to record a flag, try replacing
-`bool(value)` with `value == "True"`. Only the exact string matches.
+| Value of `word` | `bool(word)` | `word == "true"` |
+|---|---|---|
+| `"true"` | `True` | `True` |
+| `"false"` | `True` | `False` |
+| `"True"` | `True` | `False` |
+| `"False"` | `True` | `False` |
+
+Both `bool("true")` and `bool("false")` return `True` because both
+strings contain characters. `bool(False)` returns `False`.
+If a file guarantees the lowercase words `"true"` and `"false"`, use
+`word == "true"` on the stripped text to read the flag.
 
 **Text and numbers use different rules.** The string `"0"` contains
 one character, so `if "0":` enters the branch. The number `0` is
@@ -385,33 +369,32 @@ before converting it.
 :::{admonition} Browser experiment B · Separate blank lines from zeros
 :class: experiment
 
-Predict the output, then run the cell. `if text:` and `if line.strip():`
-test the same string here.
+The list below is the result of `readlines()` for the five lines in
+`temps.txt`. Predict which strings reach `float()`.
 
-1. Replace `if text:` with `if line:` and locate the first failed conversion.
-2. Try `if text and float(text):` and compare the readings with the original run.
-3. Restore `if text:` and add a newline after `26`. Compare the printed values.
+1. Run the cell with `if text:`.
+2. Replace the condition with `if line:`. Locate the first failed conversion.
+3. Try `if text and float(text):`. Identify the missing reading.
 :::
 
 ```{code-cell} python
 :tags: [experiment]
-from io import StringIO
-
-with StringIO(" 18 \n\n   \n0\n26") as source:
-    lines = source.readlines()
-
+lines = [" 18 \n", "\n", "   \n", "0\n", "26"]
 for line in lines:
     text = line.strip()
     if text:
         print(float(text))
 ```
 
-The original prints `18.0`, `0.0` and `26.0`. With `if line:`, even the
-second line `"\n"` passes the test because the newline is a character.
-The program then tries `float("")` on the stripped text and raises `ValueError`.
-The second variation skips the empty strings but also discards the
-valid reading `0.0`. Decide whether text is present **before** converting
-it to a number. A final newline has no effect on the cleaned values.
+The original prints `18.0`, `0.0` and `26.0`. Here `if text:` tests the
+same value as `if line.strip():`.
+
+With `if line:`, even the second line `"\n"` passes the test because the
+newline is a character. Its stripped text is empty, so `float("")`
+raises `ValueError`. With `if text and float(text):`, short-circuit
+evaluation skips the conversion for empty strings. For `"0"`, the
+conversion succeeds, but the result `0.0` makes the condition false.
+Testing only the stripped string keeps that reading.
 
 (l03-loop-control)=
 ### Loop control with continue, break and return
@@ -421,47 +404,49 @@ line and keep looking for data. When the station writes `END`, the recording
 session is over. Stop the report there, even if another session follows
 in the same file.
 
-Trace the messages for the blank line and `END`. Predict where control
-resumes after each one, including whether the loop reaches `42`.
+The list contains the six strings that `readlines()` would return.
+The brackets in each `Visit` message make an empty string easy to
+spot. Trace the blank line and `END` to predict whether the loop
+reaches `42`.
 
 ```{code-cell} python
-from io import StringIO
-
 def show_readings(lines):
     for line in lines:
         text = line.strip()
-        print("Visit", repr(text))
+        print(f"Visit [{text}]")
         if not text:
-            continue
+            continue  # Skip the blank line and keep reading.
         if text == "END":
-            break
+            break     # Stop at the end of this session.
         print("Reading", float(text))
     print("Processing complete")
 
-with StringIO("18\n\n0\n26\nEND\n42") as source:
-    lines = source.readlines()
 
+lines = ["18\n", "\n", "0\n", "26\n", "END\n", "42"]
 show_readings(lines)
 print("Back in caller")
 ```
 
-| Stripped text | What happens after `Visit` | Where execution goes next |
+| Message | What happens next | Where execution resumes |
 |---|---|---|
-| `"18"` | Line 11 prints `Reading 18.0`. | Line 4 requests the next item. |
-| `""` | Line 8 executes `continue`. | Line 4 requests the next item. |
-| `"0"` | Line 11 prints `Reading 0.0`. | Line 4 requests the next item. |
-| `"26"` | Line 11 prints `Reading 26.0`. | Line 4 requests the next item. |
-| `"END"` | Line 10 executes `break`. | Line 12 prints `Processing complete`. |
+| `Visit [18]` | Line 9 prints `Reading 18.0`. | Line 2 gets the next item. |
+| `Visit []` | Line 6 executes `continue`. | Line 2 gets the next item. |
+| `Visit [0]` | Line 9 prints `Reading 0.0`. | Line 2 gets the next item. |
+| `Visit [26]` | Line 9 prints `Reading 26.0`. | Line 2 gets the next item. |
+| `Visit [END]` | Line 8 executes `break`. | Line 10 prints `Processing complete`. |
 
-`readlines()` saved all six lines. The loop visits only five, converts three
-and leaves `"42"` untouched. The caller prints `Back in caller` on line 18.
+The loop visits five strings and converts three. It never visits `"42"`. The caller prints `Back in caller` on line 15.
 
-**Change one decision at a time.** Replace `break` on line 10 with
-`continue`. The loop now visits `"42"`. Replace it with `return` instead.
-The caller still runs line 18, but the function skips line 12. Restore
-`break`, then remove lines 7–8. Now the blank line reaches line 11 as
-`""`. The call to `float("")` raises `ValueError` before the program
-can read the next temperature.
+**Change the statement on line 8.** Replace `break` and its comment
+with `continue`. The loop now visits `"42"`. Try `return` instead.
+The function exits immediately, skipping `Processing complete`.
+The caller still prints `Back in caller`.
+
+| Statement | What ends | Next step in this function |
+|---|---|---|
+| `continue` | This iteration | Request another line. |
+| `break` | The loop | Print `Processing complete`. |
+| `return` | The function call | Resume in the caller. |
 
 ### Keep a `while` loop moving after `continue`
 
@@ -488,32 +473,56 @@ again. Check that every path through a `while` loop can make progress or exit.
 (l03-streaming)=
 ### Streaming a large file
 
-When a file is too large to store all its lines, keep it open while
-you process one line at a time. This is **streaming**. A file acts as
-an **iterator** that remembers where to read next. This small example
-uses `StringIO` to show how the position changes. Trace the first
-`next` call and the lines left for the loop.
+For a large file, iterate over the file itself. This is **streaming**.
+The loop processes one line at a time, so it can start work without
+first building a list of every line. Keep the loop **inside** the
+`with` block because each iteration needs the open file.
+
+```python
+with open("temps.txt") as source:
+    for line in source:
+        text = line.strip()
+        if text:
+            print(float(text))
+```
+
+For the five lines in `temps.txt`, this prints the same `18.0`, `0.0`
+and `26.0` as the list version. The two versions differ in what is
+available after the loop. You can traverse a saved list again. An
+open file acts as an **iterator** that remembers where to read next.
+
+**Trace the file position.** The first two lines create a small file
+with one blank line between two names. Opening a file in `"w"` mode
+replaces its contents. If you run this in VS Code, use an empty
+practice folder.
 
 ```{code-cell} python
-from io import StringIO
+with open("regions.txt", "w") as output:
+    output.write("east\n\nwest")
 
-with StringIO("east\n\nwest") as source:
-    print(repr(next(source)))
+with open("regions.txt") as source:
+    print("First:", next(source).strip())
     for line in source:
-        print(repr(line))
+        print(f"Next: [{line.strip()}]")
     print(next(source, None))
 ```
 
-The first call reads `'east\n'`. The loop picks up at `'\n'` and
-then reads `'west'`. The iterator is now **exhausted**. Another loop
-over the same open file at this position reads nothing.
-`next(source, None)` returns the fallback value `None`. A fresh loop over a saved list of lines starts with the first item.
+| Operation | Output | Position afterward |
+|---|---|---|
+| `next(source)` on line 5 | `First: east` | At the blank line |
+| First pass through the loop | `Next: []` | At `west` |
+| Second pass through the loop | `Next: [west]` | End of file |
+| `next(source, None)` on line 8 | `None` | Still at the end |
 
-Try `print(next.__doc__)`. In `next(iterator[, default])`, the default
-is optional. Remove `, None` from the final call. With no lines left
-and no default, `next` raises `StopIteration`.
+The loop picks up where `next(source)` left off. At the end, the
+iterator is **exhausted**. A second loop over `source` in the same
+block would run zero times. A new `open()` starts at the beginning.
 
-[Python tutorial · Reading and writing files](https://docs.python.org/3.11/tutorial/inputoutput.html#reading-and-writing-files)
+Try `help(next)`. In `next(iterator[, default])`, the default is optional.
+Remove `, None` from the final call. With no lines left and no default,
+`next` raises `StopIteration`.
+
+[Python tutorial · File methods](https://docs.python.org/3.11/tutorial/inputoutput.html#methods-of-file-objects)
 
 ## Writing files with functions
 
@@ -525,9 +534,13 @@ and no default, `next` raises `StopIteration`.
 | `"w"` | Create a file or erase its previous contents. |
 | `"a"` | Create a file or add to the end of the existing text. |
 
-Opening an existing destination in `"w"` mode clears its contents
-immediately. Prepare the output lines first. `append()` adds one item
-to the end of a list. The **f-string** inserts each temperature at `{temp}`.
+The examples use plain ASCII text. For a file saved as UTF-8, add
+`encoding="utf-8"` to `open()` when reading or writing it. Python
+3.11’s default text encoding can vary by computer.
+
+Prepare the output lines before opening the destination in `"w"` mode.
+`append()` adds one item to the end of a list. The **f-string** inserts
+each temperature at `{temp}`.
 
 ```python
 report = []
@@ -544,31 +557,28 @@ one line as `18 C0 C26 C`.
 
 ### Write, close and reopen a file
 
-This example uses a temporary folder so you can run it repeatedly.
-Follow the indentation to see where the writer closes and the reader
-opens. Use the newline characters to predict the number of lines.
+The first `with` block writes two messages to `status.txt`. The
+second opens the same file for reading. Follow the indentation to
+find where each file closes.
 
 ```{code-cell} python
-from pathlib import Path
-from tempfile import TemporaryDirectory
+with open("status.txt", "w") as output:
+    output.write("started\n")
+    output.write("finished\n")
 
-with TemporaryDirectory() as folder:
-    path = Path(folder) / "status.txt"
-    with open(path, "w") as output:
-        output.write("started\n")
-        output.write("finished\n")
-    with open(path) as source:
-        lines = source.readlines()
-    print(lines)
+with open("status.txt") as source:
+    lines = source.readlines()
+
+print(lines)
 ```
 
-The reader sees `['started\n', 'finished\n']`. The two `write` calls
-produce the same file as `output.writelines(["started\n", "finished\n"])`.
-Remove the first `\n` and run it again. You’ll now read a single line,
-`'startedfinished\n'`.
+The writer closes before the reader opens. `readlines()` returns
+`['started\n', 'finished\n']`. The two `write` calls would give the same
+result as `output.writelines(["started\n", "finished\n"])`.
 
-`TemporaryDirectory` removes this example’s files on exit. A file you
-write in your HW1 folder stays there after you close it.
+Remove the first `\n` and run the example again. The list now contains
+only `'startedfinished\n'`. The two calls to `write` produced one line
+because only the second call supplied a newline.
 
 ### Write converted values and return a count
 
@@ -612,15 +622,16 @@ number actually written. Returning `len(lines)` would count blank
 input lines too. For an empty source, the writer still creates an
 empty file and the function returns zero.
 
-<p class="l01-practice"><strong>Try P3.2</strong> in <code>practice/lesson03.md</code> to skip blank notes with <code>continue</code> and compare the rewritten file with the returned counts.</p>
+<p class="l01-practice"><strong>Try P3.2</strong> · Skip blank notes and verify the rewritten file.</p>
 
 ## Parsing CSV records
 
 ### Commas inside quoted fields
 
 In a comma-separated values (CSV) file, a quoted location can contain
-a comma. After `import csv`, compare the two ways to read the same row.
-`[row]` gives the reader a list containing one line.
+a comma. Compare the two ways to read the same row. The standard
+library’s `csv.reader` accepts an iterable of strings. Here `[row]`
+is a list containing one line.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -642,6 +653,8 @@ print(fields)
 :class-card: comparison-card
 
 ```python
+import csv
+
 row = '"north, annex",12.5'
 reader = csv.reader([row])
 print(next(reader))
@@ -683,47 +696,44 @@ For a completely empty file, `next(reader, None)` returns `None`
 when there is no row to read. It cannot tell whether a nonempty first
 row contains column names. Check the names if the format requires them.
 
+### Convert a field after parsing it
+
 :::{admonition} Browser experiment C · Convert a CSV field to a number
 :class: experiment
 
-Run the cell, then change `12.5` to `12` in the data. Compare the
-field before and after `float`. Put another comma inside the quoted
-location and check whether the reader still returns two fields.
+The list contains the lines read from `stations.csv`. Change `12.5` to
+`12` and compare the field with its converted value. Add a second comma
+inside the quoted location and check whether the reader still returns
+two fields.
 :::
 
 ```{code-cell} python
 :tags: [experiment]
 import csv
-from io import StringIO
 
-data = 'location,celsius\n"north, annex",12.5\nsouth,9.0\n'
-with StringIO(data, newline="") as source:
-    lines = source.readlines()
-
+lines = [
+    "location,celsius\n",
+    '"north, annex",12.5\n',
+    "south,9.0\n",
+]
 reader = csv.reader(lines)
 header = next(reader)
 for location, text in reader:
-    print(location, repr(text), "->", float(text))
+    print(location, text, type(text), "->", float(text))
 ```
 
-In the edited row, `repr(text)` displays `'12'` and `float(text)` gives
-`12.0`. A second comma inside the quotes still leaves two fields.
-The reader handles the row structure. Your code decides which fields
-represent numbers.
+For the edited row, the program prints `north, annex 12 <class 'str'> -> 12.0`.
+The reader recognizes the quoted location as one field. The other
+field still contains text, even when every character is a digit.
+The conversion to `float` makes it usable in a calculation.
 
-### Convert a field after parsing it
-
-A parts file stores lengths in meters. Predict how the reader treats
-the quoted part name. Follow `length_text` from the second field
-through the conversion to centimeters.
+A parts catalog uses the same two-field format. This time the second
+field is a length in meters. Convert it to centimeters.
 
 ```{code-cell} python
 import csv
-from io import StringIO
 
-with StringIO('code,length\n"part, A",2.5\n', newline="") as source:
-    lines = source.readlines()
-
+lines = ["code,length\n", '"part, A",2.5\n']
 reader = csv.reader(lines)
 next(reader)
 for code, length_text in reader:
@@ -731,12 +741,9 @@ for code, length_text in reader:
     print(code, length * 100)
 ```
 
-The program prints `part, A 250.0`. The name keeps its comma. The
-second field starts as `"2.5"`. Converting it to `2.5` makes `* 100`
-multiply the length instead of repeating the text 100 times.
-Change `2.5` to `0.75` and the length becomes `75.0` centimeters.
-If you skip the call to `float`, multiplying a string by an integer
-repeats the text. A unit conversion needs a numeric operand.
+The program prints `part, A 250.0`. Change `2.5` to `0.75` and the length
+becomes `75.0` centimeters. Multiplying `length_text` by 100 would
+repeat the string 100 times. Converting it first gives a numeric product.
 
 [Python · CSV readers](https://docs.python.org/3.11/library/csv.html#csv.reader)
 
@@ -761,20 +768,11 @@ a zero and an empty file to distinguish those failures.
 
 ## Assignments and submission
 
-Run the checks from the **HW1 root** after saving your edits.
-
-| Work | Instructions and code | Check |
+| Work in HW1 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson03.md` and `practice/lesson03.py` | `python check.py --practice 3` |
-| Graded homework | `lesson03.md` and `lesson03.py` | `python check.py --lesson 3` |
-
-For HW1 Task 3.2, track the number of balances written as you trace a
-blank line, a zero and an `END` marker. Compare your trace with the task’s
-file and return requirements.
-
-Run `python check.py` for all three graded lessons. Record assistance
-under **Lesson 3** in `DOCUMENTATION.md`. Review your changes, commit,
-push and verify the latest commit on GitHub.
+| Homework | `lesson03.md` and `lesson03.py` | `python check.py --lesson 3` |
+| Full homework | All graded lessons | `python check.py` |
 
 **Next lesson** · [Structures, copies and NumPy arrays](lesson04.ipynb).
 **HW1 is due before class at Lesson 4**. Check 1 covers Lessons 1–3.

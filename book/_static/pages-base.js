@@ -231,6 +231,230 @@ document.addEventListener("DOMContentLoaded", () => {
   trace.querySelector(".l03-actions").hidden = false;
 });
 
+// L4: recreate the starting plan on every change, just like rerunning the cell.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.querySelector("[data-row-map]");
+  if (!demo) return;
+  const controls = demo.querySelector(".l04-controls");
+  const rows = demo.querySelectorAll(".l04-row");
+  const operation = demo.querySelector(".l04-operation code");
+  const status = demo.querySelector('[role="status"]');
+
+  function render() {
+    const deep = controls.querySelector('[data-copy="deep"]').getAttribute("aria-pressed") === "true";
+    const edit = controls.querySelector('[data-edit][aria-pressed="true"]').dataset.edit;
+    const original = [["A", "B"], ["C", "D"]];
+    const draft = deep ? original.map(row => row.slice()) : original.slice();
+    const code = ['original = [["A", "B"], ["C", "D"]]',
+      deep ? "draft = deepcopy(original)" : "draft = original.copy()"];
+    if (edit === "seat") {
+      draft[0][1] = "Z";
+      code.push('draft[0][1] = "Z"');
+    } else if (edit === "row") {
+      draft[0] = ["P", "Q"];
+      code.push('draft[0] = ["P", "Q"]');
+    }
+    operation.textContent = code.join("\n");
+    rows.forEach((line, i) => {
+      const [left, right] = line.querySelectorAll("code");
+      const shared = original[i] === draft[i];
+      right.hidden = shared;
+      for (const [box, row] of [[left, original[i]], [right, draft[i]]]) {
+        box.textContent = '["' + row.join('", "') + '"]';
+        box.classList.toggle("changed", i === 0 && row[1] !== "B");
+      }
+    });
+    const message = {
+      start: deep ? "The plans look equal. Each has its own A–B and C–D rows."
+                  : "Both arrows for each index lead to one list. The plans share the A–B row and the C–D row.",
+      seat: deep ? "Only the draft shows Z. The original keeps B because the draft has its own first row."
+                 : "Both plans show Z. The assignment changed the first row, which they share.",
+      row: "Only the draft points to the new P–Q row. The original still points to the A–B row."
+    };
+    status.textContent = message[edit] + (edit === "start" ? "" :
+      deep ? " The two C–D rows are separate too." : " Both plans still share the C–D row.");
+  }
+
+  controls.querySelectorAll("button").forEach(button => {
+    button.addEventListener("click", () => {
+      for (const option of button.parentElement.querySelectorAll("button")) {
+        option.setAttribute("aria-pressed", String(option === button));
+      }
+      render();
+    });
+  });
+  render();
+  controls.hidden = false;
+});
+
+// Keep the first example visible for print and when scripts are unavailable.
+document.addEventListener("DOMContentLoaded", () => {
+  function bindChoices(demo, render) {
+    const controls = demo.querySelector(".l04-controls");
+    const buttons = controls.querySelectorAll("button");
+    function select(index) {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
+      render(index, buttons[index].textContent);
+    }
+    buttons.forEach((b, i) => b.addEventListener("click", () => select(i)));
+    select(0);
+    controls.hidden = false;
+  }
+
+  const matrix = document.querySelector("[data-matrix]");
+  if (matrix) {
+    const cells = matrix.querySelectorAll("tbody td");
+    const [expression, result, detail] = matrix.querySelector('[role="status"]').children;
+    const selections = [
+      [[5], "5", "Two integer indices select a single value at row 1, column 2."],
+      [[0, 3], "[2, 1]", "All rows, column 0. The row axis remains, so the shape is (2,)."],
+      [[3, 4, 5], "[1, 3, 5]", "Row 1, all columns. The column axis remains, so the shape is (3,)."],
+      [[1, 4], "[4, 3]", "Column 1 is an integer index. The result has one axis and shape (2,)."],
+      [[1, 4], "[[4], [3]]", "The slice 1:2 keeps the column axis. The same values now have shape (2, 1)."]
+    ];
+    bindChoices(matrix, (index, label) => {
+      const [positions, value, explanation] = selections[index];
+      cells.forEach((cell, i) => cell.classList.toggle("selected", positions.includes(i)));
+      expression.textContent = label;
+      result.textContent = value;
+      detail.textContent = explanation;
+    });
+  }
+
+  const loop = document.querySelector("[data-pass-demo]");
+  if (loop) {
+    const [indexLabel, expression, binding] = loop.querySelector(".pass-step").children;
+    const panels = loop.querySelectorAll(".pass-values");
+    const status = loop.querySelector('[role="status"]');
+    bindChoices(loop, (index) => {
+      const start = [4, 9, 6];
+      const saved = start.slice();
+      for (let i = 0; i <= index; i++) saved[i] += 10;
+      indexLabel.textContent = "index = " + index;
+      expression.textContent = "reading = " + start[index] + " + 10";
+      binding.textContent = "reading now holds " + saved[index];
+      [start, saved].forEach((values, j) => {
+        panels[j].querySelectorAll("b").forEach((slot, i) => {
+          slot.classList.toggle("selected", i === index);
+          slot.textContent = values[i];
+        });
+      });
+      status.textContent = "After pass " + (index + 1) + ", readings[" + index +
+        "] and alias[" + index + "] both give " + start[index] + " in the first run. " +
+        "Both give " + saved[index] + " in the second run because it writes to the shared list.";
+    });
+  }
+});
+
+// L6. Each nested list in the diagram is a folder. Record each Python call
+// and return separately so students can see a parent resume its search.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.querySelector("[data-file-search]");
+  if (!demo) return;
+
+  const controls = demo.querySelector(".l04-controls");
+  const choices = controls.querySelectorAll("[data-target]");
+  const root = demo.querySelector(".search-tree > li");
+  const stack = demo.querySelector(".search-stack");
+  const rows = Array.from(demo.querySelectorAll("li > div"));
+  const status = demo.querySelector('[role="status"]');
+  const steps = [];
+  let position = 0;
+
+  function search(target) {
+    steps.length = 0;
+    const states = new Map();
+    function record(row, state, message) {
+      states.set(row, state);
+      steps.push({row, message, states: new Map(states)});
+    }
+    function visit(item) {
+      const row = item.firstElementChild;
+      const label = row.querySelector("code").textContent;
+      const children = item.querySelectorAll(":scope > ul > li");
+      const file = label.startsWith('"');
+      const task = file ? "Compare this filename with the target." :
+        children.length ? "Search the first entry. This call will wait on line 8." :
+          "This folder has no children to search.";
+      record(row, "Checking", "The call for " + label + " begins. " + task);
+      states.set(row, "Waiting");
+      if (file) {
+        const match = label === JSON.stringify(target);
+        record(row, match ? "True" : "False", "On line 3, " + label +
+          (match ? " matches. Return True." : " does not match. Return False to the folder that called it."));
+        return match;
+      }
+      if (!children.length) {
+        record(row, "False", "The empty folder returns False on line 5. Its parent can now check the next entry.");
+        return false;
+      }
+      for (const child of children) {
+        if (visit(child)) {
+          record(row, "True", "A child of " + label + " returned True, so line 9 runs. " +
+            (item === root ? "The search is complete. Python prints True." : "Return True to the waiting caller."));
+          return true;
+        }
+      }
+      record(row, "False", "Every entry in " + label + " returned False, so line 10 runs. " +
+        (item === root ? "The search is complete. Python prints False." : "Return False to the waiting caller."));
+      return false;
+    }
+    visit(root);
+    choices.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.target === target)));
+    show(0);
+  }
+
+  function show(index) {
+    position = index;
+    const step = steps[index];
+    const last = index === steps.length - 1;
+    for (const row of rows) {
+      const state = step.states.get(row) || (last ? "Skipped" : "Unvisited");
+      row.querySelector("b").textContent = state;
+      row.dataset.state = state;
+      row.classList.toggle("current", row === step.row);
+    }
+    const count = "Step " + (index + 1) + " of " + steps.length;
+    controls.querySelector("[data-step]").textContent = count;
+    const current = step.row.querySelector("code").textContent;
+    const target = controls.querySelector('[data-target][aria-pressed="true"]').dataset.target;
+    demo.querySelector(".l04-operation code").textContent =
+      'contains_file(' + current + ', "' + target + '")';
+    // Map insertion order follows the calls from the root to the current child.
+    if (stack) {
+      const frames = [];
+      for (const [row, state] of step.states) {
+        if (state !== "Waiting" && state !== "Checking") continue;
+        const frame = document.createElement("li");
+        frame.append(row.querySelector("code").cloneNode(true));
+        frames.push(frame);
+      }
+      if (frames.length) {
+        frames.at(-1).append(" (top)");
+      } else {
+        const empty = document.createElement("li");
+        empty.textContent = "All search calls have returned.";
+        frames.push(empty);
+      }
+      stack.querySelector("ol").replaceChildren(...frames);
+      stack.hidden = false;
+    }
+    status.textContent = step.message;
+    controls.querySelectorAll("[data-move]").forEach(b => {
+      b.disabled = ["prev", "start"].includes(b.dataset.move) ? index === 0 : last;
+    });
+  }
+
+  controls.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.target) search(button.dataset.target);
+    else show({start: 0, prev: position - 1, next: position + 1, last: steps.length - 1}[button.dataset.move]);
+  });
+  search(choices[0].dataset.target);
+  controls.hidden = false;
+});
+
 // Presentation mode is opt-in. Reference chapters use the normal reading view.
 document.addEventListener("DOMContentLoaded", () => {
   const article = document.querySelector("article.bd-article");

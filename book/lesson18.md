@@ -21,10 +21,8 @@ kernelspec:
 5. Integrate independently developed components and resolve interface or dependency conflicts.
 :::
 
-**HW4 was due before class.** Keep your submitted version on GitHub.
-Use `practice/lesson18.md` and `practice/lesson18.py` in your existing
-HW4 folder for local practice. Use {ref}`Live Code <browser-live>` to
-test a prediction and the VS Code terminal for pytest and Git.
+**HW4 was due before class.** Keep Lesson 18 practice local in your
+HW4 folder. Leave the submitted version on GitHub unchanged.
 
 ## Vocabulary and review tools
 
@@ -52,11 +50,13 @@ test a prediction and the VS Code terminal for pytest and Git.
 
 ### Identify the versions being compared
 
-A planner asks for the smallest available room number. A teammate
-changes the supplier to return an immutable tuple. All three numbers
-are still there. Both lists and tuples support reading and comparing items.
-Only the list supports sorting in place. A caller that sorts its input
-will fail even though the room numbers stayed the same.
+A planner has two displays. One lists rooms in walking order. The other
+highlights the smallest room number. Both receive the same sequence
+from `available()`. The route must stay `32, 16, 20` even after the
+second display selects `16`.
+
+A teammate proposes returning the route as a tuple instead of a list.
+Review the change by tracing how each display uses that sequence.
 
 ```diff
  def available():
@@ -64,16 +64,21 @@ will fail even though the room numbers stayed the same.
 +    return (32, 16, 20)
 ```
 
+The minus line shows the old return statement. The plus line replaces
+it. The unchanged line identifies `available` as the function to search
+for elsewhere in the project. A caller in another file may be affected
+even if it never appears in this diff.
+
+Git can show changes at several stages. `HEAD` names the commit you
+currently have checked out. The **staging area** holds the changes
+you have selected for your next commit.
+
 | Command | Evidence | Use in a review |
 |---|---|---|
 | `git log --oneline -5` | Recent commit subjects and IDs | Find a recent change to inspect. |
 | `git show HEAD` | Latest commit message and patch | Trace a changed return value to its callers. |
 | `git diff -- practice/lesson18.py` | Unstaged edits to this file | Review local edits still outside the staging area. |
 | `git diff --staged` | Changes staged for the next commit | Check which edits the next commit will include. |
-
-The minus line is the old return statement. The plus line replaces it.
-The unchanged line tells you which function to search for in the rest
-of the project. The caller can be in a different file, outside the diff.
 
 Suppose you edit the return statement, stage it, then change the
 docstring without staging it. The commands below compare three versions
@@ -94,6 +99,11 @@ second reports working-file changes. An untracked file appears as `??`.
 [Git · Compare changes](https://git-scm.com/docs/git-diff) · [Inspect a commit](https://git-scm.com/docs/git-show)
 
 ### Trace what the caller actually needs
+
+The highlight display passes the result of `available()` to
+`first_room`. Despite its name, the helper must find the smallest room
+number, which may come anywhere in the walking order. Compare these
+two versions on the original list and the proposed tuple.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -157,45 +167,81 @@ returns `16` for either nonempty sequence without reordering it. For
 | `(32, 16, 20)` | `AttributeError` | Tuples have no `sort` method. |
 | `[]` | `IndexError` | There is no first element. |
 
+(swe-l18)=
 ### Turn an observation into a review comment
 
-“Use `min`” is a suggestion. Give the author a way to see the problem,
-a reason for the change and a way to check the repair.
+A reviewer who checks only the changed line sees three correct room
+numbers. Following the result to both displays reveals two problems.
+The original caller rearranges the route. The proposed tuple exposes
+that assumption by raising an exception.
 
-> Calling `first_room((32, 16))` raises `AttributeError` at `rooms.sort()`.
-> The planner only needs the smallest number. Use `min` and add a test
-> with an unsorted list to verify the caller’s order stays intact.
-> Please confirm the empty-room behavior before we change the display.
+[SWEBook §9.3 · Code review](https://www.swebook.org/chapters/09-static-checking/index.html#93-code-reviews-check-intent-and-trust)
+suggests reviewing the intent of a change and the evidence that it
+works. Separate the defect you can reproduce from any requirement
+that still needs a decision.
 
-Here is a regression check for the list case. Before running it, decide
-which assertion fails with the original implementation.
+| Review step | Evidence for this change |
+|---|---|
+| Identify the intent | Protect the walking order while highlighting the smallest room. |
+| Find the affected caller | `first_room` uses `.sort()`. The tuple has no such method. |
+| Reproduce the problem | Use the same unsorted numbers as a list and as a tuple. A sorted list hides the side effect. |
+| Resolve an open case | The original caller fails on an empty list. The planner needs a rule for a day with no rooms. |
 
-```python
-rooms = [32, 16, 20]
-before = rooms.copy()
-assert first_room(rooms) == 16
-assert rooms == before
+A review comment gives the author enough information to act.
+
+> The tuple protects the route, but `first_room((32, 16, 20))` now fails
+> at `rooms.sort()`. Please use `min` and verify that an unsorted list
+> keeps its walking order too. Please confirm what the planner should
+> display when there are no rooms.
+
+### Verify the repair against the agreed behavior
+
+The planner confirms that an empty route should show `No rooms`.
+The selection function returns `None` for that case. The display chooses
+the wording. Try the repair with an unsorted list, a tuple and an empty
+route. Each check covers a different way the change could fail.
+
+```{code-cell} python
+def first_room(rooms):
+    return min(rooms, default=None)
+
+def highlight(rooms):
+    number = first_room(rooms)
+    if number is None:
+        return "No rooms"
+    return f"Room {number}"
+
+route = [32, 16, 20]
+before = route.copy()
+assert first_room(route) == 16
+assert route == before
+assert highlight((32, 16, 20)) == "Room 16"
+assert first_room([]) is None
+assert highlight([]) == "No rooms"
+print(route, highlight(route), highlight([]))
 ```
 
-The result check passes, but the preservation check fails. Replacing
-`rooms.copy()` with `rooms` would let both assertions pass. The two
-names would point at the same changed list. After a repair, rerun the
-check and include a tuple case to exercise the interface that changed.
+The final line prints `[32, 16, 20] Room 16 No rooms`. The assertions
+stay silent when they pass. The copy on line 11 preserves the original
+order even if `first_room` changes the list. With `before = route`, both
+names would refer to the same list and the order check would miss a sort.
 
-[SWEBook §9.3 · Code review](https://www.swebook.org/chapters/09-static-checking/index.html#93-code-reviews-check-intent-and-trust) asks reviewers to check the author’s intent.
-The code shows that `None` can represent no available rooms. The user still
-needs to decide how the planner should communicate that result. Once the
-team agrees on a message, a display test can check its exact wording.
+Change line 2 to `return min(rooms)`. The list and tuple checks still
+pass. The first empty input now raises `ValueError` before the display
+can choose its message. Restore `default=None` and rerun the whole cell.
+That sequence demonstrates why the review needs a test for each promise.
 
-<p class="l01-practice"><strong>Try P18.1</strong> in <code>practice/lesson18.md</code> to explain a broken assumption and capture it in a test before editing the caller.</p>
+<p class="l01-practice"><strong>Try P18.1</strong> · Reproduce a caller’s failure in a test.</p>
 
 ## Document the contract
 
 ### Document units, ordering and special cases
 
-A signature such as `def gap(start: int, end: int) -> int` omits the units,
-the order of events, and the convention at equal times. Put the missing
-facts where the next caller will find them.
+The room display needed an explicit rule for an empty route. Timing
+code needs equally precise rules for units and rounding. The signature
+`def gap(start: int, end: int) -> int` tells a caller to use integers.
+The **docstring**, the string at the start of the function body,
+explains what those integers mean.
 
 ```python
 def gap(start: int, end: int) -> int:
@@ -220,7 +266,6 @@ gaps indistinguishable to a caller that sees only the result.
 | Module docstring | Which responsibility belongs here | “Convert raw clock readings to elapsed times.” |
 | Project README | How to run a useful check and recognize success | “Run `python -m pytest -q` from the repository root. Every timing test should pass.” |
 
-A docstring is the first statement in the definition it describes.
 Run `help(gap)` after defining the function. A caller can read those
 guarantees without opening the source file.
 
@@ -286,10 +331,11 @@ values that make the two fields easy to recognize.
 
 ### Choose one place to convert units
 
-A timer returns a status flag and a duration in milliseconds. This
-display needs fractional seconds. Reusing `gap` would discard part
-of the measurement. Convert the duration once, where it crosses
-into the display code.
+A timer returns a pair. The first field, `cached`, is `True` for a
+saved reading and `False` for a live one. The second is a duration in
+milliseconds. The display needs fractional seconds, so the whole-second
+rule from `gap` would lose precision. The **adapter** in `describe`
+converts the duration once, as it prepares the display text.
 
 <div class="syntax-strip" role="group" aria-label="The adapter receives a raw value in milliseconds and converts it once before passing seconds to a display function.">
 <code><span class="syntax-result">read()</span> → <span class="syntax-iterate">milliseconds / 1000</span> → <span class="syntax-select">display(seconds)</span></code>
@@ -331,16 +377,16 @@ caller without changing what the others receive. After adapting the
 caller, review its diff, update its documentation and rerun the
 regression along with a previously passing example.
 
-<p class="l01-practice"><strong>Try P18.2</strong> in <code>practice/lesson18.md</code> to adapt a caller and document the meaning of its inputs.</p>
+<p class="l01-practice"><strong>Try P18.2</strong> · Adapt a caller to its inputs.</p>
 
 ## Follow state through a collection
 
 ### Reset state at the start of each group
 
-Start from what the next operation needs. A list retains order and repeated
-values. A dictionary associates a key with information you will look up later.
-A set records membership. When you keep a running best value, identify the
-record that earned it before you move to another record.
+A music building keeps a list of instrument names for each room. Two
+oboes in one room count as one kind of instrument. An oboe in another
+room counts toward that room’s total too. A set removes duplicate names,
+but where you create it determines which rooms share the count.
 
 :::{admonition} Browser experiment C · Compare a shared set with a set per room
 :class: experiment
@@ -374,12 +420,12 @@ instead, you lose earlier instruments in the same room.
 
 ### Choose how long each value must last
 
-Suppose each instrument object reports its family through `family()`.
-The caller can use `instrument.family()` without knowing whether the
-object stores the answer or computes it. If one instrument appears in
-two rooms over the course of the day, a log of visits counts two entries.
-An inventory of distinct instruments counts one. To produce the inventory,
-keep a set of instrument IDs across all rooms.
+Now suppose each room holds instrument objects instead of strings.
+To count families, add the result of `instrument.family()` to the set.
+An oboe and a flute now contribute one family, woodwinds. The caller
+can use the result whether the instrument stores it or computes it. A set created for each room counts families
+per room. A set created once for the report counts families across the
+building.
 
 | Lifetime | Example | Useful check |
 |---|---|---|
@@ -387,7 +433,7 @@ keep a set of instrument IDs across all rooms.
 | One group | Families represented in one room | Add an empty room after a busy one. |
 | One report | All families in the building | Run the report twice on the same input. |
 
-<p class="l01-practice"><strong>Try P18.3</strong> in <code>practice/lesson18.md</code> to combine results from public methods and check a repeated call.</p>
+<p class="l01-practice"><strong>Try P18.3</strong> · Check the result of a repeated call.</p>
 
 ## Troubleshooting
 
@@ -450,10 +496,11 @@ accidental sharing.
 
 ### Keep the winning record with its comparison value
 
-Two paths cover 90 meters in 3 minutes and 120 meters in 6 minutes.
-The first covers 30 meters per minute and the second covers 20. Comparing
-only the distances would select the slower path. Store the winning path
-alongside its speed so you can report which path won.
+A walking report needs the path with the highest average speed. A walker
+covers 90 meters in 3 minutes on one path and 120 meters in 6 minutes
+on another. The first speed is 30 meters per minute and the second is
+20. Comparing distances alone would select the slower path. Keep the
+winning path with its speed so you can report which path won.
 
 A third path covers 60 meters in 2 minutes, tying the first at 30 meters
 per minute. To keep the first winner, replace the stored path only for a
@@ -471,7 +518,7 @@ indexing and return the empty result specified by the contract.
 | Classes and state | Create two objects and change one. Check both after each method call. | {ref}`Instance state <l12-review-state>` |
 | Composition | Trace a container calling its components. Change one component’s result. | {ref}`Composition <l13-review-composition>` |
 | Selection and cost | Change the path order and predict the winner under your tie rule. | {ref}`Selection <l14-review-selection>` |
-| Tests and debugging | Write an assertion at an exact boundary. Decide whether the code or the expectation needs a repair. | {ref}`Test design <l15-review-tests>` |
+| Tests and debugging | Pick one case from each input group, then check the boundary. Trace a failure to the code or the expectation. | {ref}`Test design <l15-review-tests>` |
 | Refactoring | Extract one repeated calculation. Compare the output and the original inputs before and after. | {ref}`Refactoring <l16-review-refactoring>` |
 | Integration | Trace a changed return shape from supplier to display. Identify where conversion belongs. | {ref}`Field order and units <l18-review-integration>` |
 
@@ -489,8 +536,6 @@ python -m ruff check practice/lesson18.py
 python -m ruff format --check practice/lesson18.py
 git diff -- practice/lesson18.py
 ```
-
-Check the commit already submitted for HW4. Keep today's practice local.
 
 ## Before PA2
 

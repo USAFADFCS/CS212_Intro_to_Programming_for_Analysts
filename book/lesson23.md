@@ -13,8 +13,7 @@ kernelspec:
 
 **Complete Check 5 first.** Close the textbook during the check and
 use the provided Python quick reference. HW5 and PEX2 were due before
-class. After submitting the check, reopen this chapter and open your
-**HW6** repository in VS Code.
+class. Begin **HW6** after the check.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -33,51 +32,44 @@ Use your Lesson 20 environment for HW6. The checker imports pandas.
 If you created a fresh environment, run `python -m pip install numpy==2.4.6 pandas==2.2.3`
 in its VS Code terminal before checking Lesson 23.
 
-Open `practice/lesson23.md` and `practice/lesson23.py`. Use a script
-to run the same steps from a fresh process. The {ref}`Live Code <browser-live>`
-examples keep their data in memory so you can inspect what a file would
-contain before writing to disk.
-
 ## Vocabulary and Python syntax
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Pipeline** | A sequence of operations whose outputs feed later operations | Read a catalog, select long works and write a shelf report. |
+| **Pipeline** | A sequence of operations whose outputs feed later operations | Read a catalog, select long books and write a shelf report. |
+| **ETL** | Extract, transform, load | Read a CSV, filter its rows and write the result to a new file. |
 | **Extract** | Read a source into a usable representation | Load a CSV while keeping shelf codes as text. |
 | **Transform** | Apply a rule to the data | Select works longer than 70 pages. |
 | **Load** | Write the result to its destination | Save a report in the reports directory. |
 | **Validation** | Test the conditions a stage needs or promises | Require a page count column before filtering. |
 | **Configuration** | Values that specify how a particular run should behave | Source path, output directory and page limit |
-| **Snapshot** | A report that describes one state of the data | Today's complete list of qualifying works |
+| **Snapshot** | A report that describes one state of the data | Today's list of books over 70 pages |
 | **Reproducibility** | The ability to obtain a result again from the recorded inputs, rules and environment | Rebuild a shelf report starting from the original export. |
 
 ### Reading and writing a table
 
-**ETL** stands for **extract, transform, load**. A pipeline reads
-records from a source, applies rules to them and writes a result.
-Validation belongs wherever the next step depends on an assumption.
-For example, check that a page count is numeric before comparing it
-with a limit.
+Pass a filename or path to `pd.read_csv` to load a table. Give
+`to_csv` a destination to save the result. Keep the two paths
+separate so you can rerun the program on the original data.
 
 | Expression | Effect |
 |---|---|
-| `StringIO(text)` | Create a file-like text stream in memory. |
-| `pd.read_csv(source)` | Parse a path or a stream into a DataFrame. |
+| `pd.read_csv(source)` | Read a CSV file into a DataFrame. |
 | `dtype={"shelf": str}` | Read identifiers in that column as text. |
 | `na_values=["?"]` | Treat a question mark as an additional missing-value marker. |
 | `usecols=["shelf", "pages"]` | Select named fields when reading. |
 | `Path("raw") / "items.csv"` | Build a filesystem path without opening the file. |
 | `report.to_csv(index=False)` | Return CSV text, omitting the pandas index. |
-| `report.to_csv(target, index=False)` | Write the CSV to the supplied path or stream. |
+| `report.to_csv(target, index=False)` | Write the CSV file at the supplied path. |
 
 (l23-review-pipeline)=
 ## Follow a record through the pipeline
 
-A librarian needs a report of items longer than 70 pages. The raw
-export uses shelf labels such as `004`. The symbol `?` means that
-the page count is unknown. An unknown length cannot qualify for
-this report. A missing page count **column** would make the entire
-source unsuitable.
+A librarian needs a fresh report of items longer than 70 pages
+whenever the catalog changes. Shelf labels such as `004` identify
+locations, so the leading zeros matter. The symbol `?` marks an unknown
+page count. Skip that item. A missing page count **column** would
+make the entire source unsuitable.
 
 | Stage | Input | Result to check |
 |---|---|---|
@@ -100,7 +92,7 @@ column can look like a collection of integers. Once the parser replaces
 `"004"` with 4, converting it to a string gives `"4"`. The original
 width could have been one, three or more characters.
 
-:::{admonition} Browser experiment A · Read the same text twice
+:::{admonition} Browser experiment A · Read the same file twice
 :class: experiment
 
 Predict the shelf labels from each read. Remove `na_values=["?"]`
@@ -109,19 +101,22 @@ and `named.dtypes` to inspect the values and type together.
 :::
 
 ```{code-cell} python
-from io import StringIO
 import pandas as pd
 
-text = "shelf,pages\n004,81\n012,?\n"
-auto = pd.read_csv(StringIO(text))
-named = pd.read_csv(StringIO(text), dtype={"shelf": str}, na_values=["?"])
+source = "lesson23_items.csv"
+with open(source, "w") as output:
+    output.write("shelf,pages\n004,81\n012,?\n")
+
+auto = pd.read_csv(source)
+named = pd.read_csv(source, dtype={"shelf": str}, na_values=["?"])
 print(auto["shelf"].tolist(), named["shelf"].tolist())
 print(named["pages"].isna().tolist())
 ```
 
-Line 4 contains a header and two records. Each `\n` ends one line.
-Lines 5 and 6 each create a new stream positioned at its beginning.
-The two parsers see the same characters but receive different rules.
+Line 5 writes a header and two records. Each `\n` ends one line.
+Both calls to `pd.read_csv` open the file from the beginning. Line 7
+lets pandas infer the types. Line 8 tells pandas how to interpret
+the shelf codes and the question mark.
 
 | Observation | Default read | Read with both options |
 |---|---|---|
@@ -137,45 +132,6 @@ operation compares strings with an integer. Check for unexpected
 text immediately after extraction so you can identify the offending
 field before filtering any rows.
 
-### Rewind a stream before reading it again
-
-An open stream has a position. Reading to the end advances that
-position. A second read from the same object can therefore find no
-header at all. Construct a fresh `StringIO(text)` or call `seek(0)`
-before a second pass over a seekable stream. Run the two snippets in
-order with `text` from experiment A.
-
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Inspect a header
-:class-card: comparison-card
-
-```python
-stream = StringIO(text)
-print(stream.readline().strip())
-# shelf,pages
-```
-
-The next read will start at `004,81`.
-:::
-:::{grid-item-card} Restart at the beginning
-:class-card: comparison-card
-
-```python
-stream.seek(0)
-table = pd.read_csv(stream)
-print(table.columns.tolist())
-# ['shelf', 'pages']
-```
-
-Rewinding restores the header for the parser. Without `seek(0)`,
-the parser would treat `004,81` as the column names and lose that
-record from the data.
-:::
-::::
-
 ### Read a named subset
 
 A supply export includes a note. A cost report has no reason to
@@ -183,11 +139,12 @@ carry that field. Predict the keys that will appear in the dictionary
 and the type of the cost.
 
 ```{code-cell} python
-from io import StringIO
 import pandas as pd
 
-text = "name,cost,note\npen,2,blue\n"
-d = pd.read_csv(StringIO(text), usecols=["name", "cost"])
+with open("lesson23_supplies.csv", "w") as output:
+    output.write("name,cost,note\npen,2,blue\n")
+
+d = pd.read_csv("lesson23_supplies.csv", usecols=["name", "cost"])
 print(d.to_dict("records"))
 ```
 
@@ -197,7 +154,7 @@ Expected output
 [{'name': 'pen', 'cost': 2}]
 ```
 
-Line 5 gives `read_csv` the two names to keep. The parser reads
+Line 6 gives `read_csv` the two names to keep. The parser reads
 `2` as an integer. The output includes no `note` field, even
 though the original text still contains `blue`.
 
@@ -209,15 +166,16 @@ If you ask for `"costs"` instead of `"cost"`, `read_csv` raises
 
 [pandas · Reading CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.read_csv.html)
 
-<p class="l01-practice"><strong>Try P23.1</strong> in <code>practice/lesson23.md</code> to inspect a photo archive header before processing any records.</p>
+<p class="l01-practice"><strong>Try P23.1</strong> · Inspect a photo archive header.</p>
 
 ## Separate policy from file handling
 
 ### State the dependencies of a transformation
 
-A selector needs the data and the limit. It can work with a tiny
-table from a test, a chapter example or a full catalog. Compare what
-a caller must know to use these two functions.
+Return to the library's page limit. Once the catalog is in a DataFrame,
+the decision to include a work depends only on its page count and the
+limit. Compare how a caller supplies those inputs in the two versions
+of `select`.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -256,7 +214,8 @@ selected rows independently of `sample`.
 :::{admonition} Browser experiment B · Distinguish missing fields from empty results
 :class: experiment
 
-Predict which shelf appears at a limit of 70. Change the limit to
+The next version, `long_items`, also checks the column names before
+filtering. Predict which shelf appears at a limit of 70. Change the limit to
 82 and inspect the result's columns. Then rename `"pages"` to
 `"length"` in `sample` only and compare what happens.
 :::
@@ -291,9 +250,9 @@ which items qualify. Stop before replacing an existing report.
 
 ### Verify the output when no row qualifies
 
-A room planner needs a CSV for rooms seating more than 20. The
-only room seats eight. Before running the cell, write down every
-character you expect to see after trimming outer whitespace.
+An empty selection still needs a readable CSV header. A room planner
+needs a report for rooms seating more than 20 people. The only room
+seats eight. Predict what remains after trimming outer whitespace.
 
 ```{code-cell} python
 import pandas as pd
@@ -322,7 +281,7 @@ it in the agreed column list.
 
 [pandas · Writing CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.to_csv.html)
 
-<p class="l01-practice"><strong>Try P23.2</strong> in <code>practice/lesson23.md</code> to test a caption transformation independently of the files that surround it.</p>
+<p class="l01-practice"><strong>Try P23.2</strong> · Test a caption transformation.</p>
 
 ## Build a repeatable report
 
@@ -347,10 +306,17 @@ directory if it is missing. Building a path alone writes nothing.
 
 ### Run the stages in order
 
-In a scratch folder, create `raw/items.csv` from the text in experiment A.
-Use a real line break at each `\n`. Create an empty `reports` directory
-alongside `raw`. Save the `long_items` function from experiment B above
-this code in `shelves.py`. Run `python shelves.py` from the scratch folder.
+In a scratch folder in VS Code, create two directories, `raw` and
+`reports`. Save the following three lines in `raw/items.csv`.
+
+```text
+shelf,pages
+004,81
+012,?
+```
+
+Save the `long_items` function from experiment B above the following
+code in `shelves.py`. Run `python shelves.py` from the scratch folder.
 
 The report accepts nonnegative numeric page counts, skips unknown
 lengths and keeps qualifying records in source order.
@@ -425,42 +391,52 @@ input. A disk error during the write can still leave a partial file.
 
 ### Replace a snapshot and append to a log
 
+A snapshot describes the current source. A log records events over
+time. If the library runs the same shelf report twice, its snapshot
+should still list each qualifying item only once.
+
 :::{admonition} Browser experiment C · Write two snapshots
 :class: experiment
 
-Count the headers in the output. Delete only the indented line that
-creates a fresh stream. Predict how many copies of the header will
-appear when you rerun the cell.
+The first report lists two shelves. The second lists only one.
+Predict which rows will be present after both writes to the same file.
 :::
 
 ```{code-cell} python
-from io import StringIO
 import pandas as pd
 
-report = pd.DataFrame({"section": ["History"], "volumes": [17]})
-stream = StringIO()
-for run in range(2):
-    stream = StringIO()
-    report.to_csv(stream, index=False)
-print(stream.getvalue())
+first = pd.DataFrame({"shelf": ["004", "012"], "pages": [81, 95]})
+second = pd.DataFrame({"shelf": ["004"], "pages": [84]})
+target = "lesson23_report.csv"
+
+first.to_csv(target, index=False)
+second.to_csv(target, index=False)
+
+with open(target) as source:
+    print(source.read(), end="")
 ```
 
-Each pass normally creates a new destination. The second stream
-therefore contains just one header and one record. Without the reset,
-the stream's position is already past the first record. The next
-write adds a second header and a second record.
+```text
+shelf,pages
+004,84
+```
 
-| Destination | After an identical second run |
+By default, each call to `to_csv` replaces the file. Shelf `012` was
+in the first report only. Its absence from the final file confirms
+that the second write replaced the entire snapshot.
+
+Change only the second write on line 8. The first write resets the
+example each time you run it.
+
+| Second write | File after both writes |
 |---|---|
-| Fresh in-memory stream per run | One copy of the report |
-| Same stream, position left at the end | Two copies including both headers |
-| Same file path, default `to_csv` write mode | The latest snapshot replaces the earlier one. |
-| File path opened in append mode | Additional records accumulate. Plan explicitly for headers and repeated runs. |
+| `second.to_csv(target, index=False)` | One header and the latest row, `004,84`. |
+| `second.to_csv(target, index=False, mode="a")` | Both reports, including a second header between the data rows. |
+| `second.to_csv(target, index=False, mode="a", header=False)` | One header followed by all three data rows. |
 
-A snapshot describes the current source. A log records events over
-time. To test a snapshot writer, use two records on the first run
-and one on the second. Read the final report back. Only the second
-run's record should remain. An append could leave all three rows.
+Appending can make sense for a log when each row records a new event.
+For this snapshot, appending would leave two page counts for shelf
+`004` and keep the outdated row for `012`.
 
 ### Derive a name from the input path
 
@@ -494,7 +470,7 @@ distinguish them.
 
 [Python · Working with paths](https://docs.python.org/3.11/library/pathlib.html)
 
-<p class="l01-practice"><strong>Try P23.3</strong> in <code>practice/lesson23.md</code> to rebuild a photo index and check what survives a second run.</p>
+<p class="l01-practice"><strong>Try P23.3</strong> · Rebuild a photo index.</p>
 
 ## Diagnose a pipeline by stage
 
@@ -502,24 +478,25 @@ distinguish them.
 |---|---|
 | Shelf identifiers lost zeros | The values immediately after parsing |
 | A filter rejects a numeric comparison | The column dtype and original missing markers |
-| A valid empty report has no header | The columns of the selected frame before serialization |
+| A valid empty report has no header | The columns of the selected frame before writing CSV text |
 | Totals double on a second run | Whether the output is appended or read back as a source |
 | A report appears in an unexpected folder | The working directory and the resolved destination path |
 
 Use the smallest input that reaches the suspected stage. A two-row
 DataFrame can test the comparison at 70 and 71 without reading a file.
-To reproduce a lost leading zero, pass CSV text containing `004` through
-the parser with `StringIO`. To check whether a second run replaces an
-existing file, write twice to the same path in a scratch directory
-and read the final file back.
+To reproduce a lost leading zero, save a shelf code such as `004` in
+a small CSV file and inspect it immediately after `pd.read_csv`.
+To test replacement, write two different reports to the same path
+in a scratch directory and read the final file back.
 
 ## Assignments and submission
 
-Save `practice/lesson23.py` and run `python check.py --practice 23`
-from the HW6 root. Start **HW6 Lesson 23** in `lesson23.md` and
-`lesson23.py`. Run `python check.py --lesson 23`, update
-`DOCUMENTATION.md`, commit and push. Complete unfinished work
-outside class. HW6 is due **before Lesson 28**.
+| Work in HW6 | Files | Check from the repository root |
+|---|---|---|
+| Practice | `practice/lesson23.md` and `practice/lesson23.py` | `python check.py --practice 23` |
+| Homework | `lesson23.md` and `lesson23.py` | `python check.py --lesson 23` |
+
+**HW6 is due before Lesson 28.**
 
 [Lesson 24](lesson24.ipynb) introduces **Plotly Express** in a
 Jupyter notebook. The **PEX2 code review is at Lesson 25**.

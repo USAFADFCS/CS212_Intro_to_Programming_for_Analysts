@@ -38,9 +38,7 @@ kernelspec:
 (setup-31)=
 ### Install scikit-learn
 
-Open your existing **HW6** clone locally. In VS Code select the course
-Python 3.11.4 interpreter and open a new terminal. Install the package
-for the clustering exercise.
+Install scikit-learn for the clustering exercise using Python 3.11.4.
 
 ```sh
 python -m pip install scikit-learn==1.7.2
@@ -48,13 +46,18 @@ python -c "import sklearn; print(sklearn.__version__)"
 ```
 
 The distribution is named `scikit-learn` and the Python import is `sklearn`.
-Expect `1.7.2`. Open `practice/lesson31.ipynb`, select the
-{ref}`course kernel <local-kernel-setup>` and restart it after installation.
-Python already includes the `sqlite3` module. The SQL examples run in
-VS Code. Browser cells use Python and pandas to make the same row
-operations visible.
+Expect `1.7.2`. Restart the {ref}`course kernel <local-kernel-setup>`
+after installation.
+
+Python includes `sqlite3` for working with SQLite databases. The VS Code
+example runs a SQL query, while the browser cells show the same row
+operations in pandas. The practice notebook supplies its own database.
 
 ## Read a trip log by key
+
+A dispatcher wants a weekly report with one row per vehicle, including
+vehicles that made no trips. The fleet roster and the trip log share
+a vehicle ID that lets us connect the two tables.
 
 A motor pool records each vehicle once and each completed trip once.
 One vehicle can appear on many trips. Storing its parking bay in
@@ -91,9 +94,10 @@ Trips 42 and 44 are distinct journeys.
 :::
 ::::
 
-`trip_id` identifies a trip. The value `A` in the `vehicle_id` column
-points back to one row of `vehicles`. That relationship is **one to
-many** when read from vehicles to trips. The two 9-mile trips for B
+The primary keys are `vehicle_id` in `vehicles` and `trip_id` in `trips`.
+In `trips`, `vehicle_id` is a foreign key. The value `A` in trips 41
+and 43 points back to a single row in `vehicles`. From vehicles to
+trips the relationship is **one to many**. The two 9-mile trips for B
 have the same vehicle and distance. Removing one as a duplicate would
 understate the distance by 9 miles.
 
@@ -140,10 +144,11 @@ order. The result becomes `[[42, 9], [44, 9]]`. A SQL query without
 
 ### Execute a query from Python
 
-The following VS Code example creates a temporary database containing
-the trip log above. SQLite stores this database in memory until the
-connection closes. The `with` block ensures that `closing` closes it
-even if a query raises an exception.
+The following VS Code example needs only the `trips` table. It creates
+an empty table with `CREATE TABLE`, then uses `executemany` to insert
+the four trips before running the query. SQLite keeps this database
+in memory until the connection closes. Using `closing` in the `with`
+statement closes the connection even if a query raises an exception.
 
 ```python
 import sqlite3
@@ -207,14 +212,14 @@ are `COUNT(*)`, `COUNT(DISTINCT miles)` and `SUM(miles)` on B’s trip
 rows. Counting distinct distances would discard information about how
 often the vehicle was used.
 
-<p class="l01-practice"><strong>Try P31.1</strong> in <code>practice/lesson31.md</code> to bind a mileage cutoff and return an ordered trip list.</p>
+<p class="l01-practice"><strong>Try P31.1</strong> · Filter trips by mileage.</p>
 
 ## Combine vehicle and trip records
 
-A dispatcher wants a report with one row for **every vehicle**, including
-vehicles that never left the motor pool. The trip log alone has no record
-of C. Start with the complete vehicle table and look for matches in
-the trip log.
+Return to the two tables at the start of the chapter. The trip log
+alone has no record of C. To report on **every vehicle**, start with
+the complete `vehicles` table and look for matching trips. The first
+query shows the matches. A second query will summarize them.
 
 ### Trace the rows of a left join
 
@@ -239,8 +244,9 @@ ORDER BY v.vehicle_id, t.trip_id
 
 Both A and B appear twice. A **left join** also keeps C, with missing
 values in the trip columns. An **inner join** would keep only the four
-matching pairs. To reproduce both results in pandas, change `how` from
-`"left"` to `"inner"` in this example.
+matching pairs. The pandas example below uses only the two ID columns.
+Run it with `how="left"` first, then change `how` to `"inner"` to see
+how the choice affects the counts.
 
 ```{code-cell} python
 import pandas as pd
@@ -328,9 +334,10 @@ Even at a cutoff of zero, C has no matching trip.
 
 If the database holds a million trips for 80 vehicles, the grouped SQL
 query can return 80 rows. Fetching every trip and grouping in pandas
-would first move a million rows into Python. In an open connection,
-`pd.read_sql_query(query, db)` can read a grouped SQL result directly
-into a DataFrame. For a parameterized query pass the values with
+would first move a million rows into Python. With `db` connected to
+both tables and `query` set to the grouped SQL statement,
+`pd.read_sql_query(query, db)` returns the summary as a DataFrame.
+If the join includes `AND t.miles >= ?`, supply the cutoff with
 `params=(cutoff,)`.
 
 When the complete table already fits in a notebook, pandas makes it
@@ -343,7 +350,7 @@ agree on the keys, qualifying rows and treatment of missing values.
 [SQLite · Aggregate functions](https://www.sqlite.org/lang_aggfunc.html) ·
 [pandas · Reading a SQL query](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html)
 
-<p class="l01-practice"><strong>Try P31.2</strong> in <code>practice/lesson31.md</code> to report a count and a mean for every vehicle, including idle ones.</p>
+<p class="l01-practice"><strong>Try P31.2</strong> · Summarize trips for every vehicle.</p>
 
 ## Find similar patterns of vehicle use
 
@@ -362,8 +369,9 @@ its assigned observations. It repeats these steps until the centers
 settle or a stopping limit is reached. A center is also called a
 **centroid**. It need not describe an actual vehicle.
 
-For one feature, trips per week, use centers at 2 and 8. The halfway
-point is 5. Predict which counts go to each center before running the cell.
+Consider four active vehicles with 2, 4, 8 and 10 trips in one week.
+Start with two centers at 2 and 8 trips. The halfway point is 5.
+Predict which counts go to each center before running the cell.
 
 ```{code-cell} python
 from statistics import mean
@@ -383,8 +391,9 @@ Expected output
 [8, 10] 9
 ```
 
-Four trips is closer to 2 than to 8. The first new center is
-`(2 + 4) / 2 = 3`. The second moves to 9. The new midpoint is 6,
+For a count `n`, `min` compares centers by the distance `abs(n - c)`
+and returns the nearest center. A count of 4 is closer to 2 than to 8.
+The first new center is `(2 + 4) / 2 = 3`. The second moves to 9. The new midpoint is 6,
 so the next assignment keeps the same members. Changing 4 to 7 in
 the original list gives the first center just one member, 2. The
 other center moves to `(7 + 8 + 10) / 3`, about 8.33.
@@ -434,7 +443,7 @@ a 25-mile difference makes the second center much farther away.
 
 ### Interpret a fitted group in the original units
 
-In VS Code, `StandardScaler().fit_transform(features)` learns the
+`StandardScaler().fit_transform(features)` learns the
 column means and spreads, then returns the scaled rows. Use active
 vehicles only. There is no observed mean trip distance for a vehicle
 with zero trips. `KMeans(n_clusters=2, n_init=10, random_state=212)`
@@ -452,7 +461,7 @@ category into smaller pieces without improving a dispatch decision.
 [scikit-learn · K-means](https://scikit-learn.org/stable/modules/clustering.html#k-means) ·
 [scikit-learn · StandardScaler](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html)
 
-<p class="l01-practice"><strong>Try P31.3</strong> in <code>practice/lesson31.md</code> to compare two and three groups on a second fleet’s weekly summary.</p>
+<p class="l01-practice"><strong>Try P31.3</strong> · Compare two and three clusters on a second fleet.</p>
 
 ## Troubleshooting
 
@@ -463,10 +472,9 @@ category into smaller pieces without improving a dispatch decision.
 | Vehicles disappear at higher cutoffs | Look for a right-table condition in `WHERE` | Restrict eligible matches in `ON` when every vehicle must remain |
 | A cluster appears to move after sorting | Compare vehicle IDs before and after assigning labels | Attach the original active vehicle IDs to the returned labels |
 
-## Assignments and submission
+## Practice check and PEX3 checkpoint
 
-Save your local notebook and run `python check.py --practice 31` from
-the HW6 root. Keep this practice local.
+**HW6 practice** · `python check.py --practice 31`
 
 For the **PEX3 checkpoint**, check that both inventory tests pass. Push
 your working `rank_pairs` function and the saved notebook with your hand

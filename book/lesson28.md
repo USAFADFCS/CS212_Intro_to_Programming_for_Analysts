@@ -21,22 +21,20 @@ kernelspec:
 5. Evaluate and improve the solution for correctness, reproducibility, readability, and maintainability.
 :::
 
-**HW6 was due before class.** Work locally in your existing HW6 folder
-with `practice/lesson28.md` and `practice/lesson28.py`. Leave the submitted
-homework on GitHub unchanged. Use {ref}`Live Code <browser-live>` to test
-predictions and VS Code for Plotly, ipywidgets, pytest and the practice
-script.
+**HW6 was due before class.** Use `practice/lesson28.md` and
+`practice/lesson28.py` in your local HW6 repository. Leave the
+submitted homework on GitHub unchanged.
 
 ## Vocabulary and review tools
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Unit of observation** | What one row represents | One clip in a recording log, one series in a limits table. |
-| **Key** | A field or combination of fields used to identify a record or make a match | A clip code identifies a recording. Its series code identifies the rule to apply. |
-| **Cardinality** | How many rows on one side can match rows on the other | Many clips may belong to one series. |
+| **Unit of observation** | What one row represents | One clip per row in a recording log. |
+| **Key** | A field or combination of fields used to identify a record or make a match | A recording ID identifies a clip. A series ID links the clip to its podcast. |
+| **Cardinality** | How many rows on one side can match rows on the other | Many clips may share one podcast series ID. |
 | **Multiplicity** | How many times an item occurs | A list can have the correct distinct codes and still repeat one of them. |
 | **Audit trail** | Evidence explaining how the result was produced | The IDs of rejected clips and the reason for each exclusion. |
-| **Callback** | A function called in response to an event | A checkbox changes whether the editor sees exact durations. |
+| **Callback** | A function called in response to an event | Checking a box calls a function that displays clip lengths. |
 | **Trace** | A plotted data series and the instructions for drawing it | A line showing a reading at each sample time. |
 | **Round trip** | Writing data and reading it back | Checking that a CSV preserves the intended columns and codes. |
 
@@ -55,9 +53,11 @@ script.
 
 ### Define one decision per stage
 
-A podcast editor receives a log of clips and a table of duration limits
-for each series. The editor needs to see which recordings exceed their
-limit and which ones still need measurements.
+A podcast editor compares each clip in a recording log with the
+duration limit for its series. Series A allows 60 seconds and series B
+allows 90. A clip exactly at the limit is allowed. A duration of zero
+is a recorded value. A question mark means the measurement is missing.
+Predict which clips need an edit or a measurement.
 
 | Clip | Series | Seconds |
 |---|---|---:|
@@ -65,14 +65,10 @@ limit and which ones still need measurements.
 | 008 | A | ? |
 | 009 | B | 0 |
 
-Series A allows 60 seconds and series B allows 90. A duration of zero
-is a recorded value. A question mark indicates a missing measurement.
-A clip exactly at the limit is allowed.
-
-Before writing any pandas code, predict the outcome for each clip.
-The code `007` needs an edit, `008` needs a measurement and `009` is
-within its limit. A report containing only the last clip could give a
-misleading impression about the other two. Keep a record of exclusions.
+Clip `007` runs 8 seconds over its limit and needs an edit. Clip
+`008` needs a measurement. Clip `009` is within its limit. A report
+showing only the last clip would hide the other two decisions. Keep
+a record of exclusions.
 
 | Stage | Responsibility | Result a caller can inspect |
 |---|---|---|
@@ -95,19 +91,20 @@ the `dtype` argument and compare the IDs.
 :::
 
 ```{code-cell} python
-from io import StringIO
 import pandas as pd
 
-text = "clip,series,seconds\n007,A,68\n008,A,?\n009,B,0\n"
-d = pd.read_csv(StringIO(text), dtype={"clip": str}, na_values=["?"])
+with open("lesson28_clips.csv", "w") as output:
+    output.write("clip,series,seconds\n007,A,68\n008,A,?\n009,B,0\n")
+
+d = pd.read_csv("lesson28_clips.csv", dtype={"clip": str}, na_values=["?"])
 print(d["clip"].tolist())
 print(d["seconds"].count(), len(d))
 print(d["seconds"].mean())
 ```
 
-Line 5 treats `clip` as text and interprets `?` as missing. Line 6
-preserves `['007', '008', '009']`. Line 7 prints `2 3` because there are
-two duration measurements and three records. Line 8 averages the two
+Line 6 reads `clip` as text and interprets `?` as missing. Line 7
+prints `['007', '008', '009']`. Line 8 prints `2 3` because there are
+two duration measurements and three records. Line 9 averages the two
 measured durations, giving 34.0 seconds.
 
 Without `dtype`, pandas reads the codes as integers `[7, 8, 9]`.
@@ -126,56 +123,56 @@ The total stays at 68 seconds, but the divisor grows from two to three.
 For a report on measured clips, write “Two of the three clips had recorded
 durations. Their mean was 34 seconds.”
 
+If the editor sorts the log, `008` still needs a measurement, even if
+it moves to the first row. Recording the clip ID and the reason for
+exclusion lets someone find that clip in either version of the log.
+
 ### Test the output at the other end
 
-A second tool imports the editor's CSV. A caller expects exactly two
-columns. Predict whether pandas will write the row index as an extra
-field in this example.
+An export can also introduce an unwanted field. To isolate that
+possibility, use a small report of minutes by team. The next tool
+expects exactly two columns, `team` and `minutes`. Predict whether
+pandas will write the row index as an extra field.
 
 ```{code-cell} python
-from io import StringIO
 import pandas as pd
 
 d = pd.DataFrame({"team": ["Gold"], "minutes": [17]})
-text = d.to_csv(index=False)
-print(pd.read_csv(StringIO(text)).columns.tolist())
+target = "lesson28_minutes.csv"
+d.to_csv(target, index=False)
+print(pd.read_csv(target).columns.tolist())
 ```
-
-Expected output
 
 ```text
 ['team', 'minutes']
 ```
 
-Line 5 builds a CSV string. `StringIO` on line 6 makes that string
-readable like a file. This lets you test the exported format without
-creating or replacing anything on disk.
+Line 5 saves the report without the row index. Line 6 reopens the
+saved CSV and prints the column names the next tool would receive.
 
-Change line 5 to `text = d.to_csv()` and print `repr(text)` before
-reading it back. The header now begins with a comma. The blank first
-name becomes `Unnamed: 0` on import. If the index carried an important
-identifier, you would instead give it a name and make it an explicit
-column before export.
+Change line 5 to `d.to_csv(target)` and rerun. Pandas now writes
+the index too. The header begins with a comma because the index has
+no name. When pandas reads that file, it names the extra column
+`Unnamed: 0`. If the index carries an important identifier, give it
+a name and make it an explicit column before export.
 
-Try the same round trip with `d.iloc[:0]`. A header-only report can be
-read and inspected. A completely blank file gives the reader no schema
+Now try `d.iloc[:0].to_csv(target, index=False)` on line 5. With no
+data rows, the file still has a header and line 6 still finds both
+column names. A completely blank file would give the reader no names
 to work with.
 
 [pandas · Exporting a DataFrame to CSV](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.to_csv.html)
 
-<p class="l01-practice"><strong>Try P28.1</strong> in <code>practice/lesson28.md</code> to identify rejected measurements and preserve their original IDs.</p>
-
-If the editor sorts the input, `008` still needs a measurement, even if
-it moves to the first row. Recording the clip ID and the reason for
-exclusion lets someone find that clip in either version of the log.
+<p class="l01-practice"><strong>Try P28.1</strong> · Track rejected measurements.</p>
 
 ## Test the relationship between sources
 
 ### Trace the matching pairs
 
-An editor gets two rows from a join and expected two. That alone says
-little about which recordings survived. Start with clips X and Y in
-different series. Both supplied rules accidentally refer to series A.
+Return to the podcast editor. To test the join in isolation, use
+two sample clips, X in series A and Y in series B. In this test the
+limits should be 45 seconds for A and 90 for B. Both rules accidentally
+name series A.
 
 :::{admonition} Browser experiment B · Trace a duplicate and a missing match
 :class: experiment
@@ -210,8 +207,9 @@ so you can see which series lacks a rule.
 
 ### Compare counts, membership and order
 
-Two reports can have the same length and the same distinct codes even
-when one code occurs too often. Compare the frequency of each color.
+A set comparison would catch the loss of clip Y. It can miss a change
+in how often a code occurs. In these two lists of color codes, compare
+the distinct colors with the number of times each color appears.
 
 ```{code-cell} python
 from collections import Counter
@@ -247,6 +245,11 @@ caller can accept the same entries in any order.
 
 ### Guard the handoff on both sides
 
+Use the original clip and rule tables from experiment B. Check the
+rule keys before the join and the clip IDs after it. Run each group
+of assertions separately so that a failure in one leaves the other
+available to inspect.
+
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -277,33 +280,34 @@ The caller gets the original IDs in order and a limit for each row.
 :::
 ::::
 
-Run the two groups separately with the original data from experiment B.
-The first stops at the repeated key A. The second stops when it compares
-`["X", "X"]` with `["X", "Y"]`.
+With the original inner join, the first group stops at the repeated
+key A. The second stops when it compares `["X", "X"]` with `["X", "Y"]`.
 
-Correct the second key to B and change the first limit from 45 to 450.
-Rerun the join and both sets of checks. They pass because each clip has
-one limit, even though X now has the wrong one. A test that checks X
-against its known limit of 45 catches the error.
+Correct the second key to B. Rerun the join and check that both groups
+pass. Now change only the first limit from 45 to 450 and rerun.
+The checks still pass because each clip has one limit, even though X
+now has the wrong one. A test that compares X's limit with 45 catches
+the error.
 
 Use assertions for tests. In an application that receives invalid
 files, report the offending series to the person who can fix the input.
 Python can skip assertions when run with optimization enabled.
 
-<p class="l01-practice"><strong>Try P28.2</strong> in <code>practice/lesson28.md</code> to attach station-specific limits and check the sample order.</p>
+<p class="l01-practice"><strong>Try P28.2</strong> · Match samples to station limits.</p>
 
 Restore the limit of 45 and reverse the two corrected rules. X should
-still get 45 seconds because
-it belongs to series A. Code that pairs the first clip with the first
-rule now gives X the 90-second limit for series B.
+still get 45 seconds because it belongs to series A. Code that pairs
+the first clip with the first rule now gives X the 90-second limit
+for series B.
 
 ## Adapt an unfamiliar operation
 
 ### Filtering rows and replacing values
 
-The editor wants to hide overlong durations behind the word `edit`
-while keeping each clip visible. Look at the two calls below. Let `s`
-contain durations `[90, 104, 61]` with labels K, L and M.
+For three clips in series B, the limit is 90 seconds. The editor
+wants to display `"edit"` in place of an overlong duration while
+keeping every clip visible. Let `s` be a Series of durations
+`[90, 104, 61]` seconds with labels K, L and M.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -377,7 +381,7 @@ every time the user changes a control.
 
 [pandas · Conditional replacement with `Series.where`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
 
-<p class="l01-practice"><strong>Try P28.3</strong> in <code>practice/lesson28.md</code> to read a counting method's contract and explain the labels on its result.</p>
+<p class="l01-practice"><strong>Try P28.3</strong> · Interpret a counting method’s result.</p>
 
 Counting the original readings gives three measurements. Filtering to
 `seconds <= 90` leaves two. The display with `"edit"` still has three
@@ -387,9 +391,9 @@ entries because replacing a value keeps its row.
 
 ### Predict the trace
 
-A sound meter reports readings at times 0 and 1. The line should start
-at 4 and end at 12. Reversing those values preserves the average but
-reverses the trend.
+A sound meter records a level of 4 decibels (dB) at 0 seconds
+and 12 dB at 1 second. A line chart should show an increase.
+Reversing the readings preserves the average but reverses the trend.
 
 Run the cell with both readings, then replace `(1, 12)` with `(1, None)`.
 Watch what the length check accepts.
@@ -493,8 +497,10 @@ A separate table assigns each recorder to one room.
 | 011 | 3 |
 
 Work out the counts and mean for recorder `005` on paper. Then suppose
-the room table lists that recorder twice. Compare your predictions with
-the first three rows below.
+the room table lists that recorder twice. Predict the row count and
+mean if you join the **original attempts** to the room table before
+summarizing them. Compare your predictions with the first three rows
+below.
 
 | Step | Check | Result and reasoning |
 |---|---|---|
@@ -519,8 +525,8 @@ the first three rows below.
 
 ### Rehearse the workflow
 
-In the HW6 root, save the practice file and run one check before the
-whole lesson. Inspect the first mismatch and rerun after the repair.
+Use the local HW6 root for this rehearsal. Check P28.2 before the
+whole studio, then inspect the style and changes in the practice file.
 
 ```sh
 python check.py --task P28.2
@@ -532,12 +538,11 @@ git diff -- practice/lesson28.py
 
 In a scratch folder, write a pytest assertion that exposes a missing
 axis unit. Run the test, repair the function, then rerun all tests.
-Review how to confirm a remote commit against the saved local version
-without making a new HW6 submission.
+Compare the saved local commit with the remote commit without making
+a new HW6 submission.
 
 ## Before PA3
 
 Review the [Lesson 29 assessment scope](lesson29.md). Locate the
 provided Python quick reference and confirm the interpreter and kernel
-you plan to use. Keep today's practice local. **No additional HW6 push
-is due.** PEX3 opens after PA3.
+you plan to use. PEX3 opens after PA3.

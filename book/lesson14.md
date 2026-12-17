@@ -23,20 +23,16 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A route visits Oak, Elm and Oak again. A timetable needs both Oak
-positions, `0` and `2`. A map of the neighborhoods served needs Oak
-only once. Choose a collection that preserves the information your
-program must report.
-
 | Term | Meaning | Route example |
 |---|---|---|
 | **Algorithm** | A sequence of steps for solving a problem | Examine stops in order until a name matches. |
 | **Linear search** | Inspect items one at a time | Look for Elm by starting at the first stop. |
-| **Index** | A structure built to retrieve related information by key | Look up `"Oak"` to find positions `[0, 2]`. |
-| **Frequency** | The number of times a value occurs | Oak occurs twice. |
+| **Index** | A structure built to retrieve related information by key | An index maps each stop name to its positions on a route. |
+| **Frequency** | The number of times a value occurs | Oak has frequency 2 on the route Oak, Elm, Oak. |
 | **Sort key** | The value used to order a record | Compare fares while keeping each fare attached to its zone. |
 | **Stable sort** | Records with equal keys retain their input order | Two equal fares stay in the order advertised. |
 | **Time complexity** | How the work grows as the input grows | An unsuccessful linear search examines every stop. |
+| **Test oracle** | A way to decide whether a result is correct | Check an index against a simple scan of the route. |
 | **Auxiliary space** | Extra storage the algorithm needs | An index holds positions in addition to the original route. |
 
 ### Keywords and built-in functions
@@ -50,17 +46,13 @@ program must report.
 | `sorted(offers, key=...)` | Return a new list of the original records ordered by the chosen key. |
 | `lambda offer: offer[0]` | Define a function that takes one record and returns its first field. |
 
-Run each example independently with {ref}`Live Code <browser-live>`.
-For practice, open **HW4** in VS Code and edit `practice/lesson14.py`.
-See {ref}`Repository and setup help <course-homework>` if needed.
-
 ## Searching a sequence
 
 ### Stop at the first match
 
-A queue holds labels in the order they arrived. Count one inspection
-each time a label reaches the comparison, including the successful
-comparison. Predict the inspection count for the **first** E.
+A bus display keeps the upcoming stop codes in a queue, in travel order.
+To find the first stop labeled E, it compares one code at a time.
+Predict the number of inspections, counting the successful comparison too.
 
 ```{code-cell} python
 queue = ["C", "E", "B", "A"]
@@ -92,9 +84,9 @@ element’s zero-based position is `1`.
 | `"G"` | C, E, B, A | 4 | No |
 
 Try the last two targets. The counts agree even though the searches
-end differently. An `else` aligned with `for` runs for G when the loop
-exhausts the queue. The `break` that finds A skips that `else` even
-though A is last. Review {ref}`how a loop ends <l05-loop-else>`.
+end differently. If you added an `else` aligned with `for`, it would
+run for G when the loop exhausts the queue. The `break` that finds A
+would skip that `else` even though A is last. Review {ref}`how a loop ends <l05-loop-else>`.
 
 Restore `target = "E"` and add a second E at the end of the queue.
 Line 7 still exits at position 1. To find **every** match, record
@@ -103,16 +95,19 @@ queue, the recorded positions would be `[1, 4]`.
 
 ### Match the collection to the required operation
 
-Return to the route that visits Oak twice. The word *index* has two
-related meanings here. The integer `2` names a position in a list. A
-dictionary mapping names to lists of positions is a **lookup index**
-for that route.
+A route visits Oak, Elm and Oak again. A timetable needs both Oak
+positions, `0` and `2`. A map needs Oak only once.
 
-<div class="object-visual" role="group" aria-label="Oak occurs at positions zero and two. A dictionary with key Oak retains both indices.">
-  <div class="object-labels"><code>stops</code><span>→</span></div>
-  <div class="object-list"><span class="visual-caption">position → name</span><div class="slots"><span><small>0</small><b>Oak</b></span><span><small>1</small><b>Elm</b></span><span><small>2</small><b>Oak</b></span></div></div>
-  <div class="object-binding"><code>visits["Oak"]</code><strong>[0, 2]</strong><span>name → positions</span></div>
-</div>
+The word *index* has two related meanings here. The integer `2` names
+a position in a list. A dictionary mapping names to lists of positions
+is a **lookup index** for that route.
+
+| Stop name | List lookups that return the name | Positions stored in `visits` |
+|---|---|---|
+| Oak | `stops[0]` and `stops[2]` | `visits["Oak"]` holds `[0, 2]`. |
+| Elm | `stops[1]` | `visits["Elm"]` holds `[1]`. |
+
+Choose the collection based on which facts the caller needs.
 
 | Information needed | Representation | Result for this route |
 |---|---|---|
@@ -129,8 +124,10 @@ how often they appear.
 
 ### Distinguish a valid zero from a missing key
 
-Platform numbers start at zero. Predict the result of each lookup.
-Use the membership test on line 4 to check whether the lookup adds a key.
+Before building an index of route positions, consider how a lookup
+should report a missing key. In this station directory, zero is a valid
+platform number. Predict each result and use the membership test on
+line 4 to check whether looking up Oak adds a key.
 
 ```{code-cell} python
 platforms = {"Hill": 0, "Lake": 2}
@@ -165,8 +162,9 @@ without confusing it with Hill.
 
 ### Compare one scan with a reusable index
 
-Both snippets find every position where the route stops at Oak. Predict
-their output, then consider what work you would repeat for Elm.
+Return to the route through Oak and Elm. The result now needs to be
+a list of positions, so a missing stop should give `[]`. Predict both
+results for Oak, then compare the work each approach would repeat for Elm.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -208,9 +206,54 @@ only on the first visit to a stop. Line 6 runs on **every** visit.
 If line 6 were indented one more level, the second visit to Oak would
 never reach `append`.
 
-The index describes the route at the time you built it. Append
-`"Oak"` to `stops` after the loop. Until you update or rebuild the
-index, it will still report two visits.
+(swe-l14)=
+### Check that a faster lookup answers the same question
+
+The timetable promises **every matching position in travel order** and
+an empty list for an unknown stop. A developer wants to build the index
+once for a whole morning of queries. Before switching, compare it with
+a plain scan whose steps you can inspect.
+
+```{code-cell} python
+def scan(stops, name):
+    return [i for i, stop in enumerate(stops) if stop == name]
+
+stops = ["Oak", "Elm", "Oak"]
+visits = {}
+for i, stop in enumerate(stops):
+    if stop not in visits:
+        visits[stop] = []
+    visits[stop].append(i)
+
+for name in ["Oak", "Elm", "Ash"]:
+    expected = scan(stops, name)
+    found = visits.get(name, [])
+    print(name, expected, found, expected == found)
+```
+
+| Query | Scan | Index | What this input checks |
+|---|---|---|---|
+| Oak | `[0, 2]` | `[0, 2]` | Keeps a repeat and a match at position zero |
+| Elm | `[1]` | `[1]` | Finds a single visit |
+| Ash | `[]` | `[]` | Handles a stop outside the route |
+
+Now insert `stops.append("Oak")` **just before the query loop**. The
+scan reads the updated route and returns `[0, 2, 3]`. The index still
+holds `[0, 2]`, so only the Oak line ends in `False`. Move the same
+edit above `visits = {}`. The index now includes the new visit and
+all three comparisons pass.
+
+The reference scan acts as a **test oracle**, a way to decide whether
+the result is correct. A disagreement tells you where to investigate.
+The hand-checked Oak row also guards against both implementations
+making the same mistake, such as returning only the last visit.
+
+For a fixed timetable, build once and reuse the index. If stops can
+change, the code that edits the route must also update or rebuild the
+index. A scan may be simpler when edits are frequent and queries are rare.
+
+[SWEBook §10.1.4 · Test oracles](https://www.swebook.org/chapters/10-testing/index.html#1014-test-oracles-evaluating-the-response-to-a-test)
+describes checking one implementation against another.
 
 :::{admonition} Browser experiment A · Replace a position or keep a history
 :class: experiment
@@ -271,7 +314,7 @@ really has zero visits so far.
 [Python · Dictionaries](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Defaults with `dict.get`](https://docs.python.org/3.11/library/stdtypes.html#dict.get)
 
-<p class="l01-practice"><strong>Try P14.1</strong> in <code>practice/lesson14.md</code> to decide what you must remember before the next detection arrives.</p>
+<p class="l01-practice"><strong>Try P14.1</strong> · Track repeated detections.</p>
 
 (l14-review-selection)=
 ## Selecting one record or ordering them all
@@ -400,15 +443,15 @@ the order W, N, A because `sorted` builds a separate list.
 · [The `sorted` built-in](https://docs.python.org/3.11/library/functions.html#sorted)
 · [Stable sorting](https://docs.python.org/3.11/howto/sorting.html#sort-stability-and-complex-sorts)
 
-<p class="l01-practice"><strong>Try P14.2</strong> in <code>practice/lesson14.md</code> to rank complete records using an explicit rule for ties.</p>
+<p class="l01-practice"><strong>Try P14.2</strong> · Rank records and resolve ties.</p>
 
 ## Counting how work grows
 
 ### Compare growth rates by doubling the input
 
-Let `n` be the number of stops. Pick one operation to count in each row.
-Doubling the input reveals differences that are hard to see on a clock
-with only a few stops.
+Let `n` be the number of stops. Each row counts one kind of work as
+`n` doubles. **Big O** notation describes an upper bound on how fast
+that work grows. Read `O(n)` as linear growth and `O(n²)` as quadratic.
 
 | Work counted | 4 stops | 8 stops | 16 stops | Growth |
 |---|---:|---:|---:|---|
@@ -416,11 +459,12 @@ with only a few stops.
 | Examine every stop once | 4 | 8 | 16 | Linear, `O(n)` |
 | Compare each stop with every stop, including itself | 16 | 64 | 256 | Quadratic, `O(n²)` |
 
-**Big O** describes an upper bound on growth. We use the tightest
-simple bound for the work under discussion. Two complete scans inspect
-`2n` items, still linear. Sorting an arbitrary list can take
-`O(n log n)` comparisons. When you only need the shortest trip, a
-single pass over the scored trips avoids ordering all of them.
+Reading a known position takes one lookup at every size, so the work is
+constant, `O(1)`. Two complete scans inspect `2n` items, still linear.
+Sorting an arbitrary list can take `O(n log n)` comparisons. Here
+`log₂ n` counts how many times you can halve a power of two to reach 1.
+For 16 items, that takes four halvings. If you only need the shortest
+trip, a single pass over the scored trips avoids sorting them all.
 
 ### Count the total work across nested loops
 
@@ -432,7 +476,9 @@ work. Nesting alone cannot tell you the cost.
 
 Now ask about `q` different stop names on a route with `n` stops.
 If every search misses, each one examines all `n` stops. This time
-the inner work repeats in full, for `q × n` comparisons.
+the inner work repeats in full, for `q × n` comparisons. The next cell
+uses numbered stops. For `n = 8`, the stops run from 0 to 7 and the
+queries from 8 to 15, so none can match.
 
 :::{admonition} Browser experiment C · Compare repeated scans with one index
 :class: experiment
@@ -487,7 +533,7 @@ of building the set can pay off. For example, 100 missing queries need
 1,600 scan comparisons. The indexed version processes the 16 stops
 once and makes 100 membership requests.
 
-<p class="l01-practice"><strong>Try P14.3</strong> in <code>practice/lesson14.md</code> to count equal detections without rescanning all earlier positions.</p>
+<p class="l01-practice"><strong>Try P14.3</strong> · Count matching detections efficiently.</p>
 
 ## Troubleshooting
 
@@ -508,17 +554,12 @@ key per distinct stop plus a list entry for each visit.
 
 ## Assignments and submission
 
-Save your edits and run the checks from the **HW4 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW4 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson14.md` and `practice/lesson14.py` | `python check.py --practice 14` |
-| Graded homework | `lesson14.md` and `lesson14.py` | `python check.py --lesson 14` |
+| Homework | `lesson14.md` and `lesson14.py` | `python check.py --lesson 14` |
 
-Record help in the Lesson 14 entry of `DOCUMENTATION.md`. Commit and
-push your progress, then verify the commit on GitHub. Finish any
-remaining work outside class. **HW4 is due before class at Lesson 18.**
+**HW4 is due before class at Lesson 18.**
 
 **Next lesson** · [Unit testing with pytest](lesson15.ipynb).
-**PEX1 is due before class at Lesson 15.** Verify your submission in
-the PEX1 repository.
+**PEX1 is due before class at Lesson 15.**

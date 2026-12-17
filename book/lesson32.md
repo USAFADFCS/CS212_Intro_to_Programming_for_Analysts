@@ -34,23 +34,28 @@ kernelspec:
 | Validation data | Separate observations used to compare candidate rules | Trips at 12 other temperatures |
 | Test data | Fresh observations reserved for estimating performance after selection | A later set of trips kept out of the comparison |
 
-Use the **HW6** clone locally in VS Code. Open `practice/lesson32.ipynb`
-with the {ref}`course kernel <local-kernel-setup>`. The exercises reuse
-NumPy, {ref}`Plotly <setup-24>` and {ref}`scikit-learn <setup-31>`.
-All trips are synthetic. The numbers illustrate programming choices
-and make no claim about the performance of real vehicles.
+The notebook uses NumPy, {ref}`Plotly <setup-24>` and
+{ref}`scikit-learn <setup-31>` in the {ref}`course kernel <local-kernel-setup>`.
 
 ## Read an unfamiliar API before fitting a curve
+
+The motor pool needs two predictions. A **regression** model estimates
+how many kilowatt-hours a trip will use. A **classification** model
+predicts whether a vehicle will return below 20% charge. All trips are
+synthetic. The numbers illustrate programming choices and make no claim
+about the performance of real vehicles.
 
 One vehicle drives the same 40-mile route on several days. Each trip
 has an outside temperature in °C and a measured energy use in kWh.
 The dispatcher wants an estimate at a temperature between two
-observations. A **regression** model can use the measured pairs to
+observations. A regression model can use the measured pairs to
 make that estimate. A lookup by exact temperature would miss it.
 
 ### Connect the documented signature to the data
 
-Start at NumPy’s [Polynomial.fit reference](https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.Polynomial.fit.html).
+A library’s **application programming interface (API)** specifies how
+to call its functions and what they return. To fit a curve, start at
+NumPy’s [Polynomial.fit reference](https://numpy.org/doc/stable/reference/generated/numpy.polynomial.polynomial.Polynomial.fit.html).
 Read the first three parameters and the **Returns** section before
 copying the example. In `Polynomial.fit(x, y, deg)`, `x` is the
 predictor and `y` is the measured response. Swapping two equally
@@ -63,12 +68,15 @@ long arrays may run without error while fitting the reverse relationship.
 | `deg` | Highest power for an integer degree | 1 for a line or 2 for a quadratic |
 | Default result | Fitted polynomial object | Call it with a new temperature to obtain predicted kWh |
 
-The **degree** limits the shape of the curve. A line has a constant
-slope. A quadratic can turn once. For temperatures on both sides of a
-low point, a quadratic can represent higher use in both colder and
-warmer conditions. The fitting routine chooses coefficients that
-minimize the sum of squared differences between observations and
-fitted values at the training temperatures.
+A **polynomial** combines powers of the input. For example, a quadratic
+has the form `a * x**2 + b * x + c`. The numbers `a`, `b` and `c` are
+its **coefficients**. The **degree** is the highest power used. A line
+has degree 1 and a constant slope. A quadratic has degree 2 and can
+turn once. On this route a quadratic can represent a low point in
+energy use with higher use in both colder and warmer conditions.
+The fitting routine chooses coefficients that minimize the sum of
+squared differences between observations and fitted values at the
+training temperatures.
 
 ### Separate fitting from prediction
 
@@ -82,18 +90,11 @@ from numpy.polynomial import Polynomial
 temps = np.array([0, 10, 20])
 energy = np.array([14, 13, 12])
 curve = Polynomial.fit(temps, energy, 1)
-print(type(curve).__name__)
 print(f"{curve(15):.1f} kWh")
 ```
 
-Expected output
-
-```text
-Polynomial
-12.5 kWh
-```
-
-`fit` produces an object that remembers the fitted relationship.
+The program prints `12.5 kWh`. `Polynomial.fit` returns a `Polynomial`
+object that remembers the fitted relationship.
 `curve(15)` evaluates that object halfway between 10 and 20 °C.
 The midpoint of 13 and 12 kWh is 12.5 kWh. Change 15 to 5 and the
 prediction becomes 13.5 kWh. Neither prediction changes the fit.
@@ -109,8 +110,9 @@ answer. When an equation in the original units is needed, inspect
 :::{admonition} Browser experiment A · Request several estimates
 :class: experiment
 
-Predict the shape of the answer for three new temperatures. Replace
-the array passed to `curve` with the single number `10` and compare.
+This example uses a new set of readings and fits a quadratic. Keep
+that fit fixed. Predict the shape of the result for three temperatures,
+then replace the array passed to `curve` with the single number `10`.
 :::
 
 ```{code-cell} python
@@ -136,7 +138,7 @@ rather than `table[["temp_c"]]` when the documented input is
 one-dimensional. Before fitting, also check that each reading still
 matches its trip. Sorting temperatures alone breaks those pairs.
 
-<p class="l01-practice"><strong>Try P32.1</strong> in <code>practice/lesson32.md</code> to return a fitted curve and use it for scalar and array predictions.</p>
+<p class="l01-practice"><strong>Try P32.1</strong> · Predict energy use for one or more temperatures.</p>
 
 ## Compare models on trips they have not seen
 
@@ -147,6 +149,7 @@ the same validation trips. This isolates the effect of changing degree.
 
 ### Measure a typical error in kWh
 
+First check the error calculation on three trips with known predictions.
 For each trip, subtract the measurement from the prediction. A positive
 difference means the estimate was high. A negative one means it was
 low. **Mean absolute error** (MAE) averages the magnitudes of those
@@ -180,6 +183,7 @@ typically miss.
 
 ### Inspect each fit between the readings
 
+Each panel shows a different fit to the same 13 training trips.
 Start with **Training only**. Compare the three curves near −10 °C,
 between the first two observations. Then choose **Show validation**
 to add the held-out readings. All panels use the same axes. The
@@ -210,9 +214,10 @@ the quadratic’s despite a training error that rounds to zero.
 :::{admonition} Browser experiment B · Move one reading
 :class: experiment
 
-Run the comparison once. Then change `shift` from 0 to 1. This increases
-the training reading at 12 °C by 1 kWh. Watch the predictions at −10 °C
-and leave the validation data fixed.
+The generator uses the seed `212` to repeat the same sequence of random
+deviations on each run. Run the comparison once. Then change `shift`
+from 0 to 1 to raise the reading at 12 °C by 1 kWh. Watch the
+predictions at −10 °C and leave the validation data fixed.
 :::
 
 ```{code-cell} python
@@ -237,10 +242,10 @@ for degree in [1, 2, 12]:
     print(f"{degree}  at -10: {curve(-10):.2f}  MAE: {error:.2f}")
 ```
 
-The fixed seed regenerates the same trips each run. Drawing the training
-noise first and the validation noise second gives distinct readings.
-The two sets share a broad curved pattern. Each observation includes
-a random deviation and is rounded to a tenth of a kWh.
+The first call to `readings` adds random deviations to the training
+trips. The second draws fresh deviations for the validation trips.
+The two sets share a broad curved pattern. The generator rounds
+each reading to a tenth of a kWh.
 
 | Degree | Original prediction at −10 °C | After the edit |
 |---:|---:|---:|
@@ -262,7 +267,7 @@ training range. The experiment gives no evidence about forecasts at
 
 [scikit-learn · Underfitting and overfitting](https://scikit-learn.org/stable/auto_examples/model_selection/plot_underfitting_overfitting.html)
 
-<p class="l01-practice"><strong>Try P32.2</strong> in <code>practice/lesson32.md</code> to calculate MAE, compare the three fits and document one decision.</p>
+<p class="l01-practice"><strong>Try P32.2</strong> · Compare the three curves using MAE.</p>
 
 ## Predict a low return from dispatch information
 
@@ -291,9 +296,11 @@ dispatcher cannot supply at prediction time.
 ### Trace a nearest-neighbor vote
 
 A nearest-neighbor classifier compares a new trip with the most
-similar training trips. For this trace the distances have already
-been calculated after scaling the two features. Smaller distances
-indicate closer neighbors. Every selected trip gets one vote.
+similar training trips. The first number in each pair measures how
+far a training trip is from the new trip using **both** scaled starting
+charge and scheduled miles. Smaller values indicate more similar trips.
+The second number is the training trip’s actual return charge. Each of the three nearest
+neighbors gets one vote.
 
 ```{code-cell} python
 trips = [(0.3, 24), (0.1, 16), (0.7, 28), (0.2, 20), (0.4, 12)]
@@ -312,11 +319,11 @@ Expected output
 False
 ```
 
-Each pair contains a distance and a measured return percentage.
-Sorting by distance brings the 16%, 20% and 24% trips to the front.
+Sorting by the first value in each pair brings the 16%, 20% and 24%
+trips to the front.
 Only one of the three returned low, so the classifier predicts adequate
-charge. Change 20 to 19 and the vote becomes two to one in favor of
-a warning. The new trip still has the same neighbors.
+charge. Change the pair `(0.2, 20)` to `(0.2, 19)`, keeping the cutoff
+at 20%. The same three neighbors now vote two to one for a warning.
 
 ### Fit the preprocessing on training trips
 
@@ -326,9 +333,9 @@ rows to set those values would let the held-out data influence which
 training trips look close. A pipeline keeps the transformations and
 the classifier together.
 
-In the VS Code notebook, `train` and `valid` are separate DataFrames.
-The following fragment shows how to train a three-neighbor model with
-the same inputs as the vote above.
+In the notebook, `train` and `valid` are separate DataFrames.
+In this fragment the classifier calculates distances from the two
+dispatch fields, then applies the three-neighbor vote illustrated above.
 
 ```python
 from sklearn.neighbors import KNeighborsClassifier
@@ -360,8 +367,9 @@ positions but has no memory of the original trip labels.
 :::{admonition} Browser experiment C · Compare a warning policy with a baseline
 :class: experiment
 
-Use the same five trips for both policies. A missed low return leaves
-the dispatcher unprepared. A false alarm can reserve a spare unnecessarily.
+For a separate five-trip example, compare the model’s warnings with a
+**baseline** policy that always predicts adequate charge. A missed
+low return leaves the dispatcher unprepared. A false alarm can reserve a spare unnecessarily.
 Change the second warning to `False` and trace which count changes.
 :::
 
@@ -389,12 +397,11 @@ Changing the second warning to `False` removes the false alarm. The
 18% trip is still missed. In `actual & ~flags`, `~` reverses each
 Boolean prediction and `&` requires both conditions on the same trip.
 
-A **baseline** gives a simple policy to compare against. If missed
-returns disrupt more trips than an unused spare, a dispatcher might
-prefer the model even when total accuracy is tied. Report both counts
+A dispatcher might prefer the model at the same accuracy if the cost
+of a missed low return exceeds the cost of reserving an unused spare. Report both counts
 and the number of trips behind them before recommending a policy.
 
-<p class="l01-practice"><strong>Try P32.3</strong> in <code>practice/lesson32.md</code> to audit the inputs and compare five-neighbor warnings with a baseline on 60 held-out trips.</p>
+<p class="l01-practice"><strong>Try P32.3</strong> · Compare five-neighbor warnings with a baseline.</p>
 
 ## Troubleshooting
 
@@ -405,9 +412,9 @@ and the number of trips behind them before recommending a policy.
 | The classifier expects a 2-D array | Inspect the feature table’s `shape` | Keep the row and column dimensions when selecting one trip |
 | Error counts look implausible after a split | Compare the prediction and validation indexes | Restore the validation row labels before comparing Series |
 
-## Assignments and submission
+## Practice check and PEX3 deadline
 
-Save your notebook and run `python check.py --practice 32` from HW6.
-Keep this practice local. Use the PEX3 repository for final testing
-and integration. **PEX3 is due before class at Lesson 33.** The final
-project launches after submission.
+**HW6 practice** · `python check.py --practice 32`
+
+**PEX3 is due before class at Lesson 33.** The final project launches
+after submission.

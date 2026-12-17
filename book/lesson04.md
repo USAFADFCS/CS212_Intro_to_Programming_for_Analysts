@@ -44,36 +44,31 @@ command in VS Code. Open a new terminal and check which Python
 executable it uses. See {ref}`Workspace help <course-packages>` for package
 and interpreter checks. The browser runs its own Python environment.
 
-Use `practice/lesson04.py` in **HW2** for the three practice activities.
-The graded `lesson04.py` lives at the root of the repository.
-
 ## Vocabulary and built-ins
-
-A list of room names lets you retrieve the second room by position.
-A dictionary lets you look up room B by its label, regardless of
-where it appears in the directory. A seating plan raises another
-design choice. To try a new arrangement while keeping the original
-plan, you need to know which objects your copy shares with it.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Index** | A position in a sequence, starting at zero | `rooms[1]` selects the second room in a list. |
+| **Index** | A position in a sequence, starting at zero | `names[1]` selects the second room in the list. |
 | **Key** | A value used to look up an entry in a dictionary | `rooms["B"]` looks up the room labeled B. |
-| **Mutable** | An object can change in place. | `rooms.append("lab")` changes a list. |
-| **Immutable** | An object’s own contents stay fixed. | A tuple keeps the same references in its slots. |
+| **Object** | A value in memory with a type and an identity | `["A", "B"]` creates a list object. |
+| **Reference** | A connection from a name or a position in a collection to an object | After `row = ["A", "B"]`, the name `row` refers to the list. |
+| **Mutable** | The same object can change in place. | `row.append("C")` adds a seat to the list. |
+| **Immutable** | The object cannot be changed in place. | Once a tuple exists, each position refers to the same object for the life of the tuple. |
 | **Hashable** | An object has a hash (an integer used for lookup) that stays fixed during its lifetime. Equal hashable objects have equal hashes. | A string can serve as a dictionary key or set member. |
 | **Alias** | Another name for the same object | After `b = a`, both names refer to the same list. |
-| **Shallow copy** | A new outer container with references to the original elements | `rows.copy()` shares the inner lists with `rows`. |
+| **Shallow copy** | A new outer container that refers to the same elements | For a list of rows, `rows.copy()` shares the row lists with `rows`. |
+| **Deep copy** | A copy that also copies nested objects as needed | For a list of rows, `deepcopy(rows)` creates a new outer list and new row lists. |
 | **Shape** | The size of an array along each axis | `(2, 3)` means two rows and three columns. |
 
 ### Keywords and built-in functions
 
 | Keyword or expression | Meaning |
 |---|---|
-| `"B" in rooms` | Tests for the element `"B"` in a list or set. For a dictionary, the test looks for a key. |
+| `"B" in rooms` | A **membership test** asks whether a value belongs to a collection. In a dictionary, `in` checks the keys. In a list or set, it checks the elements. |
 | `a is b` | Tests **identity**. Both names must refer to the same object. |
 | `a == b` | Tests **equality**. Two lists are equal when their elements compare equal in the same order. |
-| `import numpy as np` | Makes the NumPy module available under the name `np`. |
+| `from copy import deepcopy` | Import the `deepcopy` function from Python’s standard library. |
+| `import numpy as np` | Import NumPy using [the community’s standard alias](https://numpy.org/doc/2.4/user/absolute_beginners.html#how-to-import-numpy), `np`. You’ll see `np.array(...)` in examples throughout the NumPy documentation. |
 
 | Built-in call | Result |
 |---|---|
@@ -81,9 +76,6 @@ plan, you need to know which objects your copy shares with it.
 | `set(["A", "A", "B"])` | A set with two distinct labels |
 | `sorted({"B", "A"})` | A new list, `["A", "B"]`, in sorted order |
 | `hash("B")` | An integer that Python uses during lookup. Its value can vary between runs. |
-
-To experiment in this chapter, choose {ref}`Live Code <browser-live>`
-from the rocket menu. You can run each cell independently.
 
 ## Choosing a collection
 
@@ -101,8 +93,9 @@ rooms were used, but the number and order of the visits disappear.
 
 ### Positions and keys
 
-Each program looks up `"studio"` in a different directory, then adds
-`"store"`. Compare what the two lookups depend on.
+The studio is the second room in a building directory and has the
+label `"B"`. Compare how a list and a dictionary find `"studio"`.
+Each program then adds `"store"`.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -112,9 +105,9 @@ Each program looks up `"studio"` in a different directory, then adds
 :class-card: comparison-card
 
 ```python
-rooms = ["lab", "studio", "office"]
-print(rooms[1])       # studio
-rooms.append("store")
+names = ["lab", "studio", "office"]
+print(names[1])       # studio
+names.append("store")
 ```
 
 Position 1 means “the second item.” Inserting at the front changes positions.
@@ -133,7 +126,7 @@ Key `"B"` means “the value attached to this label.” Membership checks keys.
 ::::
 
 A list preserves insertion order and allows duplicates. Try adding
-`rooms.insert(0, "hall")` before the first `print` in the list example.
+`names.insert(0, "hall")` before the first `print` in the list example.
 The room at index 1 becomes `"lab"`. In the dictionary example, adding
 another key leaves `rooms["B"]` unchanged. Assigning to an existing key,
 such as `rooms["B"] = "hall"`, replaces its value.
@@ -160,6 +153,36 @@ Change `"green"` to `"red"` on line 2. The set already contains
 recover the two visits by the blue group from the set. To count
 visits, keep the log or update a count for each color as visits occur.
 
+### What a tuple keeps fixed
+
+A tuple can hold any Python objects, including lists. Each position in
+the tuple holds a **reference** to an object. Once the tuple exists,
+Python keeps those references fixed. Each object still follows the
+rules of its own type.
+
+Building B has rooms on floors 2 and 3. The tuple below groups the
+building label with a list of floors. Follow the reference at index 1.
+
+```{code-cell} python
+floors = [2, 3]
+building = ("B", floors)
+building[1].append(4)
+
+print(building)
+print(floors)
+print(building[1] is floors)
+```
+
+Line 3 retrieves the list and calls its `append` method. The same list
+now contains `[2, 3, 4]`, so the tuple displays as `('B', [2, 3, 4])`.
+The final `True` confirms that `building[1]` still refers to `floors`.
+
+Replace line 3 with `building[1] = [2, 3, 4]`. This asks Python to
+replace the reference **in the tuple**. The tuple forbids that
+assignment and Python raises `TypeError`.
+
+[Python tutorial · Tuples and sequences](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
+
 ### Hashable dictionary keys and set members
 
 A dictionary uses a key’s **hash**, an integer, to narrow the search,
@@ -174,87 +197,168 @@ requires hashable keys and set members.
 | `["B", 2]` | No | Lists are mutable and unhashable. |
 | `("B", [2, 3])` | No | The tuple is immutable, but it contains an unhashable list. |
 
-In `rooms = {("B", 2): ["studio", "lab"]}`, the tuple is the **key**
-and the list is the **value**. The statement
-`rooms[("B", 2)].append("office")` edits the list. It leaves the key
-unchanged. A tuple can hold a list without preventing edits to that list.
-Try `hash(("B", 2))` and `hash(("B", [2, 3]))` in a Python terminal.
-The second call raises `TypeError` because of the inner list.
+Python computes a tuple’s hash from the hashes of its elements.
+`hash(("B", 2))` succeeds because both the string and the integer
+have hashes. `hash(("B", [2, 3]))` raises `TypeError` because Python
+cannot hash the list. The tuple is immutable, yet it cannot serve as a key.
+
+A dictionary can still use a list as a **value**. In
+`rooms = {("B", 2): ["studio", "lab"]}`, the key is the building and
+floor. Calling `rooms[("B", 2)].append("office")` updates the rooms
+on that floor without changing the key.
 
 [Python tutorial · Data structures](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Python glossary · Hashable](https://docs.python.org/3.11/glossary.html#term-hashable)
 
 ## Aliases and copies
 
-### The difference between editing a row and replacing it
+### Which list does the assignment change?
 
-A two-dimensional seating plan can be a list of rows. In
-`original = [["A", "B"], ["C", "D"]]`, the expression `original[0]`
-selects the first row. A second index, `original[0][1]`, selects the
-second item in that row.
+A seating plan has two rows. The **outer list** holds a reference to
+each row. Each **row** is itself a list of seat labels.
 
-<div class="object-visual" role="group" aria-label="Original and shallow copy are different outer lists, but their first slots refer to the same inner row. A row-by-row copy has separate row objects.">
-<div class="object-labels"><code>original</code><span>↘</span><code>shallow</code><span>↗</span></div>
-<div class="object-list"><span class="visual-caption">shared inner row</span><div class="slots"><span><small>0</small><b>A</b></span><span><small>1</small><b>B</b></span></div></div>
-<div class="object-binding"><code>row_copy</code><span>different outer list</span><strong>[A, B]</strong><span>different inner row</span></div>
+```python
+original = [["A", "B"], ["C", "D"]]
+```
+
+Read `original[0][1]` one index at a time.
+
+| Expression | Result | How Python gets there |
+|---|---|---|
+| `original` | `[["A", "B"], ["C", "D"]]` | Follow the name to the outer list. |
+| `original[0]` | `["A", "B"]` | Follow the first entry to the row list. |
+| `original[0][1]` | `"B"` | Read the second entry in that row. |
+
+In an assignment, the **last index** identifies the entry that changes.
+
+- `original[0][1] = "Z"` follows `original[0]` to a row and replaces
+  the label at index 1 in that row.
+- `original[0] = ["P", "Q"]` replaces the first entry in the outer
+  list. That entry now points to a new row.
+
+### Which objects does a copy share?
+
+To try a change without altering `original`, make a second plan called
+`draft`. How you create it determines which lists you can safely edit.
+Use `is` to check whether two names refer to the same object and `==`
+to compare their values.
+
+The list method `.copy()` copies just the outer list. For a copy that
+also has its own rows, use `deepcopy`. The statement `from copy import deepcopy` makes
+that standard library function available.
+
+| How you start the draft | `draft is original` | `draft[0] is original[0]` |
+|---|---|---|
+| `draft = original` | `True` · another name for the same list | `True` |
+| `draft = original.copy()` | `False` · new outer list | `True` · shared row |
+| `draft = deepcopy(original)` | `False` · new outer list | `False` · separate row |
+
+Before any edits, `draft == original` is `True` in all three cases.
+That comparison alone cannot tell you whether it is safe to edit a seat.
+
+**Follow the arrows** from the outer lists to the rows. When two arrows
+meet at one row, both plans see edits to its seats. Compare **Edit one
+seat** and **Replace a row** with each copy method. Each selection
+starts with the original seating plan.
+
+<div class="l04-map" data-row-map role="group" aria-label="Explore which rows the original plan and its copy share">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Copy method"><span>1. Copy</span><button type="button" data-copy="shallow" aria-pressed="true">Shallow copy</button><button type="button" data-copy="deep" aria-pressed="false">Deep copy</button></div>
+<div role="group" aria-label="Change to the draft"><span>2. Change</span><button type="button" data-edit="start" aria-pressed="true">No edit</button><button type="button" data-edit="seat" aria-pressed="false">Edit one seat</button><button type="button" data-edit="row" aria-pressed="false">Replace a row</button></div>
+</div>
+<div class="l04-operation"><code>original = [["A", "B"], ["C", "D"]]
+draft = original.copy()</code></div>
+<div class="l04-objects" aria-hidden="true">
+<div class="l04-plan"><b>original</b><span>[0]</span><span>[1]</span></div>
+<div class="l04-rows">
+<strong>Row lists</strong>
+<div class="l04-row"><i></i><code>["A", "B"]</code><code hidden>["A", "B"]</code><i></i></div>
+<div class="l04-row"><i></i><code>["C", "D"]</code><code hidden>["C", "D"]</code><i></i></div>
+</div>
+<div class="l04-plan"><b>draft</b><span>[0]</span><span>[1]</span></div>
+</div>
+<div role="status" aria-atomic="true">The two outer lists share both rows. Both plans show A and B in the first row and C and D in the second.</div>
 </div>
 
-Consider three ways to start a proposed revision. Trace from the outer
-list to the row that holds `"B"`.
+### Try the same change in Python
 
-| Statement | Creates an outer list | Copies each row |
-|---|---|---|
-| `alias = original` | No | No |
-| `shallow = original.copy()` | Yes | No |
-| `row_copy = [row[:] for row in original]` | Yes | Yes |
-
-The last expression is a **list comprehension**. It visits each row
-and places `row[:]`, a full slice of that row, into a new list. For
-this two-level list of strings, each row can now be edited independently.
-The immutable strings can safely be shared.
-
-:::{admonition} Browser experiment A · Follow both levels
+:::{admonition} Browser experiment A · Predict the original plan
 :class: experiment
 
-Predict which printed lists will contain `"Z"`. Run the cell, then
-replace line 5 with `shallow[0] = ["P", "Q"]`. Compare the two
-identity tests before and after the replacement.
+Run the cell with a shallow copy. Change line 5 to `draft[0] = ["P", "Q"]`
+and run it again. Restore the seat edit and change line 4 to
+`draft = deepcopy(original)`. Predict both identity tests each time.
 :::
 
 ```{code-cell} python
+:tags: [experiment]
+from copy import deepcopy
+
 original = [["A", "B"], ["C", "D"]]
-alias = original
-shallow = original.copy()
-row_copy = [row[:] for row in original]
-shallow[0][1] = "Z"  # Try replacing the entire row instead.
+draft = original.copy()
+draft[0][1] = "Z"
 
 print("original:", original)
-print("alias:", alias)
-print("shallow:", shallow)
-print("row copy:", row_copy)
-print("same outer list:", original is shallow)
-print("same first row:", original[0] is shallow[0])
+print("draft:", draft)
+print("same first row:", original[0] is draft[0])
+print("same second row:", original[1] is draft[1])
 ```
 
-The original line 5 follows the reference in `shallow[0]` and changes
-an item in the shared row. The **original**, **alias** and **shallow**
-lists all show `"Z"`. The row copy still has `"B"`.
-
-The replacement line changes the reference in the first slot of
-`shallow`. The original and its alias still point to the old row.
-The first identity test remains `False` because the outer lists are
-different. The second changes from `True` to `False` because the
-first rows are now different objects too.
-
-**Check a copy before editing it.** Immediately after line 4, compare
-`original == row_copy` with `original is row_copy`. The first test
-returns `True` because the contents match. The second returns `False`
-because these are two lists. The test `original[0] is row_copy[0]`
-also returns `False`, so an edit to that row in the copy stays local.
+- **Edit a seat in a shallow copy.** Both plans show `["A", "Z"]` in
+  the first row. Both identity tests are `True`.
+- **Replace a row in a shallow copy.** Only the draft shows `["P", "Q"]`.
+  The first test is `False`. The unchanged second row is still shared.
+- **Edit a seat in a deep copy.** The draft shows `["A", "Z"]` and
+  the original keeps `["A", "B"]`. Both tests are `False`. Even the
+  two rows that still display `["C", "D"]` are separate lists.
 
 [Python · Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
-<p class="l01-practice"><strong>Try P4.1</strong> in <code>practice/lesson04.md</code> to make a seating plan whose rows can be edited independently.</p>
+### What the caller sees after a function call
+
+When you call `revise(plan[0])`, Python gives the parameter `row` a
+reference to the same list as `plan[0]`. The call creates a local name.
+It makes no automatic copy of the list.
+
+```{code-cell} python
+def revise(row):
+    row[1] = "Z"
+    print("inside:", row)
+
+
+plan = [["A", "B"], ["C", "D"]]
+revise(plan[0])
+print("after:", plan[0])
+```
+
+Replace only line 2 with `row = ["A", "Z"]`. The two versions print
+the same thing inside the function. Look at the caller’s result.
+
+| Line 2 | Inside `revise` | After the call |
+|---|---|---|
+| `row[1] = "Z"` | `['A', 'Z']` | `['A', 'Z']` |
+| `row = ["A", "Z"]` | `['A', 'Z']` | `['A', 'B']` |
+
+- **Mutation.** Assigning to `row[1]` changes an entry in the list.
+  The caller sees the change because `plan[0]` refers to that list.
+- **Rebinding.** Assigning to `row` makes this local name refer to
+  a new list. The caller’s `plan[0]` still points to the original row.
+
+[Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
+
+<p class="l01-practice"><strong>Try P4.1</strong> · Copy a seating plan with independent rows.</p>
+
+### Choosing a structure for a weekly schedule
+
+Two study groups share a schedule. One group wants to try a change
+while leaving the current schedule intact. The design depends on how
+the group will use the data.
+
+| Operation | Representation and reason |
+|---|---|
+| Find the room at a given day and time | Use a tuple such as `("Mon", "0900")` as a dictionary key. Both strings are hashable. With one booking per time slot, the key identifies one room. |
+| Edit one day's list of room names | Use `deepcopy(schedule)` to try changes without editing the daily lists in the original schedule. |
+| List the rooms used this week | Add the room names to a set. A room appears once even if both groups booked it. |
 
 ## Indexing and slicing text
 
@@ -346,8 +450,9 @@ The dictionary's keys are `"A"` and `"B"`. Testing `"C" in rooms`
 returns `False`. Replacing `"C"` with `"studio"` still gives `False`
 because the name is inside a value. Testing `"B" in rooms` gives `True`.
 
-<p class="l01-practice"><strong>Try P4.2</strong> in <code>practice/lesson04.md</code> to combine text slicing with a catalog lookup.</p>
+<p class="l01-practice"><strong>Try P4.2</strong> · Combine a slice with a catalog lookup.</p>
 
+(l04-arrays)=
 ## NumPy arrays
 
 ### Rows, columns and shape
@@ -358,10 +463,23 @@ A two-dimensional array has a row axis and a column axis. For shape
 to separate the axis selections. A colon alone selects every position
 along that axis.
 
-<div class="object-visual" role="group" aria-label="A two-by-three array has two rows and three columns. Row zero contains 2, 4, 6 and row one contains 1, 3, 5."><div class="object-labels"><code>row 0</code><span>→</span><code>row 1</code><span>→</span></div><div class="object-list"><span class="visual-caption">column indices 0 · 1 · 2</span><div class="slots"><span><small>column 0</small><b>2 / 1</b></span><span><small>column 1</small><b>4 / 3</b></span><span><small>column 2</small><b>6 / 5</b></span></div></div><div class="object-binding"><code>array[:, 1]</code><strong>[4, 3]</strong><span>one value from each row</span></div></div>
+<div class="l04-map matrix-demo" data-matrix role="group" aria-label="Select cells of a two-dimensional NumPy array">
+<div class="l04-operation"><code>matrix = np.array([[2, 4, 6], [1, 3, 5]])</code></div>
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Choose an index or a slice"><button type="button" aria-pressed="true"><code>matrix[1, 2]</code></button><button type="button" aria-pressed="false"><code>matrix[:, 0]</code></button><button type="button" aria-pressed="false"><code>matrix[1, :]</code></button><button type="button" aria-pressed="false"><code>matrix[:, 1]</code></button><button type="button" aria-pressed="false"><code>matrix[:, 1:2]</code></button></div>
+</div>
+<div class="matrix-body">
+<table aria-label="Values of matrix"><thead><tr><td></td><th scope="col">Column 0</th><th scope="col">Column 1</th><th scope="col">Column 2</th></tr></thead><tbody>
+<tr><th scope="row">Row 0</th><td>2</td><td>4</td><td>6</td></tr>
+<tr><th scope="row">Row 1</th><td>1</td><td>3</td><td class="selected">5</td></tr>
+</tbody></table>
+<div role="status" aria-atomic="true"><code>matrix[1, 2]</code><strong>5</strong><span>Row 1 and column 2 intersect at a single value.</span></div>
+</div>
+</div>
 
-Predict the value in the second row and third column. Then read down
-the first column to predict the two values printed on line 5.
+Read column 0 from top to bottom. Select `matrix[:, 0]` to highlight those cells.
+Compare the order with the list printed on line 5. Then predict the six
+values that line 6 will print after adding 10 to each entry.
 
 ```{code-cell} python
 import numpy as np
@@ -378,11 +496,12 @@ Their intersection, `matrix[1, 2]`, contains `5`. The selection
 one-dimensional array containing 2 and 1. The method `.tolist()`
 converts an array to a Python list for display. Adding 10 to the
 matrix gives `[[12, 14, 16], [11, 13, 15]]` because NumPy adds
-the number to every element.
+the number to every element in a new array. The original `matrix` keeps its values.
 
 Compare these selections by printing their `.shape` attributes. A
 single integer index removes that axis. A slice preserves it, even
-when it includes only one column.
+when it includes only one column. The comma in `(3,)` marks a tuple
+with one item, so this shape means one axis of length 3.
 
 | Selection | Values shown as lists | Shape |
 |---|---|---|
@@ -469,7 +588,7 @@ first and evaluates just one of the two choices. Add
 [NumPy · Indexing](https://numpy.org/doc/2.4/user/basics.indexing.html)
 · [NumPy · Copies and views](https://numpy.org/doc/2.4/user/basics.copies.html)
 
-<p class="l01-practice"><strong>Try P4.3</strong> in <code>practice/lesson04.md</code> to create a Boolean availability map and update a whole row.</p>
+<p class="l01-practice"><strong>Try P4.3</strong> · Update a row in an availability map.</p>
 
 ## Troubleshooting
 
@@ -481,30 +600,13 @@ first and evaluates just one of the two choices. Add
 | Editing a copy changes the original | Compare the inner rows with `is`. For NumPy, check whether a slice shares the original data. |
 | The values are right but the shape is wrong | Compare an integer index with a one-column slice. Inspect `.shape` after each selection. |
 
-### Choosing a structure for a weekly schedule
-
-Two study groups share a schedule. One group wants to try a change
-while leaving the current schedule intact. The design depends on how
-the group will use the data.
-
-| Operation | Representation and reason |
-|---|---|
-| Find the room at a given day and time | Use a tuple such as `("Mon", "0900")` as a dictionary key. Both strings are hashable. With one booking per time slot, the key identifies one room. |
-| Edit one day's list of room names | If the schedule is a list of daily lists, copy the outer list and each day's list. A shallow copy alone still shares the daily lists. |
-| List the rooms used this week | Add the room names to a set. A room appears once even if both groups booked it. |
-
 ## Assignments and submission
 
-Run the checks from the **HW2 root** after saving your edits.
-
-| Work | Instructions and code | Check |
+| Work in HW2 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson04.md` and `practice/lesson04.py` | `python check.py --practice 4` |
-| Graded homework | `lesson04.md` and `lesson04.py` | `python check.py --lesson 4` |
+| Homework | `lesson04.md` and `lesson04.py` | `python check.py --lesson 4` |
 
-Record assistance under **Lesson 4** in `DOCUMENTATION.md`. Commit
-and push your progress. Verify the latest commit on GitHub. Finish
-any remaining tasks outside class. **HW2 is due before class at Lesson 9.**
+**HW2 is due before class at Lesson 9.**
 
 **Next lesson** · [Iteration and data-processing patterns](lesson05.ipynb).
-Reopen HW2 to work with sequences, paired records and arrays.

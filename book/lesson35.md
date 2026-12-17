@@ -12,7 +12,6 @@ kernelspec:
 # Lesson 35 · Simulating heat flow in a workshop
 
 **Complete the controlled PEX3 code review first.** You have 20 minutes.
-After submitting the review, return to this chapter and open your local HW6 clone.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -28,6 +27,7 @@ After submitting the review, return to this chapter and open your local HW6 clon
 
 | Term | Meaning in a simulation | Workshop example |
 |---|---|---|
+| Simulation | A process that uses rules to update a model’s state over time | Recalculate the air and floor temperatures every 15 minutes |
 | State | Values carried from one instant to the next | Indoor air and concrete floor temperatures in °C |
 | External input | Value supplied from outside the model | Outdoor temperature for the next 15 minutes |
 | Time step | Elapsed time between saved states | `dt = 0.25` hours |
@@ -43,19 +43,20 @@ After submitting the review, return to this chapter and open your local HW6 clon
 | `np.random.default_rng(seed)` | Start a fresh generator before producing a weather sequence. |
 | `np.allclose(a, b, rtol=0, atol=1e-6)` | Check numerical agreement to within one millionth in each component. |
 
-Use {ref}`Live Code <browser-live>` for the short experiments. For local practice,
-open `practice/lesson35.md` and `practice/lesson35.ipynb` in HW6 with the
-{ref}`course kernel <local-kernel-setup>`, {ref}`NumPy <setup-04>` and
-{ref}`Plotly <setup-24>`. HW6 is closed. Keep this work local.
+The notebook uses {ref}`NumPy <setup-04>` to update the temperatures
+and {ref}`Plotly <setup-24>` to plot them over time.
 
 (l35-review-simulation)=
 ## Translate heat flow into temperature change
 
-The base motor pool wants to compare heaters for its workshop. Heating
-the air also changes how much heat moves between the air and the concrete
-floor. A model that tracks only the air loses that part of the story.
-Two workshops at the same air temperature can warm at different rates
-if one has a colder floor.
+To compare heaters in the motor pool workshop, start with the air
+at 18 °C. Each step uses the current air and floor temperatures to
+estimate how much heat moves in the next 15 minutes.
+
+A warmer concrete floor transfers heat to the air. A colder floor draws
+heat from it.
+Two rooms with the same air temperature and the same heater can
+therefore warm at different rates.
 
 This **system dynamics** model follows two stores of thermal energy.
 We represent each by its temperature and a fixed heat capacity. The
@@ -64,9 +65,10 @@ to size real equipment would require measurements from the building.
 
 ### Keep power, energy and temperature separate
 
-A heater rated at **4 kW** supplies 4 kWh of energy if it runs for one
-hour. In 15 minutes it supplies `4 * 0.25 = 1` kWh. How far a temperature
-rises depends on how much energy the material needs to warm by one degree.
+**Power** is the rate of energy transfer. A 4-kilowatt (kW) heater
+running for one hour supplies 4 kilowatt-hours (kWh) of energy.
+In 15 minutes it supplies `4 * 0.25 = 1` kWh. A material’s **heat
+capacity** tells us how much energy it needs to warm by one degree.
 
 | Component | Heat capacity | Temperature increase from 1 kWh if isolated |
 |---|---:|---:|
@@ -74,7 +76,8 @@ rises depends on how much energy the material needs to warm by one degree.
 | Concrete slab | 8 kWh/°C | 0.125 °C |
 
 Now let heat move. At the start, the air is 18 °C, the slab is 20 °C
-and the outdoors is 4 °C. **Positive power adds heat to the air**.
+and the outdoors is 4 °C. In each column, positive power adds energy
+to that part of the workshop and negative power removes it.
 The slab exchanges 0.5 kW for each degree of difference. The walls
 exchange 0.25 kW per degree between the air and outdoors.
 
@@ -143,7 +146,7 @@ transfer reverses. The air now loses 0.5 kW overall and the slab gains
 not change. A positive sign for the same transfer on **both** sides
 would create energy inside the model.
 
-<p class="l01-practice"><strong>Try P35.1</strong> in <code>practice/lesson35.md</code> to calculate two rates and test a heat balance.</p>
+<p class="l01-practice"><strong>Try P35.1</strong> · Check the workshop’s heat balance.</p>
 
 ## Advance both temperatures on a fixed clock
 
@@ -201,9 +204,11 @@ Changing only `dt` would stop the simulation after half an hour.
 
 ### Estimate rates within a step with RK4
 
-Classical fourth-order Runge–Kutta (RK4) uses four estimates of the
-rate to advance one interval. Each estimate is a pair in °C/h. The
-outdoor temperature and heater power stay fixed during the interval.
+Euler uses the rates at the start of the interval even though heat
+flow changes as the air warms. Classical fourth-order Runge–Kutta
+(RK4) estimates the rates at four trial states to advance one interval.
+Each estimate is a pair in °C/h. The outdoor temperature and heater
+power stay fixed during the interval.
 
 | Estimate | State used to calculate both rates |
 |---|---|
@@ -262,8 +267,10 @@ indoor temperatures. That difference persists in the saved state.
 
 ### Read the full trajectory
 
-This chart uses the same RK4 step for six hours with a constant outdoor
-temperature of 4 °C. The two lines track the air and slab independently.
+The **trajectory** is the sequence of saved states. This chart uses
+the same RK4 step for six hours at a constant outdoor temperature
+of 4 °C. Its two lines show the air and slab temperatures at each
+of the 25 saved times.
 
 <div class="book-plot" data-chart="building"><label>Heater <select><option value="4">4 kW</option><option value="0">Off</option></select></label><div class="plot-view" aria-label="Air starts at 18 °C and the slab at 20 °C. Switch off the heater to compare cooling.">Air 18 °C · Slab 20 °C</div></div>
 
@@ -273,7 +280,7 @@ slab still holds at 18.66 °C after six hours. The warmer slab slows the
 air's cooling as it releases stored energy. Both lines start at the
 same values under either setting.
 
-<p class="l01-practice"><strong>Try P35.2</strong> in <code>practice/lesson35.md</code> to save one air reading per step and compare two traces.</p>
+<p class="l01-practice"><strong>Try P35.2</strong> · Compare two temperature traces.</p>
 
 ## Separate weather variation from changes in the program
 
@@ -317,17 +324,18 @@ inputs with your results. See [NumPy's random generator](https://numpy.org/doc/s
 
 ### Measure a shortfall over time
 
-Two shifts can have the same minimum temperature and different amounts of
-time spent cold. Use **degree-hours** to capture the size and duration
-of the shortfall. At 2 °C below the minimum for a quarter hour, the
-contribution is `2 * 0.25 = 0.5` °C·h. Warmer intervals contribute zero.
+Two shifts can reach the same low temperature but spend different
+amounts of time below the workshop’s **20 °C comfort threshold**.
+Use **degree-hours** to capture both the size and duration of the
+shortfall. A quarter hour at 18 °C contributes `(20 - 18) * 0.25 = 0.5`
+°C·h. Intervals at or above 20 °C contribute zero.
 
 :::{admonition} Browser experiment C · Include only elapsed intervals
 :class: experiment
 
-The six entries include the initial reading. Predict the number of
-intervals, then compare the total using `trace[1:]` with the total
-using the entire trace.
+This short example gives six air temperatures, including the initial
+reading, at 15-minute intervals. Predict the number of elapsed intervals.
+Compare the totals using `trace[1:]` and the entire trace.
 :::
 
 ```{code-cell} python
@@ -345,7 +353,7 @@ elapsed and raises the total to 1.25 °C·h. Using the end reading for
 an entire interval is itself an approximation. A shorter time step can
 capture a temperature crossing the threshold more precisely.
 
-<p class="l01-practice"><strong>Try P35.3</strong> in <code>practice/lesson35.md</code> to add a cold-exposure measure and compare two weather sequences.</p>
+<p class="l01-practice"><strong>Try P35.3</strong> · Compare cold exposure across weather sequences.</p>
 
 ### Diagnose an unexpected result
 
@@ -356,13 +364,11 @@ capture a temperature crossing the threshold more precisely.
 | The same weather produces small differences after changing the step size. | Compare at the same elapsed time. Repeat each outdoor input twice when halving the step. Numerical estimates can differ even when the model is unchanged. |
 | A warmer shift needs less heat in real life but the modeled heater always uses 24 kWh. | A 4 kW heater running six hours consumes 24 kWh by design. A temperature-dependent controller changes that assumption in Lesson 37. |
 
+**HW6 practice** · `python check.py --practice 35`
+
 ## Final project · Rehearse the checkpoint
 
 Connect two project components and trace one small input through them.
 Have a teammate reproduce the output and run the initial automated tests.
 For the **Lesson 36 progress checkpoint**, be ready to show the working
 path, each member's commits, current risks and the next integration step.
-The project can use a problem of your team's choice.
-
-Check local practice with `python check.py --practice 35` from the HW6
-root. Keep project work in the team repository.

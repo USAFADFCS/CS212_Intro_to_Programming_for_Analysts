@@ -12,8 +12,7 @@ kernelspec:
 # Lesson 16 · Design and refactoring
 
 **Complete Check 4 first.** Close the textbook during the check.
-Use the provided Python quick reference. After submitting, reopen
-this chapter and your **HW4** folder in VS Code.
+Use the provided Python quick reference.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -26,13 +25,6 @@ this chapter and your **HW4** folder in VS Code.
 :::
 
 ## Vocabulary and built-ins
-
-An audio archive stores how long each recording lasts. A file may
-contain `143` seconds, the screen may show `2:23` and the monthly
-report may use the same 143 seconds in a total. A request to show
-`02:23` changes only the display format. Keeping the formatting code
-separate lets you add the leading zero without touching the stored
-seconds or the monthly total.
 
 | Term | Meaning | Example |
 |---|---|---|
@@ -55,25 +47,19 @@ seconds or the monthly total.
 | `names.sort()` | Reorder the list in place and return `None`. |
 | `names.copy()` | A separate outer list that still references the same elements. |
 
-A **refactor** can move the formatting rule into a function while the
-screen still shows `2:23`. Adding the leading zero changes what the user
-sees. Treat that as a separate edit so your tests can distinguish a
-deliberate change in behavior from an accidental one.
-
-Use {ref}`Live Code <browser-live>` to try the examples independently.
-For ungraded work, edit `practice/lesson16.py` in HW4. Keep your tests
-as you move from one practice task to the next.
-
 ## Recognizing a design problem
 
 ### Look for a reason to change
 
-Suppose one function opens an archive file, reads records, calculates
-minutes and seconds, formats the duration and prints a report. A change
-to any one of these requirements forces you back into the same function.
+An audio archive stores a recording’s duration as `143` seconds.
+The screen shows `2:23` and the monthly report adds 143 seconds to
+its total. Moving the formatting rule into a helper while keeping
+`2:23` is a **refactor**. Displaying `02:23` changes what the user
+sees. Test those edits separately.
 
-A useful way to evaluate a design is to imagine a small change. Trace
-the files, functions and tests that would need edits.
+Suppose one function reads the archive, calculates minutes and seconds,
+formats the duration and prints a report. Each change below would
+require editing that same function.
 
 | Proposed change | Responsibility affected | Behavior to preserve |
 |---|---|---|
@@ -81,9 +67,11 @@ the files, functions and tests that would need edits.
 | The display needs two digits for minutes. | Format a duration as text. | Raw durations and numerical totals |
 | The report goes to a file instead of the terminal. | Send the finished text to its destination. | The text itself |
 
-A long function is one clue. A short function can also combine unrelated
-decisions. Conversely, several lines that implement one well-defined
-calculation may belong together. Look at how the pieces change.
+A **code smell** points to a cost worth investigating. A long function
+might express one calculation clearly. A stronger clue here is that
+a new file layout and a new display convention both require editing
+the same function. Separating those decisions lets you check a layout
+change without having to inspect the formatting code.
 
 ### Choose the input the calculation needs
 
@@ -131,19 +119,19 @@ The caller understands the record. The function understands seconds.
 :::
 ::::
 
-The first function has two reasons to change. It knows the archive
-keys and the conversion rule. The second concentrates on one operation,
-which improves **cohesion**. Removing the field names from that calculation
-also reduces its **coupling** to the archive. A stopwatch can use
-`duration(65)` in the second version. Using the first would require
-building a record just to hold the number.
+The first function needs both the archive keys and the conversion
+rule. The second has higher **cohesion** because all its work concerns
+seconds. It also has less **coupling** to the archive. A stopwatch can
+call `duration(65)` directly. With the first version, the caller would
+have to build a record just to pass the number. [SWEBook §6.2.2](https://www.swebook.org/chapters/06-design-and-architecture/index.html#622-coupling-and-cohesion)
+describes how the data passed to a function determines what it needs
+to know about its caller.
 
 :::{admonition} Browser experiment A · Change the data shape
 :class: experiment
 
-Predict the two pairs. Then create `alternate = {"runtime": 61}`
-and add `print(duration(alternate["runtime"]))`. Trace the value passed
-to `duration` in each call.
+Two suppliers report the same duration. Predict the output of both
+calls. Then change only the second record's `143` to `61`.
 :::
 
 ```{code-cell} python
@@ -151,14 +139,16 @@ def duration(seconds):
     return divmod(seconds, 60)
 
 row = {"clip": {"sec": 143}}
+alternate = {"runtime": 143}
 print(duration(row["clip"]["sec"]))
-print(duration(65))
+print(duration(alternate["runtime"]))
 ```
 
-Line 5 retrieves `143`, and line 6 supplies `65` directly. The outputs
-are `(2, 23)` and `(1, 5)`. The new caller reads the field `"runtime"`
-and passes `61`, so the new call produces `(1, 1)`. The calculation
-on line 2 stays the same because each caller supplies seconds.
+Both calls print `(2, 23)`. Lines 6 and 7 use different keys, but the
+function receives the integer `143` both times. After the edit, only
+the second call changes. Its `61` seconds give one minute and one
+second, `(1, 1)`. The calculation still knows nothing about either
+record layout.
 
 | Seconds | Pair | Meaning of the result |
 |---:|---|---|
@@ -176,8 +166,9 @@ without another change.
 ### Preserve a public interface
 
 If another program already calls `duration(row)`, keep that entry
-point. Extract the arithmetic under a new name. The original function
-can delegate the calculation to it.
+point. The design below shows the intended result. The original
+function still accepts a record and delegates the arithmetic to a
+new helper, `minute_parts`.
 
 ```python
 def minute_parts(seconds: int) -> tuple[int, int]:
@@ -198,13 +189,10 @@ need conversion before the new helper receives it.
 
 ### Check the return value and the input record
 
-Before moving code, run a small test against the original version.
-The test establishes a starting point for the comparison. Confirm that
-the observed behavior matches the requirement. If you discover a defect,
-decide what the correct result should be and handle the repair separately.
-
-For the public `duration(row)` function, a test can protect both the
-return value and the original record.
+Start with the original `duration(row)` from the **Coupled to a row
+layout** panel. Before introducing `minute_parts`, check that the
+function returns the right pair and leaves the caller’s record intact.
+If the original fails either requirement, handle that repair separately.
 
 ```python
 def test_duration_keeps_record():
@@ -214,11 +202,17 @@ def test_duration_keeps_record():
     assert row == {"clip": {"sec": 143}}
 ```
 
-This test would catch a change that removed the field with `pop`.
-It would also catch a helper that returned the right two numbers in
-the wrong order. Run it again after extracting `minute_parts`.
+A **characterization test** records what the code does now. Run it
+against the original `duration(row)` to establish a baseline. Add `minute_parts` and rerun the
+test. Then replace the arithmetic in `duration` with the helper call
+and test again. [SWEBook §15.3](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests)
+calls this refactoring under *green* tests. Green means the tests pass
+before you take the next small step.
 
-Make one small change, then rerun the tests. If a test fails, you have one edit to investigate. See [SWEBook §15.3 · Refactoring under passing tests](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests).
+Suppose the new lookup uses `row["clip"].pop("sec")`. The helper still
+receives `143`, so the first assertion passes. The second fails because
+the caller now holds `{"clip": {}}`. The last edit changed the input
+record even though the arithmetic stayed correct.
 
 ### Keep the shape of the result
 
@@ -254,69 +248,90 @@ Order and duplicates also matter. Converting `["alto", "bass", "alto"]`
 to a set loses both the original order and the second occurrence.
 Use an expected sequence when a sequence is part of the promise.
 
-<p class="l01-practice"><strong>Try P16.1</strong> in <code>practice/lesson16.md</code> to record the original running order and check what happens to the input.</p>
+<p class="l01-practice"><strong>Try P16.1</strong> · Capture the original running order.</p>
 
 (l16-review-refactoring)=
 ## Extracting a helper without changing behavior
 
+(swe-l16)=
 ### Give a rule a name
 
-A clip has a usable caption when its caption field contains at least
-one character other than whitespace. A function that answers a yes-or-no
-question is a **predicate**. Predict what it will report for a space
-and for a word.
+A caption must contain at least one character other than whitespace.
+The archive checks a record with `has_caption`. An editor previews
+plain text and shows a placeholder for unusable captions. A usable
+caption should appear exactly as typed, including any surrounding spaces.
 
-```{code-cell} python
+```python
 def has_caption(row):
     return bool(row["caption"].strip())
 
-rows = [{"caption": " "}, {"caption": "Wind"}]
-print([has_caption(row) for row in rows])
+def preview(text):
+    if text.strip():
+        return text
+    return "No caption"
 ```
 
-Expected output
-
-```text
-[False, True]
-```
-
-On line 2, the lookup retrieves a string. The call to `strip` removes
-surrounding whitespace. The resulting empty string becomes `False`.
-The comprehension on line 5 records a Boolean for each row.
-
-Remove `.strip()` and predict the new first result. The string `" "`
-is nonempty, so the output becomes `[True, True]`. Every caller would
-now count whitespace alone as a usable caption.
+The two functions return different types, but both use `strip` to
+decide whether the caption counts. That duplicated decision is the
+**code smell**. Changing only the archive's rule could leave the editor
+showing a caption that the archive rejects.
 
 ### Separate field lookup from text validation
 
-The first version of `has_caption` uses the layout of a clip record.
-That can be appropriate when the caller wants to ask a question about
-a clip. Suppose a second caller already holds the caption as plain text.
-Extract the rule both callers need.
+A **predicate** returns a Boolean. Extract just the shared decision into
+the predicate `has_text`. Keep the record lookup in `has_caption` and
+the choice of display text in `preview`.
 
-```python
+Predict both results for `" "` and `" Wind "`. Then remove only
+`.strip()` from line 2 and compare the output.
+
+```{code-cell} python
 def has_text(text: str) -> bool:
     return bool(text.strip())
 
 def has_caption(row) -> bool:
     return has_text(row["caption"])
+
+def preview(text):
+    if has_text(text):
+        return text
+    return "No caption"
+
+for text in [" ", " Wind "]:
+    print(has_caption({"caption": text}), repr(preview(text)))
 ```
 
-Test `has_text` on `""`, `" "` and `"Wind"` without constructing a record.
-Expect `False`, `False` and `True`. Then rerun the original `has_caption`
-test. It checks that the public function still accepts a record and
-returns the expected result. Inspect the function body to confirm it
-calls `has_text`. The original implementation could pass the same tests
-while duplicating the rule.
+Expected output before the edit
 
-Use these steps to check the extraction as you go.
+```text
+False 'No caption'
+True ' Wind '
+```
 
-1. Run a test against the existing public function.
-2. Identify the values the calculation reads and the result it produces.
-3. Give the calculation a name and test it on small inputs.
-4. Replace the original calculation with a call to the helper.
-5. Rerun the original test, then inspect the change for duplicated logic.
+Line 2 turns the lone space into an empty string, which evaluates to
+`False`. For the second input, `strip` produces `"Wind"` for the check.
+Line 9 returns the original string. The quotes from `repr` make both
+spaces visible. Removing `.strip()` changes the first line to `True ' '`
+because a single space is a nonempty string. The second line stays
+the same. Both callers now agree on the wrong rule for a blank caption.
+
+Restore `.strip()` before testing the extraction. Start with the original
+`has_caption` and `preview` under **Give a rule a name**. These tests
+call only the public functions, so they work before `has_text` exists.
+
+```python
+def test_blank_caption():
+    assert has_caption({"caption": " "}) is False
+    assert preview(" ") == "No caption"
+
+def test_preview_keeps_spacing():
+    assert preview(" Wind ") == " Wind "
+```
+
+First route `has_caption` through the helper and rerun the tests.
+Then route `preview` through it and rerun them. The second test catches
+a tempting extra change, returning `text.strip()` from `preview`. That
+would turn `" Wind "` into `"Wind"` and silently change the display.
 
 ### Equal return values can hide a side effect
 
@@ -369,7 +384,7 @@ With `result = display(a)`, adding a track to `result` leaves `a` alone.
 [Python · sorted](https://docs.python.org/3.11/library/functions.html#sorted)
 · [Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
-<p class="l01-practice"><strong>Try P16.2</strong> in <code>practice/lesson16.md</code> to isolate one decision and test it with just the values it needs.</p>
+<p class="l01-practice"><strong>Try P16.2</strong> · Test one decision in isolation.</p>
 
 ## Sharing a rule across callers
 
@@ -423,8 +438,10 @@ field in the formatter to `{minutes:02d}`. With the original separator,
 
 ### Let the caller choose the destination
 
-A recording crew also needs an equipment summary. Predict the value
-stored in `lines` just before the final statement.
+Like `stamp`, a formatter for the recording crew’s equipment should
+return a string. The caller needs to combine several items on one line
+before printing. Predict the strings stored in `lines` just before the
+final statement.
 
 ```{code-cell} python
 def line(label, count):
@@ -459,9 +476,9 @@ to print it, save it or compare it with an expected string.
 | Separate reports use the same formatting convention. | Place `stamp` in a shared `durations.py` module. | Each report imports the same function when it needs a label. |
 | Two displays only happen to look alike today. | Keep the rules separate until you know they should change together. | A clip length may exceed 59 minutes. A clock reading has a different meaning. |
 
-To try the shared module, put the `stamp` definition from experiment C
-in `durations.py`. Put the following caller in a second file in the
-same scratch folder.
+To try the shared module, put the **original** `stamp` from experiment C
+in `durations.py`, with a colon and no leading zero on the minutes.
+Put the following caller in a second file in the same scratch folder.
 
 ```python
 from durations import stamp
@@ -476,14 +493,15 @@ caller or guard them with `if __name__ == "__main__":`.
 
 [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
-<p class="l01-practice"><strong>Try P16.3</strong> in <code>practice/lesson16.md</code> to reconnect the helper, rerun your original tests and explain one design choice.</p>
+<p class="l01-practice"><strong>Try P16.3</strong> · Check the refactored behavior.</p>
 
 ## Justifying a refactor
 
-A useful explanation identifies a problem, the change and the evidence
-that the change helped. For example, “The duration display rule appeared
-in both reports. Both now call `stamp`. Our tests still produce `0:08`
-and `2:13`, and a padding change now requires one edit.”
+Name the change that was costly, explain the decision and give evidence.
+For the archive, “The clip list and total must use the same time format.
+Both now call `stamp`. The formatter adds one function to follow, but a
+padding change needs one edit. We still get `0:08` for the shortest clip
+and `2:13` for the total of 133 seconds.”
 
 Run `git diff` to inspect the actual changes. A passing test can verify
 the output even when the old logic still appears in two places. A short
@@ -501,17 +519,15 @@ diff can show a new helper even when no caller uses it. Look at both.
 
 ## Assignments and submission
 
-Run the checks from the **HW4 root**. For the graded work, run
-`python check.py --task 16.2` once before changing the reports so
-you can compare the original behavior with the refactored version.
+Keep your practice tests across all three tasks. For the graded work,
+run `python check.py --task 16.2` before changing the reports to
+capture the original behavior.
 
-| Work | Instructions and code | Check |
+| Work in HW4 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson16.md` and `practice/lesson16.py` | `python check.py --practice 16` |
-| Graded homework | `lesson16.md`, `lesson16.py` and `weather_tools.py` | `python check.py --lesson 16` |
+| Homework | `lesson16.md`, `lesson16.py` and `weather_tools.py` | `python check.py --lesson 16` |
 
-Complete the Lesson 16 entry in `DOCUMENTATION.md`. Finish remaining
-work outside class, commit, push and verify the files on GitHub.
 **HW4 is due before class at Lesson 18.**
 
 **Next lesson** · [DataFrames and selection](lesson17.ipynb) starts with

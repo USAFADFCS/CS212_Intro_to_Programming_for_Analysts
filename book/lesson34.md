@@ -20,17 +20,19 @@
 | Pull request (PR) | A proposal to merge changes from one branch into another | Ask a teammate to review `reserve-boundary` before merging it into `main`. |
 | Merge conflict | Overlapping changes that Git needs a person to reconcile | Two branches rewrote the same sentence in the README. |
 
-Use your team’s shared GitHub repository in VS Code. The example uses
-`main` for the shared branch and `origin` for the GitHub remote.
-Substitute your repository's names, files and issue numbers. See the
-{ref}`Git and VS Code references <docs-git>` for the basic commands.
+The motor pool repository contains `dispatch.py`, its tests and a README.
+Here `main` is the shared branch and `origin` names the GitHub remote.
+Substitute your team’s branch names, files and issue numbers when
+applying the {ref}`Git commands <docs-git>` to your project.
 
 ## Start with a change a teammate can verify
 
 The motor pool defines a vehicle's margin as the miles of range left
 after a trip **minus** the required reserve. With a 10-mile reserve,
 a vehicle expected to finish with 10 miles has a margin of zero.
-The current software rejects it.
+The `range_margin` function from Lesson 33 returns zero for that case.
+A separate function, `meets_reserve`, turns the margin into an accept
+or reject decision. Its current rule rejects zero.
 
 > **Issue #7 · Accept the exact reserve.** A margin of zero or more
 > meets the range requirement. A negative margin still fails. Update
@@ -56,11 +58,12 @@ Git can do so without combining diverging histories. If it stops because
 the histories diverged, inspect `git log --oneline --graph --all` with
 your teammate before continuing. The last command creates and selects
 the new branch. Subsequent commits move `reserve-boundary` while `main`
-stays where it was.
+stays where it was. This branch for one change is called a **feature
+branch**.
 
 ### Write the test and inspect the change
 
-The current `dispatch.py` contains this function.
+In the example repository, `dispatch.py` also contains the decision rule.
 
 ```python
 def meets_reserve(margin_mi: int) -> bool:
@@ -111,9 +114,11 @@ uses the original rule.
 
 ## Review the pull request against the issue
 
-On GitHub, open a pull request with **base** `main` and **compare**
-`reserve-boundary`. Refer to issue #7 and describe the failing case and
-the result after the repair. Request a teammate's review.
+On GitHub, open a pull request. Choose `main` as the **base**, the
+branch that will receive the changes. Choose `reserve-boundary` as
+the **compare** branch, the source of the proposed changes. Refer to
+issue #7 and describe the failing case and the result after the repair.
+Request a teammate's review.
 
 In **Files changed**, read the implementation and the test together.
 A reviewer can distinguish three competing rules with the same inputs.
@@ -165,8 +170,9 @@ including the markers, with a statement that preserves both meanings.
 > The margin is measured in miles after subtracting the reserve.
 > A margin of zero or more meets the reserve.
 
-Save the file, inspect the staged result and rerun the tests before
-finishing the merge.
+Save the file and stage it with `git add` to mark the conflict resolved.
+Inspect the staged diff and rerun the tests. Stop before `git commit`
+if `git status` still lists unmerged paths or a check fails.
 
 ```bash
 git add README.md
@@ -178,9 +184,8 @@ git commit -m "Keep both the margin units and the reserve rule"
 git push
 ```
 
-Commit only after `git status` shows the conflicts are resolved and the
-checks pass. These steps finish the local merge. The pull request still
-needs peer review before the team merges it into `main` on GitHub.
+The commit finishes the local merge. Pushing updates the pull request
+for a teammate to review before merging it into `main` on GitHub.
 Git can also merge two files cleanly even when their behavior disagrees.
 For example, a caller might pass the range before subtracting the
 reserve. A test that exercises the caller and the function together

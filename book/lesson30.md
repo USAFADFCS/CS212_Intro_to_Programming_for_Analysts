@@ -35,6 +35,9 @@ kernelspec:
 
 ### Choose a first inspection
 
+In {ref}`pandas <setup-17>`, use `df` for the full DataFrame and `s` for one column, such as
+`df["visits"]`. Choose the check that matches the detail you need.
+
 | Inspect | Python | What still needs checking |
 |---|---|---|
 | Table dimensions and first rows | `df.shape`, `df.head()` | Whether the first few rows are typical |
@@ -44,13 +47,11 @@ kernelspec:
 | Frequency of each category | `s.value_counts(dropna=False)` | Whether every expected category is represented |
 | Range and middle half of the data | `s.describe()`, `s.quantile([0.25, 0.75])` | Whether an extreme value is an error |
 
-Open the **submitted HW6 clone locally** in VS Code. HW6 is closed.
-Use `practice/lesson30.md` and `practice/lesson30.ipynb` without a new
-submission. Select the {ref}`course kernel <local-kernel-setup>` with
-{ref}`pandas <setup-17>` and {ref}`Plotly <setup-24>`. Keep PEX3 work
-in its own repository.
-
 ## Inspect what a row represents
+
+A climbing center wants to compare how busy its desk was on different
+days. A session with more visits may also have lasted longer. To compare
+visits per session with visits per hour, first check what the log counts.
 
 One row of the climbing center log describes one opening period.
 A day with two staffed sessions contributes twice. A turnstile
@@ -60,8 +61,9 @@ visits or distinct visitors before calculating an average.
 
 ### Count blanks by field
 
-Trace the expression from left to right. First identify the blanks in
-each column, then count them and predict the label printed by `idxmax()`.
+First try the missing-value check on a small table with two columns,
+`x` and `y`. Count the blanks in each column and predict which column
+label `idxmax()` will return.
 
 ```{code-cell} python
 import pandas as pd
@@ -91,9 +93,10 @@ all rows with a blank would leave no data. A calculation that needs only
 
 ### Separate a status from a measurement
 
-The log mixes numbers written as strings, a closure notice and an
-absent entry. The source text lets us distinguish a closure from a
-missing count even though both become missing during numeric conversion.
+The climbing center’s log has two scheduled periods on Sunday.
+The center was closed for one period. The other has no recorded visit
+count. Keep the original entries so you can distinguish these cases
+after numeric conversion makes both values missing.
 
 :::{admonition} Browser experiment A · Look behind the dtype
 :class: experiment
@@ -130,8 +133,9 @@ average of visits **while open**.
 
 ### Keep evidence for an exclusion
 
-Append this fragment to the experiment. Inspect the source text of
-the values that became missing during conversion.
+Restore `"closed"` in the visits column before appending this fragment
+to experiment A. It selects entries that were present in the log but
+became missing during conversion.
 
 ```python
 raw = log["visits"]
@@ -148,13 +152,13 @@ column until you can explain what each exclusion means.
 [pandas · Descriptive statistics](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.describe.html) ·
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html)
 
-<p class="l01-practice"><strong>Try P30.1</strong> in <code>practice/lesson30.md</code> to state a question and decide which plots have two comparable soil measurements.</p>
+<p class="l01-practice"><strong>Try P30.1</strong> · Identify comparable soil measurements.</p>
 
 ## Choose a statistic that matches the question
 
-Total visits measure how many entries the desk handled. Visits per open
-hour measure how quickly those entries arrived on average. A second log
-records the hours the desk was staffed, so we can compare both measures.
+A different weekend’s log records both visits and staffed hours.
+Use total visits to compare how many entries the desk handled. Use
+visits per open hour to compare how quickly those entries arrived.
 Estimating staffing needs would also require information about service
 times and people who left without being served.
 
@@ -186,9 +190,9 @@ The Friday session was busier per open hour.
 
 ### Compare a typical value with an extreme
 
-Here are five session rates in visits per hour. Locate the middle value,
-then predict how doubling the largest value will affect the median and
-the mean.
+A separate sample of five sessions includes an unusually high rate.
+Locate the middle value in visits per hour, then predict how doubling
+the largest value will affect the median and the mean.
 
 ```{code-cell} python
 import pandas as pd
@@ -221,9 +225,10 @@ discarding it.
 :::{admonition} Browser experiment B · Compare competing measures
 :class: experiment
 
-First compute a rate for each session and find the middle rate. Then
-divide total visits by total hours. Compare how much influence the
-eight-hour session has in each calculation.
+Return to the Friday and Saturday sessions and add Sunday morning.
+Find the median of the three session rates. Then divide total visits
+by total hours to get the **pooled rate** across all staffed hours.
+Compare how much influence the eight-hour session has in each calculation.
 :::
 
 ```{code-cell} python
@@ -256,9 +261,10 @@ to estimate visits in an hour chosen at random from all 16 hours.
 
 ### Highlight the comparison on a chart
 
-Run this example in a **VS Code notebook**. A marker shows one
-session. A separate graph object shows a common rate across all
-staffed hours. Predict which sessions lie above it.
+Run this {ref}`Plotly <setup-24>` example in a VS Code notebook with the
+{ref}`course kernel <local-kernel-setup>`. Each marker shows one session.
+A separate graph object shows a common rate across all staffed hours.
+Predict which sessions lie above it.
 
 ```python
 import pandas as pd
@@ -293,14 +299,15 @@ through Sunday. To reproduce that change in the notebook,
 replace the line's y values with `[sessions["rate"].median()] * len(sessions)`
 and change its name. The points still represent the same sessions.
 
-<p class="l01-practice"><strong>Try P30.2</strong> in <code>practice/lesson30.md</code> to calculate a signed difference within each plot and describe its units.</p>
+<p class="l01-practice"><strong>Try P30.2</strong> · Interpret a signed difference between soil measurements.</p>
 
 ## Test how much the conclusion depends on one choice
 
 ### Make the denominator visible
 
-Four people were invited to respond. Three answered. Trace which
-entries remain after `dropna()` and use that count as the denominator.
+The choice of denominator also matters in a survey. The center invited
+four visitors to respond. Three answered. Trace which entries remain
+after `dropna()` and use that count as the denominator.
 
 ```{code-cell} python
 import pandas as pd
@@ -317,7 +324,7 @@ Expected output
 ```
 
 Two of three **respondents** said yes. It is also accurate to say that
-two of four **invitees** replied yes. The fourth person gave no answer,
+two of four **invitees** replied yes. The second entry is missing,
 so the records establish only one explicit no.
 
 Try `pd.Series([None, None])`. The cell prints `0 of 0 responses`.
@@ -325,8 +332,9 @@ There is no percentage to report because dividing by zero is undefined.
 
 ### Find the value where the conclusion changes
 
-The Saturday closing time may have been entered incorrectly. Hold
-the observed counts fixed. Predict the number of hours that would
+Return to the desk log. Friday had 36 visits in three hours. Saturday
+had 48 visits, but its recorded closing time may be wrong. Hold the
+visit counts fixed. Predict the number of hours that would
 put Saturday's rate exactly at Friday's rate.
 
 :::{admonition} Browser experiment C · Change one assumption
@@ -364,7 +372,7 @@ Add zero at the end of the list of durations. Line 3 raises `ValueError`
 before division. Zero visits in an open hour gives a rate of zero.
 Zero open hours leaves the rate undefined.
 
-<p class="l01-practice"><strong>Try P30.3</strong> in <code>practice/lesson30.md</code> to examine how the conclusion changes when one plot at a time is omitted.</p>
+<p class="l01-practice"><strong>Try P30.3</strong> · Check how much one plot affects the conclusion.</p>
 
 ## Move a reusable rule out of the notebook
 
@@ -417,16 +425,17 @@ The [exploration questions in Learning Data Science §10.5](https://learningds.o
 
 ## Studio · Leave a reproducible argument
 
-Finish the observation and limitation cells in `practice/lesson30.ipynb`.
+Finish the notebook’s observation and limitation cells.
 Exchange explanations without exchanging code. Have your reader identify
 what you compared, what one row represents, which records you excluded,
 the result with units and one reason for caution. Clarify any point the
 reader had to guess.
 
-Pick a transformation another analysis could use. In a Markdown cell, sketch its inputs, output and one test you would keep with the function in a module. Run the notebook from a fresh kernel and verify the conclusion still follows. Keep this practice in your local workspace.
+Pick a transformation another analysis could use. In a Markdown cell, sketch its inputs, output and one test you would keep with the function in a module. Run the notebook from a fresh kernel and verify the conclusion still follows.
 
-## Assignments and submission
+## Practice check and PEX3 checkpoint
 
-Check the saved functions with `python check.py --practice 30` from
-the HW6 root. Keep the exploration work local. The **PEX3 checkpoint**
-is at Lesson 31, when the course also introduces relational data and SQL.
+**HW6 practice** · `python check.py --practice 30`
+
+The **PEX3 checkpoint** is at Lesson 31, when the course also introduces
+relational data and SQL.

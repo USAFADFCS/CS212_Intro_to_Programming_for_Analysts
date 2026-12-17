@@ -28,6 +28,7 @@ kernelspec:
 | Billet | A position that can take at most one officer. |
 | Candidate pair | An officer and a billet that satisfy the eligibility and minimum fit rules. |
 | Greedy choice | Accept the best remaining pair without revisiting earlier choices. |
+| Solver | Software that searches for a combination of assignments that satisfies the rules and maximizes the total score. |
 | Decision variable | A value the solver can choose. One binary variable records whether a pair is selected. |
 | Constraint | A rule every accepted plan must satisfy. Two officers cannot fill the same billet. |
 | Feasible plan | A set of assignments that satisfies all the constraints. |
@@ -37,9 +38,8 @@ kernelspec:
 (setup-36)=
 ### Install OR-Tools
 
-Open the **HW6** folder in VS Code. Select Python 3.11.4, open a new
-terminal and install the integer solver. The Protobuf version is shared
-with the PEX3 dashboard.
+Install the integer solver using Python 3.11.4. The PEX3 dashboard
+uses the same Protobuf version.
 
 ```sh
 python -m pip install ortools==9.15.6755 protobuf==6.33.6
@@ -47,8 +47,8 @@ python -c "from ortools.sat.python import cp_model; print(cp_model.CpModel.__nam
 ```
 
 Expect `CpModel`. Restart the {ref}`course kernel <local-kernel-setup>`
-and open `practice/lesson36.md` and `practice/lesson36.ipynb` in the
-local HW6 clone. No PEX3 files are needed.
+after installation. The notebook includes the roster, so no PEX3 files
+are needed.
 
 | Tool | Where to use it |
 |---|---|
@@ -58,12 +58,15 @@ local HW6 clone. No PEX3 files are needed.
 (l36-review-optimization)=
 ## Follow a decision through two plans
 
-In PEX3, a greedy algorithm commits to one officer and billet at a time.
-Here a solver considers combinations of assignments. Use the same
-fictional officers, billets and scoring policy for both methods. A
-highly rated pair still has to pass the eligibility and minimum fit rules.
-Removing a pair at this step makes choosing it impossible. Leaving it in
-with a low score would still permit the solver to use it.
+In PEX3 the greedy algorithm accepted the highest-ranked available
+pair, even when that choice blocked two other assignments. A solver
+can consider a different combination with a higher total score.
+
+Start with a two-officer example small enough to check by hand.
+Then compare both methods on the eight-officer roster from PEX3.
+For either method, first exclude pairs that fail eligibility or minimum
+fit. Giving a prohibited pair a low score would still allow the solver
+to select it.
 
 ### A score belongs to a pair
 
@@ -92,8 +95,11 @@ algorithm, keep the rule fixed for both runs.
 
 ### The cost of committing early
 
-These four options are all feasible individually. The dash in a plan
-means the pair was left out. The numbers are the contributions selected.
+Officers C and D each qualify for the North and South billets.
+C earns 18 points at North and 16 at South. D earns 16 at North
+and 4 at South. Each plan shows the scores it accepts and a dash for
+each pair it leaves out. Change C’s North score to see how much that
+one choice affects the greedy total.
 
 <div class="match-demo" data-match-demo>
 <div class="match-head"><label>Score for C → North <select><option value="18">18</option><option value="19">19</option><option value="20">20</option></select></label><span role="status">Changing the first score changes the value of the greedy plan.</span></div>
@@ -105,14 +111,17 @@ means the pair was left out. The numbers are the contributions selected.
 
 At the starting score of 18, the greedy plan takes C → North. That uses C and North, so both
 16-point pairs disappear. Only D → South remains. Giving up the 18-point
-choice frees two compatible pairs worth 32 together. Even raising the
-first score to 20 leaves the greedy total at 24.
+choice frees two compatible pairs worth 32 together. Raising the
+first score to 19 or 20 raises the greedy total to 23 or 24. The
+other plan still earns 32 because it leaves out C → North.
 
 :::{admonition} Browser experiment A · Remove one option
 :class: experiment
 
-Predict the best complete plan, then delete the entry for D → South.
-Check which plan still has two valid pairs.
+Each key combines the officer and the first letter of the billet.
+For example, `"CN"` means C → North. The code starts again at 18
+points for CN. Predict the best complete plan, then remove `"DS"`
+from `scores` and check which plan still has two valid pairs.
 :::
 
 ```{code-cell} python
@@ -150,14 +159,15 @@ For a one-to-one plan both sets must be as large as the list. Also
 look up each pair in the original candidate table and recompute its
 score. A made-up billet can pass both uniqueness checks.
 
-<p class="l01-practice"><strong>Try P36.1</strong> in <code>practice/lesson36.md</code> to audit a proposed plan against the allowed pairs.</p>
+<p class="l01-practice"><strong>Try P36.1</strong> · Audit a plan against the allowed pairs.</p>
 
 ## Express the choices as a model
 
 ### One variable per eligible pair
 
 CP-SAT is a constraint programming solver for integer decisions. Each
-variable below can be 0 or 1. Python builds the model first. The solver
+variable below represents one candidate pair. A value of 1 selects
+that pair and 0 leaves it out. Python builds the model first. The solver
 chooses values later. A name like `"CN"` helps identify a variable in
 the printed model.
 
@@ -171,7 +181,7 @@ the printed model.
 For C there are four combinations of the two binary values. Inspect
 the expression using integers before asking a solver to enforce it.
 
-:::{admonition} Browser experiment B · Allow an unfilled position
+:::{admonition} Browser experiment B · Allow an officer to remain unassigned
 :class: experiment
 
 Run with `<= 1`, then change the comparison to `== 1`. Identify the
@@ -193,9 +203,10 @@ at-most-one rule when comparing with PEX3.
 
 ### Build and solve the four-pair example
 
-Run this complete example in **VS Code**. The dictionary holds decision
-variables while you construct the model. The four constraints cover
-the two rows and two columns of the table.
+Restore all four pairs and the original at-most-one rule. In the CP-SAT
+model, the `points` dictionary stores known scores. The `x` dictionary
+holds the decision variables. The four constraints cover the two rows
+and two columns of the table.
 
 ```python
 from ortools.sat.python import cp_model
@@ -228,6 +239,10 @@ A single officer may be eligible for several billets. Collect that
 officer's variables, then constrain their sum. Repeat from the billet
 side. The same variable participates in both groups.
 
+This smaller browser example leaves out D → South again. It groups
+the three remaining **pair names** by billet so you can check which
+variables belong in each constraint.
+
 ```{code-cell} python
 pairs = [("C", "North"), ("C", "South"), ("D", "North")]
 for name in ["North", "South"]:
@@ -247,7 +262,7 @@ candidate, so its variable already lies between zero and one.
 `model.add_at_most_one(group)` accepts the corresponding **variables**.
 The example above counts keys to show how the groups form.
 
-<p class="l01-practice"><strong>Try P36.2</strong> in <code>practice/lesson36.md</code> to enforce one assignment per officer and one per billet in a model of any size.</p>
+<p class="l01-practice"><strong>Try P36.2</strong> · Model the limits on each officer and billet.</p>
 
 ## Read the status before reporting results
 
@@ -281,12 +296,14 @@ The counts are 2, 1 and 0. With `plans = [[]]`, the counts are 1, 0
 and 0. The empty plan earns zero points and meets a minimum of zero.
 A request for one match has no solution in that second roster.
 
-<p class="l01-practice"><strong>Try P36.3</strong> in <code>practice/lesson36.md</code> to add minimum coverage, solve the model and distinguish a feasible result from an impossible request.</p>
+<p class="l01-practice"><strong>Try P36.3</strong> · Test whether a coverage requirement is feasible.</p>
 
 ## Compare the same eight officers
 
-Use the frozen PEX3 data in the practice notebook. Both methods use
-officer weight 2, minimum fit 1 and no minimum number of matches.
+The practice notebook includes a copy of the fictional PEX3 roster.
+Return to that eight-officer case and keep the scoring rule fixed.
+Both methods use officer weight 2, minimum fit 1 and no minimum
+number of matches.
 There are eight officers, eight billets and 17 eligible pairs.
 
 | Evidence | Greedy | CP-SAT |
@@ -323,14 +340,14 @@ rules in this exercise are fictional and describe no personnel policy.
 | Every officer is required to match and the model is infeasible. | Count officers who share a single possible billet. The same position cannot satisfy both requests. |
 | A test fails only on the order of equally good assignments. | Verify each pairing and the score. Compare order only if the interface specifies one. |
 
+**HW6 practice** · `python check.py --practice 36`
+
 ## Project checkpoint and next lesson
 
-Run `python check.py --practice 36` from the HW6 root. Keep the
-practice local. In your **team repository**, demonstrate the working
+In your **team repository**, demonstrate the working
 core, its connection to another component and an initial automated
 test. Show individual commits, explain the main remaining risk and
-identify the next integration step. The assignment model is a classroom
-example. Use the requirements for your own project.
+identify the next integration step.
 
 [Lesson 37](lesson37.ipynb) measures the cost of repeated simulation
 runs and uses a limited number of trials to tune a control setting.

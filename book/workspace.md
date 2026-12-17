@@ -19,8 +19,9 @@
    your prediction.
 
 The runtime needs a network connection to start. If it does not start, copy the
-example into a scratch `.py` file in your homework folder and run it in VS Code.
-Browser edits are temporary. Save work you want to keep in VS Code.
+example into a scratch `.py` file and run it in VS Code. For examples that
+write files, use a separate empty folder to protect your own data. Browser
+edits are temporary. Save work you want to keep in VS Code.
 
 The interactive charts on Lessons 24, 30, 32 and 35 use the data printed in those
 chapters. Explore them directly. Run the Plotly and ipywidgets Python examples
@@ -46,17 +47,21 @@ both the graded homework and a `practice/` directory.
 | HW5 | Lessons 20–22 | Lessons 20–22 |
 | HW6 | Lessons 23–27 | Lessons 23–28, 30–32 and 35–37 |
 
-Open the repository's `README.md` for links to each lesson's instructions and code.
-Save your files and run checks from the repository root. Here are the HW2 commands for Lesson 5.
+The repository’s `README.md` links to the files for each lesson. A cue
+such as **Try P5.2** points to an ungraded activity in `practice/lesson05.md`.
+The graded Lesson 5 instructions are in `lesson05.md` at the repository root.
+Save the file you edited and run the matching check from that root folder.
 
 | Check | Practice | Graded homework |
 |---|---|---|
 | One task | `python check.py --task P5.2` | `python check.py --task 5.2` |
 | One lesson | `python check.py --practice 5` | `python check.py --lesson 5` |
 
-While working through a homework, check the current lesson so you don't need packages
-for later lessons. Run `python check.py` for all graded tasks before submitting.
-Commit and push to your assigned repository before the deadline.
+Check one lesson at a time while you work. Before submitting, run
+`python check.py` for all graded tasks. Record assistance for each lesson
+and complete any task-specific entries in `DOCUMENTATION.md`. Review your
+changes, commit and push. Verify the files and commit ID in your assigned
+GitHub repository before the deadline.
 
 After submitting HW2, HW4 or HW6, keep using its practice folder locally for
 L9, L18 or L28 respectively. Return to HW6 for L30–32 and L35–37. Keep submitted homework unchanged. Use the team repository for project work.
@@ -101,19 +106,6 @@ it independently of the notebook.
 (course-data-syntax)=
 ## Syntax reminders
 
-For Blocks 1–2, use the {ref}`Python quick reference <course-syntax>`. The table below
-covers data programming in Block 3.
-
-| Operation | Syntax reminder |
-|---|---|
-| Convert with a missing marker | `pd.to_numeric(s, errors="coerce")` |
-| Keep ID text and mark absent values | `pd.read_csv(path, dtype={"id": str}, na_values=["?"])` |
-| Test missing values and find distances | `s.isna()`, `s.notna()`, `s.abs()` |
-| Convert a Series | `s.to_dict()` keeps labels. `s.tolist()` returns values. |
-| Combine tables | `a.merge(b, on="key", how="inner")` |
-| Summarize | `df.groupby("key", as_index=False).agg(high=("x", "max"))` |
-| Plot a time series | `px.line(df, x="hour", y="value", markers=True)` |
-| Inspect a Plotly figure | `fig.data[0].y` and `fig.layout.yaxis.title.text` |
-| Add a trace | `fig.add_trace(go.Scatter(x=x, y=y, name="Sample"))` |
-| Watch a control | `control.observe(update, names="value")` sends a change with `change["new"]`. |
-| Compare frames | `pd.testing.assert_frame_equal(a, b)` |
+Download the {ref}`Python, pandas and Plotly references <course-syntax>`.
+For notebook controls, see [widget events](https://ipywidgets.readthedocs.io/en/latest/examples/Widget%20Events.html)
+and {ref}`Lesson 26’s callback example <l26-widget-callback>`.

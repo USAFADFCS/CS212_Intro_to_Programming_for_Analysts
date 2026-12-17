@@ -23,11 +23,6 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-A catalog file lists one title and section per record. The report
-needs one row per section, even when ten titles share that section.
-Trace how the data changes from a sequence of records to groups of
-titles and finally to rows in a new file.
-
 | Term | Meaning | Example |
 |---|---|---|
 | **Contract** | What a caller can supply and what the function promises | A valid header with no data yields an empty list. |
@@ -41,23 +36,20 @@ titles and finally to rows in a new file.
 
 | Expression or keyword | What it does |
 |---|---|
-| `with open(...) as stream:` | Makes the file available in the block and closes it when the block ends. |
+| `with open(...) as source:` | Makes the file available in the block and closes it when the block ends. |
 | `next(reader, None)` | Takes one record or returns `None` if the reader is exhausted. |
 | `list(reader)` | Collects all the remaining records in order. |
 | `mapping.get(key, default)` | Reads the value if present or returns the default. The dictionary stays unchanged. |
 | `sorted(mapping)` | Returns a new list of the keys in sorted order. |
 | `writer.writerow(fields)` | Writes one CSV record using the supplied fields. |
 
-For practice, open **HW2** in VS Code and edit `practice/lesson08.py`.
-The graded file `lesson08.py` is at the top of the repository. The browser
-examples use `io.StringIO`, a text stream held in memory. You can run
-each cell independently with {ref}`Live Code <browser-live>`.
-
 ## From requirements to records
 
 ### Specify the input, output and error policy
 
-Start with one record small enough to trace by hand. If its title is
+Each catalog record lists one title and its section. The report
+needs one row per section, even if ten titles share a section.
+Start with one record. If its title is
 `Cloud, rain` and its section is `Weather`, the record has two fields.
 The comma in the title must survive both reading and writing. A test
 that checks only the number of records would miss a damaged title.
@@ -120,7 +112,9 @@ under each key has room for all the titles.
 A literal split works when the format forbids the delimiter inside a
 field. In a comma-separated values (CSV) file, a comma inside a quoted
 field belongs to the text. A comma outside the quotes separates fields.
-Compare how each method treats the two commas in this line.
+As in [Lesson 3](lesson03.ipynb), `csv.reader` can read a list of
+lines. Here `[line]` gives it one line. Compare how the two methods
+treat the commas in the title and between the fields.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -131,20 +125,18 @@ Compare how each method treats the two commas in this line.
 ```python
 line = '"Cloud, rain",Weather'
 fields = line.split(',')
-# Three pieces; not two CSV fields.
+# ['"Cloud', ' rain"', 'Weather']
 ```
 :::
 :::{grid-item-card} CSV-aware reading
 :class-card: comparison-card
 ```python
 import csv
-import io
 
 line = '"Cloud, rain",Weather'
-fields = next(csv.reader(
-    io.StringIO(line)
-))
-# Two fields; quoted comma retained.
+reader = csv.reader([line])
+fields = next(reader)
+# ['Cloud, rain', 'Weather']
 ```
 :::
 ::::
@@ -159,15 +151,15 @@ character by character, including any quotation marks.
 
 ```{code-cell} python
 import csv
-import io
 
-text = 'title,section\n"Cloud, rain",Weather\n'
-reader = csv.reader(io.StringIO(text))
+line = '"Cloud, rain",Weather'
+lines = ["title,section", line]
+reader = csv.reader(lines)
 header = next(reader, None)
 rows = list(reader)
 print("header:", header)
 print("CSV rows:", rows)
-print("split pieces:", text.splitlines()[1].split(",") if rows else [])
+print("split pieces:", line.split(","))
 ```
 
 The CSV reader produces `[['Cloud, rain', 'Weather']]`. The outer
@@ -188,9 +180,9 @@ Predict the two printed values when that header is the only record.
 
 ```{code-cell} python
 import csv
-import io
 
-reader = csv.reader(io.StringIO("label,note\n"))
+lines = ["label,note"]
+reader = csv.reader(lines)
 header = next(reader, None)
 remaining = list(reader)
 print("header:", header)
@@ -203,10 +195,10 @@ data: []
 ```
 
 The first call consumes the header. The call to `list` then has no
-records to collect. Change the input string to `""`, then try
-`"note,label\n"`. All three inputs produce the same empty list of
-remaining rows. Only one satisfies a requirement for a `label,note`
-header in that order.
+records to collect. Change line 3 to `lines = []` to represent an
+empty file. Then try `lines = ["note,label"]`. All three inputs
+produce the same empty list of remaining rows. Only one has the
+required `label,note` header in that order.
 
 | Contents | Value of `header` | Interpretation |
 |---|---|---|
@@ -220,23 +212,29 @@ the first data row if one were present.
 
 ### Collecting records before the file closes
 
-A CSV reader requests text from the stream each time you ask for a
-record. The following fragment assumes you have imported `csv` and
-set `filename`. It reads only the header. To collect data rows, add
-`rows = list(reader)` after checking the header, still **inside** the
-`with` block. After that block, the file is closed. You can process
-the saved list, but reading more records from the closed stream raises
-`ValueError`.
+When the input comes from a file, you can pass the open file directly
+to `csv.reader`. The reader requests the next line when it needs it.
+In this example, `next` reads the header and `list` collects the
+remaining records while the file is still open.
 
 ```python
-with open(filename, newline="") as stream:
-    reader = csv.reader(stream)
+import csv
+
+with open("catalog.csv", newline="") as source:
+    reader = csv.reader(source)
     header = next(reader, None)
-    # Check the contract before interpreting later records.
+    rows = list(reader)
+
+print(header)
+print(rows)
 ```
 
+After the `with` block, the saved `header` and `rows` are still
+available. Moving `rows = list(reader)` outside the block would
+make the reader request data from a closed file and raise `ValueError`.
+
 <div class="syntax-strip" role="group" aria-label="Context manager anatomy">
-<code><span class="syntax-iterate">with open(...)</span> <span class="syntax-result">as stream:</span></code>
+<code><span class="syntax-iterate">with open(...)</span> <span class="syntax-result">as source:</span></code>
 <div class="syntax-key"><span class="syntax-iterate">acquire and close the file</span><span class="syntax-result">name used inside the indented block</span></div>
 </div>
 
@@ -251,9 +249,8 @@ two-field row, `len(row) != 2` detects the problem before unpacking.
 
 [Python · CSV readers](https://docs.python.org/3.11/library/csv.html#csv.reader)
 · [Reading the next item](https://docs.python.org/3.11/library/functions.html#next)
-· [In-memory text streams](https://docs.python.org/3.11/library/io.html#io.StringIO)
 
-<p class="l01-practice"><strong>Try P8.1</strong> in <code>practice/lesson08.md</code> to distinguish valid catalog records from invalid input.</p>
+<p class="l01-practice"><strong>Try P8.1</strong> · Check catalog records.</p>
 
 ## Repeated keys and shared lists
 
@@ -354,23 +351,27 @@ if you append the new title correctly, only the last title survives.
 
 [Python · Dictionary operations](https://docs.python.org/3.11/library/stdtypes.html#dict.get)
 
-<p class="l01-practice"><strong>Try P8.2</strong> in <code>practice/lesson08.md</code> to keep each section’s titles in encounter order.</p>
+<p class="l01-practice"><strong>Try P8.2</strong> · Keep titles in encounter order.</p>
 
 ## Connecting functions
 
 ### Following a nested call from the inside out
 
+The catalog prints a short label between angle brackets. The width
+limit applies only to the text inside the brackets. At width 4, the
+label `"catalog"` should appear as `"<cata>"`.
+
 In `frame(shorten(label, width))`, Python must finish `shorten`
-before it can pass the result to `frame`. Both helpers return strings.
-Reversing their order still produces a string, so a type check alone
-cannot tell you whether the width limit applies to the right text.
+before it can pass the result to `frame`. Reversing the calls also
+produces a string. Trace the intermediate text to see which call
+order preserves both brackets.
 
 :::{admonition} Browser experiment C · Composition order matters
 :class: experiment
 
-Trace the string that each call passes to `shorten`. Predict the
-two printed results at width 4. Then change `width` to 2 and check
-whether both angle brackets survive.
+Identify the input to `shorten` in each version. Run the cell at
+width 4, then change `width` to 2. Check whether both angle brackets
+survive.
 :::
 
 ```{code-cell} python
@@ -413,13 +414,14 @@ to preserve those two fields in a text file.
 
 ```{code-cell} python
 import csv
-import io
 
-buffer = io.StringIO()
-writer = csv.writer(buffer, lineterminator="\n")
-writer.writerow(["label", "note"])
-writer.writerow(["A", "wet, windy"])
-print(buffer.getvalue(), end="")
+with open("lesson08_notes.csv", "w", newline="") as output:
+    writer = csv.writer(output)
+    writer.writerow(["label", "note"])
+    writer.writerow(["A", "wet, windy"])
+
+with open("lesson08_notes.csv", newline="") as source:
+    print(source.read(), end="")
 ```
 
 ```text
@@ -427,16 +429,17 @@ label,note
 A,"wet, windy"
 ```
 
-The writer receives two strings on line 7 and encloses the second in
-quotes because it contains a comma. `buffer.getvalue()` retrieves the
-text written so far. The explicit line terminator puts each record
-on a separate line in this preview.
+Line 6 gives the writer two fields. The writer puts quotes around
+`wet, windy` so the comma stays inside the note. The first `with`
+block closes the file before the second opens it to show the saved text.
 
-Change `"wet, windy"` to `"wet and windy"` and rerun. With no comma
-in the note, the writer omits the quotes. To check the result, add
-`print(list(csv.reader(io.StringIO(buffer.getvalue()))))`. The
-original data row comes back as `['A', 'wet, windy']`. The modified
-row comes back as `['A', 'wet and windy']`. Both have two fields.
+Replace line 9 with `print(list(csv.reader(source)))`. The second row
+comes back as `['A', 'wet, windy']`. The quotes in the file told the
+reader where the field ended.
+
+Now change `"wet, windy"` to `"wet and windy"` and rerun. The row
+still has two fields. Restore the original line 9 to see why the
+writer can now leave the quotes off.
 
 ### Ordering and preserving data
 
@@ -455,7 +458,7 @@ the quoting.
 [Python · CSV writers](https://docs.python.org/3.11/library/csv.html#csv.writer)
 · [Sorting a collection](https://docs.python.org/3.11/library/functions.html#sorted)
 
-<p class="l01-practice"><strong>Try P8.3</strong> in <code>practice/lesson08.md</code> to connect the helpers and inspect the written index.</p>
+<p class="l01-practice"><strong>Try P8.3</strong> · Connect the helpers and inspect the index.</p>
 
 ## Testing and troubleshooting
 
@@ -487,17 +490,13 @@ to make sure the change preserved the behavior.
 
 ## Assignments and submission
 
-Save your edits and run the checks from the **HW2 root**.
-
-| Work | Instructions and code | Check |
+| Work in HW2 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson08.md` and `practice/lesson08.py` | `python check.py --practice 8` |
-| Graded homework | `lesson08.md` and `lesson08.py` | `python check.py --lesson 8` |
+| Homework | `lesson08.md` and `lesson08.py` | `python check.py --lesson 8` |
+| Full homework | All graded lessons | `python check.py` |
 
-Complete the Lesson 8 entry in `DOCUMENTATION.md` and review the earlier
-entries. Run `python check.py` for the full homework. Commit and push
-your work, then verify the files and commit on GitHub. **HW2 is due
-before class at Lesson 9.**
+**HW2 is due before class at Lesson 9.**
 
 **Next lesson** · [Testing fundamentals and PA1 preparation](lesson09.ipynb).
 Keep your HW2 clone for local practice. PA1 follows at Lesson 10.

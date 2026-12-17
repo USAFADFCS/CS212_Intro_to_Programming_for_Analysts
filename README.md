@@ -21,7 +21,7 @@ grading files and credentials out of the repository and its history.
 
 Edit the Markdown chapters in `book/` and their order in `book/_toc.yml`.
 Keep each runnable chapter's Jupytext header. Public images and interactive
-examples live under `book/_static/`. The setup guide and quick reference
+examples live under `book/_static/`. The setup guide and quick references
 are in `book/downloads/`.
 
 Use a Python 3.12 virtual environment to build the site. The course's Python

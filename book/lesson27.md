@@ -21,20 +21,16 @@ kernelspec:
 5. Evaluate whether a pipeline is sufficiently reproducible and trustworthy.
 :::
 
-Use {ref}`Live Code <browser-live>` for the short experiments. In VS Code,
-open `practice/lesson27.md` and `practice/lesson27.py` in HW6. Keep any
-examples you write while reading in a separate scratch folder.
-
 ## Vocabulary and test tools
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Contract** | What a caller can rely on | A report counts a pending inspection only after it finishes. |
+| **Contract** | What a caller can rely on | Only completed inspections count toward the pass fraction. |
 | **Fixture** | A known starting state for a test | Three parcels, their outcomes and a table of inspectors. |
 | **Counterexample** | An input that disproves a claim | One pending parcel makes the row count differ from the number inspected. |
 | **Schema** | The fields and types a table promises | `batch` is text and `passed` is an integer count. |
 | **Invariant** | A property that must survive a particular operation | Adding the inspector's name keeps every completed inspection. |
-| **Regression test** | A case retained to detect the return of a defect | A previously lost failure still appears in today's report. |
+| **Regression test** | A case retained to detect the return of a defect | A test checks that an inspection with no inspector name stays in the report. |
 | **Reproducibility** | The ability to repeat a result using recorded inputs, code and settings | A fresh process produces the same rows in the same order. |
 
 ### Python and pandas syntax
@@ -72,8 +68,9 @@ protecting a repair, revisit {ref}`Lesson 15 <l15-review-tests>`.
 
 ### Start with a calculation you can verify by hand
 
-An inspection can have status `pass`, `fail` or `pending`. The pass fraction
-is the number of passes divided by the number of **completed inspections**.
+A parcel inspection report lists one status per parcel, `pass`, `fail`
+or `pending`. The pass fraction is the number of passes divided by the
+number of **completed inspections**.
 The report returns `None` when no inspection has finished. A pending parcel
 can still pass or fail, so it belongs outside both counts until then.
 
@@ -122,9 +119,10 @@ failed.”
 
 ### Turn a rule into a named test
 
-A sensor returns the most recent reading, including zero. An empty
-sequence gives `None`. Test a list that ends in zero. That case separates
-an empty list from a list whose last reading is false in a condition.
+The parcel report distinguishes no results from a pass fraction of
+zero. A sensor has a similar rule. Return its most recent reading,
+including zero, or `None` for an empty sequence. A test with a final
+zero checks whether the function confuses those two outcomes.
 
 ```{code-cell} python
 def take_last(values):
@@ -165,22 +163,24 @@ by its file and function names.
 python -m pytest -q test_readings.py::test_zero_is_a_reading
 ```
 
-Use the failed comparison to explain the mistake before changing the
-code. Rerun the same test after the repair. If a larger suite already
-exists, run it too. A change that fixes the zero case can still break
-the empty list.
+The restored function passes. To see pytest's failure report, repeat
+the change to `if values and values[-1]`. Pytest now shows that the
+function returned `None` where the test expected `0`. Restore the list
+check and rerun the test. Run the rest of the suite as well to check
+that the empty list still gives `None`.
 
 [pytest · Assertions and failure reports](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
 
-<p class="l01-practice"><strong>Try P27.1</strong> in <code>practice/lesson27.md</code> to build a receipt that exposes a repeated donation.</p>
+<p class="l01-practice"><strong>Try P27.1</strong> · Expose a repeated donation.</p>
 
 ## Choose what to compare
 
 ### Check the rows behind a total
 
-Two batches, F and G, have one and two passes respectively. The caller
-requires rows in batch order. A report reverses the rows, then assigns
-a fresh index. Compare a test of the total with a test of the entire table.
+Return to the parcel inspections. Batch F has one pass and batch G
+has two. The report must list F before G. Compare a test of the total
+with a test of the entire table when the report reverses the rows
+and assigns a fresh index.
 
 :::{admonition} Browser experiment B · Compare the evidence
 :class: experiment
@@ -334,15 +334,17 @@ If an output is off by one cent, rounding the test can hide a real bug.
 
 [Python · `math.isclose`](https://docs.python.org/3.11/library/math.html#math.isclose)
 
-<p class="l01-practice"><strong>Try P27.2</strong> in <code>practice/lesson27.md</code> to check a printed receipt amount against the signed transactions.</p>
+<p class="l01-practice"><strong>Try P27.2</strong> · Verify a receipt total.</p>
 
 ## Locate the first incorrect intermediate result
 
 ### Follow an identifier through the pipeline
 
-A report says that every inspected parcel passed. One row in the
-source contains a failure. Before editing the fraction calculation,
-trace the IDs through each stage.
+A report says every inspected parcel passed. The source shows that
+parcel 4 passed, parcel 8 failed and parcel 9 is pending. A second
+table lists the responsible inspector, called the `owner` in the data.
+Trace the parcel IDs through each stage before editing the fraction
+calculation.
 
 | Stage | Expected records or counts | What to inspect |
 |---|---|---|
@@ -440,7 +442,7 @@ and conflicting names reach different outcomes.
 
 [pandas · Merge and relationship validation](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.merge.html)
 
-<p class="l01-practice"><strong>Try P27.3</strong> in <code>practice/lesson27.md</code> to repair duplicate handling and check the result against your original receipt.</p>
+<p class="l01-practice"><strong>Try P27.3</strong> · Retest duplicate handling.</p>
 
 ## Evaluate the evidence
 
@@ -474,17 +476,12 @@ incorrect fraction every time.
 
 ## Assignments and submission
 
-Run these commands from the HW6 root.
-
-| Work | Files | Check |
+| Work in HW6 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson27.md` and `practice/lesson27.py` | `python check.py --practice 27` |
 | Tests | `test_lesson27.py` | `python -m pytest -q test_lesson27.py` |
 | Homework | `lesson27.md` and `lesson27.py` | `python check.py --lesson 27` |
-| Full homework | All assigned lessons and `DOCUMENTATION.md` | `python check.py` |
+| Full homework | All graded lessons | `python check.py` |
 
-Write the tests before repairing the implementation. Finish the remaining
-work and documentation, commit, push and verify **HW6 before Lesson 28**.
-
-**Next lesson** · Keep the local HW6 practice folder for the
-[PA3 studio and review](lesson28.ipynb).
+**HW6 is due before Lesson 28.** Keep the local HW6 practice folder
+for the [PA3 studio and review](lesson28.ipynb).

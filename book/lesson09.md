@@ -21,18 +21,16 @@ kernelspec:
 5. Improve a program using evidence from testing.
 :::
 
-**HW2 was due before class.** Keep the submitted files unchanged. Work
-locally in the same clone and edit only `practice/lesson09.py`. Open
-`practice/lesson09.md` for the activities. Each browser example can run
-independently with {ref}`Live Code <browser-live>`.
+**HW2 was due before class.** Use the local `practice/` folder for PA1
+preparation. Keep the submitted version unchanged.
 
 ## Vocabulary and built-ins
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Test case** | An input, the required behavior and a reason to try it | A one-character input checks a function that returns up to two characters. |
+| **Test case** | An input, the required behavior and a reason to try it | A function that keeps up to two characters should keep `"x"` intact. |
 | **Expected result** | What the requirement says should happen | The last two characters of `"tool"` are `"ol"`. |
-| **Actual result** | What you observe when you run the code | A faulty function might return only `"o"`. |
+| **Actual result** | What you observe when you run the code | For `"tool"`, a faulty function might return only `"o"`. |
 | **Assertion** | A condition your test requires to be true | `assert actual == "ol"` |
 | **Callable** | An object you can call with parentheses | A function passed to a test as `candidate` |
 | **Regression test** | A test you keep to detect a defect if it returns | After a repair, rerun the case that exposed the defect. |
@@ -45,22 +43,24 @@ independently with {ref}`Live Code <browser-live>`.
 | `type(actual) is int` | Check for the exact type `int`. A Boolean can equal an integer. |
 | `actual is None` | Check that the function returned `None`. This excludes `0` and `""`. |
 | `repr(actual)` | Show quotes and escapes so an empty string or newline is visible. |
-| `try`, `except`, `else` | Try an operation, handle a specified exception, and use `else` for the successful path. |
+| `assert condition, message` | If the condition is false, Python includes the message in the `AssertionError`. |
 
 Use assertions to check your reasoning during testing. For required
 input validation, use an explicit check in the function. Python can
 skip assertions when it runs with optimization enabled.
 
 [Python · The assert statement](https://docs.python.org/3.11/reference/simple_stmts.html#the-assert-statement)
-· [Handling exceptions](https://docs.python.org/3.11/tutorial/errors.html#handling-exceptions)
+· [Lesson 7 · Debugging and explicit error policies](lesson07.ipynb)
 
 ## From requirements to tests
 
 ### Choose cases that distinguish behaviors
 
-Suppose a function should return **up to the last two characters** of a
-string. For a long word, both a correct solution and one that always
-assumes two positions exist might appear to work. A one-character
+A function should return the last two characters of a string. If the
+string is shorter, it should return the whole string.
+
+For a long word, a function that always assumes two positions exist
+might still return the correct last two characters. A one-character
 string forces the function to handle a missing position. An empty
 string tests the case where neither position exists.
 
@@ -76,11 +76,11 @@ a value at or beside a rule change. An **edge case** challenges an
 assumption about the input, such as the existence of a first item.
 A single input can belong to several categories.
 
-An **invalid input** has a different role. If a contract requires a
-specific response to an out-of-range width, check that response.
-If the contract guarantees a string, passing a number falls outside
-that guarantee. The requirement gives you no basis for demanding a
-particular response to the number.
+An empty string is still a valid string. Passing the integer `7` instead
+would be an **invalid input**. If the caller guarantees a string, the
+function has no specified behavior for `7`. If the requirement says
+to raise `TypeError` for any non-string input, then a test should
+check for that exception.
 
 ### Separate the expected and actual results
 
@@ -90,7 +90,7 @@ appear on both sides of the comparison.
 
 <div class="syntax-strip" role="group" aria-label="An assertion compares observed and required behavior">
 <code><span class="syntax-iterate">assert</span> <span class="syntax-result">actual</span> == <span class="syntax-select">expected</span></code>
-<div class="syntax-key"><span class="syntax-iterate">check a proposition</span><span class="syntax-result">observed result</span><span class="syntax-select">independently derived requirement</span></div>
+<div class="syntax-key"><span class="syntax-iterate">check this condition</span><span class="syntax-result">what the function returned</span><span class="syntax-select">what the requirement predicts</span></div>
 </div>
 
 A useful test can fail for a specific reason. For `"tool"`, compare the
@@ -103,49 +103,41 @@ The requirement here is an integer count. For a one-item list, a
 function that returns `True` passes the test `actual == 1`. That
 comparison checks the value but cannot enforce the required type.
 
-:::{admonition} Browser experiment A · A passing equality can miss a defect
+:::{admonition} Browser experiment A · Check the value and the type
 :class: experiment
 
-Predict which assertion will fail for `use_fixed = False`. Then set
-`use_fixed = True` and compare the printed value and type. Keep the
-input and both assertions unchanged.
+Run the cell with `len(items)`. Change only line 2 to
+`return bool(items)`. Predict which assertion will fail first.
 :::
 
 ```{code-cell} python
-def buggy_count(items):
-    return bool(items)
-
-def fixed_count(items):
+def count_items(items):
     return len(items)
 
-use_fixed = False
-counter = fixed_count if use_fixed else buggy_count
-actual = counter(["blue"])
-print("result:", actual, type(actual).__name__)
-try:
-    assert actual == 1
-    assert type(actual) is int
-except AssertionError:
-    print("FAIL: the full count contract is not met")
-else:
-    print("PASS: value and type checked")
+actual = count_items(["blue"])
+print("result:", actual, type(actual))
+assert actual == 1
+assert type(actual) is int
 ```
 
-| Version | Value | `actual == 1` | `type(actual) is int` |
+| Expression on line 2 | Value and type | Line 6 · `actual == 1` | Line 7 · `type(actual) is int` |
 |---|---|---|---|
-| `buggy_count` | `True` | Pass | Fail |
-| `fixed_count` | `1` | Pass | Pass |
+| `len(items)` | `1 <class 'int'>` | Pass | Pass |
+| `bool(items)` | `True <class 'bool'>` | Pass | Fail |
 
-The first function reports whether the list contains anything. The second
-reports how many items it contains. Even `isinstance(True, int)` is true
-because `bool` is a subclass of `int`. Use an exact type check when the
-contract makes that distinction.
+`len` reports how many items the list contains. `bool` reports whether
+it contains any items. In Python, `True == 1` evaluates to `True`, so
+the first assertion passes for either implementation. The traceback for the edited
+version points to line 7. The function returned a Boolean.
 
-Switch back to `use_fixed = False`. Try an empty list and change the
-expected count to zero. `False == 0` passes, but the exact type check
-fails again. With two items, `buggy_count` still returns `True`.
-Now `actual == 2` fails before Python reaches the type check. Choose
-inputs that make a plausible wrong implementation disagree with the rule.
+Even `isinstance(True, int)` is true because `bool` is a subclass of
+`int`. Use an exact type check when the requirement specifies that
+type. If the requirement accepts either `1` or `1.0`, requiring an
+`int` would reject a valid result.
+
+Keep `return bool(items)` and try `["blue", "red"]` with an expected
+count of `2`. Now line 6 fails first because `True` does not equal `2`.
+Python stops at that assertion before it can check the type.
 
 [Python · Boolean values](https://docs.python.org/3.11/library/functions.html#bool)
 · [The type of an object](https://docs.python.org/3.11/library/functions.html#type)
@@ -159,50 +151,43 @@ A function can be an argument. In `check_tail(original_tail)` the name
 parameter `candidate` now refers to that same function.
 `candidate("AB")` calls it with the string `"AB"`.
 
-Trace the function name in each assertion. A test of a supplied
-function must call the object passed in as `candidate`.
+Suppose `repaired_tail` is a second implementation. Trace which
+function each version below calls when you run `check_tail(original_tail)`.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
 
-:::{grid-item-card} Accidentally fixed to one function
+:::{grid-item-card} Ignores the argument
 :class-card: comparison-card
 ```python
-def test_tail(candidate):
-    assert fixed_tail("AB") == "AB"
+def check_tail(candidate):
+    assert repaired_tail("AB") == "AB"
 ```
-The argument is ignored. This cannot test the original implementation.
+This always calls `repaired_tail`, even when you pass `original_tail`.
 :::
 :::{grid-item-card} Uses the supplied callable
 :class-card: comparison-card
 ```python
-def test_tail(candidate):
+def check_tail(candidate):
     assert candidate("AB") == "AB"
 ```
-The same expectation can check several implementations.
+This calls `original_tail` because that is the function you passed in.
 :::
 ::::
 
-In the first test, changing the argument never changes the function
-under test. The second test uses its parameter. You can now run the
-**same expectation** against the original code and a proposed repair.
-
-The type hint `Callable[[str, int], str | None]` describes a function
-that accepts a string and an integer and returns a string or `None`.
-The inner brackets describe the arguments. The final part describes the
-result. When a result can be `None`, the expression `assert actual is None`
-distinguishes it from other false values such as `""`.
-
-<p class="l01-practice"><strong>Try P9.1</strong> in <code>practice/lesson09.md</code> to test the supplied masking function before repairing it.</p>
+Passing `original_tail` gives the test a function to call. Passing
+`original_tail("AB")` would run the function first and give the test
+its result. The test needs to choose its own inputs.
 
 ### Run the same tests before and after a repair
 
 :::{admonition} Browser experiment B · Follow the first failure
 :class: experiment
 
-Predict which assertions each function reaches. Run the cell and
-compare the last successful operation in each call.
+Run the checks on `repaired_tail`. Then change the last line to
+`check_tail(original_tail)`. Use the traceback to identify the first
+input that exposes the defect.
 :::
 
 ```{code-cell} python
@@ -216,35 +201,49 @@ def original_tail(text):
 def repaired_tail(text):
     return text[-2:]
 
-for label, candidate in [
-    ("original", original_tail),
-    ("repaired", repaired_tail),
-]:
-    try:
-        check_tail(candidate)
-    except (AssertionError, IndexError) as error:
-        print(label, "FAIL", type(error).__name__)
-    else:
-        print(label, "PASS")
+check_tail(repaired_tail)
 ```
 
-The first run prints `original FAIL AssertionError`. For `"tool"`,
-the index `-2` selects one character, `"o"`. The first assertion
-expects `"ol"` and fails, so that call to `check_tail` ends immediately.
-The repaired version takes a slice. It passes both assertions and prints
-`repaired PASS`.
+The first run finishes silently. Both assertions pass. With
+`original_tail`, the first call returns `"o"`. Index `-2` selects one
+character. The requirement calls for the last two, `"ol"`. The
+comparison on line 2 raises `AssertionError` and line 3 never runs.
 
-Move the `"x"` assertion to the top of the test. The original function
-now raises `IndexError` before the comparison can run. A one-character
-string has no position `-2`. If you put `assert candidate("") == ""`
-last, the original call still ends at `"x"`. The repaired function
-reaches the new assertion and passes because slicing an empty string
-returns `""`. The order matters when an earlier failure ends a test.
+Move the `"x"` assertion above the `"tool"` assertion and run the
+original function again. This time a one-character string has no
+position `-2`. Python raises `IndexError` **inside the function**
+before the assertion can compare a result.
 
-Here the loop **outside** the test catches the errors so you can compare
-both runs. In your test function, let a failed assertion or unexpected
-exception reach the checker. Catching the failure and returning normally
-can make a defective implementation appear to pass.
+| Last line of the traceback | Where to look first |
+|---|---|
+| `AssertionError` | Compare the returned value and the expected value against the requirement. |
+| `IndexError: string index out of range` | Inspect the index and the string length at the failing lookup. |
+
+Restore `check_tail(repaired_tail)` and add `assert candidate("") == ""`
+at the end of `check_tail`. The slice `text[-2:]` returns the available
+characters even when the string has fewer than two, so all three checks
+pass. Leave failures uncaught in your tests so the checker can report them.
+
+### Read the callable type in practice
+
+The `check_tail` test takes a function with one string argument. In P9.1, the
+supplied function takes two arguments. Read the inner brackets of
+`Callable` as the input types and the final part as the return type.
+
+| Type hint | What the test can call | Possible result |
+|---|---|---|
+| `Callable[[str], str]` | `candidate(text)` | A string |
+| `Callable[[str, int], str \| None]` | `masker(text, width)` | A string or `None` |
+
+If the contract requires `None`, use `assert actual is None`.
+An empty string also evaluates to false, so `assert not actual` would
+accept both outcomes.
+
+<p class="l01-practice"><strong>Try P9.1</strong> · Test the masking function before repairing it.</p>
+
+A **PASS** for P9.1 means one of your assertions rejected the supplied
+buggy function. An incorrect expectation can do that too. Check each
+expected result against the written rule before changing the function.
 
 [Python · Callable types](https://docs.python.org/3.11/library/collections.abc.html#collections.abc.Callable)
 
@@ -253,29 +252,29 @@ can make a defective implementation appear to pass.
 
 ### Check the expected result independently
 
-The requirement is to add two values. Work out the required sum on
-paper. Compare that sum with the values on both sides of the assertion.
+A failing assertion tells you that two values disagree. To decide
+which one is wrong, work from the requirement. Here the program must
+add the numbers in the list.
 
 ```{code-cell} python
 values = [2, 3]
 actual = sum(values)
-expected = 6
-try:
-    assert actual == expected
-except AssertionError:
-    print(f"FAIL: expected {expected}, observed {actual}")
+expected = 5
+assert actual == expected, f"Expected {expected}, observed {actual}"
 ```
+
+The original check passes. Change only line 3 to `expected = 6`.
 
 ```text
-FAIL: expected 6, observed 5
+AssertionError: Expected 6, observed 5
 ```
 
-Adding 2 and 3 gives 5. The calculation already follows the requirement.
-Line 3 supplies the incorrect expectation. Change `expected` to `5` and
-run the cell again. Nothing prints because the program only prints
-when the assertion fails. Change the first input to `4` and keep the
-expected value at `5`. The program now reports `7`. The old expectation
-belonged to `[2, 3]`. For `[4, 3]`, the required sum is `7`.
+Adding 2 and 3 by hand gives 5. The function already satisfies the
+requirement. Repair the expected value on line 3 and rerun.
+
+Now change the input to `[4, 3]` and keep `expected = 5`. The message
+reports `Expected 5, observed 7`. The old expectation belonged to
+`[2, 3]`. Derive a new expectation whenever you change the input.
 
 ### Decide what to repair
 
@@ -291,7 +290,7 @@ rerun that case and then rerun earlier cases. A change that handles a
 short string could still break a long one. The earlier tests protect
 against that regression.
 
-<p class="l01-practice"><strong>Try P9.2</strong> in <code>practice/lesson09.md</code> to repair the masking function and rerun your original tests.</p>
+<p class="l01-practice"><strong>Try P9.2</strong> · Repair the function and rerun your tests.</p>
 
 (l09-pa1-review)=
 ## PA1 review of indexes and slices
@@ -323,7 +322,7 @@ word[1:4]   # 'lan'
 word[-2:]   # 'et'
 word[6:8]   # ''
 ```
-The end position is excluded; slicing does not insert missing characters.
+The stop position is excluded. The slice can be shorter than the requested range.
 :::
 ::::
 
@@ -375,7 +374,7 @@ same width, your loop bounds have to enforce that rule.
 
 [Python · Sequence operations](https://docs.python.org/3.11/library/stdtypes.html#common-sequence-operations)
 
-<p class="l01-practice"><strong>Try P9.3</strong> in <code>practice/lesson09.md</code> to test the first and last complete windows.</p>
+<p class="l01-practice"><strong>Try P9.3</strong> · Test the first and last complete windows.</p>
 
 (l09-loops)=
 ## PA1 review of loops and summaries
@@ -423,8 +422,8 @@ five observed states but only **four transitions**. The highest
 observation is the initial 9. Starting at the target would require
 zero transitions.
 
-A test for whether the state decreased would stop too soon. Choose
-the condition from the target rule. A successful trace demonstrates
+A loop that stops at the first increase would stop at 7 and miss
+the target. Here it should continue until the state reaches 1. A successful trace demonstrates
 one input. To justify termination for every permitted input, use a
 stated guarantee or identify a quantity that must make progress
 toward a bound.
@@ -542,19 +541,17 @@ case and describe a defect it would expose.
 
 ## Local practice and assessment preparation
 
-Save `practice/lesson09.py`. Run these checks from the **HW2 root**.
-For a single task, use its identifier, such as `python check.py --task P9.1`.
+Open `practice/lesson09.md` in HW2. Edit `practice/lesson09.py` and
+run these commands from the HW2 repository root. Run P9.1 before the
+repair and P9.2 afterward. The full practice check includes P9.3.
 
 ```sh
+python check.py --task P9.1
+python check.py --task P9.2
 python check.py --practice 9
 python -m ruff check practice/lesson09.py
 git diff -- practice/lesson09.py
 ```
-
-Inspect a failure, make one change and rerun the relevant checks.
-Review your diff and commit practice changes **locally**. You can
-inspect the existing submission on GitHub. Leave the submitted HW2
-version unchanged and do not push the practice commit.
 
 **Next lesson** · [Programming Assessment 1](lesson10.md) is a
 **90-minute individual assessment**. The authorized reference is the

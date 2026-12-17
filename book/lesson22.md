@@ -21,11 +21,6 @@ kernelspec:
 5. Verify that cleaning and validation steps preserve intended information and do not introduce unintended changes.
 :::
 
-Open **HW5** in VS Code. Keep `practice/lesson22.md` beside
-`practice/lesson22.py`. This time the saved script must apply the same
-rules on every run, including on a second file. Use the chapter's
-{ref}`Live Code <browser-live>` cells to explore one rule at a time.
-
 ## Vocabulary and pandas syntax
 
 | Term | Meaning | Example |
@@ -40,10 +35,10 @@ rules on every run, including on a second file. Use the chapter's
 
 ### Choosing a check
 
-Start with the size of the decision. To select rows, build one
-Boolean flag per row. To decide whether to accept the entire report,
-combine those flags into a single truth value. The table below assumes
-`bad` and `good` have a definite `True` or `False` for every row.
+A row check identifies the readings that need attention. A report
+check combines those decisions into one truth value. Here `s` is a
+Series of readings, and `bad` and `good` are Boolean Series with one
+`True` or `False` per row.
 
 | Expression | Result | Meaning of `True` |
 |---|---|---|
@@ -67,8 +62,9 @@ observation, check that condition separately.
 
 A freezer reports temperatures in degrees Celsius. Its sensor is
 rated from −40 through 10, **including** both endpoints. A separate
-status field records whether the freezer is running. Inspect each
-entry before converting the temperature column to numbers.
+status field records whether the freezer is running. Keep the original
+entries when converting temperatures to numbers. A missing reading and
+a misplaced status code can look identical after conversion.
 
 | ID | Original entry | Parsed number | Decision |
 |---|---|---:|---|
@@ -81,6 +77,9 @@ Only ID 71 supplies a temperature the sensor could measure. ID 75
 cannot be read as a number. ID 77 converts successfully, but −92
 lies outside the rated range. Keep the conversion and range checks
 separate so a failure identifies the rule that was broken.
+
+Let `raw` be a Series of the original entries, indexed by sample ID.
+Choose how `pd.to_numeric` should handle a value like `"OFF"`.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -131,8 +130,9 @@ print(value.tolist())
 Line 5 prints `[73]`. Line 6 prints `[75]` because `"OFF"` was
 present before conversion but could not be read as a number.
 After the edit, the first list becomes `[73, 75]` and the second
-becomes `[]`. The numeric list still contains `nan` for both IDs.
-Discarding the original column would erase the distinction.
+becomes `[]`. Both versions print `[0.0, nan, nan, -92.0]`.
+Here `nan` marks a missing number. The numeric list alone cannot
+tell you whether an entry was absent or failed to convert.
 
 Try `""` in place of `"OFF"`. An empty string in this in-memory Series
 counts as present and becomes missing during conversion. Line 6
@@ -176,16 +176,15 @@ no code was recorded.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Numeric conversion](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
 
-<p class="l01-practice"><strong>Try P22.1</strong> in <code>practice/lesson22.md</code> to identify incomplete registrations while keeping the original row labels.</p>
+<p class="l01-practice"><strong>Try P22.1</strong> · Find incomplete registrations.</p>
 
 ## Translate a requirement into a decision
 
 ### Include or exclude each endpoint explicitly
 
-For the freezer, test the lowest and highest allowed temperatures
-and one value beyond each. A valid reading must also be present.
-With the numeric Series from experiment A, the following conditions
-can be inspected independently.
+Return to the freezer readings from experiment A. To use a reading,
+require a number within the sensor's range. Of the two numbers
+recorded, 0 is within range and −92 is too low.
 
 ```python
 recorded = value.notna()
@@ -193,6 +192,9 @@ within = value.between(-40, 10)
 usable = recorded & within
 print(value.loc[usable].to_dict())  # {71: 0.0}
 ```
+
+The original readings leave both endpoints untested. Check the rule
+with the lowest and highest allowed values and a neighbor beyond each.
 
 | Input | −41 | −40 | 0 | 10 | 11 |
 |---|---|---|---|---|---|
@@ -205,9 +207,11 @@ lower boundary.
 
 ### Filter before ranking
 
-Choose an operating probe whose reading is nearest to −3. A probe
-undergoing service cannot win, even if it reads exactly −3.
-Missing measurements provide no distance to compare.
+Now compare several probes against a reference temperature of −3 °C.
+Choose the operating probe nearest to that temperature. A probe
+undergoing service cannot win, even if it reads exactly −3. Missing
+measurements provide no distance to compare. In the expressions below,
+`reading` is a Series of temperatures and `reference` is `-3`.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -308,7 +312,7 @@ the same as for the two identical readings. Both groups still have
 `.size()` equal to 2. Only the second group's `.count()` drops to 1
 because it skips the missing reading.
 
-<p class="l01-practice"><strong>Try P22.2</strong> in <code>practice/lesson22.md</code> to normalize event labels and decide which differences should survive.</p>
+<p class="l01-practice"><strong>Try P22.2</strong> · Normalize event labels.</p>
 
 ## Correct, exclude, flag or stop
 
@@ -417,7 +421,7 @@ Add `"currency"` to the table's columns and leave the table empty.
 The result becomes `[]`. The names now meet the contract. The test
 has established nothing about the validity of a future amount.
 
-<p class="l01-practice"><strong>Try P22.3</strong> in <code>practice/lesson22.md</code> to check that a roster correction preserves every registration.</p>
+<p class="l01-practice"><strong>Try P22.3</strong> · Check for lost registrations.</p>
 
 ## Prepare for Check 5
 
@@ -437,11 +441,12 @@ operation could have changed the relevant values, labels or row count.
 
 ## Assignments and submission
 
-Save `practice/lesson22.py` and run `python check.py --practice 22`
-from the HW5 root. Finish **HW5 Lesson 22** in `lesson22.md` and
-`lesson22.py`. Run `python check.py` for the full homework and
-complete `DOCUMENTATION.md`, including the boundary check.
+| Work in HW5 | Files | Check from the repository root |
+|---|---|---|
+| Practice | `practice/lesson22.md` and `practice/lesson22.py` | `python check.py --practice 22` |
+| Homework | `lesson22.md` and `lesson22.py` | `python check.py --lesson 22` |
+| Full homework | All graded lessons | `python check.py` |
 
-**HW5 and PEX2 are due before Lesson 23.** Commit, push and verify
-the intended submission in each repository separately.
+**HW5 and PEX2 are due before Lesson 23** in separate repositories.
+
 [Lesson 23](lesson23.ipynb) begins with Check 5. Open HW6 afterward.

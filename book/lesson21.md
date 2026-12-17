@@ -21,11 +21,7 @@ kernelspec:
 5. Select and justify an appropriate data-combination strategy.
 :::
 
-**PEX2 checkpoint today.** Open `practice/lesson21.md` and
-`practice/lesson21.ipynb` in **HW5**. Select the same Python kernel
-as in Lesson 20 using {ref}`notebook setup <local-kernel-setup>`.
-Keep each input table visible in a separate cell. The chapter's
-{ref}`Live Code <browser-live>` examples create their own inputs.
+**PEX2 checkpoint today.**
 
 ## Vocabulary and pandas syntax
 
@@ -40,6 +36,11 @@ Keep each input table visible in a separate cell. The chapter's
 | **Provenance** | Information about where a result came from | A match indicator tells which input tables supplied a row. |
 
 ### Reading a merge call
+
+An archive lists each recording and the tape it came from in `clips`.
+The `catalog` table lists the language on each tape. Match the tape
+codes to label each recording with its language, keeping recordings
+even when the catalog has no entry.
 
 <div class="syntax-strip" role="group" aria-label="Use clips on the left and catalog on the right. Match by tape and keep every left row.">
 <code><span class="syntax-iterate">clips</span>.merge(<span class="syntax-select">catalog</span>, on=<span class="syntax-result">"tape"</span>, how="left")</code>
@@ -70,10 +71,11 @@ agree. Naming the intended key documents the relationship.
 
 ### Identify the key for each table
 
-An archive has three recordings. Each clip number identifies one
-recording. Each tape code identifies one catalog entry, but multiple
-clips can share a tape. The tape code is the link between the tables.
-Follow clip 42 through that link.
+Each clip number identifies one recording. A tape code identifies
+one row in this catalog, but it can appear on several recording rows.
+In a {ref}`notebook <local-kernel-setup>`, display the two inputs in
+separate cells. Follow clip 42 from its clip number to its tape code
+and then to the language.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -173,9 +175,10 @@ pair of rows with the same key represents a meaningful result.
 
 ### Match differently named keys
 
-A purchase export stores a reference under `ref`. The product table
-calls the same identifier `sku`. Predict which orders the default
-join keeps and which columns appear in each result row.
+Two tables can use different names for the same key. In a purchase
+export the product code is `ref`. In the product table it is `sku`.
+Without a `how` argument, `merge` uses an **inner join**, which keeps
+only matching pairs. Predict which order survives.
 
 ```{code-cell} python
 import pandas as pd
@@ -191,8 +194,8 @@ Expected output
 [{'ref': 'DP', 'sku': 'DP', 'unit': 'box'}]
 ```
 
-The default `merge` is an **inner join**. Only DP has a match. Each
-result row becomes one dictionary under `.to_dict("records")`.
+Only DP has a match. The call `.to_dict("records")` turns each
+result row into one dictionary.
 Because the two key columns have different names, both survive.
 
 Add `how="left"` to `merge(...)` on line 5. AX now appears with its
@@ -203,7 +206,7 @@ missing product entry.
 [Learning Data Science §6.3 · Joins](https://learningds.org/ch/06/pandas_joining.html) ·
 [pandas · DataFrame.merge](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.merge.html)
 
-<p class="l01-practice"><strong>Try P21.1</strong> in <code>practice/lesson21.md</code> to locate plantings with known plots and explain why an area can appear twice.</p>
+<p class="l01-practice"><strong>Try P21.1</strong> · Match plantings to plots.</p>
 
 ## Choose the records to keep
 
@@ -300,8 +303,9 @@ This mask has exactly one flag per clip, even if the catalog repeats a key.
 
 ### Look up a color by index
 
-An inventory codes each color with a letter. Trace the second row of
-`codes` to its matching index label in `names`.
+When the lookup supplies just one field, `join` can use a named
+Series as the right table. This inventory uses letters as keys.
+Trace the second row of `codes` to its matching index label in `names`.
 
 ```{code-cell} python
 import pandas as pd
@@ -328,7 +332,7 @@ colors remain.
 
 [pandas · Merging and joining tables](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/merging.html)
 
-<p class="l01-practice"><strong>Try P21.2</strong> in <code>practice/lesson21.md</code> to find unused plots and decide which table must retain unmatched rows.</p>
+<p class="l01-practice"><strong>Try P21.2</strong> · Find unused plots.</p>
 
 ## Check the identity behind a key
 
@@ -367,7 +371,8 @@ Both tables need both fields. Every field in the pair must agree.
 Inspect `.dtypes` and sample values on both sides before matching.
 The string `"07"` may represent a distinct code from `"7"`. Parsing
 both as numbers destroys that distinction. Check whether case and
-spaces matter before normalizing text.
+spaces matter before **normalizing** text, which means giving
+equivalent spellings a common form.
 
 A missing key on each side can form a match in pandas. When unknown
 identifiers cannot establish identity, set those rows aside for
@@ -440,7 +445,7 @@ Pandas then matches on both shared column names. Device 8 has different
 depths, so the result is empty. In a larger table, only unchanged
 measurements would match. That would hide every change in depth.
 
-<p class="l01-practice"><strong>Try P21.3</strong> in <code>practice/lesson21.md</code> to identify repeated lookup codes that could multiply planting rows.</p>
+<p class="l01-practice"><strong>Try P21.3</strong> · Identify repeated plot codes.</p>
 
 ## Troubleshooting
 
@@ -454,12 +459,10 @@ measurements would match. That would hide every change in depth.
 
 ## Assignments and submission
 
-Save your HW5 notebook, restart its kernel and run all cells. From
-the HW5 root, run `python check.py --practice 21`.
-
-Complete **HW5 Lesson 21** in `lesson21.md` and `lesson21.py`. Run
-`python check.py --lesson 21` and update `DOCUMENTATION.md`.
-Commit, push and check your progress in GitHub.
+| Work in HW5 | Files | Check from the repository root |
+|---|---|---|
+| Practice | `practice/lesson21.md` and `practice/lesson21.ipynb` | `python check.py --practice 21` |
+| Homework | `lesson21.md` and `lesson21.py` | `python check.py --lesson 21` |
 
 [Lesson 22](lesson22.ipynb) covers validation and correction.
 **HW5 and PEX2 are due before Lesson 23**, which begins with Check 5.

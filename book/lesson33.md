@@ -14,12 +14,6 @@
 
 ## Project scope and vocabulary
 
-Work in teams of **2–3 cadets** to build a modular Python product that
-helps a user make a decision. The project is worth **150 points**.
-Under **USAFA GenAI Level 4**, you may co-create and revise work with
-GenAI. Evaluate, revise, test and document that work. Each team member
-must be able to explain the submitted product.
-
 | Term | Meaning | Motor pool example |
 |---|---|---|
 | Decision | Choice the user needs to make | A dispatcher selects a vehicle for a trip. |
@@ -28,6 +22,12 @@ must be able to explain the submitted product.
 | Assumption | A claim the calculation relies on | The route distance includes the return leg. |
 | Success criterion | An observable result that demonstrates the product works | Show whether the vehicle meets the reserve and by how many miles. |
 | Interface | What one component accepts and returns | A function accepts three distances and returns a signed number of miles. |
+
+Work in teams of **2–3 cadets** to build a modular Python product that
+helps a user make a decision. The project is worth **150 points**.
+Under **USAFA GenAI Level 4**, you may co-create and revise work with
+GenAI. Evaluate, revise, test and document that work. Each team member
+must be able to explain the submitted product.
 
 ## Choose an output the user can act on
 
@@ -51,10 +51,10 @@ check so the user knows which checks remain.
 
 ## Test the assumption that could reverse the decision
 
-The route file contains a field called `distance`. If the field records
-a one-way distance, using it as the whole trip makes the vehicle look
-more capable. Predict the sign of each margin for a 14-mile outward
-trip with an equally long return.
+Consider a second route. Its file reports `distance = 14` miles but
+does not say whether that includes the return leg. Keep the starting
+range at 36 miles and the reserve at 10. Predict the sign of the margin
+if 14 miles covers the whole trip, then if it covers only the outward leg.
 
 ```python
 remaining_mi = 36
@@ -71,9 +71,10 @@ for route_mi in (distance, 2 * distance):
 28 -2
 ```
 
-The first calculation omits the return leg. The second accounts for
-all 28 miles and shows a 2-mile shortfall. A unit test can verify the
-subtraction in both cases. To validate the input, compare the source
+If 14 miles covers the whole trip, the vehicle has 12 miles to spare
+above the reserve. If 14 miles covers one leg and the return is equally
+long, the trip takes 28 miles and the vehicle falls 2 miles short.
+A unit test can verify the subtraction in both cases. To validate the input, compare the source
 description and a known trip with the stored distance. If the file
 already records the full route, doubling it would count the return twice.
 
@@ -109,6 +110,7 @@ def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
 
 ### Check the boundary independently
 
+Return to the original route of 13 miles each way, so `route_mi` is 26.
 In `test_dispatch.py` beside the module, use expected values computed
 from the trip description. A one-mile change in starting range should
 move the margin from zero to negative one.
