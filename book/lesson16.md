@@ -28,24 +28,29 @@ Use the provided Python quick reference.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Code smell** | A clue that a design may make future work harder | Three reports each calculate their own duration label. |
+| **Code smell** | A visible clue that a design may be hard to change | Three reports each implement the same rule for formatting a duration. |
 | **Cohesion** | How closely the work inside one component belongs together | A duration formatter handles the minutes, seconds and padding. |
 | **Coupling** | What one component needs to know about another | A calculator depends on the archive's nested field names. |
 | **Interface** | How a caller uses a component | A function accepts seconds and returns a pair of integers. |
+| **Wrapper** | A function that keeps an existing interface and delegates work | `duration(row)` reads a field and calls `minute_parts(seconds)`. |
+| **Predicate** | A function that returns `True` or `False` | `has_text(" ")` returns `False` because the string contains only whitespace. |
+| **Side effect** | An observable action beyond the return value | Sorting the caller’s playlist in place changes its running order. |
 | **Observable behavior** | What a caller can observe, including side effects | A function returns sorted names and leaves the playlist in its original order. |
 | **Refactoring** | Improving internal structure while preserving required behavior | Move the common formatting rule into one helper and keep the same report. |
 | **Characterization test** | A test that records what existing code does | Check the exact sequence of track names before extracting a helper. |
 
-### Python tools for separating responsibilities
+### Python syntax for durations, strings and lists
 
 | Expression | What to expect |
 |---|---|
 | `divmod(143, 60)` | A pair containing the whole quotient and remainder, `(2, 23)`. |
 | `minutes, part = pair` | Unpack the two values into names that explain their roles. |
 | `f"{part:02d}"` | Format an integer in decimal with at least two digits, using leading zeros if needed. |
+| `repr(" Wind ")` | A representation that shows the boundaries of the string, including the spaces. |
 | `sorted(names)` | A new list in sorted order. |
 | `names.sort()` | Reorder the list in place and return `None`. |
 | `names.copy()` | A separate outer list that still references the same elements. |
+| `tuple(names)` and `list(names)` | Collect the items in iteration order into a tuple or a list. Both retain duplicates. |
 
 ## Recognizing a design problem
 
@@ -67,11 +72,33 @@ require editing that same function.
 | The display needs two digits for minutes. | Format a duration as text. | Raw durations and numerical totals |
 | The report goes to a file instead of the terminal. | Send the finished text to its destination. | The text itself |
 
-A **code smell** points to a cost worth investigating. A long function
-might express one calculation clearly. A stronger clue here is that
-a new file layout and a new display convention both require editing
-the same function. Separating those decisions lets you check a layout
-change without having to inspect the formatting code.
+Programmers call a clue like this a **code smell**. The function can
+pass every test and still be hard to change. Here, a supplier changing
+a field name and an editor changing a display convention both send you
+to the same function. Separate the field lookup from the formatting
+rule so you can check each change on its own.
+
+As [Martin Fowler explains](https://martinfowler.com/bliki/CodeSmell.html),
+a smell is a reason to investigate. A long function, for example, may
+already express one coherent calculation clearly.
+
+### Choose a boundary for the change
+
+In Lesson 11, two displays needed the same existing function.
+Here, the decision you want to share may be buried inside a larger
+function. Start by tracing one proposed change through the callers.
+
+| Symptom | What to trace | Possible refactor |
+|---|---|---|
+| Two callers must change together. | Find the rule both callers implement. | Extract a function for that rule. Keep each caller's output format separate. |
+| One function changes for unrelated reasons. | Identify who can change each requirement. | Separate the supplier’s field lookup from the editor’s display convention. |
+| An operation needs an entire record for one value. | Identify the smallest input that supplies the information. | Give the calculation just the value. Keep the record lookup in one place. |
+
+Use **cohesion** to evaluate the work inside a component. Use
+**coupling** to evaluate what that component assumes about the rest
+of the program. A proposed split helps if it lets one decision change
+without forcing unrelated edits elsewhere.
+See [SWEBook §6.2.3 · Design guidelines for modules](https://www.swebook.org/chapters/06-design-and-architecture/index.html#623-design-guidelines-for-modules).
 
 ### Choose the input the calculation needs
 
@@ -87,6 +114,19 @@ The middle pair comes from integer arithmetic. `143 // 60` gives two
 whole minutes. `143 % 60` leaves 23 seconds. The built-in `divmod`
 returns both results in that order. Check the identity
 `2 * 60 + 23 == 143` before considering the display format.
+
+The archive uses a nested dictionary like the timetable in Lesson 14.
+Start with `row = {"clip": {"sec": 143}}` and trace which keys the
+caller must know to extract the duration.
+
+<div class="syntax-strip" role="group" aria-label="The key clip selects a dictionary. The key sec selects the integer 143 from that dictionary.">
+<code>row<span class="syntax-iterate">["clip"]</span> → {"sec": 143}<br>row<span class="syntax-iterate">["clip"]</span><span class="syntax-select">["sec"]</span> → 143</code>
+<div class="syntax-key"><span class="syntax-iterate">First lookup · recording details</span><span class="syntax-select">Second lookup · seconds</span></div>
+</div>
+
+If the archive changes the inner key to `"seconds"`, the first lookup
+still works. The second raises `KeyError: 'sec'`. That identifies which
+part of the interface depends on the file layout.
 
 Compare these **alternative interfaces**. They perform the same arithmetic.
 A stopwatch already gives you seconds, so trace where you could pass
@@ -157,18 +197,48 @@ record layout.
 | 61 | `(1, 1)` | The first second of the next minute |
 
 Try `print(duration(row))` in the cell. The call raises `TypeError`
-because `divmod` cannot divide a dictionary by 60. Any existing caller that passed the whole record
-would encounter that failure if the new version replaced the old one
-without another change.
+because `divmod` cannot divide a dictionary by 60. Any existing caller
+that passed the whole record would encounter that failure if the
+numeric version replaced the original function.
 
 [Python · divmod](https://docs.python.org/3.11/library/functions.html#divmod)
 
+## Recording behavior before an edit
+
+### Check the return value and the input record
+
+A **characterization test** records what existing code does. A
+requirement tells you what it should do. Confirm that the two agree
+before using the current result as the standard for a refactor. If
+they disagree, isolate the defect and handle the repair separately.
+
+The archive promises to return a pair and leave the caller's record
+intact. In a scratch folder, start `test_duration.py` with the working
+record version of `duration` and its test.
+
+```python
+def duration(row):
+    seconds = row["clip"]["sec"]
+    return divmod(seconds, 60)
+
+def test_duration_keeps_record():
+    row = {"clip": {"sec": 143}}
+    result = duration(row)
+    assert result == (2, 23)
+    assert row == {"clip": {"sec": 143}}
+```
+
+Run `python -m pytest -q test_duration.py`. The single test passes.
+Now each small edit has a baseline. Keep the test unchanged as you
+move the calculation.
+
 ### Preserve a public interface
 
-If another program already calls `duration(row)`, keep that entry
-point. The design below shows the intended result. The original
-function still accepts a record and delegates the arithmetic to a
-new helper, `minute_parts`.
+The archive still needs `duration(row)`. A stopwatch needs the same
+arithmetic but already has seconds. Add `minute_parts` above the
+original function and rerun the test. Then change only the last
+line of `duration` to call the helper. The two functions now look
+like this.
 
 ```python
 def minute_parts(seconds: int) -> tuple[int, int]:
@@ -179,46 +249,31 @@ def duration(row):
     return minute_parts(seconds)
 ```
 
-Existing callers still pass a record. A stopwatch can call
-`minute_parts(65)` directly. If the archive later renames `"sec"`,
-only the record lookup has to change. The two functions still depend
-on a common decision about the units. A value in milliseconds would
-need conversion before the new helper receives it.
+Run the same command after the second edit. The test still passes.
+This is [refactoring under green tests](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests).
+If a test fails, undo the most recent edit, confirm the earlier
+version passes and try a smaller change.
 
-## Recording behavior before an edit
+The original function now acts as a **wrapper**. It translates the
+archive's input into the helper's input. The stopwatch can call
+`minute_parts(65)` directly and get `(1, 5)`. A change to the field
+name affects only the wrapper. The functions still share a decision
+about units. A supplier reporting milliseconds would need a conversion
+before calling the helper.
 
-### Check the return value and the input record
-
-Start with the original `duration(row)` from the **Coupled to a row
-layout** panel. Before introducing `minute_parts`, check that the
-function returns the right pair and leaves the caller’s record intact.
-If the original fails either requirement, handle that repair separately.
-
-```python
-def test_duration_keeps_record():
-    row = {"clip": {"sec": 143}}
-    result = duration(row)
-    assert result == (2, 23)
-    assert row == {"clip": {"sec": 143}}
-```
-
-A **characterization test** records what the code does now. Run it
-against the original `duration(row)` to establish a baseline. Add `minute_parts` and rerun the
-test. Then replace the arithmetic in `duration` with the helper call
-and test again. [SWEBook §15.3](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests)
-calls this refactoring under *green* tests. Green means the tests pass
-before you take the next small step.
-
-Suppose the new lookup uses `row["clip"].pop("sec")`. The helper still
-receives `143`, so the first assertion passes. The second fails because
-the caller now holds `{"clip": {}}`. The last edit changed the input
-record even though the arithmetic stayed correct.
+Try replacing `row["clip"]["sec"]` in the wrapper with
+`row["clip"].pop("sec")`. The helper still receives `143`, so the
+first assertion passes. The second fails because the caller now
+holds `{"clip": {}}`. The last edit changed the input record even
+though the arithmetic stayed correct. Restore the lookup and check
+that the test passes again.
 
 ### Keep the shape of the result
 
 A playlist editor appends a new name to the list it receives. Another
-developer proposes returning a tuple with the same entries. Predict
-which comparison succeeds.
+developer proposes returning a tuple with the same entries. The calls
+`tuple(a)` and `list(b)` convert the outer sequence and preserve the
+order of the items. Predict which comparison succeeds.
 
 ```{code-cell} python
 a = ["alto", "bass"]
@@ -244,11 +299,23 @@ raises `AttributeError` because tuples have no `append` method. A caller
 that appends a name needs a list. Converting every result to a list
 before comparing it in a test would hide this change in the interface.
 
+Read the length as part of the contract too. A duration has exactly
+two fields, while a playlist can have any number of names.
+
+| Type hint | Meaning | Example |
+|---|---|---|
+| `tuple[int, int]` | Exactly two integers | `(2, 23)` |
+| `tuple[str, ...]` | Any number of strings, including zero | `()`, `("alto",)`, `("alto", "bass")` |
+
+The three dots in the hint mean the item type can repeat. In a value,
+the comma in `("alto",)` makes a one-item tuple. `("alto")` is just a
+string. [Python · Annotating tuples](https://docs.python.org/3.11/library/typing.html#annotating-tuples)
+
 Order and duplicates also matter. Converting `["alto", "bass", "alto"]`
 to a set loses both the original order and the second occurrence.
 Use an expected sequence when a sequence is part of the promise.
 
-<p class="l01-practice"><strong>Try P16.1</strong> · Capture the original running order.</p>
+<p class="l01-practice"><strong>Try P16.1</strong> · In <code>practice/lesson16.md</code>, record the running order and check that the original entries survive the call unchanged.</p>
 
 (l16-review-refactoring)=
 ## Extracting a helper without changing behavior
@@ -261,6 +328,9 @@ The archive checks a record with `has_caption`. An editor previews
 plain text and shows a placeholder for unusable captions. A usable
 caption should appear exactly as typed, including any surrounding spaces.
 
+Start a scratch file named `test_captions.py` with the two working
+functions. Trace the input `" Wind "` through both.
+
 ```python
 def has_caption(row):
     return bool(row["caption"].strip())
@@ -271,19 +341,60 @@ def preview(text):
     return "No caption"
 ```
 
-The two functions return different types, but both use `strip` to
-decide whether the caption counts. That duplicated decision is the
-**code smell**. Changing only the archive's rule could leave the editor
-showing a caption that the archive rejects.
+The archive returns `True`. The editor returns `" Wind "` with its
+spaces intact. Both use `strip` to decide whether the caption counts.
+That duplicated decision is the **code smell**. Changing only the
+archive's rule could leave the editor showing a caption that the
+archive rejects.
+
+### Protect both callers before extracting a predicate
+
+Add these tests below the original functions. Each checks an outcome
+the caller can observe before the helper exists.
+
+```python
+def test_blank_caption():
+    assert has_caption({"caption": " "}) is False
+    assert preview(" ") == "No caption"
+
+def test_caption_keeps_spacing():
+    assert has_caption({"caption": " Wind "}) is True
+    assert preview(" Wind ") == " Wind "
+```
+
+Run `python -m pytest -q test_captions.py`. Both tests pass. The
+second one guards against returning `text.strip()` from `preview`.
+That tempting edit would turn `" Wind "` into `"Wind"` and change
+the display.
+
+The shared decision needs only the text. Define a **predicate** that
+returns a Boolean. Add it and the following test to the same file.
+Keep both original callers in place for this run.
+
+```python
+def has_text(text: str) -> bool:
+    return bool(text.strip())
+
+def test_text_decision():
+    assert has_text("") is False
+    assert has_text(" ") is False
+    assert has_text(" Wind ") is True
+```
+
+The report now shows three passes. This checks the new decision in
+isolation. It gives no evidence yet that either caller uses it. That
+requires a change to the callers and a review of the resulting code.
 
 ### Separate field lookup from text validation
 
-A **predicate** returns a Boolean. Extract just the shared decision into
-the predicate `has_text`. Keep the record lookup in `has_caption` and
-the choice of display text in `preview`.
+Use the function definitions below as a guide for the next two edits.
+In `test_captions.py`, change `has_caption` to call `has_text` and rerun
+the tests. Then make the same change in `preview` and rerun. Both times,
+all three tests should pass. Leave the record lookup in `has_caption`
+and the choice of display text in `preview`.
 
-Predict both results for `" "` and `" Wind "`. Then remove only
-`.strip()` from line 2 and compare the output.
+In the browser, predict both results for `" "` and `" Wind "`. Then
+remove only `.strip()` from line 2 and compare the output.
 
 ```{code-cell} python
 def has_text(text: str) -> bool:
@@ -315,23 +426,21 @@ spaces visible. Removing `.strip()` changes the first line to `True ' '`
 because a single space is a nonempty string. The second line stays
 the same. Both callers now agree on the wrong rule for a blank caption.
 
-Restore `.strip()` before testing the extraction. Start with the original
-`has_caption` and `preview` under **Give a rule a name**. These tests
-call only the public functions, so they work before `has_text` exists.
+Restore `.strip()` in the browser. For the two original callers, test
+results and code inspection answer different questions.
 
-```python
-def test_blank_caption():
-    assert has_caption({"caption": " "}) is False
-    assert preview(" ") == "No caption"
+| Evidence | What it establishes | What it could miss |
+|---|---|---|
+| The two original tests pass. | The sample captions still produce the right public results. | One caller could still contain a duplicate rule. |
+| The helper test passes. | Empty, blank and usable text give the expected decisions. | The archive could look up the wrong field. |
+| Both callers use `has_text` once, and only the helper calls `strip`. | A future change to the decision belongs in one place. | A caller could still return the wrong display text. |
 
-def test_preview_keeps_spacing():
-    assert preview(" Wind ") == " Wind "
-```
+For example, change `row["caption"]` to `row["title"]` in `has_caption`
+and rerun pytest. The helper test passes. Both caller tests fail with
+`KeyError` before the helper receives anything. Restore the field
+name. A test of the helper alone cannot exercise a caller's lookup.
 
-First route `has_caption` through the helper and rerun the tests.
-Then route `preview` through it and rerun them. The second test catches
-a tempting extra change, returning `text.strip()` from `preview`. That
-would turn `" Wind "` into `"Wind"` and silently change the display.
+<p class="l01-practice"><strong>Try P16.2</strong> · In <code>practice/lesson16.md</code>, extract the scheduling decision and test the helper before changing its caller.</p>
 
 ### Equal return values can hide a side effect
 
@@ -366,25 +475,35 @@ Line 9 gives `b` its own list so that one call cannot change the
 other call's input. Line 10 prints `returns equal? True`. To interpret
 the second print, trace what each function does to the list it receives.
 
-| Observation | `display(a)` | `revision(b)` |
-|---|---|---|
-| Returned names | Chorus, Intro, Solo | Chorus, Intro, Solo |
-| Original list after the call | Solo, Chorus, Intro | Chorus, Intro, Solo |
-| Returned list and input are the same object | No | Yes |
+Follow the two results after the calls. Append `"Encore"` to each
+returned list and check which original playlist also changes.
+
+<div class="l04-map b2-lab" data-playlist-demo role="group" aria-label="Compare the original playlist and the returned list">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Choose a point in each program"><button type="button">After the calls</button><button type="button">After appending "Encore"</button></div>
+</div>
+<div class="b2-pair">
+<div><strong><code>result = display(a)</code></strong><small>Original list a</small><code>Solo, Chorus, Intro</code><small>Returned list</small><code data-copy>Chorus, Intro, Solo</code><b>result is a → False</b></div>
+<div><strong><code>result = revision(b)</code></strong><small>Original list b</small><code data-in-place>Chorus, Intro, Solo</code><small>Returned list</small><code data-in-place>Chorus, Intro, Solo</code><b>result is b → True</b></div>
+</div>
+<div role="status" aria-atomic="true">The returned lists have equal contents. Only revision has reordered its input.</div>
+</div>
 
 The call on line 5 changes `b` in place. Line 6 returns that same
 list. If the input already begins in sorted order, comparing its
 contents before and after reveals no difference. Use a deliberately
 unsorted example to make the effect visible.
 
-Store `result = revision(b)` and append another track to `result`.
-The track appears in `b` as well because both names refer to one list.
-With `result = display(a)`, adding a track to `result` leaves `a` alone.
+Restore the original input order. After the last line, try
+`result = revision(b)` followed by `result.append("Encore")`.
+Printing `b` now shows `["Chorus", "Intro", "Solo", "Encore"]`
+because both names refer to one list. With `result = display(a)`,
+appending `"Encore"` to `result` leaves `a` in its original order
+with only the first three tracks.
 
 [Python · sorted](https://docs.python.org/3.11/library/functions.html#sorted)
+· [Python tutorial §5.1 · List methods](https://docs.python.org/3.11/tutorial/datastructures.html#more-on-lists)
 · [Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
-
-<p class="l01-practice"><strong>Try P16.2</strong> · Test one decision in isolation.</p>
 
 ## Sharing a rule across callers
 
@@ -493,28 +612,30 @@ caller or guard them with `if __name__ == "__main__":`.
 
 [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
-<p class="l01-practice"><strong>Try P16.3</strong> · Check the refactored behavior.</p>
-
 ## Justifying a refactor
 
-Name the change that was costly, explain the decision and give evidence.
-For the archive, “The clip list and total must use the same time format.
+State the problem, the decision, the remaining cost and the evidence.
+For example, “The clip list and total need the same time format.
 Both now call `stamp`. The formatter adds one function to follow, but a
-padding change needs one edit. We still get `0:08` for the shortest clip
-and `2:13` for the total of 133 seconds.”
+padding change needs one edit. The shortest clip still displays as
+`0:08` and the total of 133 seconds still displays as `2:13`.”
 
-Run `git diff` to inspect the actual changes. A passing test can verify
-the output even when the old logic still appears in two places. A short
-diff can show a new helper even when no caller uses it. Look at both.
+When working in a Git repository, use `git diff` before staging your
+edits. Check that every intended caller uses the helper and that the
+old implementation is gone. For staged edits use `git diff --staged`.
+Run the original tests again. The diff shows where the rule lives.
+The tests show what each caller still does for the cases you selected.
+
+<p class="l01-practice"><strong>Try P16.3</strong> · In <code>practice/lesson16.md</code>, reconnect the running order, rerun its tests and explain which decisions remain in the caller.</p>
 
 ## Troubleshooting
 
 | Symptom | What to inspect |
 |---|---|
-| Existing callers fail despite a passing helper test | Compare parameter order, units and field names at the call site. |
-| Returned values look right but later steps fail | Check the type, order, duplicates and any change to the input. |
-| A helper receives a growing list of unrelated arguments | Identify which decision needs each value. Consider separating the decisions. |
-| A supposedly shared calculation still has two implementations | Find each original expression and check where the new helper is called. |
+| Existing callers fail despite a passing helper test | Inspect the argument just before the call. Check units and field names. A lookup can fail before the helper runs. |
+| Returned values look right but later steps fail | Compare the input with a snapshot. Check the result's type, order and duplicates before converting it. |
+| A helper receives a growing list of unrelated arguments | Trace each parameter to the decision it affects. If two groups change independently, separate those decisions. |
+| A supposedly shared calculation still has two implementations | Search for the original expression and trace each caller. A new helper can pass its own tests while sitting unused. |
 | Importing the helper prints a demonstration | Move executable statements inside a main guard or into the caller. |
 
 ## Assignments and submission

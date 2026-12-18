@@ -33,8 +33,9 @@ into programs that load data, compare alternatives and present results.
 | VS Code | Write, run and debug your own programs. Your homework folder includes ungraded practice. |
 | GitHub | Check which version you submitted and read its history. |
 
-During practice, try looking up syntax in the {ref}`provided Python quick reference <course-syntax>`.
-For a check or programming assessment, close the textbook and use that reference.
+Use the {download}`Python quick reference (PDF) <downloads/python-quick-reference.pdf>`
+to look up syntax as you write and debug functions. For a check or
+programming assessment, use only the reference named in its instructions.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -164,13 +165,14 @@ At the `>>>` prompt, type these lines. Use `exit()` to return to the shell.
 ```python
 import sys
 
-print(sys.version.split()[0])
+print(sys.version)
 print(sys.executable)
 ```
 
-The first line of output identifies the version. The second gives the
-location of the Python program. Compare that location with the interpreter
-selected in VS Code. Two installations can have the same version and
+`import sys` loads Python’s system information module. The dot selects a
+value from that module. Look for the version number at the start of
+`sys.version`. The second call prints the program’s path, `sys.executable`.
+Compare that path with the interpreter selected in VS Code. Two installations can have the same version and
 different packages. The browser has its own Python environment, so
 running this example there tells you about the browser.
 
@@ -395,6 +397,10 @@ if __name__ == "__main__":
     print(trip_minutes(6, 3))
 ```
 
+Read the guard as a question about how Python started the file.
+`==` compares the two values. The `if` runs the indented call only
+when they match. A single `=` assigns a value to a name.
+
 | When you… | What Python does |
 |---|---|
 | Run `python travel.py` | Sets `__name__` to `"__main__"`, defines the function and runs the sample call. You see `18`. |
@@ -405,6 +411,24 @@ with its own arguments. Changing the sample call under the guard can
 help you investigate an input. It leaves the function’s behavior for
 the checker unchanged. Code outside the guard at the top level still
 runs when the checker loads the file.
+
+### Reading an unfinished function
+
+The assignment instructions show a function header with `...` in place
+of the body. The file you edit may look like this.
+
+```python
+def trip_minutes(minutes: int, trips: int) -> int:
+    """Return the total travel time in minutes."""
+    raise NotImplementedError
+```
+
+The triple-quoted text at the start of the body is the function’s
+**docstring**. It describes the result. The next line deliberately
+stops an unfinished call. Keep the header and docstring, and replace
+`raise NotImplementedError` with `return minutes * trips`. Now
+`trip_minutes(6, 3)` returns `18`. Code written below the `raise` would
+never run.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)

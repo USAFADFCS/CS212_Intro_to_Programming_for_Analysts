@@ -44,21 +44,62 @@ Series of readings, and `bad` and `good` are Boolean Series with one
 |---|---|---|
 | `s.isna()` | Boolean Series | The entry is missing. |
 | `s.isin(allowed)` | Boolean Series | The entry matches one of the allowed values. |
-| `s.between(low, high)` | Boolean Series | The value falls between the limits, including both endpoints. |
+| `(s >= low) & (s <= high)` | Boolean Series | The value meets both limits. Equality at either end counts. |
+| `s.duplicated(keep=False)` | Boolean Series | This value occurs more than once. |
 | `bad.any()` | One truth value | At least one row has a problem. |
 | `good.all()` | One truth value | All rows pass, or there are no rows. |
 | `table.empty` | One truth value | The table has no rows or no columns. |
-| `before.equals(after)` | One truth value | The two pandas objects have matching data and labels. |
+| `before.equals(after)` | One truth value | The two objects have matching labels, order, values and data types for corresponding columns. |
 
 A table with three rows of missing readings still has three records.
 Likewise, `.all()` on an empty Boolean Series returns true because
 there is no failing entry. If the report requires at least one
 observation, check that condition separately.
 
+### Read a mask across a table
+
+Start with two temperature sensors. A row can be incomplete even
+when both columns contain some readings. Decide whether you need
+one answer per sensor or one per sample.
+
+```python
+import pandas as pd
+
+readings = pd.DataFrame({"A": [0, 2], "B": [1, None]}, index=[71, 73])
+gaps = readings.isna()
+print(gaps.any(axis=0).to_dict())
+print(gaps.any(axis=1).to_dict())
+```
+
+| Sample | A missing | B missing | Across the row · `axis=1` |
+|---|---|---|---|
+| 71 | False | False | False |
+| 73 | False | True | True |
+| **Down each column · `axis=0`** | **False** | **True** | |
+
+The axis names the dimension the operation combines. Line 5 combines
+the rows, leaving the column labels in `{'A': False, 'B': True}`.
+Line 6 combines the columns, leaving the sample IDs in
+`{71: False, 73: True}`. With `.all(axis=1)` on the same flags,
+both samples give `False`. Even sample 73 has a reading from sensor A.
+
 (l22-review-validation)=
 ## Preserve the evidence when converting values
 
-### Classify the original observation
+### Plan a validation check
+
+Use the same sequence each time you investigate a field.
+
+1. **State the rule.** Name the units, the allowed values and whether
+   an observation may be absent.
+2. **Preserve the input.** Keep both the original token and an identifier
+   that will lead a reviewer back to it.
+3. **Check one condition at a time.** Separate what was missing from
+   what failed to parse and what parsed but fell outside the limits.
+4. **Act and verify.** Apply the policy for each failure. Check that
+   the correction preserved the information that had to stay constant.
+
+### Distinguish missing, unreadable and out-of-range data
 
 A freezer reports temperatures in degrees Celsius. Its sensor is
 rated from −40 through 10, **including** both endpoints. A separate
@@ -92,7 +133,7 @@ Choose how `pd.to_numeric` should handle a value like `"OFF"`.
 value = pd.to_numeric(raw)
 ```
 
-By default, an unparseable token such as `"OFF"` raises an error.
+By default, an unparseable token such as `"OFF"` raises `ValueError`.
 Use this if the import must stop at that point.
 :::
 :::{grid-item-card} Collect rows to investigate
@@ -176,7 +217,7 @@ no code was recorded.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Numeric conversion](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
 
-<p class="l01-practice"><strong>Try P22.1</strong> · Find incomplete registrations.</p>
+<p class="l01-practice"><strong>Try P22.1</strong> · In <code>practice/lesson22.md</code>, identify incomplete registrations.</p>
 
 ## Translate a requirement into a decision
 
@@ -188,17 +229,24 @@ recorded, 0 is within range and −92 is too low.
 
 ```python
 recorded = value.notna()
-within = value.between(-40, 10)
+within = (value >= -40) & (value <= 10)
 usable = recorded & within
 print(value.loc[usable].to_dict())  # {71: 0.0}
 ```
 
-The original readings leave both endpoints untested. Check the rule
-with the lowest and highest allowed values and a neighbor beyond each.
+Each comparison produces one Boolean per reading. The parentheses
+group each comparison so `&` combines the two results for the same
+reading. A value of −92 passes the upper limit but fails the lower
+limit, so it fails the combined test.
+
+Neither original number lies on a boundary. Test each endpoint and
+a neighbor just outside it.
 
 | Input | −41 | −40 | 0 | 10 | 11 |
 |---|---|---|---|---|---|
-| Qualifies | No | Yes | Yes | Yes | No |
+| At least −40 | No | Yes | Yes | Yes | Yes |
+| At most 10 | Yes | Yes | Yes | Yes | No |
+| Meets both limits | No | Yes | Yes | Yes | No |
 
 To require a reading **above** −40 but **at most** 10, write
 `(value > -40) & (value <= 10)`. Only −40 changes from accepted
@@ -254,6 +302,11 @@ cell. Then restore D to `False` and change B's reading to `-1.5` to
 create a tie.
 :::
 
+Read `list("ABCD")` as `["A", "B", "C", "D"]`. The Series uses these
+letters as labels. On the last line, `.empty` is an attribute that
+tells whether the Series has zero entries. The conditional expression
+calls `.idxmin()` only when there is at least one distance to compare.
+
 ```{code-cell} python
 import pandas as pd
 
@@ -281,6 +334,8 @@ Set all four flags to `False`. Line 7 now prints `{}` and line 8
 prints `No probe`. The message lets a person reading the display
 distinguish an empty selection from a real measurement. If a function
 receives this result, agree on a value it can recognize as missing.
+
+[pandas · Finding the label of a minimum](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.idxmin.html)
 
 ### Distinguish repetition from disagreement
 
@@ -312,8 +367,6 @@ the same as for the two identical readings. Both groups still have
 `.size()` equal to 2. Only the second group's `.count()` drops to 1
 because it skips the missing reading.
 
-<p class="l01-practice"><strong>Try P22.2</strong> · Normalize event labels.</p>
-
 ## Correct, exclude, flag or stop
 
 ### Choose a policy with a reason
@@ -329,11 +382,60 @@ ambiguous. Match the response to the consequence of being wrong.
 | Conflicting records for one sample | Flag both and ask which one is correct. | Both raw entries and their IDs |
 | Required column absent | Stop before producing a misleading report. | Source name and missing column |
 
-To inspect exact duplicates use `df.duplicated(keep=False)`.
-If the supplier confirms that repeated copies are transmission
-errors, `df.drop_duplicates()` keeps the first copy. Limiting
-the check to `subset=["serial"]` changes its meaning. That could
-erase legitimate measurements taken at different times.
+### Keep missing measurements visible until a policy is chosen
+
+On the two-sensor table at the start of this chapter, sensor A supplied
+both readings and sensor B missed sample 73. A comparison of sensors
+needs **paired** measurements. A report about A alone can use both rows.
+
+| Selection | Sample IDs retained | Reason |
+|---|---|---|
+| `readings.dropna()` | `[71]` | Drop a row if any column is missing a value. |
+| `readings.dropna(subset=["A"])` | `[71, 73]` | Only A must be recorded. |
+| `readings.fillna(0)` | `[71, 73]` | Retain both rows and replace the missing reading with zero. |
+
+All three return a new DataFrame by default. The last choice would
+claim B recorded a temperature of zero at sample 73. That claim has
+no support in the log. A zero recorded by A at sample 71, however,
+is an observation worth keeping.
+
+### Choose which fields establish a duplicate
+
+A logger reports one value per device per hour. It sometimes
+resends a record after a dropped connection. Device A reports
+the same reading at two different hours. Predict which rows each
+operation keeps.
+
+```python
+import pandas as pd
+
+log = pd.DataFrame({
+    "device": ["A", "A", "A", "B"],
+    "hour": [8, 8, 9, 8],
+    "reading": [4, 4, 4, 6],
+})
+print(log.duplicated(keep=False).tolist())
+print(log.drop_duplicates().index.tolist())
+print(log.drop_duplicates(subset=["device"]).index.tolist())
+```
+
+| Operation | Result | Why |
+|---|---|---|
+| Mark all exact repeats | `[True, True, False, False]` | Rows 0 and 1 agree on all three fields despite different index labels. |
+| Keep the first copy of each complete row | `[0, 2, 3]` | Row 2 is evidence of a new hour. |
+| Keep only the first row per device | `[0, 3]` | Row 2 disappears because A has already appeared. |
+
+The `subset` argument selects the columns used for comparison. The
+`keep` argument decides which copy survives in the current order.
+Try `log.drop_duplicates(keep="last")`. Row 1 survives in place of
+row 0. With `keep=False`, **both** copies disappear, leaving only
+rows 2 and 3. That would erase all evidence of A's measurement at
+8. Remove an extra copy only after confirming what it represents.
+
+Now change the second reading to 5. The complete rows are distinct,
+but the pair `["device", "hour"]` still repeats. Neither keeping the
+first nor keeping the last tells you which measurement is accurate.
+Flag the disagreement and preserve both readings for investigation.
 
 [Learning Data Science §9.2 · Quality checks](https://learningds.org/ch/09/wrangling_checks.html) shows how to check related fields together. If a device takes several
 measurements a day, compare the timestamp along with the serial number.
@@ -382,8 +484,36 @@ With `clean = raw`, both names refer to one table, so correcting
 `clean` also changes `raw`. With `clean.iloc[:-1]`, the source stays
 intact but sample 18 disappears from the result.
 
-Try adding `clean.loc[2, "sample"] = 54` immediately before the
-print calls in the original example. Both tables still have three
+### Check that a second pass makes no further changes
+
+An automated import might rerun after an interruption. Restore the
+original example and append the following lines. Predict whether
+the second pass changes a unit code.
+
+```python
+again = clean.copy()
+again["unit"] = again["unit"].str.strip().str.upper()
+print(again.equals(clean))
+```
+
+The check prints `True`. Once every code is uppercase and has no
+surrounding spaces, another pass leaves the table unchanged. This
+is **idempotence**. In contrast, subtracting a calibration offset of
+2 from every reading on every run would turn 8 into 6 and then 4.
+The program would need the original observations or a record of
+which readings had already been adjusted.
+
+Idempotence alone cannot establish correctness. Replacing every unit
+with `"C"` also gives a stable second result, but it loses the evidence
+that sample 18 was reported in Fahrenheit.
+
+<p class="l01-practice"><strong>Try P22.2</strong> · In <code>practice/lesson22.md</code>, normalize event codes and check a second pass.</p>
+
+### Compare the values that must stay fixed
+
+Return to the original unit correction in experiment C. Add
+`clean.loc[2, "sample"] = 54` immediately before the print calls.
+The row label 2 identifies the third record. Both tables still have three
 rows. The second check fails because one sample replaced another.
 
 For pandas objects, `.equals()` regards missing values in corresponding
@@ -421,7 +551,7 @@ Add `"currency"` to the table's columns and leave the table empty.
 The result becomes `[]`. The names now meet the contract. The test
 has established nothing about the validity of a future amount.
 
-<p class="l01-practice"><strong>Try P22.3</strong> · Check for lost registrations.</p>
+<p class="l01-practice"><strong>Try P22.3</strong> · In <code>practice/lesson22.md</code>, check for changed, reordered or lost registrations.</p>
 
 ## Prepare for Check 5
 

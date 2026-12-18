@@ -29,11 +29,13 @@ HW4 folder. Leave the submitted version on GitHub unchanged.
 | Term | Meaning | Example |
 |---|---|---|
 | **Diff** | A comparison of two versions | One line disappears and a replacement appears below it. |
+| **Commit** | A saved version of the project, with an ID, a message and a link to its history | `git show HEAD` displays the current commit. |
+| **Regression test** | An executable example that fails if a defect returns | An assertion checks that a lookup preserves the route. |
 | **Caller** | Code that asks another component for a result | A planner calls `available()` to get room numbers. |
 | **Supplier** | The component that provides that result | `available()` returns a sequence of rooms. |
 | **Contract** | What the caller must provide and what the supplier guarantees | The caller may read the room numbers and must preserve their order. |
 | **Regression** | Behavior that worked before a change and now fails | Changing a return type breaks an existing caller. |
-| **Adapter** | Code that translates between two interfaces | A reader returns milliseconds and a display expects seconds. |
+| **Adapter** | Code that translates between two interfaces | A clock supplies two timestamps. A display needs one duration. |
 | **Dependency** | A component another part of the system relies on | A report imports a conversion function from a module. |
 
 ### Connect Python expressions to the contract
@@ -44,11 +46,13 @@ HW4 folder. Leave the submitted version on GitHub unchanged.
 | `left, right = pair` | Expects exactly two items. Swapping the items can change their meaning without raising an error. |
 | `min(values, default=None)` | Returns `None` for an empty input. The caller needs a way to handle that result. |
 | `help(function)` | Shows the signature and documentation. Check the units and assumptions against the caller’s code. |
+| `except (AttributeError, IndexError) as error:` | Handles either listed exception and names the exception object `error` inside the handler. |
 | `assert original == before` | Can detect a change in a list of numbers if `before` is a copy. A second name for the same list hides the change. |
+| `@dataclass(frozen=True)` | Python generates an initializer from the declared fields. The resulting record rejects reassignment of those fields. |
 
 ## Read a diff as a change in behavior
 
-### Identify the versions being compared
+### Start with the behavior the caller needs
 
 A planner has two displays. One lists rooms in walking order. The other
 highlights the smallest room number. Both receive the same sequence
@@ -69,9 +73,12 @@ it. The unchanged line identifies `available` as the function to search
 for elsewhere in the project. A caller in another file may be affected
 even if it never appears in this diff.
 
-Git can show changes at several stages. `HEAD` names the commit you
-currently have checked out. The **staging area** holds the changes
-you have selected for your next commit.
+### Choose two versions to compare
+
+`HEAD` names the commit you currently have checked out. The **staging
+area** holds the version you have prepared for the next commit. The
+**working tree** contains the files you can open and edit. Saving a
+file after staging it leaves the staged copy unchanged.
 
 | Command | Evidence | Use in a review |
 |---|---|---|
@@ -80,30 +87,67 @@ you have selected for your next commit.
 | `git diff -- practice/lesson18.py` | Unstaged edits to this file | Review local edits still outside the staging area. |
 | `git diff --staged` | Changes staged for the next commit | Check which edits the next commit will include. |
 
-Suppose you edit the return statement, stage it, then change the
-docstring without staging it. The commands below compare three versions
-of the same tracked file.
+Read the two dashes carefully. In `git diff --staged`, the option
+`--staged` chooses the comparison. In `git diff -- practice/lesson18.py`,
+the separate `--` introduces a path. It limits the output to that file.
+Combine them as `git diff --staged -- practice/lesson18.py` to inspect
+only the staged changes to that file.
 
-| Comparison | What you see in this example |
-|---|---|
-| `git diff` · working files against the staging area | The docstring edit |
-| `git diff --staged` · staging area against the last commit | The return statement edit |
-| `git diff HEAD` · tracked working files against the last commit | Both edits |
+For example, suppose the last two lines of history you inspect are
 
-The next commit includes the staged return statement. A blank `git diff`
-alone would only tell you there were no unstaged changes to tracked
-files. Use `git status --short` to check for staged and untracked files.
+```text
+a47f118 Return an immutable room route
+8b6ed04 Show the lowest room number on the planner
+```
+
+The newer commit appears first. In this example, `git show a47f118`
+reveals the tuple change. The older message suggests another place to
+look. Inspect `git show 8b6ed04` to find the display code, then check
+how that caller uses the route **today**. An earlier commit explains
+where to look. A test on the current code tells you whether it works.
+
+### Predict what will be committed
+
+Go back to the moment before committing the tuple change. You edited
+the return statement, staged it, then updated the docstring and saved
+the file. Select a command to see which two versions it compares.
+
+<div class="l04-map b2-lab b2-code-buttons" data-diff-demo role="group" aria-label="Compare Git versions of the same file">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Choose a Git command"><button type="button">git diff</button><button type="button">git diff --staged</button><button type="button">git diff HEAD</button></div>
+</div>
+<div class="b2-stages">
+<div><strong>HEAD</strong><span>Original docstring</span><span>Returns a list</span><b>Outside comparison</b></div>
+<div><strong>Staging area</strong><span>Original docstring</span><span>Returns a tuple</span><b>From</b></div>
+<div><strong>Working tree</strong><span>Updated docstring</span><span>Returns a tuple</span><b>To</b></div>
+</div>
+<div class="b2-patch" aria-label="Changed lines from the selected comparison">
+<code data-minus data-edit="doc">-    """Return a list of rooms."""</code>
+<code data-minus data-edit="return" hidden>-    return [32, 16, 20]</code>
+<code data-plus data-edit="doc">+    """Return a tuple of rooms."""</code>
+<code data-plus data-edit="return" hidden>+    return (32, 16, 20)</code>
+</div>
+<div role="status" aria-atomic="true">Only the docstring differs between the staging area and the working tree.</div>
+</div>
+
+The staged code returns a tuple, but its docstring still promises a list.
+Stage the documentation change too if both edits belong in the next
+commit. Verify the combined change with `git diff --staged`.
+
+An empty `git diff` only tells you there are no unstaged changes to
+tracked files. Use `git status --short` to check for staged and untracked files.
 In the two status columns, the first reports staged changes and the
 second reports working-file changes. An untracked file appears as `??`.
 
-[Git · Compare changes](https://git-scm.com/docs/git-diff) · [Inspect a commit](https://git-scm.com/docs/git-show)
+[Git · Compare changes](https://git-scm.com/docs/git-diff) · [Inspect a commit](https://git-scm.com/docs/git-show) · [Read the history](https://git-scm.com/docs/git-log)
 
 ### Trace what the caller actually needs
 
 The highlight display passes the result of `available()` to
-`first_room`. Despite its name, the helper must find the smallest room
-number, which may come anywhere in the walking order. Compare these
-two versions on the original list and the proposed tuple.
+`first_room`. The name is ambiguous. The first room on the route
+is 32, but the display must highlight 16, the lowest room number.
+Compare the two implementations on the original list and the proposed
+tuple. Trace both the answer and the sequence left for the other display.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -149,14 +193,15 @@ original = [32, 16, 20]
 try:
     print("answer", first_room(original))
 except (AttributeError, IndexError) as error:
-    print(type(error).__name__, error)
+    print(type(error), error)
 print("original", original)
 ```
 
 The call returns 16. Line 2 sorts the caller's list in place, so the
 last print shows `[16, 20, 32]`. If you change line 5 to a tuple, the
-method lookup fails on line 2. The exception handler then prints the
-error and execution reaches the final line. `min(rooms, default=None)`
+method lookup fails on line 2. The handler prints the exception type
+and message, then execution reaches the final line. The tuple still
+contains the original route. `min(rooms, default=None)`
 returns `16` for either nonempty sequence without reordering it. For
 `[]`, the default supplies `None`.
 
@@ -187,12 +232,18 @@ that still needs a decision.
 | Reproduce the problem | Use the same unsorted numbers as a list and as a tuple. A sorted list hides the side effect. |
 | Resolve an open case | The original caller fails on an empty list. The planner needs a rule for a day with no rooms. |
 
-A review comment gives the author enough information to act.
+A useful comment names the location, gives a reproducible input, explains
+the impact and suggests a change the author can verify. Mark a readability
+suggestion separately so the author can prioritize the failure.
 
-> The tuple protects the route, but `first_room((32, 16, 20))` now fails
-> at `rooms.sort()`. Please use `min` and verify that an unsorted list
-> keeps its walking order too. Please confirm what the planner should
-> display when there are no rooms.
+> **Correctness.** `first_room((32, 16, 20))` now fails at `rooms.sort()`.
+> The highlight display cannot open. Please select the minimum without
+> reordering the route and test both a tuple and an unsorted list.
+> Please confirm the intended display for an empty route.
+
+> **Naming.** `lowest_room_number` would explain why the highlight is 16
+> when the route starts at 32. If we rename the helper, we need to update
+> every caller. We can make that change separately.
 
 ### Verify the repair against the agreed behavior
 
@@ -231,7 +282,13 @@ pass. The first empty input now raises `ValueError` before the display
 can choose its message. Restore `default=None` and rerun the whole cell.
 That sequence demonstrates why the review needs a test for each promise.
 
-<p class="l01-practice"><strong>Try P18.1</strong> · Reproduce a caller’s failure in a test.</p>
+Close the review with evidence. An author could reply, “The helper now
+uses `min`. The tuple test returns 16, the list keeps its original order,
+and the empty route displays `No rooms`. I kept the existing function
+name so the other callers still work.” A reviewer can check each claim
+by reading the new diff and rerunning the tests.
+
+<p class="l01-practice"><strong>Try P18.1</strong> · In <code>practice/lesson18.md</code>, review the changed interface and run a regression test before editing the caller.</p>
 
 ## Document the contract
 
@@ -240,14 +297,18 @@ That sequence demonstrates why the review needs a test for each promise.
 The room display needed an explicit rule for an empty route. Timing
 code needs equally precise rules for units and rounding. The signature
 `def gap(start: int, end: int) -> int` tells a caller to use integers.
-The **docstring**, the string at the start of the function body,
-explains what those integers mean.
+The hints do not check the types, units or order at runtime. The
+**docstring**, the first statement inside this function, tells callers
+what those integers mean. Its first line summarizes the result. The
+paragraph after the blank line states the caller’s obligation and the
+rounding rule.
 
 ```python
 def gap(start: int, end: int) -> int:
-    """Return elapsed seconds between ordered timestamps in milliseconds.
+    """Return the number of whole seconds between two timestamps.
 
-    Drop any partial second. Equal timestamps give zero.
+    Supply milliseconds with start <= end. Drop any partial second.
+    Equal timestamps give zero.
     """
     return (end - start) // 1000
 ```
@@ -267,9 +328,12 @@ gaps indistinguishable to a caller that sees only the result.
 | Project README | How to run a useful check and recognize success | “Run `python -m pytest -q` from the repository root. Every timing test should pass.” |
 
 Run `help(gap)` after defining the function. A caller can read those
-guarantees without opening the source file.
+guarantees without opening the source file. Reversing the arguments
+in `gap(100, 1850)` gives `-2` because floor division rounds down.
+The call violates the stated precondition. If callers need a specific
+exception for reversed times, agree on that rule and test it explicitly.
 
-[Python · Docstring conventions](https://peps.python.org/pep-0257/)
+[Python tutorial · Documentation strings](https://docs.python.org/3.11/tutorial/controlflow.html#documentation-strings) · [Docstring conventions](https://peps.python.org/pep-0257/)
 
 ### Missing and empty can have different meanings
 
@@ -302,6 +366,45 @@ both versions.
 (l18-review-integration)=
 ## Integrate two interfaces
 
+### Read a supplied record class
+
+**Optional reading.** Some interfaces return a record with named
+fields. A **data class** can save the author from writing a repetitive
+initializer. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
+also applies to a class. Python passes the newly defined class to the
+decorator, which adds methods such as `__init__`.
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class StopTime:
+    stop: str
+    minute: int
+
+arrival = StopTime("Oak", 12)
+print(arrival.stop, arrival.minute)
+print(arrival == StopTime("Oak", 12))
+```
+
+The generated `__init__` takes the fields in declaration order. The
+first line of output is `Oak 12`. The second is `True` because the two
+records have the same class and equal field values. Replacing `==` with
+`is` gives `False` because the two calls created separate objects.
+
+The `frozen=True` option prevents assignment to a field after construction.
+Trying `arrival.minute = 15` raises `FrozenInstanceError`. To represent
+a later arrival, create a new record. If a field holds a list, freezing
+the record still allows changes to the contents of that list.
+
+You may also see `from __future__ import annotations` at the start of
+a Python 3.11 file. It postpones evaluation of the type hints. A method
+can mention `list[StopTime]` in a hint even when the file defines
+`StopTime` farther down. A call to `StopTime("Oak", 12)` still requires
+the class to exist when the call runs.
+
+[Python · Data classes](https://docs.python.org/3.11/library/dataclasses.html) · [Postponed annotations](https://docs.python.org/3.11/library/__future__.html)
+
 ### Agree on field order
 
 A service returns a latitude followed by a longitude. The display
@@ -325,59 +428,107 @@ north-south 38
 ```
 
 Line 4 assigns names by position. Swap the names on the left side.
-The display still prints two numbers, but each is on the wrong axis.
+The display prints `east-west 38` and `north-south -104`. Each number
+is on the wrong axis.
 An example such as `(12, 12)` would hide the change. Choose distinct
 values that make the two fields easy to recognize.
 
-### Choose one place to convert units
+### Translate a change at one boundary
 
-A timer returns a pair. The first field, `cached`, is `True` for a
-saved reading and `False` for a live one. The second is a duration in
-milliseconds. The display needs fractional seconds, so the whole-second
-rule from `gap` would lose precision. The **adapter** in `describe`
-converts the duration once, as it prepares the display text.
+A stopwatch display used to receive the duration of a lap in seconds.
+The new clock supplies a dictionary with two timestamps in milliseconds.
+A second caller uses those timestamps to plot the start and finish.
+Changing the clock to return just a duration would break that caller.
 
-<div class="syntax-strip" role="group" aria-label="The adapter receives a raw value in milliseconds and converts it once before passing seconds to a display function.">
-<code><span class="syntax-result">read()</span> → <span class="syntax-iterate">milliseconds / 1000</span> → <span class="syntax-select">display(seconds)</span></code>
-<div class="syntax-key"><span class="syntax-result">Supplier</span><span class="syntax-iterate">Adapter owns conversion</span><span class="syntax-select">Caller expects seconds</span></div>
+Use this process when two components work independently but fail together.
+
+| Step | Apply it to the stopwatch |
+|---|---|
+| 1. Write down the two contracts. | The clock returns `start_ms` and `end_ms`. The display takes a single number of seconds, including fractional seconds. |
+| 2. Trace a case that would reveal a mismatch. | For a start of 1,250 ms and a finish of 4,000 ms, the lap lasted 2,750 ms. Showing the finish time would give 4 seconds. |
+| 3. Choose who should translate. | Leave the clock available to both callers. Put the adapter between the clock and this display. |
+| 4. Check each side and the connection. | Verify the duration, the display text and the effect on the clock record. Include a lap that starts after time zero. |
+
+<div class="syntax-strip" role="group" aria-label="Two timestamps go to elapsed_seconds which sends 2.75 seconds to display.">
+<code><span class="syntax-result">1250 ms, 4000 ms</span> → <span class="syntax-iterate">(4000 - 1250) / 1000</span> → <span class="syntax-select">"2.75 s"</span></code>
+<div class="syntax-key"><span class="syntax-result">Clock record</span><span class="syntax-iterate">Adapter computes seconds</span><span class="syntax-select">Display formats text</span></div>
 </div>
 
-:::{admonition} Browser experiment B · Interpret a status separately
+In `f"{seconds:.2f} s"`, the `f` after the 2 requests fixed-point
+formatting. The `.2` requests two digits after the decimal point.
+For `seconds = 2.756`, the displayed text is `"2.76 s"` and the
+variable still holds `2.756`. The adapter keeps the fractional part.
+Reusing `gap` here would lose it.
+
+:::{admonition} Browser experiment B · Separate calculation from display
 :class: experiment
 
-The first field identifies a saved or live reading. The second holds
-the measured time. Predict each part of the display for `(False, 0)` and
-`(True, 1750)`, then add both pairs to the list on line 6.
+Predict both lines. Change `/` to `//` in the adapter. Identify which
+lap exposes the lost precision and which one still looks right.
 :::
 
 ```{code-cell} python
-def describe(sample):
-    cached, milliseconds = sample
-    source = "saved" if cached else "live"
-    return f"{source} {milliseconds / 1000:g} s"
+def elapsed_seconds(lap):
+    return (lap["end_ms"] - lap["start_ms"]) / 1000
 
-for sample in [(True, 0), (False, 2250)]:
-    print(describe(sample))
+def display(seconds):
+    return f"{seconds:.2f} s"
+
+laps = [
+    {"start_ms": 0, "end_ms": 3000},
+    {"start_ms": 1250, "end_ms": 4000},
+]
+for lap in laps:
+    print(display(elapsed_seconds(lap)))
 ```
 
-| Input | Status from the first field | Seconds from the second field | Display |
+| Lap | Correct display | With floor division | With only the finish time divided by 1,000 |
 |---|---|---|---|
-| `(True, 0)` | saved | 0 | `saved 0 s` |
-| `(False, 2250)` | live | 2.25 | `live 2.25 s` |
-| `(False, 0)` | live | 0 | `live 0 s` |
-| `(True, 1750)` | saved | 1.75 | `saved 1.75 s` |
+| First | `3.00 s` | `3.00 s` | `3.00 s` |
+| Second | `2.75 s` | `2.00 s` | `4.00 s` |
 
-Line 3 chooses the label. Line 4 converts the measurement and uses
-`:g` to omit unnecessary trailing zeros. Discarding false values would
-lose a live reading, a zero duration or both.
+The first lap starts at zero and ends on a whole second. Both mistakes
+survive that test. The second lap separates the two failures. A result
+of `2.00 s` points to discarded precision. A result of `4.00 s` points
+to the missing subtraction.
 
-Before changing a shared supplier, list the other callers. If the
-supplier meets its published contract, a local adaptation can fix one
-caller without changing what the others receive. After adapting the
-caller, review its diff, update its documentation and rerun the
-regression along with a previously passing example.
+After restoring `/`, add these checks at the end of the cell. A failure
+in the first assertion narrows the search to the adapter. If the first
+passes and the second fails, inspect the formatting. The last check
+protects the record that the other caller still needs.
 
-<p class="l01-practice"><strong>Try P18.2</strong> · Adapt a caller to its inputs.</p>
+```python
+lap = laps[1]
+before = lap.copy()
+seconds = elapsed_seconds(lap)
+assert seconds == 2.75
+assert display(seconds) == "2.75 s"
+assert lap == before
+```
+
+Here `2.75` is exactly representable as a binary fraction. For a
+calculation subject to floating-point roundoff, use the approximate
+comparison from [Lesson 15](lesson15.ipynb).
+
+### Diagnose a dependency conflict
+
+Suppose a teammate gets `KeyError: 'start_ms'` before any arithmetic
+runs. Inspect the record at the call site. A record with keys `"start"`
+and `"finish"` describes a different interface. Compare the versions
+of the files that produce and consume it. If they belong to different
+revisions, use the matching versions and rerun the same input. If both
+formats must remain supported, document how to identify each format
+and translate it in one place. Guessing a missing start time of zero
+would silently report `4.00 s` for the second lap.
+
+A missing import occurs earlier. For example, if the terminal can import
+pytest but the VS Code test runner cannot, run
+`python -c "import sys; print(sys.executable)"` in the terminal.
+Compare the printed interpreter path with the one selected in VS Code.
+After selecting the intended environment, open a new terminal there
+and run `python -m pytest --version` to check the dependency.
+
+<p class="l01-practice"><strong>Try P18.2</strong> · In <code>practice/lesson18.md</code>, adapt the caller, document its contract and rerun the test from P18.1.</p>
 
 ## Follow state through a collection
 
@@ -433,7 +584,7 @@ building.
 | One group | Families represented in one room | Add an empty room after a busy one. |
 | One report | All families in the building | Run the report twice on the same input. |
 
-<p class="l01-practice"><strong>Try P18.3</strong> · Check the result of a repeated call.</p>
+<p class="l01-practice"><strong>Try P18.3</strong> · In <code>practice/lesson18.md</code>, use the supplied public method to produce a report and verify that a second run agrees.</p>
 
 ## Troubleshooting
 
@@ -457,7 +608,8 @@ differs from the one you expected.
 ### Trace a reassigned name to the object it now identifies
 
 One file imports a module under an alias and also imports a function
-directly. Predict which binding the assignment on line 4 changes.
+directly. The function `math.ceil` rounds up to the nearest integer.
+Predict which binding the assignment on line 4 changes.
 
 ```{code-cell} python
 import math as numbers
@@ -494,21 +646,28 @@ the next observable state. If a request should be rejected, compare
 the state before and after it. Include a second object to expose
 accidental sharing.
 
-### Keep the winning record with its comparison value
+### Keep a candidate with its comparison value
 
-A walking report needs the path with the highest average speed. A walker
-covers 90 meters in 3 minutes on one path and 120 meters in 6 minutes
-on another. The first speed is 30 meters per minute and the second is
-20. Comparing distances alone would select the slower path. Keep the
-winning path with its speed so you can report which path won.
+A crew wants a replacement panel as close as possible to 50 cm wide.
+Keep the first candidate in a tie. On each row, compute the absolute
+difference from 50, then decide whether to replace the best panel
+seen so far. Predict which of the last two panels wins.
 
-A third path covers 60 meters in 2 minutes, tying the first at 30 meters
-per minute. To keep the first winner, replace the stored path only for a
-strictly greater speed. With `>=`, the third path wins the tie.
+| Panel | Width | Difference from 50 | Best after this panel |
+|---|---:|---:|---|
+| A | 42 cm | 8 cm | A, the first candidate |
+| B | 53 cm | 3 cm | B, a closer fit |
+| C | 47 cm | 3 cm | B, the first equally close fit |
 
-Starting with the first path leaves nine comparisons for ten paths.
-For an empty collection there is no first path. Handle that case before
-indexing and return the empty result specified by the contract.
+Comparing widths alone would select A if you minimized width. Comparing
+signed differences would also pick A because `-8` is less than `-3`.
+Use `abs(width - 50)` for closeness. Replace the best candidate only for
+a **smaller** difference. Using `<=` would give C the tie.
+
+There are two comparisons after choosing the first of three panels.
+Ten panels would need nine. An empty collection has no first candidate,
+so handle that case before indexing. Check the caller’s contract for
+the required result.
 
 ### Pick a skill to rehearse
 
@@ -517,16 +676,16 @@ indexing and return the empty result specified by the contract.
 | Modules and names | Import the same function two ways. Rebind one name and predict both calls. | {ref}`Imports <l11-review-imports>` |
 | Classes and state | Create two objects and change one. Check both after each method call. | {ref}`Instance state <l12-review-state>` |
 | Composition | Trace a container calling its components. Change one component’s result. | {ref}`Composition <l13-review-composition>` |
-| Selection and cost | Change the path order and predict the winner under your tie rule. | {ref}`Selection <l14-review-selection>` |
+| Selection and cost | Swap panels B and C. Predict which panel wins the tie and count the comparisons. | {ref}`Selection <l14-review-selection>` |
 | Tests and debugging | Pick one case from each input group, then check the boundary. Trace a failure to the code or the expectation. | {ref}`Test design <l15-review-tests>` |
 | Refactoring | Extract one repeated calculation. Compare the output and the original inputs before and after. | {ref}`Refactoring <l16-review-refactoring>` |
 | Integration | Trace a changed return shape from supplier to display. Identify where conversion belongs. | {ref}`Field order and units <l18-review-integration>` |
 
 ### Rehearse the workflow
 
-From the HW4 root, run the following commands on your local practice
-work. Read a failure from the assertion back to its inputs, correct
-one problem, then rerun the failing check and the full set.
+From the HW4 root, check one task, run your regression and check the
+whole lesson. Pytest discovers the test you wrote in `practice/lesson18.py`.
+The practice checker also exercises your report. Keep these edits local.
 
 ```sh
 python check.py --task P18.2
@@ -536,6 +695,11 @@ python -m ruff check practice/lesson18.py
 python -m ruff format --check practice/lesson18.py
 git diff -- practice/lesson18.py
 ```
+
+If the regression passes immediately, check whether the input would
+also pass with the old caller. If it fails, compare the expected result
+with the written contract before changing the code. After a repair, run
+both the failing test and the full set. Inspect the diff for unrelated edits.
 
 ## Before PA2
 

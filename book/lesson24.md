@@ -25,15 +25,19 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| Observation | One measured case | One afternoon air sample |
-| Encoding | How a value becomes a visible mark | Wind speed determines horizontal position |
-| Figure | The whole chart returned to the caller | `fig = px.scatter(...)` |
-| Trace | One series of related marks and its drawing instructions | `fig.data[0]` contains the first series |
-| Layout | Settings shared across the figure | Title, axes, legend and margins |
-| Baseline | Reference from which a length or change is measured | A bar starts at zero, a change starts at an earlier reading |
-| Hover label | Details revealed by pointing at a mark | Site name, wind speed and particle count |
+| **Observation** | One measured case | One afternoon air sample |
+| **Encoding** | How a value becomes a visible mark | Wind speed determines horizontal position |
+| **Figure** | The whole chart returned to the caller | `fig = px.scatter(...)` |
+| **Trace** | One series of related marks and its drawing instructions | `fig.data[0]` contains the first series |
+| **Layout** | Settings shared across the figure | Title, axes, legend and margins |
+| **Baseline** | Reference from which a length or change is measured | A bar starts at zero, a change starts at an earlier reading |
+| **Hover label** | Details revealed by pointing at a mark | Site name, wind speed and particle count |
 
 ### From columns to a figure
+
+Use page 1 of the {download}`Plotly quick reference (PDF) <downloads/plotly-quick-reference.pdf>`
+to build a figure and adjust its traces and axes. Page 2 pairs example
+charts with the code that creates them.
 
 A field team records wind speed and airborne particles per litre.
 In Plotly Express, pass the table and two column names to `px.scatter`
@@ -47,14 +51,25 @@ to draw one point for each pair of readings.
 | `px.scatter(df, x="wind", y="count")` | One point per pair of measurements. |
 | `px.bar(df, x="site", y="count")` | Compare lengths across categories. Check the number of rows per site. |
 | `px.line(df, x="hour", y="count", markers=True)` | Connect observations in the order supplied. |
+| `readings.diff()` | For a numeric Series, subtract the preceding value from each value in the current order. |
 | `fig.data[0].x`, `fig.data[0].y` | Inspect values that will be plotted. |
 | `fig.layout.yaxis.title.text` | Read the displayed quantity and its units. |
+| `fig.update_traces(...)` | Change the existing traces. By default, this affects every trace in the figure. |
+| `fig.update_layout(...)` | Change a shared setting such as the figure title. |
+| `fig.add_annotation(x=9, y=20, text="Peak")` | Point out a location on the chart without adding a measurement. |
+| `fig.update_yaxes(...)` | Change a vertical axis setting such as its displayed range. |
 | `fig.show()` | Display a figure after constructing it. |
 
 A column name in quotes tells Plotly which field to read from the table.
 For example, `x="wind"` uses the values in `samples["wind"]`. An axis
 title like `"Wind (km/h)"` is a label for readers. Changing the title
 doesn't convert the values.
+
+Some examples pass sequences directly, as in
+`px.bar(x=["Park", "Hill"], y=[18, 21])`. With no table to look up,
+the first x and y values describe the first bar. The `labels` dictionary
+then uses `"x"` and `"y"` as its keys. With a table, use its column
+names as keys.
 
 (setup-24)=
 ### Install Plotly
@@ -65,10 +80,11 @@ you haven't selected a kernel yet.
 
 ```sh
 python -m pip install plotly==7.2.0 nbformat==5.11.1
-python -c "import plotly, nbformat; print(plotly.__version__, nbformat.__version__)"
+python -c "import plotly; print(plotly.__version__)"
+python -c "import nbformat; print(nbformat.__version__)"
 ```
 
-Look for `7.2.0 5.11.1`. Select the same environment in your notebook
+Look for `7.2.0` and `5.11.1`, respectively. Select the same environment in your notebook
 and restart a running kernel.
 
 The charts on this page have controls and hover labels. To change
@@ -77,6 +93,18 @@ Editing a browser cell leaves the book's charts unchanged.
 
 (l24-review-charts)=
 ## Choose the chart that answers the question
+
+Start by writing down what the reader should compare. Then identify
+the unit of one observation. That tells you whether to plot the rows
+directly or summarize them first.
+
+| Reader’s task | One mark represents | Chart | Check before drawing |
+|---|---|---|---|
+| Compare sites | One site summary | Bar | More than one sample per site requires a rule for combining them. |
+| Look for an association | One pair of measurements | Scatter | Both coordinates must come from the same sample. |
+| Track change over time | One reading at one time | Line with markers | Sort by time within each series before connecting observations. |
+
+### Choose what one mark means
 
 The first survey reports a particle count for each site. The second
 pairs a wind speed with each count. These are different surveys, so
@@ -146,6 +174,13 @@ The `site` column now identifies each sample. Predict which point
 will be furthest right. Read the first trace's coordinates before
 looking at the chart.
 
+| Argument | Where the reader sees its effect |
+|---|---|
+| `x="wind", y="count"` | The point’s horizontal and vertical positions |
+| `hover_name="site"` | The heading when the pointer rests on the point |
+| `labels={"wind": "Wind (km/h)", ...}` | Descriptive axis titles and hover labels |
+| `title="Afternoon samples"` | The title above the plot |
+
 ```python
 import pandas as pd
 import plotly.express as px
@@ -172,10 +207,32 @@ order. Hill, the second row, lies furthest right because its wind
 speed of 11 km/h is the largest. Hover over that point to see Hill's
 name and particle count of 19 per litre.
 
-The chart uses one trace because all three points belong to one series.
-Try adding `color="site"`. Now inspect `len(fig.data)` and
-`[t.name for t in fig.data]`. The three site names create three
-traces. Reading only `fig.data[0]` would miss two sites.
+To supply additional detail on demand, insert
+`samples["hour"] = [13, 14, 15]` just before calling `px.scatter`,
+then add `hover_data=["hour"]` to the call. Hill now shows hour 14
+when you point to it. Its coordinates remain `(11, 19)`. An extra
+hover field lets a reader inspect a particular sample without adding
+another axis or labeling every point.
+
+[Plotly · Hover text and formatting](https://plotly.com/python/hover-text-and-formatting/)
+
+### Follow a row into the figure
+
+In the original run, `fig.data` is a tuple containing one trace.
+`fig.data[0]` selects that trace. The trace holds the x and y coordinates
+in two arrays. Locate Hill by following the second row into each array.
+
+| Site | Row position | x coordinate | y coordinate |
+|---|---:|---|---|
+| Park | 0 | `trace.x[0]` → 6 | `trace.y[0]` → 23 |
+| Hill | 1 | `trace.x[1]` → 11 | `trace.y[1]` → 19 |
+| Mall | 2 | `trace.x[2]` → 8 | `trace.y[2]` → 21 |
+
+Try adding `color="site"` to `px.scatter`. Inspect `len(fig.data)`
+and `[t.name for t in fig.data]`. The three site names create three
+traces named `"Park"`, `"Hill"` and `"Mall"`. Hill now has its own
+one-point trace. Its x coordinate is `fig.data[1].x[0]`. Reading
+only the first trace would miss two sites.
 
 :::{admonition} Browser experiment A · Follow a line through the samples
 :class: experiment
@@ -192,17 +249,30 @@ for start, end in zip(samples, samples[1:]):
 ```
 
 `samples[1:]` starts at the second observation. Pairing it with
-`samples` gives each point and its successor. The line runs from
+`samples` gives each point and its successor. Here the lists have
+lengths three and two. The default `zip` stops at the shorter one,
+exactly when the final point runs out of successors. Using
+`strict=True` here would raise `ValueError` after the two pairs.
+The line runs from
 6 to 11 km/h, then back from 11 to 8. Sorting the pairs puts them
 in order by wind speed, 6 to 8 to 11. Either path connects distinct
 sites. We have no timestamps to establish a sequence or evidence that
 wind caused the differences in particle counts. Points alone show the
 measured pairs without implying a path.
 
+The same ordering decision matters when computing a change.
+For `wind = pd.Series([6, 11, 8])`, `wind.diff()` gives a missing
+first entry followed by `5` and `-3`. The first entry has no previous
+value. Reordering the speeds to `[6, 8, 11]` gives a missing entry,
+`2` and `3`. The second calculation describes gaps between sorted
+speeds. Neither calculation measures a change over time at one site.
+
+[pandas · Differences between successive values](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.diff.html)
+
 [Plotly Express overview](https://plotly.com/python/plotly-express/) ·
 [Connecting points in a line chart](https://plotly.com/python/line-charts/)
 
-<p class="l01-practice"><strong>Try P24.1</strong> · Compare units in plant measurements.</p>
+<p class="l01-practice"><strong>Try P24.1</strong> · In <code>practice/lesson24.md</code>, check which units appear in the plant observations.</p>
 
 ## Read the baseline before comparing lengths
 
@@ -261,8 +331,10 @@ that excess explicitly and label the axis “Particles per litre above 15.”
 
 ### Change an axis without editing the table
 
-Change the lower end of the range to 15, then print the data and
-range again.
+Run the notebook cell with the lower bound at zero. Then replace
+`range=[0, 30]` with `range=[15, 30]` and rerun. Predict which part
+of the printed output will change. The selector below lets you see
+the two scales without changing the notebook.
 
 ```python
 import plotly.express as px
@@ -316,8 +388,9 @@ first so the chart has exactly one row per site.
 
 ### Place related bars around a category
 
-Use a separate column to identify which series each row belongs to.
-In this notebook example each site has a morning and evening reading.
+Each site now has a morning and an evening reading. The `period`
+column identifies the series. Read across each row first. Then
+trace the two rows marked `"AM"` into the first series.
 
 ```python
 import pandas as pd
@@ -340,6 +413,11 @@ The printed result is `[('AM', ['Alpha', 'Beta']), ('PM', ['Alpha', 'Beta'])]`.
 Both traces use the same sites. In grouped mode the AM trace comes
 first, so the left bar of each pair gives the morning reading.
 
+| Trace | Table positions | x values | y values |
+|---|---|---|---|
+| AM | 0, 1 | Alpha, Beta | 4, 9 |
+| PM | 2, 3 | Alpha, Beta | 6, 7 |
+
 Switch to stacked bars. The tops reach 10 at Alpha and 16 at Beta.
 Each height is a sum of two concentrations measured at different
 times. Neither height is a measured concentration or a daily average.
@@ -348,7 +426,7 @@ decreased from 9 to 7.
 
 [Plotly bar charts](https://plotly.com/python/bar-charts/)
 
-<p class="l01-practice"><strong>Try P24.2</strong> · Measure growth from a starting value.</p>
+<p class="l01-practice"><strong>Try P24.2</strong> · In <code>practice/lesson24.md</code>, measure growth relative to the initial height.</p>
 
 ## Return a figure the caller can inspect
 
@@ -361,8 +439,7 @@ application can reuse it.
 ### Check the meaning of a label
 
 A figure stores axis labels separately from the values in a trace.
-This small example uses a dictionary and a list to show why that
-matters. The distances are in kilometres. Change only the label to
+The distances in this example are in kilometres. Change only the label to
 `"Distance (m)"` and predict the last value.
 
 ```{code-cell} python
@@ -388,8 +465,8 @@ A chart test needs to check the units and the plotted values together.
 
 The rooftop sensor now supplies one reading per hour. Time gives the
 samples a meaningful order, so a line can show how the count changed.
-Identify the line that controls whether the caller displays the
-chart or saves it.
+Trace the figure from its creation inside `trend` to its display in
+the notebook. The caller needs the figure to inspect the units.
 
 ```python
 import plotly.express as px
@@ -407,6 +484,11 @@ print(chart.data[0].y.tolist())
 print(chart.layout.yaxis.title.text)
 chart.show()
 ```
+
+The argument `markers=True` puts a dot at each measured time.
+`fig.update_traces` changes the single trace in this figure.
+`name="Rooftop"` supplies its legend entry and `showlegend=True`
+asks Plotly to display that entry.
 
 `trend` returns a fresh figure on each call. The two print statements
 let the caller check `[13, 20, 18]` and `"Particles per litre"` before
@@ -439,10 +521,21 @@ before plotting.
 
 ### Customize one trace with graph objects
 
-Plotly Express returns a `plotly.graph_objects.Figure`. You can keep
-that figure and add a differently styled trace. For a comparison with
-the prior morning, run this cell **after** the `trend` definition in
-the same notebook.
+Plotly Express returns a `plotly.graph_objects.Figure`. In starter
+code, `from plotly.graph_objects import Figure` lets a function use
+`-> Figure` as its return hint. For manual control of a trace, the
+usual import is `import plotly.graph_objects as go`.
+
+| Operation | Result |
+|---|---|
+| `px.line(...)` | A figure with at least one trace for these readings |
+| `go.Figure()` | An empty figure that can receive traces |
+| `go.Scatter(...)` | A single trace. The `mode` option selects points, lines or both. |
+| `chart.add_trace(previous)` | Append the trace to the existing figure. |
+
+Keep the figure from Express and add a second trace with its own
+drawing instructions. For a comparison with the prior morning, run
+this cell **after** the `trend` definition in the same notebook.
 
 ```python
 import plotly.graph_objects as go
@@ -467,15 +560,45 @@ the comparison series. The printed names are `['Rooftop', 'Previous morning']`.
 hide and restore one series. The dashed line and diamond markers
 identify the previous morning even without color.
 
+The dictionaries `line={"dash": "dash"}` and
+`marker={"symbol": "diamond"}` style only `previous`. Calling
+`chart.update_traces(name="Rooftop")` after adding it would rename
+**both** traces, leaving the legend ambiguous. To change the shared
+heading instead, insert `chart.update_layout(title="Two mornings")`
+before `chart.show()`. Inspect `chart.layout.title.text`. It now reads
+`"Two mornings"` and the two distinct trace names remain intact.
+
 At 9 a.m. the rooftop reading is 20 and the previous morning's
 reading is 14, a difference of 6 particles per litre. The lines
 connect the samples. We have no measurements between those times.
 
+### Attach a note to a measurement
+
+An **annotation** is a note on the figure. In the same notebook,
+mark the highest rooftop reading. Predict whether the note changes
+the number of traces.
+
+```python
+chart.add_annotation(x=9, y=20, text="Peak", showarrow=True)
+print(len(chart.data), chart.layout.annotations[0].text)
+chart.show()
+```
+
+The result is `2 Peak`. The arrow points at the data coordinates
+`(9, 20)`. Plotly stores the note in the layout, so the two traces
+keep all their original measurements. Changing the axis range can move
+that point off screen. For a note that belongs to the whole plotting
+area, `xref="paper"` and `yref="paper"` use fractions of its width
+and height, from 0 at the lower left to 1 at the upper right.
+
+[Plotly · Text and annotations](https://plotly.com/python/text-and-annotations/)
+
 [Learning Data Science §11.6 · Figures and traces](https://learningds.org/ch/11/viz_plotly.html) ·
+[Figure structure](https://plotly.com/python/figure-structure/) ·
 [Graph objects](https://plotly.com/python/graph-objects/) ·
 [Creating and updating figures](https://plotly.com/python/creating-and-updating-figures/)
 
-<p class="l01-practice"><strong>Try P24.3</strong> · Check both growth curves.</p>
+<p class="l01-practice"><strong>Try P24.3</strong> · In <code>practice/lesson24.md</code>, return a figure that lets a reader compare both growth curves.</p>
 
 ## Troubleshooting a chart
 

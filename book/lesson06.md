@@ -45,8 +45,11 @@ kernelspec:
 | `def` | Defines the function. The parameter list names the inputs each call receives. |
 | `return` | Ends the current call and sends a value back to the caller. |
 | `None` | Can signal that a result is absent. Python also returns `None` when a function reaches the end without returning a value. |
-| `isinstance(node, str)` | Returns `True` if `node` is a string, including an empty string. |
+| `type(node) is str` | Check whether the exact type of this entry is `str`. Even an empty string has that type. |
 | `divmod(total, 60)` | Returns the quotient and remainder as a pair of integers when `total` is an integer. |
+| `words = heading.split()` | Return a list of words separated by whitespace. |
+| `", ".join(names)` | Return a single string with a comma and space between names. |
+| `pending.extend(items)` | Add each item to the end of the list. |
 | `pending.pop()` | Removes and returns the last item in a nonempty list. |
 
 ## Function interfaces
@@ -235,6 +238,55 @@ line 13 prints `caller width: 10`.
 
 [Python tutorial · Scopes and namespaces](https://docs.python.org/3.11/tutorial/classes.html#python-scopes-and-namespaces)
 
+(passing-text-between-helpers)=
+### Choosing between `split` and `join`
+
+Start with the type of result the caller needs. A word counter needs a
+list of words. A report heading needs a single string.
+
+**From a string to a list.** A headline can have extra spaces for
+alignment. Those spaces should add nothing to the word count.
+
+```{code-cell} python
+heading = "  Wind   and  Rain "
+words = heading.split()
+print(words)
+print(len(words))
+```
+
+Line 3 prints `['Wind', 'and', 'Rain']` and line 4 prints `3`. With no
+argument, `split()` treats a run of whitespace as one separator and
+ignores whitespace at the ends. Try a heading with only spaces. It
+contains zero words.
+
+**From a list to a string.** A report has a list of authors. To print
+a byline, put the separator to the left of the dot and pass the list
+of strings to `join`.
+
+```{code-cell} python
+names = ["Chen", "Silva", "Reed"]
+byline = ", ".join(names)
+print(byline)
+```
+
+The result is `Chen, Silva, Reed`. Three names need two separators.
+With only `["Chen"]`, the result is `"Chen"`. With `[]`, the result
+is `""`.
+
+**When empty fields matter.** Giving `split` an explicit separator
+changes how it handles adjacent separators. In a row of instrument
+data, two commas in a row can mark a missing field.
+
+| Expression | Result | Why |
+|---|---|---|
+| `"N   E".split()` | `["N", "E"]` | Repeated whitespace separates two words. |
+| `"N,,E".split(",")` | `["N", "", "E"]` | The two commas enclose an empty field. |
+| `"".split()` | `[]` | There are no words. |
+| `"".split(",")` | `[""]` | There is one empty field. |
+
+Use an explicit separator when empty fields carry meaning. For a CSV
+file that allows quoted commas, use the CSV reader from Lesson 3.
+
 <p class="l01-practice"><strong>Try P6.1</strong> · Format text to a specified width.</p>
 
 ## Decomposition and refactoring
@@ -389,10 +441,10 @@ A search needs to determine whether a folder contains a file named
 levels can vary. A loop over just the top folder would miss files
 farther down.
 
-We can model this search in memory. A **string** represents one file.
-A **list** represents a folder, and its items are the entries directly
-inside it. The names `archive`, `flight`, `empty` and `root` let us
-refer to those lists in Python.
+The example uses exactly two built-in types. Each `str` represents
+one file and each `list` represents a folder. Its items are the
+entries directly inside that folder. The names `archive`, `flight`,
+`empty` and `root` let us refer to those lists in Python.
 
 ```python
 archive = ["log.csv"]
@@ -453,7 +505,7 @@ can skip once a call succeeds.
 
 ```{code-cell} python
 def contains_file(node, target):
-    if isinstance(node, str):
+    if type(node) is str:
         return node == target
     if not node:
         return False
@@ -609,17 +661,26 @@ differs. When the search reaches `"map.pdf"`, the call stack tells us
 | Python’s search frames | `root`, `flight`, `"map.pdf"` | The file call returns. The loop in `flight` resumes with `archive`. |
 | The loop’s `pending` list | `"brief.txt"`, `empty`, `archive` | The loop pops `archive` next. It has already popped `"map.pdf"`. |
 
-In a Python list, use the right end as the top of the stack.
-`pending.pop()` removes and returns the last entry. To push all
-the children, `pending.extend(node[::-1])` adds them in reverse
-order. That leaves the first child on top, ready for the next pass.
+Use the right end of a Python list as the top of the stack.
+`pending.pop()` removes and returns the last entry. To add work,
+decide whether you have one entry or several. Start each row below
+with `pending = []` and `node = ["a.txt", "b.txt"]`.
+
+| Operation | New contents of `pending` | What the next `pop()` returns |
+|---|---|---|
+| `pending.append(node)` | `[["a.txt", "b.txt"]]` | The entire folder |
+| `pending.extend(node)` | `["a.txt", "b.txt"]` | `"b.txt"` |
+| `pending.extend(node[::-1])` | `["b.txt", "a.txt"]` | `"a.txt"` |
+
+The search needs to visit each child separately. Reversing the order
+before `extend` puts the first child on top, ready for the next pass.
 
 ```{code-cell} python
 def contains_file_loop(root, target):
     pending = [root]
     while pending:
         node = pending.pop()
-        if isinstance(node, str):
+        if type(node) is str:
             if node == target:
                 return True
         else:

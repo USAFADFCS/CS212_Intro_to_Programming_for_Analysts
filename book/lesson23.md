@@ -44,6 +44,7 @@ in its VS Code terminal before checking Lesson 23.
 | **Validation** | Test the conditions a stage needs or promises | Require a page count column before filtering. |
 | **Configuration** | Values that specify how a particular run should behave | Source path, output directory and page limit |
 | **Snapshot** | A report that describes one state of the data | Today's list of books over 70 pages |
+| **Path** | A location in the filesystem | `raw/items.csv` names a file inside the `raw` directory. |
 | **Reproducibility** | The ability to obtain a result again from the recorded inputs, rules and environment | Rebuild a shelf report starting from the original export. |
 
 ### Reading and writing a table
@@ -58,7 +59,10 @@ separate so you can rerun the program on the original data.
 | `dtype={"shelf": str}` | Read identifiers in that column as text. |
 | `na_values=["?"]` | Treat a question mark as an additional missing-value marker. |
 | `usecols=["shelf", "pages"]` | Select named fields when reading. |
-| `Path("raw") / "items.csv"` | Build a filesystem path without opening the file. |
+| `for row in d.itertuples(index=False):` | Visit the rows in their current order. Read each field by name, leaving out the row index. |
+| `from pathlib import Path` | Import the standard library class for representing file and directory locations. |
+| `Path("raw") / "items.csv"` | Join a directory and filename to build a path without opening the file. |
+| `pd.to_numeric(values, errors="raise")` | Raise an exception for text that cannot be converted to a number. Already missing entries can stay missing. |
 | `report.to_csv(index=False)` | Return CSV text, omitting the pandas index. |
 | `report.to_csv(target, index=False)` | Write the CSV file at the supplied path. |
 
@@ -83,6 +87,22 @@ contains `4` instead of `"004"`, changing the report writer is too late.
 Inspect the input and output of the earliest stage that could have
 changed the value.
 
+### Trace one row and one decision
+
+Follow these two lines from an export. The report needs a single
+header even if every item has an unknown page count.
+
+| Raw CSV line | After extraction | Decision at 70 pages | Written record |
+|---|---|---|---|
+| `004,81` | Shelf `"004"`, pages `81.0` | `81.0 > 70` is true. | `004,81.0` |
+| `012,?` | Shelf `"012"`, pages `NaN` | There is no known length to compare. | No record |
+
+Now replace `?` with `-2`. A filter alone would quietly drop the
+second row again. A validation step has a different job. A negative
+page count violates the catalog's rules, so this time the program
+must stop before publishing **any** rows. The librarian can still
+use the previous report while the source is corrected.
+
 ## Extract the right fields and types
 
 ### Read identifiers as text
@@ -91,6 +111,12 @@ A parser uses the values it sees to infer types. A digit-only shelf
 column can look like a collection of integers. Once the parser replaces
 `"004"` with 4, converting it to a string gives `"4"`. The original
 width could have been one, three or more characters.
+
+Two options in `pd.read_csv` act at different levels. In
+`dtype={"shelf": str}`, the dictionary maps a **column name** to a
+type. The value `str` is the type itself. In `na_values=["?"]`, the
+list supplies extra **field values** that mean missing across the file.
+Here `"?"` is reserved for that purpose.
 
 :::{admonition} Browser experiment A · Read the same file twice
 :class: experiment
@@ -166,7 +192,38 @@ If you ask for `"costs"` instead of `"cost"`, `read_csv` raises
 
 [pandas · Reading CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.read_csv.html)
 
-<p class="l01-practice"><strong>Try P23.1</strong> · Inspect a photo archive header.</p>
+### Pass one record at a time to another function
+
+Suppose a label printer expects the name and cost of one item at a
+time. A plain `for` loop over a DataFrame visits its **column names**.
+To feed the printer, use `itertuples`. It produces one named tuple
+per row. A named tuple lets you read a field by its column name.
+
+```{code-cell} python
+import pandas as pd
+
+items = pd.DataFrame({"name": ["pen", "pad"], "cost": [2, 5]}, index=[7, 3])
+for column in items:
+    print(column)
+for row in items.itertuples(index=False):
+    print(row.name, row.cost)
+```
+
+| Loop | First line printed | Second line printed |
+|---|---|---|
+| `for column in items` | `name` | `cost` |
+| `for row in items.itertuples(index=False)` | `pen 2` | `pad 5` |
+
+To include the row label, remove `index=False` and print
+`row.Index, row.name, row.cost`. The first line of that loop becomes
+`7 pen 2`. The index identifies the record even though its position
+in the table is zero. Use a column operation for a calculation such
+as doubling every cost. Reach for a row loop when the next operation
+needs a single record or depends on earlier rows.
+
+[pandas · Iterating over rows with named fields](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.itertuples.html)
+
+<p class="l01-practice"><strong>Try P23.1</strong> · In <code>practice/lesson23.md</code>, check a photo archive header before reading its records.</p>
 
 ## Separate policy from file handling
 
@@ -186,8 +243,8 @@ of `select`.
 
 ```python
 def select():
-    take = items.pages > cutoff
-    return items.loc[take]
+    take = items["pages"] > cutoff
+    return items.loc[take].copy()
 ```
 
 The call `select()` looks the same even if another part of the
@@ -281,7 +338,7 @@ it in the agreed column list.
 
 [pandas · Writing CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.to_csv.html)
 
-<p class="l01-practice"><strong>Try P23.2</strong> · Test a caption transformation.</p>
+<p class="l01-practice"><strong>Try P23.2</strong> · In <code>practice/lesson23.md</code>, normalize captions independently of the file reader.</p>
 
 ## Build a repeatable report
 
@@ -299,10 +356,35 @@ previous report as a new source.
 | `shelves.py` | Program | The revision and package versions |
 | `reports/large.csv` | Generated output | The expected header, order and reference totals |
 
-A relative path starts at the process's working directory. Inspect
-`Path.cwd()` if the same program finds its file in one terminal and
-fails in another. `Path("reports").mkdir(exist_ok=True)` creates the
-directory if it is missing. Building a path alone writes nothing.
+### Resolve a path before opening a file
+
+In Lesson 15, the `tmp_path` fixture supplied a path. To choose one
+yourself, import `Path` from `pathlib`. A **relative path** starts at
+the process's working directory, which can differ from the folder
+containing the script. An **absolute path** gives the full location.
+
+```python
+from pathlib import Path
+
+source = Path("raw") / "items.csv"
+print(Path.cwd())
+print(source.resolve())
+```
+
+From a folder named `library`, the second path ends in
+`library/raw/items.csv`. Move into `raw` and run the same code again.
+Now it ends in `library/raw/raw/items.csv`. The expression has not
+changed. The starting directory has. By default, `resolve()` can show
+that absolute location even when the file is missing.
+
+| Expression | Effect |
+|---|---|
+| `source: Path` in a signature | The caller should supply a path object. A plain string has no `resolve` method. |
+| `source.stem` | Return `"items"`, the filename with its last suffix removed. |
+| `Path("reports").mkdir(exist_ok=True)` | Create the folder or accept an existing directory of that name. |
+
+`open`, `pd.read_csv` and `to_csv` all accept a path directly.
+Constructing the path itself creates neither a file nor a directory.
 
 ### Run the stages in order
 
@@ -315,11 +397,10 @@ shelf,pages
 012,?
 ```
 
-Save the `long_items` function from experiment B above the following
-code in `shelves.py`. Run `python shelves.py` from the scratch folder.
-
-The report accepts nonnegative numeric page counts, skips unknown
-lengths and keeps qualifying records in source order.
+Save the following program in `shelves.py`. Insert the `long_items`
+function from experiment B just below the imports. Run `python shelves.py`
+from the scratch folder. Predict how many times the program reads the
+catalog and when it first opens the destination.
 
 ```python
 from pathlib import Path
@@ -349,17 +430,34 @@ if __name__ == "__main__":
     shelf_report(source, target, limit=70)
 ```
 
-The main block supplies two paths and the limit 70. The path check
-guards against overwriting the original catalog. `read_catalog` uses
-`usecols` to catch a missing field and `pd.to_numeric` to reject
-unrecognized text. It also rejects negative counts. The separate
-column check in `long_items` protects calls with tables from other
-sources.
+`pd.to_numeric` with `errors="raise"` rejects a word such as `"long"`.
+An existing `NaN` survives conversion. For `[81.0, NaN]`, `pages < 0` gives two false
+flags, so `.any()` is false. Changing the second value to `-2`
+changes that flag to true and stops the run.
+
+The main block supplies two paths and the limit 70. Follow the call
+to `shelf_report` in execution order.
+
+| Statement in the function | Effect on this run | Reason the run could stop here |
+|---|---|---|
+| `source.resolve() == target.resolve()` | The catalog and report paths are different. | Both paths identify the same resolved name. |
+| `items = read_catalog(source)` | Read the CSV once and validate both records. | A required column is missing or a recorded length is invalid. |
+| `report = long_items(items, limit)` | Select shelf `"004"` from the table in memory. | A caller supplied a table without the expected columns. |
+| `report.to_csv(target, index=False)` | Open the destination for the first time and write the report. | The output directory is missing or the file is locked. |
+
+The source reader validates its own file. The column check in
+`long_items` also protects a caller that built a table another way.
 
 Open `reports/large.csv`. The header is `shelf,pages` and the single
 record is `004,81.0`. The unknown length for shelf 012 became `NaN`
 at extraction, so its comparison with 70 was false. The missing
 value also explains why pandas stored 81 as a floating-point number.
+
+Try two reruns. First change only the limit to 81. The new file
+contains just the header because the comparison is strict. Restore
+the limit to 70 and change `?` to `-2`. This run raises `ValueError`
+and leaves the header-only file from the previous run in place.
+Restore the original CSV before continuing.
 
 ### Handle a failure where a decision is possible
 
@@ -377,8 +475,9 @@ except ValueError as exc:
     print("Check the catalog", exc)
 ```
 
-A missing input file raises `FileNotFoundError`. If the output
-directory is missing, pandas can raise the more general `OSError`
+A missing input file raises `FileNotFoundError`. The name `exc`
+refers to the exception, and `exc.filename` identifies the missing
+path. If the output directory is missing, pandas can raise the more general `OSError`
 when `to_csv` checks the parent directory. The first `except` branch
 catches the missing input but misses the broader `OSError`.
 To diagnose other file errors, add an
@@ -470,17 +569,17 @@ distinguish them.
 
 [Python · Working with paths](https://docs.python.org/3.11/library/pathlib.html)
 
-<p class="l01-practice"><strong>Try P23.3</strong> · Rebuild a photo index.</p>
+<p class="l01-practice"><strong>Try P23.3</strong> · In <code>practice/lesson23.md</code>, rebuild a photo index and check the file after a second run.</p>
 
 ## Diagnose a pipeline by stage
 
-| Symptom | First observation to inspect |
+| Symptom | Likely cause and a check |
 |---|---|
-| Shelf identifiers lost zeros | The values immediately after parsing |
-| A filter rejects a numeric comparison | The column dtype and original missing markers |
-| A valid empty report has no header | The columns of the selected frame before writing CSV text |
-| Totals double on a second run | Whether the output is appended or read back as a source |
-| A report appears in an unexpected folder | The working directory and the resolved destination path |
+| Shelf identifiers lost zeros | The parser inferred numbers. Inspect `items["shelf"].tolist()` immediately after reading. |
+| A numeric comparison raises `TypeError` | A text marker may have survived parsing. Compare `items.dtypes` and the original spelling of each missing marker. |
+| An empty report has no header | A new empty frame can lose its columns. Inspect `report.columns` just before writing. |
+| Totals double on a second run | Check for append mode. If the writer replaces the file, check whether the reader also includes old reports. |
+| A report appears in an unexpected folder | A relative path depends on the working directory. Print `Path.cwd()` and `target.resolve()`. |
 
 Use the smallest input that reaches the suspected stage. A two-row
 DataFrame can test the comparison at 70 and 71 without reading a file.

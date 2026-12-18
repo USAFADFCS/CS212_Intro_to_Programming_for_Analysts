@@ -40,7 +40,9 @@ preparation. Keep the submitted version unchanged.
 | Keyword or expression | What to check |
 |---|---|
 | `assert condition` | In a normal Python run, a false condition raises `AssertionError`. A true condition produces no output. |
-| `type(actual) is int` | Check for the exact type `int`. A Boolean can equal an integer. |
+| `type(actual) is int` | Require exactly the built-in `int` type. This excludes Booleans. |
+| `isinstance(actual, int)` | Accept `int` and its subclasses. This includes `True` and `False`. |
+| `Callable[[str], str]` | A function that accepts one string and returns a string. |
 | `actual is None` | Check that the function returned `None`. This excludes `0` and `""`. |
 | `repr(actual)` | Show quotes and escapes so an empty string or newline is visible. |
 | `assert condition, message` | If the condition is false, Python includes the message in the `AssertionError`. |
@@ -99,9 +101,15 @@ whole returned string with `"ol"`. Checking its length alone would let
 
 ### Values can compare equal while types differ
 
-The requirement here is an integer count. For a one-item list, a
-function that returns `True` passes the test `actual == 1`. That
-comparison checks the value but cannot enforce the required type.
+When a requirement specifies an **exact type**, check it with
+`type(actual) is int` for an integer, `type(actual) is str` for a
+string, and so on. Use `isinstance` when subclasses should also pass.
+
+Suppose a function must return the number of items as a built-in
+`int`. A Boolean tells you only whether the list contains any items.
+For a one-item list, `True == 1` passes a value check. And because
+`bool` is a subclass of `int`, `isinstance(True, int)` passes too.
+An exact type check can detect the mistake.
 
 :::{admonition} Browser experiment A · Check the value and the type
 :class: experiment
@@ -111,7 +119,7 @@ Run the cell with `len(items)`. Change only line 2 to
 :::
 
 ```{code-cell} python
-def count_items(items):
+def count_items(items) -> int:
     return len(items)
 
 actual = count_items(["blue"])
@@ -120,26 +128,27 @@ assert actual == 1
 assert type(actual) is int
 ```
 
-| Expression on line 2 | Value and type | Line 6 · `actual == 1` | Line 7 · `type(actual) is int` |
+| Result | `actual == 1` | `isinstance(actual, int)` | `type(actual) is int` |
 |---|---|---|---|
-| `len(items)` | `1 <class 'int'>` | Pass | Pass |
-| `bool(items)` | `True <class 'bool'>` | Pass | Fail |
+| `1` from `len(items)` | `True` | `True` | `True` |
+| `True` from `bool(items)` | `True` | `True` | `False` |
 
-`len` reports how many items the list contains. `bool` reports whether
-it contains any items. In Python, `True == 1` evaluates to `True`, so
-the first assertion passes for either implementation. The traceback for the edited
-version points to line 7. The function returned a Boolean.
+With `return bool(items)`, the `-> int` hint leaves the result
+unchanged. The value check on line 6 passes because `True == 1`.
+Line 7 raises `AssertionError` because the type of `True` is `bool`.
+Replace the last line with `assert isinstance(actual, int)` and run
+again. Both checks now pass, even though the function returns a
+Boolean. Restore the exact check for this count.
 
-Even `isinstance(True, int)` is true because `bool` is a subclass of
-`int`. Use an exact type check when the requirement specifies that
-type. If the requirement accepts either `1` or `1.0`, requiring an
-`int` would reject a valid result.
+Let the requirement guide the test. If either `1` or `1.0` is a valid
+answer, requiring exactly `int` would reject a correct result.
 
 Keep `return bool(items)` and try `["blue", "red"]` with an expected
 count of `2`. Now line 6 fails first because `True` does not equal `2`.
 Python stops at that assertion before it can check the type.
 
-[Python · Boolean values](https://docs.python.org/3.11/library/functions.html#bool)
+[Python · `isinstance`](https://docs.python.org/3.11/library/functions.html#isinstance)
+· [Boolean values](https://docs.python.org/3.11/library/functions.html#bool)
 · [The type of an object](https://docs.python.org/3.11/library/functions.html#type)
 
 ## Testing a supplied function
@@ -226,14 +235,43 @@ pass. Leave failures uncaught in your tests so the checker can report them.
 
 ### Read the callable type in practice
 
-The `check_tail` test takes a function with one string argument. In P9.1, the
-supplied function takes two arguments. Read the inner brackets of
-`Callable` as the input types and the final part as the return type.
+Read the return type of **each function** in the test header.
+Here `candidate` should return a string. The test `check_tail`
+checks that string and returns `None` when it finishes.
 
-| Type hint | What the test can call | Possible result |
+```python
+from collections.abc import Callable
+
+def check_tail(candidate: Callable[[str], str]) -> None:
+    assert candidate("tool") == "ol"
+    assert candidate("x") == "x"
+```
+
+The import makes the type name `Callable` available. In the header,
+the inner brackets list the types of the arguments that the test
+will supply.
+
+<div class="syntax-strip" role="group" aria-label="The supplied function takes one string and returns a string. The test itself returns None.">
+<code>def check_tail(candidate: Callable[<span class="syntax-iterate">[str]</span>, <span class="syntax-result">str</span>]) <span class="syntax-select">-&gt; None</span>:</code>
+<div class="syntax-key"><span class="syntax-iterate">Input to candidate</span><span class="syntax-result">Result from candidate</span><span class="syntax-select">Result from check_tail</span></div>
+</div>
+
+In P9.1 the supplied function takes two arguments.
+
+| Type hint | How to call the function | Expected result type |
 |---|---|---|
 | `Callable[[str], str]` | `candidate(text)` | A string |
 | `Callable[[str, int], str \| None]` | `masker(text, width)` | A string or `None` |
+
+Like the {ref}`type hints in Lesson 2 <l02-type-hints>`, a `Callable`
+hint describes the expected types. Python does not enforce the hint
+when you pass a function to `check_tail`. The call and the assertion
+can fail for different reasons.
+
+- If `candidate("tool")` returns the integer `2`, the call succeeds.
+  The assertion comparing `2` with `"ol"` catches the wrong result.
+- If `candidate` requires two arguments, the call itself raises
+  `TypeError` because the test supplied only one.
 
 If the contract requires `None`, use `assert actual is None`.
 An empty string also evaluates to false, so `assert not actual` would
@@ -472,50 +510,69 @@ row. A `for` loop gets its next item directly from `sizes`. Forgetting
 to increment `inspected` would give an incorrect count, but the loop
 would still advance.
 
-### Record a run that reaches the end of the data
+### Track when an upload pauses and resumes
 
-A **run** is an uninterrupted sequence of qualifying items. On a failed
-condition, the current length resets. The best length still represents
-everything seen so far. Predict both values at the last two positions.
+A device starts uploading a file. It pauses the upload when the signal
+drops to one bar or less. It resumes the upload at three or more bars.
+At two bars the device keeps its previous state. This prevents a
+signal fluctuating between one and two bars from repeatedly restarting
+the upload.
 
-| Observation | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---:|---:|---:|---:|---:|---:|
-| Meets the rule | T | T | F | T | T | T |
-| Current length | 1 | 2 | 0 | 1 | 2 | 3 |
-| Best length | 1 | 2 | 2 | 2 | 2 | 3 |
+Trace the signal from left to right. Each column starts in the state
+where the preceding column ended.
 
-The best run ends at the last item. A program that records a run only
-when it encounters a separator would report 2. Appending a final
-`False` would hide that defect. Test both endings.
+| Signal in bars | 2 | 1 | 2 | 3 | 2 |
+|---|---|---|---|---|---|
+| State before | Active | Active | Paused | Paused | Active |
+| Action | Keep | Pause | Keep | Resume | Keep |
+| State after | Active | Paused | Paused | Active | Active |
+
+A faulty program pauses at one bar and resumes at **any** higher
+reading. The first two columns still look correct. The third exposes
+the defect. After `[1, 2]` the upload should still be paused, while
+after `[3, 2]` it should be active. Both tests end at two bars.
+Together they show why the latest reading alone cannot determine
+the answer.
 
 (l09-denominator)=
-### Use the selected observations for the sum and the count
+### Choose the denominator for a success rate
 
-A report averages **nonzero** durations. For `[0, 6, 0, 3]`, identify
-the values that contribute to the sum of 9 and count them before running
-the cell.
+A batch report gives the percentage of **attempted** uploads that
+succeeded. A skipped file never reached the server. In the batch
+below, one file succeeded, one failed and two were skipped. One success in
+two attempts gives a success rate of **50%**. Dividing by all four
+files would give **25%**.
 
 ```{code-cell} python
-durations = [0, 6, 0, 3]
-selected = [value for value in durations if value != 0]
-average = sum(selected) / len(selected) if selected else None
-print("selected:", selected)
-print("average:", average)
+outcomes = ["sent", "skipped", "failed", "skipped"]
+sent = 0
+failed = 0
+for outcome in outcomes:
+    if outcome == "sent":
+        sent += 1
+    elif outcome == "failed":
+        failed += 1
+
+attempts = sent + failed
+if attempts:
+    print(100 * sent / attempts, "%", sep="")
+else:
+    print("No attempts")
 ```
 
-```text
-selected: [6, 3]
-average: 4.5
-```
+The cell prints `50.0%`. Replace `outcomes` with each list below.
+Predict the output before each run.
+The first two cases have the same number of successes. They need
+different reports.
 
-The selected list supplies both the sum and the count. Dividing by
-four would average **all** durations, including the two excluded zeros.
-Try `[0, 0]`. The empty list makes the condition on line 3 false, so
-Python chooses `None` without evaluating the division. This example
-uses `None` to mean no qualifying observations. Check the required
-empty result each time you read a new contract.
+| Outcomes | Attempts | Output | What the case checks |
+|---|---:|---|---|
+| `["failed", "skipped"]` | 1 | `0.0%` | An attempt failed. The percentage is defined. |
+| `["skipped"]` | 0 | `No attempts` | No file was tried. Skip the division. |
+| `["sent", "skipped"]` | 1 | `100.0%` | A skipped file cannot lower the success rate. |
 
-[Python · Summing values](https://docs.python.org/3.11/library/functions.html#sum)
+Testing `if sent:` would treat the first two cases alike. The value
+that determines whether division is possible is `attempts`.
 
 (l09-pa1-self-check)=
 ## PA1 self-check and review path
@@ -528,9 +585,9 @@ input and check your prediction.
 |---|---|---|
 | Expressions, decisions and return values | Trace a calculation for an ordinary input, zero and equality at a cutoff. Identify the meaning and permitted type of each result. | [Lesson 2](lesson02.ipynb) and a calculation you already wrote |
 | Loop control | Trace `continue`, `break` and `return`. Explain when the `else` on a `for` or `while` runs, including zero iterations. | {ref}`File batch trace <l09-exit-paths>`, {ref}`Lesson 3 <l03-loop-control>` and {ref}`Lesson 5 <l05-loop-else>` |
-| Iteration and state | Explain update count, termination and an initial maximum. Track current and best lengths through a final run. | {ref}`Experiment C and state traces <l09-loops>` and [Lesson 5](lesson05.ipynb) |
+| Iteration and state | Explain update count, termination and an initial maximum. Trace two histories that end with the same reading in different states. | {ref}`Experiment C and state traces <l09-loops>` and [Lesson 5](lesson05.ipynb) |
 | Strings, indexes and slices | Mark the center of odd and even strings. Explain the excluded endpoint and the last complete window. Try one character. | {ref}`Index and slice review <l09-pa1-review>` and P9.3 |
-| Filtering and selected statistics | Identify which observations contribute to the sum and count. Predict the result when none qualify. | {ref}`Nonzero durations <l09-denominator>` and [Lesson 5](lesson05.ipynb) |
+| Filtering and percentages | Identify what belongs in the numerator and denominator. Distinguish zero successes from zero attempts. | {ref}`Upload success rate <l09-denominator>` and [Lesson 5](lesson05.ipynb) |
 | Files, dictionaries and helper interfaces | Distinguish a header from data, text from a number and replacement from accumulation. Trace a zero contribution and the value passed between helpers. | [Lesson 4](lesson04.ipynb), [Lesson 6](lesson06.ipynb) and [Lesson 8](lesson08.ipynb) experiments A and B |
 | Validation, test design and repair | Derive normal, boundary and required invalid cases. Check types and values through a supplied function. Explain what a failure tells you. | [Lesson 7](lesson07.ipynb), {ref}`diagnosing failures <l09-repair>` and P9.1–P9.2 |
 

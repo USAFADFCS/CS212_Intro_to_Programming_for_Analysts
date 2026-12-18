@@ -28,6 +28,7 @@ kernelspec:
 |---|---|---|
 | **Iteration** | One pass through the body of a loop | In `for i in range(3):`, the first iteration uses `i = 0`, the second `i = 1` and the third `i = 2`. |
 | **Iterable** | An object that supplies items to a loop one at a time | `range(3)` supplies integers. An open text file supplies lines. |
+| **Iterator** | An object that remembers which item to give you next | Each call to `next(source)` on an open text file reads one more line. |
 | **State** | The values the program holds at a particular step | After two passes through a counting loop, `count` has changed from `0` to `2`. |
 | **Truth value** | Whether a value counts as true or false in a condition | An empty string counts as false. |
 | **Context manager** | An object that handles entry into and exit from a `with` block | In `with open("temps.txt") as source:`, the file closes when the block ends. |
@@ -50,9 +51,11 @@ kernelspec:
 | Built-in call | What it gives you |
 |---|---|
 | `range(3)` | A sequence of integers starting at `0` and stopping before `3`. |
+| `len(lines)` | The number of items in the saved list of lines. |
 | `min(a, b)`, `max(a, b)` | The smaller or larger value. |
 | `open("temps.txt")` | A file ready to read as text. |
-| `next(reader)` | The next record from a CSV reader. |
+| `next(reader)` | The next record, or a `StopIteration` exception if there is none. |
+| `next(reader, None)` | The next record, or `None` if the reader has reached the end. |
 
 ## Choosing a loop
 
@@ -169,8 +172,12 @@ for temp in (16, 21, 19):
 | `21` | 3 | 21 |
 | `19` | 4 | 21 |
 
-For these integers, `count += 1` means `count = count + 1`. The count
-changes on every pass. The peak changes only when the new reading
+For these integers, `count += 1` means `count = count + 1`.
+This is **augmented assignment**. The operator tells you how to
+combine the current value with the value on the right. For example,
+`wait *= 2` doubles a numeric wait time.
+
+The count changes on every pass. The peak changes only when the new reading
 exceeds the previous peak. After every pass, `peak` must be the highest
 reading seen so far. This is a useful check on each row of the trace.
 
@@ -245,9 +252,10 @@ before the loop.
 
 Use `open()` to read a file in the current working directory. The file
 object acts as a [context manager](https://docs.python.org/3.11/glossary.html#term-context-manager).
-Inside the `with` block, `source` names the open file. The call to
-`readlines()` saves the remaining lines in a **list**, an ordered
-collection of values. Each item is a string.
+Inside the `with` block, `source` names the open file. A **method** is a
+function you call on an object. In `source.readlines()`, the dot selects
+the method and `()` calls it. The result is a **list**, an ordered
+collection containing one string per remaining line.
 
 ```python
 with open("temps.txt") as source:
@@ -262,8 +270,16 @@ Python reads the file. As execution leaves the `with` block, Python
 closes it, even if an error occurs. The loop on line 4 reads from the
 saved list, so it can run again without reopening the file.
 
-By default, `print()` adds a newline after each value. Here `end=""`
-lets each line supply its own line ending.
+By default, `print()` adds one newline at the end of each call. Here
+the keyword argument `end=""` lets each line supply its own line ending.
+
+| To read the remaining text… | Use | Result for a file containing `"A\nB"` |
+|---|---|---|
+| As one string | `source.read()` | `"A\nB"` |
+| As a list of lines | `source.readlines()` | `["A\n", "B"]` |
+
+Each row assumes a freshly opened file. Either call advances the
+file to the end.
 
 ### Blank lines and trailing newlines
 
@@ -295,8 +311,7 @@ For a large file, {ref}`stream one line at a time <l03-streaming>` to limit memo
 
 ### Remove whitespace or just the newline
 
-Call a **method** on an object using a dot, as in `line.strip()`.
-Both methods below return new text. The original `line` stays the same.
+The string methods below return new text. The original `line` stays the same.
 
 | `line` | `line.strip()` | `line.rstrip("\n")` |
 |---|---|---|
@@ -491,7 +506,12 @@ and `26.0` as the list version. The two versions differ in what is
 available after the loop. You can traverse a saved list again. An
 open file acts as an **iterator** that remembers where to read next.
 
-**Trace the file position.** The first two lines create a small file
+**Trace the file position.** Read `next(source).strip()` in two
+steps. First `next(source)` reads one line. Then `strip()` removes
+whitespace from that string. The following loop starts at the next
+line because it uses the same open file.
+
+The first two lines create a small file
 with one blank line between two names. Opening a file in `"w"` mode
 replaces its contents. If you run this in VS Code, use an empty
 practice folder.
@@ -539,8 +559,8 @@ The examples use plain ASCII text. For a file saved as UTF-8, add
 3.11’s default text encoding can vary by computer.
 
 Prepare the output lines before opening the destination in `"w"` mode.
-`append()` adds one item to the end of a list. The **f-string** inserts
-each temperature at `{temp}`.
+Start with an empty list `[]`. Each pass through the loop creates one
+string and calls `report.append(...)` to add it to the end of the list.
 
 ```python
 report = []
@@ -550,6 +570,18 @@ for temp in (18, 0, 26):
 with open("report.txt", "w") as output:
     output.writelines(report)
 ```
+
+| After processing | Contents of `report` | `len(report)` |
+|---|---|---:|
+| No readings yet | `[]` | 0 |
+| `18` | `["18 C\n"]` | 1 |
+| `0` | `["18 C\n", "0 C\n"]` | 2 |
+| `26` | `["18 C\n", "0 C\n", "26 C\n"]` | 3 |
+
+**Where does the result go?** `text = line.strip()` saves the string
+that the method returns. `report.append(text)` changes the list itself
+and returns `None`. Writing `report = report.append(text)` would leave
+`report` referring to `None`.
 
 `write()` takes one string. `writelines()` writes the strings in order.
 Neither adds a newline. Without `\n` the three results would appear on
@@ -629,9 +661,10 @@ empty file and the function returns zero.
 ### Commas inside quoted fields
 
 In a comma-separated values (CSV) file, a quoted location can contain
-a comma. Compare the two ways to read the same row. The standard
-library’s `csv.reader` accepts an iterable of strings. Here `[row]`
-is a list containing one line.
+a comma. The string method `row.split(",")` splits the text at every
+comma and returns a list. It treats quotation marks as ordinary
+characters. The standard library’s `csv.reader` recognizes quoted fields.
+It accepts an iterable of strings. Here `[row]` is a list of one line.
 
 ::::{grid} 1 1 2 2
 :gutter: 3

@@ -57,6 +57,20 @@ the result.
 | **Transformation** | A calculation that produces a value at each original row | Label each package with the heaviest weight on its rack. |
 | **Denominator** | The quantity a fraction uses as its reference | Total parts built when calculating the fraction that passed inspection |
 
+### Reading a pandas expression
+
+| Syntax | How to read it |
+|---|---|
+| `report = runs.copy()` | Start a separate table for adding or changing columns. |
+| `report["usable"] = counts` | Add or replace a column. A Series supplies values by row label. |
+| `report.loc[mask, "recheck"] = True` | Update one column on the rows selected by a Boolean mask. |
+| `runs.groupby("station")` | Treat all rows with the same station as a group. |
+| `.agg(accepted=("usable", "sum"))` | Name an output column and specify which values to add within each group. |
+| `.transform("max")` | Put the group maximum at each member's original row label. |
+| `sizes.value_counts()` | Count how often each observed category appears. Missing entries are excluded by default. |
+| `report.sort_values("station")` | Return the rows in order by station, retaining their labels. |
+| `report.reset_index(drop=True)` | Assign consecutive row labels starting at zero and discard the old labels. |
+
 ### Choosing a result shape
 
 A workshop records one row per production run. The DataFrame `runs`
@@ -71,9 +85,19 @@ station or a station total beside each run.
 | `runs.groupby("station")["usable"].sum()` | A station | 2 |
 | `runs.groupby("station")["usable"].transform("sum")` | A run, labeled with its station total | 3 |
 
-The brackets around `"usable"` select a Series. Double brackets, as in
-`runs[["built", "usable"]]`, select a table of columns. After grouping,
-that choice determines which measurements participate in the calculation.
+Start by completing the phrase **one result per …**. One result per
+station calls for an aggregation. One result per run that depends on
+other runs at the same station calls for a group transformation.
+
+<div class="syntax-strip" role="group" aria-label="First use station to form groups, then select the usable parts column, then add the counts within each group.">
+<code>runs.<span class="syntax-iterate">groupby("station")</span><span class="syntax-select">["usable"]</span>.<span class="syntax-result">sum()</span></code>
+<div class="syntax-key"><span class="syntax-iterate">Which rows belong together</span><span class="syntax-select">Which values to use</span><span class="syntax-result">What to calculate</span></div>
+</div>
+
+`groupby` returns a `GroupBy` object that remembers which rows belong
+together. The brackets select a column within those groups. The last
+call does the arithmetic. Use `[["built", "usable"]]` to select two
+columns and calculate a separate total for each.
 
 ## Notebook cells and the state of a program
 
@@ -130,10 +154,13 @@ The second cell has to run again to subtract 5 from 20. The same rule
 applies to functions. After editing a function, run the cell that
 defines it and then the cells that call it.
 
-**Restart the kernel** to clear the old names and **Run All** from
-the top. A `NameError` now points to a dependency the saved notebook
-could not recreate in order. The HW5 checker also runs the saved
-code in a fresh process.
+**Restart the kernel** to clear the old names. Run only the second
+cell. It now raises `NameError` at `built` because a fresh kernel has
+never executed the first assignment. Select **Run All** to recreate
+the names in page order. The second cell displays `15`. A saved
+output can still show a result from an earlier run, so check the
+notebook this way before relying on it. The HW5 checker also runs
+the saved code in a fresh process.
 
 [VS Code · Jupyter notebooks](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
@@ -154,6 +181,10 @@ When two Series have unique indexes, pandas pairs values by their
 **index labels** during subtraction. Assigning that Series to a column
 also aligns it with the target frame. A missing partner can introduce
 a missing value even when both original columns contain numbers.
+
+The slice `[::-1]` takes all the entries with a step of −1, starting
+at the end. A reversed Series carries its labels along. Calling
+`.tolist()` keeps the values in that order and discards the labels.
 
 :::{admonition} Browser experiment A · Reverse one Series
 :class: experiment
@@ -192,8 +223,9 @@ Checking only the total would miss the two incorrect rows.
 | **Total** | **103** | **103** |
 
 When the original measurements must stay available for comparison,
-create a separate result. Replace the assignment and print in the
-experiment with these lines after restoring the labeled Series.
+create a separate result. Restore the labeled Series on line 5 of
+experiment A. Replace lines 6 and 7 with the code below and rerun the
+whole example to start with the original two columns.
 
 ```python
 report = runs.copy()
@@ -201,6 +233,36 @@ report["usable"] = report["built"] - scrap
 print(runs.columns.tolist())    # ['built', 'scrap']
 print(report.columns.tolist())  # ['built', 'scrap', 'usable']
 ```
+
+### Change selected rows in one assignment
+
+Suppose the workshop labels a run for a second inspection whenever
+more than two parts were scrapped. Start with the `report` from
+the preceding example. Predict the IDs that will receive `True`.
+
+```python
+report["recheck"] = False
+many = report["scrap"] > 2
+report.loc[many, "recheck"] = True
+print(report["recheck"].to_dict())
+```
+
+Line 1 gives the same initial value to every row. Line 2 produces one
+flag per row. On the left of `=`, `.loc` tells pandas **where to write**.
+Only `r5` has more than two scrapped parts, so the result is
+`{'r4': False, 'r5': True, 'r6': False}`. Changing `>` to `>=` also
+flags `r4`. The original `runs` still has only its two input columns.
+
+For this Boolean rule, `report["recheck"] = many` gives the same flags.
+If a supervisor has already marked some runs for review, skip line 1
+and use line 3 to flag the additional runs. Any existing decisions
+outside the selection survive. Keep both selectors in a single
+`.loc` operation. Writing `report[many]["recheck"] = True` can update
+a temporary table and leave `report` unchanged.
+
+[pandas · Selecting and assigning values](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
+
+<p class="l01-practice"><strong>Try P20.1</strong> · In <code>practice/lesson20.md</code>, calculate a signed margin for each game.</p>
 
 ### Keep a group statistic on each record
 
@@ -236,7 +298,10 @@ index before calling `.tolist()`. Assigning the two rack-indexed
 values directly to `d["peak"]` would leave all three rows missing.
 None of the integer row labels matches a rack name.
 
-<p class="l01-practice"><strong>Try P20.1</strong> · Calculate a margin for each game.</p>
+Change the last rack label from `"b"` to `"a"`. A single maximum of 9
+now describes the whole rack. The transformed list is `[9, 9, 9]`.
+The number of groups changed, but the three packages still need three
+results.
 
 (l20-review-aggregation)=
 ## Summarize one group at a time
@@ -269,6 +334,18 @@ with missing group keys matter, decide whether to retain them with
 
 ### Count records, measurements or categories
 
+Choose the operation before writing the aggregation. Suppose a group
+has three readings, `[8, 8, None]`.
+
+| Operation in `.agg` | Equivalent method on the grouped column | What it counts | Result |
+|---|---|---|---:|
+| `"size"` | `.size()` | All rows | 3 |
+| `"count"` | `.count()` | Nonmissing readings | 2 |
+| `"nunique"` | `.nunique()` | Distinct nonmissing readings | 1 |
+
+The quotes matter. In `.agg`, the string names an operation for pandas
+to apply. In `.count()`, the parentheses call the method directly.
+
 :::{admonition} Browser experiment B · Count runs or readings
 :class: experiment
 
@@ -293,11 +370,31 @@ an incomplete inspection. `count` counts recorded measurements, so
 zero counts as a reading. `nunique` counts distinct shift names,
 so two inspections on the AM shift contribute just one shift.
 
-| Mill records | `size` · rows | `count` · recorded usable values | `nunique` · distinct shifts |
-|---|---:|---:|---:|
-| Original input | 2 | 1 | 1 |
-| Record zero usable parts | 2 | 2 | 1 |
-| Also change the second shift | 2 | 2 | 2 |
+Isolate the **two Mill rows**. Keep the first run fixed and change the
+second. Follow the column named below each operation. For example, a
+missing value in `usable` leaves the shift name available to count.
+
+<div class="l04-map b2-lab" data-mill-counts role="group" aria-label="How the second Mill run affects three different counts">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Second Mill run"><span>Run 2</span><button type="button">Missing · AM</button><button type="button">0 · AM</button><button type="button">0 · PM</button><button type="button">Missing · PM</button></div>
+</div>
+<table aria-label="Source rows for the Mill group">
+<thead><tr><th scope="col">Run</th><th scope="col">Station</th><th scope="col">Shift</th><th scope="col">Usable parts</th></tr></thead>
+<tbody><tr><th scope="row">1</th><td>Mill</td><td>AM</td><td>18</td></tr>
+<tr data-match="id"><th scope="row">2</th><td>Mill</td><td data-shift>AM</td><td data-reading>Missing</td></tr></tbody>
+</table>
+<div class="b2-stages">
+<div><code>size</code><small>Rows in group</small><strong data-total>2</strong></div>
+<div><code>count</code><small>Recorded usable values</small><strong data-total>1</strong></div>
+<div><code>nunique</code><small>Distinct shifts</small><strong data-total>1</strong></div>
+</div>
+<div role="status" aria-live="polite">The second run has no recorded count. Both runs took place on the same shift.</div>
+</div>
+
+Changing the missing reading to zero raises `count` from 1 to 2.
+Then changing the shift to PM raises `nunique` from 1 to 2.
+With a missing reading on the PM shift, the three results are 2, 1
+and 2. Every version still contains two Mill runs.
 
 Line 8 produces `{'Lathe': 1, 'Mill': 2}`. The default grouped
 index becomes the dictionary keys. A list would preserve the counts
@@ -334,7 +431,7 @@ still needs counting, `.get("XL", None)` leaves the count unknown.
 [Learning Data Science §6.2 · Aggregation](https://learningds.org/ch/06/pandas_aggregating.html) ·
 [pandas · Grouping, aggregation and transformation](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html)
 
-<p class="l01-practice"><strong>Try P20.2</strong> · Count outcomes across a season.</p>
+<p class="l01-practice"><strong>Try P20.2</strong> · In <code>practice/lesson20.md</code>, count outcomes across a season.</p>
 
 ## Choose the denominator before averaging
 
@@ -379,6 +476,11 @@ accounts for 80 of the 100 parts, so the result is closer to 95%.
 :::
 ::::
 
+As a check, change the second run to 19 usable parts out of 20 by
+changing both Series. The two rates stay at 90% and 95%. The combined
+rate becomes 37 ÷ 40 = 92.5%. The two calculations now agree because
+both runs contain the same number of parts.
+
 For a station with zero production, there are no parts on which to
 estimate a fraction. Decide whether to leave that rate missing or
 flag the station for review. A rate of zero would mean something
@@ -389,7 +491,8 @@ different. It would say that parts were built and none passed.
 :::{admonition} Browser experiment C · Change the group key
 :class: experiment
 
-Identify the rows contributing to the Mill rate. Change the last
+The data below contain complete counts and every group has a positive
+total built. Identify the rows contributing to the Mill rate. Change the last
 argument to `"shift"` and trace the two runs contributing to AM.
 Use `["station", "shift"]` to group by the pair.
 :::
@@ -459,7 +562,7 @@ prevents the old row labels from becoming a new column.
 
 [pandas · Sorting by one or more columns](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sort_values.html)
 
-<p class="l01-practice"><strong>Try P20.3</strong> · Compare scores by venue.</p>
+<p class="l01-practice"><strong>Try P20.3</strong> · In <code>practice/lesson20.md</code>, compare team totals by venue.</p>
 
 ## Troubleshooting
 

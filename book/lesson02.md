@@ -42,13 +42,16 @@ a name Python makes available without an import.
 |---|---|
 | `if`, `elif`, `else` | `if` tests the first condition. Each `elif` tests another condition if no earlier branch ran. The `else` branch runs if all conditions were false. |
 | `and`, `or`, `not` | Require both conditions, accept either one, or reverse a truth value. |
+| `is` | Tests whether two expressions refer to the same object. Use `type(value) is int` to require exactly the built-in integer type. |
 | `def`, `return` | Define a function and send a result back to its caller. |
 | `True`, `False`, `None` | The first two are Boolean values. `None` represents the absence of a value. |
 
-| Built-in call | Purpose | Printed result |
+| Built-in or expression | Purpose | Printed result |
 |---|---|---|
+| `abs(-6)` | Find the distance from zero. | `6` |
 | `type("18")` | Identify the type of the value. | `<class 'str'>` |
-| `isinstance("18", int)` | Check whether the value is an integer. | `False` |
+| `type("18") is int` | Check whether the exact type is `int`. | `False` |
+| `isinstance("18", int)` | Check whether the value is an instance of `int` or one of its subclasses. | `False` |
 | `help(isinstance)` | Look up how to call a function. | Signature and documentation |
 
 ### Read a function’s documentation with `help()`
@@ -59,30 +62,47 @@ to `help()` to see its signature and documentation. For example,
 
 ```{code-cell} python
 help(isinstance)
-print(type("18"))
-print(isinstance("18", int))
+value = "18"
+print(type(value))
+print(type(value) is int)
+print(isinstance(value, int))
 ```
 
 Find `isinstance(obj, class_or_tuple, /)` near the top of the help text.
-Read the call on line 3 against that signature.
+Read the call on line 5 against that signature.
 
 | Part of the signature | What goes in the call |
 |---|---|
-| `obj` | `"18"` is the value to inspect. |
+| `obj` | `value` supplies the string `"18"`. |
 | `class_or_tuple` | `int` is the type to check against. |
 | `/` | Supply the preceding arguments in order, without naming them. Leave the slash out of the call. |
 
-The final two lines print `<class 'str'>` and `False`. The function
-`type("18")` returns the class `str`. Python displays that class as
-`<class 'str'>` when you print it. The quotes around `"18"` make
-it a string, even though both characters are digits. Remove the
-quotes on lines 2 and 3. The same calls now print `<class 'int'>` and `True`.
-
 Compare `help(isinstance)` with `help(isinstance("18", int))`. In the
 second expression Python runs the inner call first, so you get help on
-the Boolean result `False`.
+the Boolean result `False`. Restore line 1 before continuing.
+
+### Checking an exact type
+
+Line 3 prints `<class 'str'>`. The quotes around `"18"` make it a
+string even though both characters are digits. Line 4 checks the
+**exact type**. The call `type(value)` returns a type object and `is`
+checks whether that object is `int`. Use `==` to compare values.
+
+Change only line 2. Try `value = 18` and then `value = True`.
+
+| Value | Line 3 · `type(value)` | Line 4 · `type(value) is int` | Line 5 · `isinstance(value, int)` |
+|---|---|---|---|
+| `"18"` | `<class 'str'>` | `False` | `False` |
+| `18` | `<class 'int'>` | `True` | `True` |
+| `True` | `<class 'bool'>` | `False` | `True` |
+
+Python treats `bool` as a specialized kind of `int` (a **subclass**).
+Use `type(value) is int` when an integer is required and a Boolean
+would be a mistake. Use `isinstance` when the type and its subclasses
+are all acceptable.
 
 [Python · `help()`](https://docs.python.org/3.11/library/functions.html#help)
+· [`type()`](https://docs.python.org/3.11/library/functions.html#type)
 · [`isinstance()`](https://docs.python.org/3.11/library/functions.html#isinstance)
 
 ## Expressions and arithmetic
@@ -185,9 +205,9 @@ many multiples of the divisor.
 | Remainder | `9 % 4 → 1` | `-9 % 4 → 3` |
 | Both results with `divmod()` | `divmod(9, 4) → (2, 1)` | `divmod(-9, 4) → (-3, 3)` |
 
-The built-in `divmod(a, b)` gives both results in one call. Read the
-pair from left to right. The first number is `a // b` and the second is
-`a % b`.
+The built-in `divmod(a, b)` returns both results in a **tuple**, an
+ordered group of values. The first number is `a // b` and the second
+is `a % b`.
 
 **A negative dividend.** On a number line, −9 lies between −12 and −8,
 two multiples of 4. Floor division rounds −2.25 down to −3. Starting at
@@ -239,6 +259,7 @@ the `if` branch. With `if t > 20:`, Python skips that branch.
 A colon ends the header. Indent the statements in the branch four
 spaces and return to the previous indentation level to end the block.
 
+(l02-type-hints)=
 ### Type hints and a guard clause
 
 A station reports **degrees above a reference temperature**. At or below
@@ -259,11 +280,11 @@ print(degrees_above(26.0, 20.0))
 Line 1 is the **function header**. The **parameters** `temp` and
 `reference` name the inputs inside the function. The caller provides
 **arguments**, such as `18.0` and `20.0`. The **type hints** describe
-the values the function expects and the result it promises.
+the types the caller should supply and the type the function should return.
 
 | Type hint | How to read it |
 |---|---|
-| `temp: float` | The parameter `temp` takes a floating-point number. |
+| `temp: float` | The caller should supply a temperature as a floating-point number. |
 | `-> float` | The function should return a floating-point number. |
 | `int \| float` | Either an integer or a floating-point number is acceptable. |
 
@@ -274,11 +295,18 @@ remaining calculation runs only for inputs that pass the guard.
 
 Try `20.0` as the first argument. When the two values are equal,
 `<=` is true and line 3 returns `0.0`. A breakpoint there confirms which
-branch ran, even though subtraction would give the same result. Now
-try `"26"`. Python accepts the call, but line 2
-raises `TypeError` because it cannot order a string and a number.
-Type hints describe the expected types. They leave the supplied values
-unchanged.
+branch ran, even though subtraction would give the same result.
+
+**Python does not enforce type hints when the function runs.** A
+mismatch alone raises no error. The hints do not convert an argument
+or the result. An editor such as VS Code can use them to warn you.
+
+Try these changes separately, restoring the original code between runs.
+
+| Change | What happens | Why |
+|---|---|---|
+| Replace `return 0.0` with `return "below"`. | The first call prints `below`. | Python returns the string even though the hint says `-> float`. |
+| Call `degrees_above("26", 20.0)`. | Line 2 raises `TypeError`. | Python accepts the call. The comparison `"26" <= 20.0` fails because Python cannot order a string and a number. |
 
 [Python tutorial · Function annotations](https://docs.python.org/3.11/tutorial/controlflow.html#function-annotations)
 
@@ -516,11 +544,20 @@ print(temperature_change(18, 23))
 print(temperature_change(18, 12))
 ```
 
+Lines 1–3 form one function header. While the parentheses are open,
+you can put parameters on separate lines. Here both parameters
+and the result allow either type in `int | float`. The colon
+after the return hint marks the start of the body.
+
 Each call gets its own local names. The first binds `initial` to 18
 and `final` to 23, so the difference is `5`. The next call starts again
 with 18 and 12, giving `-6`. Reverse the arguments in the first call.
 Now the calculation is `18 - 23`, so the result changes from `5` to `-5`
 even though both arguments still satisfy the type hints.
+
+The sign records the direction of the change. When only its size
+matters, `abs(-5)` and `abs(5)` both give `5`. Taking the absolute
+value loses the information about warming or cooling.
 
 Try `temperature_change(initial=18, final=23)`. These **keyword arguments**
 name the parameters explicitly. Writing `temperature_change(final=23, initial=18)`
@@ -562,8 +599,7 @@ The original version would try to compare `None` with `20` and raise
 ### Return a mean and a label together
 
 A weather report needs both the mean temperature and its category.
-The ordered pair you saw with `divmod` is called a **tuple**. Here the
-function returns the mean and label as a single tuple. The hint
+Like `divmod`, the function returns a single tuple. The hint
 `tuple[float, str]` says the first value is a floating-point number and
 the second is text.
 

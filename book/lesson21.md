@@ -11,6 +11,8 @@ kernelspec:
 
 # Lesson 21 · Combining data
 
+**PEX2 checkpoint today.**
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -20,8 +22,6 @@ kernelspec:
 4. Diagnose duplicate, missing, inconsistent, or incorrectly typed join keys.
 5. Select and justify an appropriate data-combination strategy.
 :::
-
-**PEX2 checkpoint today.**
 
 ## Vocabulary and pandas syntax
 
@@ -34,6 +34,19 @@ kernelspec:
 | **Join** | A combination of rows according to a matching rule | Attach a tape's language to each clip on it. |
 | **Unmatched row** | A row with no partner on the other side | A clip from a tape missing from the catalog |
 | **Provenance** | Information about where a result came from | A match indicator tells which input tables supplied a row. |
+| **Normalization** | Giving equivalent values the same representation | Trim spaces around a tape code when the archive ignores them. |
+
+### Choose an operation for the question
+
+| Expression | What the caller receives |
+|---|---|
+| `clips.merge(catalog, on="tape")` | By default, one row per matching pair. |
+| `clips.join(keyed, on="tape")` | By default, each clip with any matches from the right table's index. |
+| `codes.isin(other_codes)` | One membership flag per entry in the Series `codes`. |
+| `codes.map(lookup)` | One value per entry, retrieved from a dictionary using the entry as its key. |
+| `codes.str.strip()` | A new Series with surrounding spaces removed from each string. |
+| `codes.duplicated(keep=False)` | A flag on every occurrence of a repeated code. |
+| `codes.is_unique` | One Boolean for the entire Series. This attribute needs no parentheses. |
 
 ### Reading a merge call
 
@@ -69,13 +82,30 @@ agree. Naming the intended key documents the relationship.
 (l21-review-joins)=
 ## Predict the pairs before merging
 
+### Plan a join from the report requirement
+
+Suppose an archive needs one line per recording, including recordings
+whose language is still unknown. Make four decisions before writing
+the merge call.
+
+| Decision | Archive report | How to verify it |
+|---|---|---|
+| Name what one output row represents. | A recording, identified by its clip number | Each original clip number appears once. |
+| Choose the field that links the sources. | The tape code | Check that the codes mean the same thing in both files. |
+| Specify how many partners are allowed. | Several clips may use a tape. A tape has at most one catalog entry. | Look for repeated codes in the catalog. |
+| Decide which unmatched records matter. | A clip must remain visible even when its tape is missing from the catalog. | Check the clip numbers on rows with no match. |
+
+The last two decisions answer different questions. A left join keeps
+each clip **at least once**. A unique key on the right limits each
+clip to **at most one** result. Together they guarantee one row per
+input clip.
+
 ### Identify the key for each table
 
 Each clip number identifies one recording. A tape code identifies
 one row in this catalog, but it can appear on several recording rows.
-In a {ref}`notebook <local-kernel-setup>`, display the two inputs in
-separate cells. Follow clip 42 from its clip number to its tape code
-and then to the language.
+Follow clip 42 from its clip number to its tape code and then to the
+language. The next experiment constructs both tables.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -146,6 +176,15 @@ pairs plus the unmatched clip 43 give five rows. The archive still
 has three recordings. Summing clip lengths from the joined table
 would count both K clips twice.
 
+Each row below names a specific pair after the change. Reading across
+shows the ambiguity that a total row count alone cannot locate.
+
+| Clip row | K · Thai | K · Czech | No matching tape |
+|---|---|---|---|
+| 41 · K | 41, Thai | 41, Czech | — |
+| 42 · K | 42, Thai | 42, Czech | — |
+| 43 · J | — | — | 43, unknown language |
+
 ### Ask pandas to check the relationship
 
 Keep the repeated K in the catalog and replace the merge on line 5
@@ -206,7 +245,7 @@ missing product entry.
 [Learning Data Science §6.3 · Joins](https://learningds.org/ch/06/pandas_joining.html) ·
 [pandas · DataFrame.merge](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.merge.html)
 
-<p class="l01-practice"><strong>Try P21.1</strong> · Match plantings to plots.</p>
+<p class="l01-practice"><strong>Try P21.1</strong> · In <code>practice/lesson21.md</code>, match plantings to plots with known areas.</p>
 
 ## Choose the records to keep
 
@@ -330,18 +369,48 @@ keeps all four rows and shows a missing color for X, which makes the
 gap easy to spot. With `how="inner"`, only the three rows with known
 colors remain.
 
+### Look up one value in a dictionary
+
+A dictionary already stores one value per key. For a small set of
+known colors, use the Series method `map` to look up each letter.
+Start with `codes` from the original example, before appending X.
+
+```python
+lookup = {"V": "violet", "F": "fawn"}
+colors = codes["letter"].map(lookup)
+print(colors.to_dict())
+```
+
+The output is `{0: 'violet', 1: 'fawn', 2: 'violet'}`. The lookup
+uses the **letters** as keys, but the result retains the **row labels**
+from the original Series. Remove F from the dictionary. Row 1 now
+holds a missing value and the two V rows are unchanged. A dictionary
+works when one value per key is enough. Use a table join when several
+different records must survive a match.
+
 [pandas · Merging and joining tables](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/merging.html)
 
-<p class="l01-practice"><strong>Try P21.2</strong> · Find unused plots.</p>
+<p class="l01-practice"><strong>Try P21.2</strong> · In <code>practice/lesson21.md</code>, find plots with no plantings.</p>
 
 ## Check the identity behind a key
 
 ### Make all parts of the key agree
 
-Suppose the archive reuses tape codes each year. In the next comparison,
-each table has a `year` column and one K row from 2021 and one from 2025.
-Matching on tape alone creates four pairs. Requiring the year to match
-too leaves just the two pairs that describe the same tape.
+Suppose the archive reuses tape codes each year. The 2021 and 2025
+tapes both carry code K. The two recordings have different languages.
+Run this setup before trying the two alternatives. Predict how many
+languages each clip will receive.
+
+```python
+import pandas as pd
+
+clips = pd.DataFrame({
+    "clip": [41, 42], "year": [2021, 2025], "tape": ["K", "K"]
+})
+catalog = pd.DataFrame({
+    "year": [2021, 2025], "tape": ["K", "K"], "language": ["Thai", "Czech"]
+})
+```
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -351,20 +420,26 @@ too leaves just the two pairs that describe the same tape.
 :class-card: comparison-card
 
 ```python
-clips.merge(catalog, on="tape")
+result = clips.merge(
+    catalog, on="tape"
+)
+print(result[["clip", "language"]])
 ```
 
-A K clip from 2021 can match K from 2025.
+Both 41 and 42 match Thai and Czech. Two rows describe the wrong year.
 :::
 :::{grid-item-card} A composite key
 :class-card: comparison-card
 
 ```python
 key = ["year", "tape"]
-clips.merge(catalog, on=key)
+result = clips.merge(
+    catalog, on=key
+)
+print(result[["clip", "language"]])
 ```
 
-Both tables need both fields. Every field in the pair must agree.
+Only 41 matches Thai. Only 42 matches Czech. The year and code must both agree.
 :::
 ::::
 
@@ -374,11 +449,47 @@ both as numbers destroys that distinction. Check whether case and
 spaces matter before **normalizing** text, which means giving
 equivalent spellings a common form.
 
-A missing key on each side can form a match in pandas. When unknown
-identifiers cannot establish identity, set those rows aside for
-investigation before joining the rest.
+### Inspect a match on missing keys
+
+Unknown tape codes do not establish that two recordings share a tape.
+Pandas can still pair missing keys. Replace the inputs with these two
+tables and predict the language that clip 43 will receive.
+
+```python
+import pandas as pd
+
+clips = pd.DataFrame({"clip": [41, 43], "tape": ["K", None]})
+catalog = pd.DataFrame({"tape": ["K", None], "language": ["Thai", "Czech"]})
+print(clips.merge(catalog, on="tape", how="left", indicator=True))
+```
+
+Both rows have `_merge` equal to `"both"`. Clip 43 now appears to be
+in Czech solely because both codes were missing. Even a uniqueness
+check would pass here. Each catalog key appears once.
+
+If only a known tape can supply a language, replace the right table
+in the call with `catalog.loc[catalog["tape"].notna()]`. Keep the
+left join. Clip 43 stays in the report with a missing language and
+`"left_only"`. Keep the excluded catalog entry for investigation.
 
 ### Check uniqueness after cleaning
+
+`" K".strip()` acts on one string. To apply a string method to every
+text entry in a Series, use its **string accessor** `.str`. Each call
+returns a Series that retains the index. For example, if the archive
+ignores case, `codes.str.strip().str.upper()` applies two operations.
+The second `.str` gives access to string methods on the first result.
+
+| Input | After `.str.strip()` | After the additional `.str.upper()` |
+|---|---|---|
+| `" k "` | `"k"` | `"K"` |
+| `"K"` | `"K"` | `"K"` |
+| `"  "` | `""` | `""` |
+| Missing | Missing | Missing |
+
+The last two rows still differ. An empty string is a text value and
+passes `.notna()`. Decide which codes the archive accepts before using
+them as keys. The following experiment changes whitespace only.
 
 :::{admonition} Browser experiment C · Normalize, then audit
 :class: experiment
@@ -416,6 +527,17 @@ Inspect the marked records before deleting any. The export could
 contain a transmission error, two conflicting descriptions or two
 legitimate records requiring a third key field.
 
+Compare `tapes.duplicated(subset=key, keep=False)` with
+`tapes.drop_duplicates(subset=key, keep="first")` on the original
+trimmed example. The first call returns three flags. The second
+returns a table with rows 0 and 2. The `subset` gives the columns
+to compare. Keeping the first occurrence discards row 1, even if the
+two records disagree in another column. Use this only when there
+is a reason to keep that particular row.
+
+[pandas · Working with text data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/text.html)
+· [pandas · Detecting duplicate rows](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.duplicated.html)
+
 ### Keep two measurements with the same name
 
 A device records depth at entry and exit. Both tables have `id` and
@@ -445,7 +567,7 @@ Pandas then matches on both shared column names. Device 8 has different
 depths, so the result is empty. In a larger table, only unchanged
 measurements would match. That would hide every change in depth.
 
-<p class="l01-practice"><strong>Try P21.3</strong> · Identify repeated plot codes.</p>
+<p class="l01-practice"><strong>Try P21.3</strong> · In <code>practice/lesson21.md</code>, identify repeated plot codes that could multiply plantings.</p>
 
 ## Troubleshooting
 

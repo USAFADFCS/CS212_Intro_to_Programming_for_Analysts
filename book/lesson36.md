@@ -43,10 +43,11 @@ uses the same Protobuf version.
 
 ```sh
 python -m pip install ortools==9.15.6755 protobuf==6.33.6
-python -c "from ortools.sat.python import cp_model; print(cp_model.CpModel.__name__)"
+python -c "from ortools.sat.python import cp_model; print(cp_model.CpModel)"
 ```
 
-Expect `CpModel`. Restart the {ref}`course kernel <local-kernel-setup>`
+Expect `<class 'ortools.sat.python.cp_model.CpModel'>`.
+Restart the {ref}`course kernel <local-kernel-setup>`
 after installation. The notebook includes the roster, so no PEX3 files
 are needed.
 
@@ -58,12 +59,12 @@ are needed.
 (l36-review-optimization)=
 ## Follow a decision through two plans
 
-In PEX3 the greedy algorithm accepted the highest-ranked available
-pair, even when that choice blocked two other assignments. A solver
-can consider a different combination with a higher total score.
+A greedy algorithm accepts the highest-ranked available pair, even
+when that choice blocks two other assignments. A solver can consider
+a different combination with a higher total score.
 
 Start with a two-officer example small enough to check by hand.
-Then compare both methods on the eight-officer roster from PEX3.
+Then compare both methods on a fictional eight-officer roster.
 For either method, first exclude pairs that fail eligibility or minimum
 fit. Giving a prohibited pair a low score would still allow the solver
 to select it.
@@ -199,7 +200,7 @@ for cn, cs in product([0, 1], repeat=2):
 The first run allows `(0, 0)`, `(0, 1)` and `(1, 0)`. Equality removes
 `(0, 0)`, so C must be assigned. If C has no eligible pair, requiring
 exactly one assignment makes the model infeasible. Keep the original
-at-most-one rule when comparing with PEX3.
+at-most-one rule when comparing the solver with the greedy plan.
 
 ### Build and solve the four-pair example
 
@@ -300,36 +301,44 @@ A request for one match has no solution in that second roster.
 
 ## Compare the same eight officers
 
-The practice notebook includes a copy of the fictional PEX3 roster.
-Return to that eight-officer case and keep the scoring rule fixed.
-Both methods use officer weight 2, minimum fit 1 and no minimum
-number of matches.
-There are eight officers, eight billets and 17 eligible pairs.
+Switch from the two-officer example to the eight-officer roster in
+the practice notebook. Keep only eligible pairs with
+**unit fit of at least 3**. With **officer weight 1**, each pair earns
+`preference + 3 * fit`. For example, a preference of 5 and a fit of 4
+earn 17 points. Eleven pairs qualify across eight officers and eight
+billets.
+
+Both methods use those same eleven scores. Start with **zero required
+matches** so each plan can leave officers unassigned. If you use the
+officer assignment dashboard, set the weight to 1 and minimum fit to
+3 to reproduce the greedy result.
 
 | Evidence | Greedy | CP-SAT |
 |---|---:|---:|
-| Assigned officers | 7 | 8 |
-| Unassigned officers | 1 | 0 |
-| Total weighted points | 92 | 116 |
+| Assigned officers | 5 | 8 |
+| Unassigned officers | 3 | 0 |
+| Total weighted points | 76 | 118 |
 | Repeated officers or billets | 0 | 0 |
 
-Two changes account for the entire **24-point gain** in one optimum.
+Three decisions account for the **42-point gain**. O05 and O06 keep
+their original billets.
 
-1. O01 moves from B10 to B20. O02 can now take B10. The contribution
-   rises from 18 to 32, a gain of 14.
-2. O03 and O04 exchange B30 and B40. Their total rises from 22 to 32,
-   a gain of 10. Both officers were already assigned.
+| Officers | Greedy choice | Solver choices | Gain |
+|---|---|---|---:|
+| O01 and O02 | O01 takes B10 for 17. | O01 takes B20 and O02 takes B10 for 16 each. | 15 |
+| O03 and O04 | O03 takes B30 for 17. | O03 takes B40 and O04 takes B30 for 16 each. | 15 |
+| O07 and O08 | O08 takes B70 for 13. | O08 takes B80 for 13 and O07 takes B70 for 12. | 12 |
 
-The other four assignments can stay the same. Another optimal plan
-can exchange B50 and B60 between O05 and O06 because the two alternatives
-both total 26. Test eligibility, uniqueness and the objective value instead
-of copying one solver's list of IDs.
+The last row shows how a tie affects someone else. Both billets earn
+O08 the same 13 points. The greedy rule breaks that tie by billet ID,
+so it takes B70 first. That is O07’s **only** qualifying billet.
+Moving O08 to B80 preserves all 13 points and frees B70 for O07.
 
-The increase is `24 / 92 ≈ 26.1%` on this roster. The model maximizes
-points. Eight matches happen to achieve that result here. A different
-roster may favor fewer assignments, so encode a coverage requirement
-explicitly when the user needs it. The ratings, weights and eligibility
-rules in this exercise are fictional and describe no personnel policy.
+The score rises by `42 / 76 ≈ 55.3%`. Eight matches happen to maximize
+points on this roster. To require eight matches, add a constraint and
+solve again. The same plan still works. Requiring nine makes the model
+infeasible because each of the eight officers can take at most one billet.
+The ratings and rules are fictional.
 
 ## Troubleshooting
 

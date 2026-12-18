@@ -65,6 +65,11 @@ and interpreter checks. The browser runs its own Python environment.
 | Keyword or expression | Meaning |
 |---|---|
 | `"B" in rooms` | A **membership test** asks whether a value belongs to a collection. In a dictionary, `in` checks the keys. In a list or set, it checks the elements. |
+| `"B" not in rooms` | Check whether the dictionary lacks the key `"B"`. |
+| `rooms.get(label, "Unknown")` | Return the value stored under `label`. If the key is missing, return the default `"Unknown"` and leave the dictionary unchanged. |
+| `rooms.items()` | Supply each key and its value as a pair. |
+| `rooms.pop("B")` | Remove the key and return its value. A missing key raises `KeyError` unless you supply a default. |
+| `x if condition else y` | A **conditional expression** (inline `if/else`) selects one value. Python tests `condition` first, then evaluates only `x` if true or only `y` if false. |
 | `a is b` | Tests **identity**. Both names must refer to the same object. |
 | `a == b` | Tests **equality**. Two lists are equal when their elements compare equal in the same order. |
 | `from copy import deepcopy` | Import the `deepcopy` function from Python’s standard library. |
@@ -75,6 +80,7 @@ and interpreter checks. The browser runs its own Python environment.
 | `len(["A", "A", "B"])` | `3`, the number of positions, counting repetitions |
 | `set(["A", "A", "B"])` | A set with two distinct labels |
 | `sorted({"B", "A"})` | A new list, `["A", "B"]`, in sorted order |
+| `repr("")` | `"''"`, a string with two quote marks that make the empty string visible |
 | `hash("B")` | An integer that Python uses during lookup. Its value can vary between runs. |
 
 ## Choosing a collection
@@ -127,11 +133,120 @@ Key `"B"` means “the value attached to this label.” Membership checks keys.
 
 A list preserves insertion order and allows duplicates. Try adding
 `names.insert(0, "hall")` before the first `print` in the list example.
-The room at index 1 becomes `"lab"`. In the dictionary example, adding
+The call to `insert` puts `"hall"` at index 0 and shifts the existing
+items one place to the right. The room at index 1 becomes `"lab"`.
+In the dictionary example, adding
 another key leaves `rooms["B"]` unchanged. Assigning to an existing key,
 such as `rooms["B"] = "hall"`, replaces its value.
 
+(l04-get)=
+### Looking up a key with a default
+
+A directory should display the room name for a known label and
+`"Unknown"` for any other label. Use the dictionary method
+`get(key, default)`. The first argument tells Python which key to
+look up. The second supplies the value to return if the key is missing.
+
+```{code-cell} python
+rooms = {"A": "lab", "B": "studio"}
+label = "B"
+name = rooms.get(label, "Unknown")
+print(name)
+print(label in rooms)
+```
+
+With `"B"`, the program prints `studio` and `True`. Change line 2 to
+`label = "Z"`. Now it prints `Unknown` and `False`. The call to `get`
+returned the default without adding `"Z"` to `rooms`.
+
+| Expression | Key `"B"` | Key `"Z"` | When to use it |
+|---|---|---|---|
+| `rooms[label]` | `"studio"` | `KeyError` | The key is required. |
+| `label in rooms` | `True` | `False` | Only presence matters. |
+| `rooms.get(label)` | `"studio"` | `None` | `None` is a useful default. |
+| `rooms.get(label, "Unknown")` | `"studio"` | `"Unknown"` | You need another default. |
+
+**Only a missing key triggers the default.** Restore `label = "B"`
+and replace `"studio"` with `""` on line 1. The first print now produces
+a blank line and the second still prints `True`. The key exists, so
+`get` returns the stored empty string. The same rule holds for a stored
+`0`, `False` or `None`.
+
+[Python · Dictionary `get`](https://docs.python.org/3.11/library/stdtypes.html#dict.get)
+
+(l04-dict-loop)=
+### Iterating over keys, values and pairs
+
+Suppose the directory contains `rooms = {"B": "studio", "A": "lab"}`.
+Choose the loop header according to what you need on each pass.
+
+| Loop header | First pass | Second pass |
+|---|---|---|
+| `for label in rooms:` | `"B"` | `"A"` |
+| `for name in rooms.values():` | `"studio"` | `"lab"` |
+| `for label, name in rooms.items():` | `"B"`, `"studio"` | `"A"`, `"lab"` |
+
+The dictionary keeps insertion order. Each item is a tuple such as
+`("B", "studio")`. The loop **unpacks** the pair into two names.
+
+```{code-cell} python
+rooms = {"B": "studio", "A": "lab"}
+for label, name in rooms.items():
+    print(label, name)
+```
+
+This prints `B studio` and then `A lab`. To list the rooms in label
+order, replace the loop header with `for label in sorted(rooms):`
+and the body with `print(label, rooms[label])`. Now `A lab` comes
+first. `sorted(rooms)` produces a new list of keys and leaves the
+directory in its original order.
+
+(l04-conditional)=
+### Choosing a value with inline `if/else`
+
+A display shows the first name on a waitlist, or `"No one"` when the
+list is empty. As with strings in Lesson 3, an empty list counts as
+false and a nonempty list counts as true. Start with an `if` statement.
+
+```python
+waiting = ["Lee", "Ortiz"]
+if waiting:
+    next_up = waiting[0]
+else:
+    next_up = "No one"
+print(next_up)
+```
+
+Both branches assign a value to `next_up`. A **conditional expression**
+lets you write the assignment once. Read the **middle** first.
+Python tests the condition, then evaluates only the selected expression.
+
+<div class="syntax-strip l04-choice" role="group" aria-label="Test waiting first. If the list has an item, read waiting[0] on the left. If it is empty, use No one on the right.">
+<code><span class="syntax-iterate">waiting[0]</span> if <span class="syntax-result">waiting</span> else <span class="syntax-select">"No one"</span></code>
+<div><span class="syntax-iterate">← True · First name</span><span class="syntax-result">Test this first</span><span class="syntax-select">False · Use "No one" →</span></div>
+</div>
+
+```{code-cell} python
+waiting = ["Lee", "Ortiz"]
+next_up = waiting[0] if waiting else "No one"
+print(next_up)
+```
+
+The list has two names, so Python selects `waiting[0]` and prints
+`Lee`. Change line 1 to `waiting = []`. Python selects `"No one"`
+and skips `waiting[0]`. That matters because reading position 0 of an
+empty list would raise `IndexError`.
+
+Use the longer `if` statement when a branch needs several actions
+or the choice is hard to read on one line.
+
+[Python · Conditional expressions](https://docs.python.org/3.11/reference/expressions.html#conditional-expressions)
+
 ### Set membership and duplicates
+
+Use `set()` to start an empty set. Empty braces `{}` create a
+dictionary. A set literal such as `{"red", "blue"}` lists the members
+inside braces without keys or colons.
 
 A log records a color each time a group uses a room. A set keeps
 the distinct colors. Predict how many members the set will have
@@ -209,6 +324,28 @@ on that floor without changing the key.
 
 [Python tutorial · Data structures](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Python glossary · Hashable](https://docs.python.org/3.11/glossary.html#term-hashable)
+
+### Reading nested type hints
+
+Read the outer type first, then look inside its brackets. A `list`
+hint describes the type of each item. A `dict` hint describes the
+keys and the values separately.
+
+<div class="syntax-strip" role="group" aria-label="A dictionary with string keys. Each value is a tuple containing a string and an integer.">
+<code>dict[<span class="syntax-result">str</span>, <span class="syntax-iterate">tuple[str, int]</span>]<br>{<span class="syntax-result">"B"</span>: <span class="syntax-iterate">("studio", 12)</span>}</code>
+<div class="syntax-key"><span class="syntax-result">Key · room label</span><span class="syntax-iterate">Value · name and capacity, in that order</span></div>
+</div>
+
+| Type hint | One possible value | How to read it |
+|---|---|---|
+| `list[str]` | `["A", "B"]` | Each item is a string. |
+| `list[list[str]]` | `[["A", "B"], ["C"]]` | Each item is itself a list of strings. The hint says nothing about row lengths. |
+| `list[tuple[str, int]]` | `[("lab", 24), ("studio", 12)]` | Each item is a pair of a string and an integer. |
+| `tuple[str, int] \| None` | `("studio", 12)` or `None` | The whole result can be absent. |
+
+For `list[int] | None`, the entire list can be absent. For
+`list[int | None]`, an individual item can be absent. The list
+`[3, None]` matches only the second hint.
 
 ## Aliases and copies
 
@@ -348,6 +485,26 @@ the same thing inside the function. Look at the caller’s result.
 
 <p class="l01-practice"><strong>Try P4.1</strong> · Copy a seating plan with independent rows.</p>
 
+### Removing a key from a copy
+
+The directory for a tour omits a room while the building directory
+keeps it. Here the values are strings, so a shallow copy is enough.
+
+```{code-cell} python
+rooms = {"A": "lab", "B": "studio"}
+tour = rooms.copy()
+removed = tour.pop("A", None)
+print(removed)
+print("A" not in tour, "A" in rooms)
+```
+
+The call to `pop` returns `"lab"` and removes `"A"` from `tour`.
+Both membership tests print `True`. Change line 3 to
+`removed = tour.get("A", None)`. The first output is still `lab`,
+but the membership tests now print `False True` because `get` left
+the key in place. Both methods accept a default for a missing key.
+Without one, `pop` raises `KeyError` and `get` returns `None`.
+
 ### Choosing a structure for a weekly schedule
 
 Two study groups share a schedule. One group wants to try a change
@@ -458,6 +615,16 @@ because the name is inside a value. Testing `"B" in rooms` gives `True`.
 ### Rows, columns and shape
 
 An **array** stores elements with a common data type, its `dtype`.
+When you see `values: np.ndarray` in a function header, the caller
+should supply a NumPy array. The hint alone leaves the dimensions and
+element type open. Check those in the function’s input requirements.
+
+| Syntax | Role |
+|---|---|
+| `np.array([2, 4, 6])` | Call a function to create an array. |
+| `values.shape` | Read an attribute of an existing array. No parentheses are needed. |
+| `values.copy()` | Call a method on the array to make an independent copy of its numeric data. |
+
 A two-dimensional array has a row axis and a column axis. For shape
 `(2, 3)`, row indices are 0–1 and column indices are 0–2. Use a comma
 to separate the axis selections. A colon alone selects every position
@@ -508,6 +675,27 @@ with one item, so this shape means one axis of length 3.
 | `matrix[1, :]` | `[1, 3, 5]` | `(3,)` |
 | `matrix[:, 1]` | `[4, 3]` | `(2,)` |
 | `matrix[:, 1:2]` | `[[4], [3]]` | `(2, 1)` |
+
+### Assigning one value to a slice
+
+In the grid above, select `matrix[:, 0]`. On the right of an assignment
+that expression reads the first column. On the left it selects the
+cells to change. Append these lines to the matrix example.
+
+```python
+draft = matrix.copy()
+draft[:, 0] = -1
+print(draft.tolist())
+```
+
+| Row | Original `matrix` | Updated `draft` |
+|---|---|---|
+| 0 | `[2, 4, 6]` | `[-1, 4, 6]` |
+| 1 | `[1, 3, 5]` | `[-1, 3, 5]` |
+
+NumPy places the same number in **every selected cell**. Change
+`0` to `2` in the column selection. The last column now contains
+`-1` in both rows. The copy keeps the original matrix unchanged.
 
 ### List repetition and array arithmetic
 
@@ -576,9 +764,11 @@ mask has shape `(2, 3)`. Its first row is `[False, True, True]`
 and its second is `[False, False, True]`. The value **4** passes
 because the comparison includes equality.
 
-Line 5 uses a conditional expression. Python checks `copy_column`
-first and evaluates just one of the two choices. Add
-`print(column[0], grid[0, 1])` after line 8 to see the difference.
+Line 5 uses the {ref}`conditional expression <l04-conditional>` from
+the waitlist example. Start with `copy_column` in the middle. When it
+is `False`, Python takes the view on the right and skips the copy.
+When it is `True`, Python makes the copy on the left.
+Add `print(column[0], grid[0, 1])` after line 8 to see the difference.
 
 | Setting | What line 5 selects | After `column[0] = 99` |
 |---|---|---|
@@ -595,7 +785,7 @@ first and evaluates just one of the two choices. Add
 | Symptom | What to check |
 |---|---|
 | `IndexError` at the last item | Check `len(items)`. For a nonempty sequence the last nonnegative index is `len(items) - 1`. |
-| `KeyError` on a lookup | Inspect the key and its type. Check membership before retrieving a value if the key may be absent. |
+| `KeyError` on a lookup | Check the key and its type. If a missing key is expected, use `in` to test for it or `get` to supply a default. |
 | `TypeError` about an unhashable key | Inspect every part of a tuple key for a list or another unhashable object. |
 | Editing a copy changes the original | Compare the inner rows with `is`. For NumPy, check whether a slice shares the original data. |
 | The values are right but the shape is wrong | Compare an integer index with a one-column slice. Inspect `.shape` after each selection. |

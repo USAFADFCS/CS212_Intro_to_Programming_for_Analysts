@@ -21,9 +21,8 @@ kernelspec:
 5. Evaluate and improve the solution for correctness, reproducibility, readability, and maintainability.
 :::
 
-**HW6 was due before class.** Use `practice/lesson28.md` and
-`practice/lesson28.py` in your local HW6 repository. Leave the
-submitted homework on GitHub unchanged.
+**HW6 was due before class.** Work in your local HW6 practice folder.
+There is no new submission.
 
 ## Vocabulary and review tools
 
@@ -45,11 +44,12 @@ submitted homework on GitHub unchanged.
 | `len(df)` and `df["seconds"].count()` | The row count minus the number of recorded durations gives the number missing. |
 | `s.is_unique` | `False` means a key repeats. A matching observation will pick up every row for that key. |
 | `set(ids)` and `Counter(ids)` | A set lists distinct IDs. A `Counter` also records how often each ID occurs. |
+| `s.astype(str)` | Convert the values to strings for display and retain their index labels. |
 | `s.where(mask, replacement)` | The result keeps the index and replaces each value where the mask is false. |
 | `fig.data[0].y` | Read the vertical coordinates in the order the first trace will draw them. |
 | `fig.layout.yaxis.title.text` | Check the displayed axis title against the quantity and units in the data. |
 
-## Design the handoffs before coding
+## Design the pipeline before coding
 
 ### Define one decision per stage
 
@@ -78,8 +78,26 @@ a record of exclusions.
 | Decide | Compare each duration with its own limit | An edit flag for each measured clip |
 | Present | Apply the editor's display preference | A table or figure explaining the selection |
 
-Keep the validation rule in one place. If a display fills the missing
-value with zero, it silently changes the editor's decision.
+### Trace one record across the functions
+
+Write down what the next function needs before choosing what to
+return. For example, a duration on its own cannot tell the editor
+which limit applies. Follow clip `007` through the proposed interfaces.
+
+<div class="syntax-strip" role="group" aria-label="The reader preserves text ID 007 and series A. A lookup supplies 60 seconds. The comparison finds eight seconds over the limit.">
+<code><span class="syntax-iterate">"007", "A", 68</span> → <span class="syntax-result">"007", 68, 60</span> → <span class="syntax-select">"007", 8</span></code>
+<div class="syntax-key"><span class="syntax-iterate">ID, series, seconds</span><span class="syntax-result">ID, seconds, limit</span><span class="syntax-select">ID, seconds over</span></div>
+</div>
+
+The series is needed until the lookup supplies the limit. The ID must
+survive every step so the editor can find the recording. Change only
+the series to B. The same 68 seconds now fits within the 90-second
+limit, so the excess is zero.
+
+Clip `008` takes a different path. Validation records its ID and the
+reason “missing duration.” If the display fills that field with zero
+before validation, the clip appears ready to publish. A test that
+checks only the number of rows would miss that change in meaning.
 
 ### Preserve information at the first read
 
@@ -156,14 +174,16 @@ no name. When pandas reads that file, it names the extra column
 `Unnamed: 0`. If the index carries an important identifier, give it
 a name and make it an explicit column before export.
 
-Now try `d.iloc[:0].to_csv(target, index=False)` on line 5. With no
-data rows, the file still has a header and line 6 still finds both
+Now try `d.iloc[:0].to_csv(target, index=False)` on line 5.
+The slice starts at position zero and stops just before position
+zero, so it keeps the columns and selects no rows. The file still
+has a header and line 6 still finds both
 column names. A completely blank file would give the reader no names
 to work with.
 
 [pandas · Exporting a DataFrame to CSV](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.to_csv.html)
 
-<p class="l01-practice"><strong>Try P28.1</strong> · Track rejected measurements.</p>
+<p class="l01-practice"><strong>Try P28.1</strong> · In <code>practice/lesson28.md</code>, trace which sample IDs need another measurement.</p>
 
 ## Test the relationship between sources
 
@@ -205,6 +225,34 @@ Restore the original rules and add `how="left"` to the merge. X appears
 twice, once with each limit. The third row keeps Y with a missing limit,
 so you can see which series lacks a rule.
 
+### Inspect each match before trusting a total
+
+Start with the two rules from experiment B. Compare three outcomes
+for the same clips. Follow the series key across each row, then check
+whether the **sequence of clip IDs** survived the join.
+
+<div class="l04-map b2-lab" data-clip-join role="group" aria-label="Trace each clip through three versions of the join">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Choose a join and rule table"><button type="button">Inner · A, A</button><button type="button">Left · A, A</button><button type="button">Inner · A, B</button></div>
+</div>
+<div class="b2-pair">
+<div><strong>Clips</strong><code>X → A</code><code>Y → B</code></div>
+<div><strong>Rules</strong><code>A → 45 s</code><code data-second-rule>A → 90 s</code></div>
+</div>
+<table aria-label="Contribution from each input clip">
+<thead><tr><th scope="col">Clip</th><th scope="col">Matching limits</th><th scope="col">Output rows</th><th scope="col">Effect</th></tr></thead>
+<tbody>
+<tr><th scope="row">X</th><td>45 s, 90 s</td><td>2</td><td>Duplicated</td></tr>
+<tr><th scope="row">Y</th><td>None</td><td>0</td><td>Lost</td></tr>
+</tbody>
+</table>
+<div role="status" aria-live="polite">Output [X, X]. Two rows remain, but the second belongs to the wrong clip.</div>
+</div>
+
+A left join makes a missing match visible. It still allows two rules
+to match X. Correcting the rule key solves both problems in this
+example. A separate check is needed to detect an incorrect limit.
+
 ### Compare counts, membership and order
 
 A set comparison would catch the loss of clip Y. It can miss a change
@@ -243,12 +291,13 @@ caller can accept the same entries in any order.
 
 [Python · Counting items with `Counter`](https://docs.python.org/3.11/library/collections.html#collections.Counter)
 
-### Guard the handoff on both sides
+### Check the inputs and the joined result
 
-Use the original clip and rule tables from experiment B. Check the
-rule keys before the join and the clip IDs after it. Run each group
-of assertions separately so that a failure in one leaves the other
-available to inspect.
+Restore the original clip and rule tables from experiment B and run
+the inner join. Test the rule keys separately from the output IDs.
+For example, `clips["series"].isin(keys)` gives a flag per clip.
+Calling `.all()` asks whether every flag is true. For the original
+rules the flags are `[True, False]` because B has no match.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -293,21 +342,33 @@ Use assertions for tests. In an application that receives invalid
 files, report the offending series to the person who can fix the input.
 Python can skip assertions when run with optimization enabled.
 
-<p class="l01-practice"><strong>Try P28.2</strong> · Match samples to station limits.</p>
-
 Restore the limit of 45 and reverse the two corrected rules. X should
 still get 45 seconds because it belongs to series A. Code that pairs
 the first clip with the first rule now gives X the 90-second limit
 for series B.
 
-## Adapt an unfamiliar operation
+<p class="l01-practice"><strong>Try P28.2</strong> · In <code>practice/lesson28.md</code>, match water samples to station limits and check the original sample order.</p>
+
+## Keep calculations separate from display text
 
 ### Filtering rows and replacing values
 
 For three clips in series B, the limit is 90 seconds. The editor
 wants to display `"edit"` in place of an overlong duration while
-keeping every clip visible. Let `s` be a Series of durations
-`[90, 104, 61]` seconds with labels K, L and M.
+keeping every clip visible. Start with the distinction between
+selection and replacement from {ref}`Lesson 27 <l27-review-tests>`.
+Use the same input for both choices.
+
+```python
+import pandas as pd
+
+s = pd.Series([90, 104, 61], index=["K", "L", "M"])
+```
+
+The condition `s <= 90` produces `[True, False, True]` in label order.
+To display words and numbers together, `s.astype(str)` makes a text
+Series with the same labels and the values `["90", "104", "61"]`.
+Keep `s` for the numeric comparison.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -379,13 +440,13 @@ Line 4 gives the display its own text values. Append
 numeric. A callback can use the same source to produce a new result
 every time the user changes a control.
 
-[pandas · Conditional replacement with `Series.where`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
-
-<p class="l01-practice"><strong>Try P28.3</strong> · Interpret a counting method’s result.</p>
+[pandas · Converting a Series with `astype`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.astype.html) · [Conditional replacement with `Series.where`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
 
 Counting the original readings gives three measurements. Filtering to
 `seconds <= 90` leaves two. The display with `"edit"` still has three
 entries because replacing a value keeps its row.
+
+<p class="l01-practice"><strong>Try P28.3</strong> · In <code>practice/lesson28.md</code>, interpret which stations appear in a frequency table and what each count represents.</p>
 
 ## Test the data a figure actually shows
 
@@ -475,11 +536,15 @@ It should still contain both points. If it now shows just one, the
 function may be modifying a shared figure. Create a fresh figure inside
 each call so each result keeps its own data.
 
-After these direct calls work, connect an ipywidgets slider as in
-{ref}`Lesson 26 <l26-review-widgets>`. The widget supplies a number.
-The callback obtains a new figure for that number and displays the
-result. Keeping the selection and figure construction independent
-of the widget lets you investigate a failed case in a script.
+After these direct calls work, connect the callback to a slider.
+In the {ref}`Lesson 26 decorator example <l26-decorators>`, a Boolean
+default produces a checkbox. For this recording, run
+`from ipywidgets import interact` and put
+`@interact(start=(0, 2, 1))` above `def preview(start):`. The tuple
+sets the minimum, maximum and step, so the slider can supply 0, 1
+or 2. Have `preview` display the figure returned by the function
+you tested. If a direct call works but the slider does not, inspect
+the parameter name and value reaching the callback.
 
 (l28-pa3-self-check)=
 ## PA3 review and self-check
@@ -497,16 +562,15 @@ A separate table assigns each recorder to one room.
 | 011 | 3 |
 
 Work out the counts and mean for recorder `005` on paper. Then suppose
-the room table lists that recorder twice. Predict the row count and
-mean if you join the **original attempts** to the room table before
-summarizing them. Compare your predictions with the first three rows
-below.
+the room table lists `005` twice and `011` once. Predict both the
+number of rows for `005` and the total number of rows after joining
+the **original attempts**. Compare your predictions with the trace.
 
 | Step | Check | Result and reasoning |
 |---|---|---|
 | Read | Preserve `005`. | Read the recorder column as text. An integer would lose the two leading zeros. |
 | Summarize | Compare size, count and mean. | All three attempts count toward size. Two have measured times, so the mean is `(6 + 0) / 2 = 3` seconds. |
-| Join | Give `005` two room matches. | Three attempts produce six rows. The four measured times average `(6 + 6 + 0 + 0) / 4 = 3`. The row count exposes a duplicate that the mean hides. |
+| Join | Give `005` two room matches. | The three attempts for `005` produce six rows. Recorder `011` adds one more, for seven rows total. The four measured times for `005` still average `(6 + 6 + 0 + 0) / 4 = 3`. |
 | Break a tie | Put `011` first in the input. | Both means are 3. If the smaller code must win a tie, `005` should still appear first. Reversing the input tests whether the sort depends on input order. |
 | Assign | Attach a returned Series to the table. | pandas matches index labels. A Series indexed by recorder code can have the expected length and still misalign with numbered rows. Check the labels, data type and one known value. |
 
@@ -538,11 +602,11 @@ git diff -- practice/lesson28.py
 
 In a scratch folder, write a pytest assertion that exposes a missing
 axis unit. Run the test, repair the function, then rerun all tests.
-Compare the saved local commit with the remote commit without making
-a new HW6 submission.
+If changing the title fails to trigger the test, check whether your
+assertion reads the figure's axis title or a separate string.
 
 ## Before PA3
 
-Review the [Lesson 29 assessment scope](lesson29.md). Locate the
-provided Python quick reference and confirm the interpreter and kernel
-you plan to use. PEX3 opens after PA3.
+Review the [Lesson 29 assessment scope](lesson29.md). The provided
+Python quick reference for PA3 is `API_REFERENCE.md` in the assessment
+repository. PEX3 opens after PA3.

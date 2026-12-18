@@ -321,6 +321,243 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const widths = document.querySelector("[data-width-demo]");
+  if (widths) {
+    const caller = widths.querySelector("[data-caller-width]");
+    const used = widths.querySelector("[data-used-width]");
+    const output = widths.querySelector('[role="status"] code');
+    const reason = widths.querySelector('[role="status"] p');
+    const explanations = [
+      "With 18 characters available, the last word does not fit.",
+      "The caller has its own width of 22. Inside summary, DEFAULT_WIDTH still comes from notices.py and equals 18.",
+      "The width in notices.py is now 22. All 22 characters fit, so summary returns the complete notice."
+    ];
+    bindChoices(widths, index => {
+      const changed = index === 2;
+      caller.textContent = index === 1 ? "DEFAULT_WIDTH = 22" : "No DEFAULT_WIDTH defined";
+      used.textContent = changed ? "DEFAULT_WIDTH = 22" : "DEFAULT_WIDTH = 18";
+      output.textContent = changed ? "Hall A · West gate closed today" : "Hall A · West gate closed…";
+      reason.textContent = explanations[index];
+    });
+  }
+
+  // L12. Each line selects a complete snapshot so that stepping backward
+  // restores both the names and the distances.
+  const pens = document.querySelector("[data-pen-trace]");
+  if (pens) {
+    const cards = pens.querySelectorAll(".pen-object");
+    const frames = [
+      [0, null, null, "Calling Pen creates one object. The name red refers to Pen 1."],
+      [0, 0, null, "The second call creates Pen 2. Both distances are zero, but these are independent objects."],
+      [0, 0, 0, "The names red and selected now refer to Pen 1. No third object was created."],
+      [6, 0, 0, "The stroke goes to Pen 1. Both red.distance and selected.distance are 6."],
+      [8, 0, 0, "Calling draw through red adds 2 to Pen 1. Both names now give a distance of 8."],
+      [8, 0, 1, "Only the name selected moves to Pen 2. Its distance is 0. Pen 1 still holds 8."]
+    ];
+    bindChoices(pens, index => {
+      const [red, blue, selected, reason] = frames[index];
+      [red, blue].forEach((distance, i) => {
+        const card = cards[i];
+        card.hidden = distance === null;
+        card.querySelector("[data-names]").textContent = card.dataset.pen +
+          (selected === i ? ", selected" : "");
+        card.querySelector("[data-distance]").textContent = distance;
+        card.querySelector(".pen-meter i").style.width = (100 * distance / 8) + "%";
+        card.classList.toggle("selected-pen", selected === i);
+      });
+      pens.querySelector('[role="status"]').textContent = reason;
+    });
+  }
+
+  const lookup = document.querySelector("[data-pen-lookup]");
+  if (lookup) {
+    const controls = lookup.querySelector(".l04-controls");
+    const [red, blue] = lookup.querySelectorAll("[data-pen]");
+    function showStyles() {
+      const [base, override] = controls.querySelectorAll('button[aria-pressed="true"]');
+      const style = base.dataset.style;
+      const own = override.dataset.style;
+      lookup.querySelector("[data-class-style]").textContent = 'Pen.style = "' + style + '"';
+      lookup.querySelector("[data-own-style]").textContent = own ? '"' + own + '"' : "None set";
+      lookup.querySelector("[data-source]").textContent = own ? "blue.style" : "Pen.style";
+      blue.classList.toggle("has-override", Boolean(own));
+      red.querySelector("i").style.borderTopStyle = style;
+      blue.querySelector("i").style.borderTopStyle = own || style;
+      lookup.querySelector('[role="status"]').textContent = own
+        ? "Red uses the " + style + " class default. Blue finds its own dotted style first."
+        : "Both pens read the class default. Both lines are " + style + ".";
+    }
+    controls.querySelectorAll("button").forEach(button => {
+      button.addEventListener("click", () => {
+        for (const other of button.parentElement.querySelectorAll("button")) {
+          other.setAttribute("aria-pressed", String(other === button));
+        }
+        showStyles();
+      });
+    });
+    showStyles();
+    controls.hidden = false;
+  }
+
+  // L13–18. One comparison per lesson. Each choice restores a complete state.
+  const die = document.querySelector("[data-die-demo]");
+  if (die) {
+    bindChoices(die, index => {
+      const shared = index === 0;
+      die.querySelector("[data-identity]").textContent = "left.tile is right.tile → " + (shared ? "True" : "False");
+      die.querySelector("[data-object]").textContent = shared ? "Die 1" : "Die 2";
+      die.querySelector("[data-face]").textContent = shared ? "[5]" : "[3]";
+      die.querySelector('[role="status"]').textContent = shared
+        ? "The two squares read the same die. Updating Die 1 changes both drawings."
+        : "Both dice started at 3. Only Die 1 changed, so the right square still draws [3].";
+    });
+  }
+
+  const scan = document.querySelector("[data-scan-demo]");
+  if (scan) {
+    const cases = [
+      [8, 8, false, "Each of eight failed searches checks all eight stops."],
+      [16, 16, false, "There are twice as many queries and twice as many stops to check per miss. The scan does four times the work."],
+      [16, 1, false, "One missing query needs just one pass. Building a new set would also require a pass through the stops."],
+      [16, 1, true, "The first stop matches. The scan stops after one comparison. Building the set would still process all 16 stops."]
+    ];
+    const grid = scan.querySelector(".b2-grid");
+    bindChoices(scan, index => {
+      const [n, q, hit, reason] = cases[index];
+      const width = hit ? 1 : n;
+      grid.style.gridTemplateColumns = "repeat(" + width + ", .62em)";
+      grid.replaceChildren(...Array.from({length: q * width}, () => document.createElement("i")));
+      scan.querySelector("[data-count]").textContent = q + " × " + width + " = " + (q * width);
+      scan.querySelector("[data-index]").textContent = n;
+      scan.querySelector("[data-requests]").textContent = q;
+      scan.querySelector("[data-matches]").textContent = hit ? 1 : 0;
+      scan.querySelector('[role="status"]').textContent = reason;
+    });
+  }
+
+  const sheets = document.querySelector("[data-sheets-demo]");
+  if (sheets) {
+    const formulas = ["labels // 8 + 1", "labels // 8", "Add one sheet only when labels % 8 is nonzero"];
+    const reasons = [
+      "Three checks fail. The empty job and both exact fits get an extra sheet.",
+      "The exact fits now pass, but both partial sheets disappear. The nine-label test catches the regression.",
+      "All five checks pass. The tests exercise empty jobs, partial sheets and exact fits at two different sizes."
+    ];
+    bindChoices(sheets, index => {
+      sheets.querySelector("[data-formula]").textContent = formulas[index];
+      for (const row of sheets.querySelectorAll("tbody tr")) {
+        const [input, expected, actual, outcome] = row.cells;
+        const n = Number(input.textContent);
+        const extra = index === 0 || (index === 2 && n % 8 !== 0);
+        const value = Math.floor(n / 8) + Number(extra);
+        const ok = value === Number(expected.textContent);
+        actual.textContent = value;
+        outcome.textContent = ok ? "Pass" : "Fail";
+        outcome.dataset.pass = String(ok);
+      }
+      sheets.querySelector('[role="status"]').textContent = reasons[index];
+    });
+  }
+
+  const playlist = document.querySelector("[data-playlist-demo]");
+  if (playlist) {
+    bindChoices(playlist, index => {
+      const tracks = "Chorus, Intro, Solo" + (index ? ", Encore" : "");
+      for (const label of playlist.querySelectorAll("[data-copy], [data-in-place]")) {
+        label.textContent = tracks;
+      }
+      playlist.querySelector('[role="status"]').textContent = index
+        ? "Both results now contain Encore. Only b also gains that track because revision returned the original list."
+        : "The returned lists have equal contents. Only revision has reordered its input.";
+    });
+  }
+
+  const gallery = document.querySelector("[data-gallery-demo]");
+  if (gallery) {
+    const rows = [...gallery.querySelectorAll("tbody tr")];
+    const byId = new Map(rows.map(row => [Number(row.cells[1].textContent), row]));
+    const orders = [[42, 17, 1], [17, 42, 1], [1, 42, 17], [42, 1, 17]];
+    bindChoices(gallery, index => {
+      const order = orders[index];
+      const body = gallery.querySelector("tbody");
+      order.forEach((id, position) => {
+        const row = byId.get(id);
+        row.cells[0].textContent = position;
+        const both = id === 1 && position === 1;
+        row.cells[4].textContent = both ? "Both" : id === 1 ? "ID" : position === 1 ? "Position" : "—";
+        if (both) row.dataset.match = "both";
+        else if (id === 1) row.dataset.match = "id";
+        else if (position === 1) row.dataset.match = "pos";
+        else delete row.dataset.match;
+        body.append(row);
+      });
+      const name = byId.get(order[1]).cells[2].textContent;
+      gallery.querySelector("[data-iloc]").textContent = name;
+      gallery.querySelector('[role="status"]').textContent = order[1] === 1
+        ? "ID 1 happens to be second. Either lookup gives Textiles, so this order alone would hide a selection mistake."
+        : "ID 1 is at position " + order.indexOf(1) + ". Position 1 holds " + name + ", the exhibit with ID " + order[1] + ".";
+    });
+  }
+
+  const mill = document.querySelector("[data-mill-counts]");
+  if (mill) {
+    const results = mill.querySelectorAll("[data-total]");
+    bindChoices(mill, index => {
+      const [usable, shift, reason] = [
+        [null, "AM", "The second run has no recorded count. Both runs took place on the same shift."],
+        [0, "AM", "Zero is a measurement. Only the count of recorded values increases."],
+        [0, "PM", "The second shift is now distinct. Both measurements are still present."],
+        [null, "PM", "The missing measurement reduces count. Both shift names are still recorded."]
+      ][index];
+      const readings = [18, usable];
+      const totals = [readings.length, readings.filter(v => v !== null).length, new Set(["AM", shift]).size];
+      mill.querySelector("[data-reading]").textContent = usable === null ? "Missing" : usable;
+      mill.querySelector("[data-shift]").textContent = shift;
+      results.forEach((field, i) => field.textContent = totals[i]);
+      mill.querySelector('[role="status"]').textContent = reason;
+    });
+  }
+
+  const join = document.querySelector("[data-clip-join]");
+  if (join) {
+    const cells = join.querySelectorAll("tbody td");
+    bindChoices(join, index => {
+      const corrected = index === 2;
+      const left = index === 1;
+      join.querySelector("[data-second-rule]").textContent = corrected ? "B → 90 s" : "A → 90 s";
+      const rows = corrected
+        ? ["45 s", 1, "One match", "90 s", 1, "One match"]
+        : ["45 s, 90 s", 2, "Duplicated", "None", left ? 1 : 0, left ? "Missing limit" : "Lost"];
+      cells.forEach((field, i) => field.textContent = rows[i]);
+      join.querySelector('[role="status"]').textContent = [
+        "Output [X, X]. Two rows remain, but the second belongs to the wrong clip.",
+        "Output [X, X, Y]. The left join keeps Y with a missing limit. X still appears twice.",
+        "Output [X, Y]. Each clip has one limit. Compare the values with the editor’s rules next."
+      ][index];
+    });
+  }
+
+  const diff = document.querySelector("[data-diff-demo]");
+  if (diff) {
+    const comparisons = [
+      [1, 2, "Only the docstring differs between the staging area and the working tree."],
+      [0, 1, "Only the return statement is staged. A commit now would still promise a list in the docstring."],
+      [0, 2, "Both edits appear here. The working tree includes the staged return change and the unstaged documentation change."]
+    ];
+    bindChoices(diff, index => {
+      const [from, to, reason] = comparisons[index];
+      diff.querySelectorAll(".b2-stages > div").forEach((card, i) => {
+        card.classList.toggle("b2-from", i === from);
+        card.classList.toggle("b2-to", i === to);
+        card.querySelector("b").textContent = i === from ? "From" : i === to ? "To" : "Outside comparison";
+      });
+      diff.querySelectorAll("[data-edit]").forEach(line => {
+        line.hidden = line.dataset.edit === "doc" ? index === 1 : index === 0;
+      });
+      diff.querySelector('[role="status"]').textContent = reason;
+    });
+  }
+
   const loop = document.querySelector("[data-pass-demo]");
   if (loop) {
     const [indexLabel, expression, binding] = loop.querySelector(".pass-step").children;
@@ -452,6 +689,69 @@ document.addEventListener("DOMContentLoaded", () => {
     else show({start: 0, prev: position - 1, next: position + 1, last: steps.length - 1}[button.dataset.move]);
   });
   search(choices[0].dataset.target);
+  controls.hidden = false;
+});
+
+// L8. Replaying the visible rows makes forward and backward steps use the same rules.
+document.addEventListener("DOMContentLoaded", () => {
+  const gate = document.querySelector("[data-gate-trace]");
+  if (!gate) return;
+  const controls = gate.querySelector(".l04-controls");
+  const rows = Array.from(gate.querySelectorAll("tbody tr"));
+  const scans = rows.map(row => {
+    const [minute, badge, event] = Array.from(row.cells, cell => cell.textContent);
+    return [Number(minute), badge, event];
+  });
+  const dictionary = map =>
+    "{" + Array.from(map, ([key, value]) => "'" + key + "': " + value).join(", ") + "}";
+  let position = 0;
+
+  function show(count) {
+    position = count;
+    const entered = new Map();
+    const totals = new Map();
+    const issues = [];
+    let note = "Everyone starts outside. Advance one scan to record the first entry.";
+    for (const [minute, badge, event] of scans.slice(0, count)) {
+      if (event === "IN" && !entered.has(badge)) {
+        entered.set(badge, minute);
+        note = badge + " enters at minute " + minute + ". Save the start time. No minutes are added yet.";
+      } else if (event === "OUT" && entered.has(badge)) {
+        const start = entered.get(badge);
+        const duration = minute - start;
+        const previous = totals.get(badge) ?? 0;
+        entered.delete(badge);
+        totals.set(badge, previous + duration);
+        note = badge + " leaves. Close the visit and add " + minute + " − " + start + " = " +
+          duration + " minutes. The total for " + badge + " is now " + previous + " + " +
+          duration + " = " + totals.get(badge) + ".";
+      } else {
+        issues.push("(" + minute + ", '" + badge + "', '" + event + "')");
+        note = event === "IN"
+          ? "Duplicate entry for " + badge + ". Flag this scan and keep the entry at minute " + entered.get(badge) + "."
+          : "Unmatched exit for " + badge + ". Flag this scan. No visit is open for that badge.";
+      }
+    }
+    rows.forEach((row, i) => {
+      if (i === count - 1) row.setAttribute("aria-current", "step");
+      else row.removeAttribute("aria-current");
+    });
+    gate.querySelector("[data-open]").textContent = "entered = " + dictionary(entered);
+    gate.querySelector("[data-totals]").textContent = "totals = " + dictionary(totals);
+    gate.querySelector("[data-issues]").textContent = "issues = [" + issues.join(", ") + "]";
+    gate.querySelector("[data-count]").textContent = "Scan " + count + " of " + scans.length;
+    gate.querySelector('[role="status"]').textContent = note;
+    controls.querySelectorAll("button").forEach(button => {
+      button.disabled = ["start", "prev"].includes(button.dataset.move) ? count === 0 : count === scans.length;
+    });
+  }
+
+  controls.addEventListener("click", event => {
+    const button = event.target.closest("[data-move]");
+    if (!button) return;
+    show({start: 0, prev: position - 1, next: position + 1, last: scans.length}[button.dataset.move]);
+  });
+  show(0);
   controls.hidden = false;
 });
 

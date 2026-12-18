@@ -33,10 +33,21 @@ this chapter and your **HW2** folder in VS Code.
 | **Exception** | A signal that interrupts normal execution | `IndexError` when a position does not exist |
 | **Traceback** | A record of the calls leading to an exception | A display function called a helper that failed. |
 | **Breakpoint** | A place where the debugger pauses before executing a line | Pause before evaluating `code[2]`. |
-| **Validation** | Checking an input against its rules | Reject a negative delay. |
+| **Validation** | Checking an input against its rules | Accept only the delay settings a device supports. |
 | **Handler** | Code that responds to a matching exception | Supply the default when an optional key is absent. |
 | **Propagation** | An exception travels back through calls until a handler matches or execution stops. | A conversion fails in a helper and its caller reports the problem. |
 | **Assertion** | A statement that checks a prediction about the program | Check that ticket `"A17"` produces `"section 7"`. |
+
+### Keywords for handling failures
+
+| Syntax | What it does |
+|---|---|
+| `try:` | Run the indented statements. An exception interrupts the block. |
+| `except ValueError:` | Handle a matching exception from the `try` block. |
+| `except ValueError as error:` | Give the caught exception a name so the handler can report it. |
+| `else:` after the handlers | Run when the `try` block reaches its end without an exception. |
+| `raise ValueError("...")` | Reject an input explicitly and give the caller a reason. |
+| `assert condition` | Check a prediction during testing. A false condition raises `AssertionError` in a normal run. |
 
 ## Reading a traceback
 
@@ -175,6 +186,12 @@ A breakpoint lets you distinguish the explanations.
    For `"A17"`, only the repaired function gives `"7"`. Keep a case
    with distinct second and third characters to catch a future error.
 
+**Debugging a function in another file.** For P7.1, a scratch script
+in the HW2 root can start with `from practice.lesson07 import choose_by_rank`.
+The dotted path points to `practice/lesson07.py`. The import makes
+`choose_by_rank` available in your script. Add a call using a practice
+input, set the breakpoint in the function and debug the scratch script.
+
 <p class="l01-practice"><strong>Try P7.1</strong> · Use the debugger to find two errors.</p>
 
 ## Handling exceptions
@@ -261,7 +278,7 @@ on the problem.
 | Response | When it fits | Example |
 |---|---|---|
 | **Prevent** | You can check before attempting an invalid operation. | Confirm `len(code) >= 3` before reading `code[2]`. |
-| **Detect** | A value violates a stated rule. | Identify a negative delay even though it is a valid integer. |
+| **Detect** | A value violates a stated rule. | A device can reject a 12-second delay even though `12` is an integer. |
 | **Handle** | This function knows how to recover. | Use a documented default for an absent optional setting. |
 | **Propagate** | A caller needs to know the operation failed. | Let a conversion error reach the code that can report a damaged setting. |
 
@@ -317,6 +334,12 @@ For a present key, conversion takes place outside `try`, so a
 membership test such as `"delay" in settings` could also check for
 the key before attempting the lookup.
 
+For a fixed default, the {ref}`dictionary lookup from Lesson 4 <l04-get>`
+gives the same behavior for these inputs. You can write
+`return int(settings.get("delay", "10"))`. A missing key supplies
+`"10"`. An existing value of `"slow"` still reaches `int` and raises
+`ValueError`. Use the longer handler when recovery takes several steps.
+
 An `except` clause can give the exception a local name. In
 `except ValueError as error:`, the name `error` refers to the
 exception inside that handler. Printing it shows Python's explanation
@@ -363,25 +386,24 @@ an absent setting, a valid zero and an invalid empty string.
 
 ### Raise an exception when a value breaks a rule
 
-Now add a rule to the delay setting. A delay must be a nonnegative
-whole number of seconds.
-`int("slow")` already raises `ValueError`. But `int("-2")` successfully
-returns `-2`. Python knows how to read an integer. Only the application
-knows that a negative delay is invalid.
+The previous helper converted `" 12 "` to the integer `12`. Now suppose
+the device supports just four delays in seconds. A setting of `0` turns
+off the delay. The other choices are `5`, `10` and `30`. A delay of `12`
+is a valid integer, but the device cannot use it.
 
-Use the **`raise` statement** to signal that violation. In
-`raise ValueError("Delay cannot be negative")`, `ValueError(...)`
-creates the exception and `raise` sends it to the nearest matching
-handler. If no handler matches, the exception reaches the top level.
+Use `not in` to check the available settings. When the check fails,
+`ValueError(...)` creates an exception and `raise` sends it to the
+nearest matching handler. If no handler matches, the exception
+reaches the top level.
 
 ```{code-cell} python
 def parse_delay(text):
     seconds = int(text)
-    if seconds < 0:
-        raise ValueError("Delay cannot be negative")
+    if seconds not in (0, 5, 10, 30):
+        raise ValueError("Unsupported delay")
     return seconds
 
-for text in ["0", "-2", "slow"]:
+for text in ["10", "12", "slow"]:
     try:
         delay = parse_delay(text)
     except ValueError as error:
@@ -392,13 +414,14 @@ for text in ["0", "-2", "slow"]:
 
 | Input | What happens inside `parse_delay` | Output |
 |---|---|---|
-| `"0"` | Conversion succeeds and the value meets the rule. Line 5 returns `0`. | `0 accepted` |
-| `"-2"` | Conversion succeeds. Line 4 explicitly raises `ValueError`. | `-2 Delay cannot be negative` |
-| `"slow"` | `int` raises `ValueError` on line 2 before the range check runs. | `slow invalid literal for int() with base 10: 'slow'` |
+| `"10"` | The device supports this setting. Line 5 returns `10`. | `10 accepted` |
+| `"12"` | Conversion succeeds. Line 4 raises `ValueError` because `12` is missing from the tuple. | `12 Unsupported delay` |
+| `"slow"` | `int` raises `ValueError` on line 2. The membership test never runs. | `slow invalid literal for int() with base 10: 'slow'` |
 
-The helper enforces the rule. The caller decides how to report each
-failure and when to continue. If several rules can fail for one input,
-the order of the checks determines which problem a caller sees first.
+Both errors reach the same handler for different reasons. Try `"0"`
+and `"20"`. The device accepts zero. Although `20` lies between `10`
+and `30`, only the listed settings work. A range check would miss
+that distinction.
 
 [Python tutorial · Raising exceptions](https://docs.python.org/3.11/tutorial/errors.html#raising-exceptions)
 
@@ -436,8 +459,8 @@ passes because the second and third characters in `"A77"` are both
 directly to the expectation that failed.
 
 **Use explicit validation for required input rules.** Python can skip
-assertions when run with the `-O` optimization flag. A negative delay
-must still be rejected in that mode. Use `assert` in development and
+assertions when run with the `-O` optimization flag. The device must
+still reject unsupported delays in that mode. Use `assert` in development and
 tests to check the program's behavior. Leave a failed assertion visible
 so the test runner can report it.
 

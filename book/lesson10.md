@@ -1,6 +1,6 @@
 # Lesson 10 · Programming Assessment 1
 
-**90 minutes · Individual · 100 assessment points · USAFA GenAI Level 0**
+**90 minutes · Individual · 100 points · USAFA GenAI Level 0**
 
 :::{admonition} Assessment objectives
 :class: learning-objectives
@@ -22,8 +22,9 @@ a worked example.
 |---|---|
 | Expressions and decisions | Choose operators, evaluate a condition and handle equality at a boundary. |
 | Iteration and collections | Track state across records, work with strings and select a structure for the result. |
-| Functions and files | Follow the supplied function signature, read a CSV header and combine records by key. |
+| Functions and files | Return the required values, read a CSV header and combine records by key. |
 | Testing and debugging | Derive expected results from the requirements. Test a supplied function before repairing it, then rerun the same tests. |
+| Maintainability (5 points) | Choose meaningful names, write useful comments or docstrings and use consistent formatting. |
 
 ## Before the timer starts
 
@@ -39,29 +40,31 @@ a worked example.
 ## Work and submission
 
 The **90 minutes include submission**. Edit only **`pa1.py`** and
-**`cases.csv`**. Keep the supplied function signatures. Read each
-task's requirements for the inputs you can assume, the values to
-return and any errors you must handle.
+**`cases.csv`**. Keep the supplied function signatures. Return results
+from your functions. Do not prompt for input or print answers.
+Read each task’s input guarantees before deciding which errors to handle.
 
 1. **Check one task.** Save your work and run `python check.py --task N`,
    replacing `N` with the task number. Compare the expected and actual
    results for the same input. Rerun that task after a repair.
-2. **Review your own tests.** A passing local check cannot confirm
-   that every expected result in `cases.csv` is correct or that your
-   tests cover every requirement. Check each case against the README.
+2. **Check your expectations against the README.** In Task 4 the checker
+   runs your tests against the original function and your repair. Your
+   tests and your repair can agree on the same wrong answer. In Task 5
+   the checker verifies the format of `cases.csv` and flags inconsistent
+   labels. Verify each expected label and your coverage of the rules.
 3. **Check the complete submission.** Run the following commands from
    the PA1 repository root.
 
 ```sh
 python check.py
-ruff check pa1.py
-ruff format --check pa1.py
+python -m ruff check pa1.py
+python -m ruff format --check pa1.py
 ```
 
 **Submit both files.** Commit and push your changes. Before the
-deadline, open the latest commit in your assigned GitHub repository
-and verify that it contains your saved versions of `pa1.py` and
-`cases.csv`.
+deadline, open your assigned repository on GitHub and check the contents
+of both `pa1.py` and `cases.csv` on the submitted branch. The latest
+commit may show changes to only one file.
 
 ## After PA1
 

@@ -27,14 +27,14 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| API (application programming interface) | Public operations a library or object provides | String methods on a pandas Series |
-| Receiver | Object on which a method is called | `codes.str` in `codes.str.contains(...)` |
-| Signature | Parameter names, order and defaults | `case=True` makes matching case sensitive by default |
-| Contract | Expected inputs, result and behavior at the boundaries | Return a flag at each input label, including missing codes |
-| Literal | Text interpreted exactly as written | A dot in a printed part number |
-| Regular expression | Pattern in which some characters have special meanings | `.` can match a single character |
-| Adapter | Code that translates one interface into another | Convert a mask of matching rows into a list of record IDs |
-| Counterexample | Input on which two plausible implementations disagree | `"AB1"` when searching for `"A.1"` |
+| **API** (application programming interface) | Public operations a library or object provides | String methods on a pandas Series |
+| **Receiver** | Object on which a method is called | `codes.str` in `codes.str.contains(...)` |
+| **Signature** | Parameter names, order and defaults | `case=True` makes matching case sensitive by default. |
+| **Contract** | Expected inputs, result and behavior at the boundaries | Return a flag at each input label, including missing codes. |
+| **Literal** | Text interpreted exactly as written | A dot in a printed part number |
+| **Regular expression** | Pattern in which some characters have special meanings | `.` can match a single character. |
+| **Adapter** | Code that translates one interface into another | Convert a mask of matching rows into a list of record IDs. |
+| **Counterexample** | Input on which two plausible implementations disagree | `"AB1"` when searching for `"A.1"` |
 
 ### Choose what to inspect
 
@@ -46,17 +46,43 @@ kernelspec:
 | Callable object | `callable(obj)` | A callable may still require arguments. |
 | Accepted arguments | `help(codes.str.contains)` | Pass the method itself to `help` to see parameters, defaults, return type and examples. |
 
-The examples use {ref}`pandas 2.2.3 <setup-17>`.
+The examples use {ref}`pandas 2.2.3 <setup-17>`. The name `pd` comes
+from `import pandas as pd`. The double underscores in `__name__` and
+`__version__` are part of the attribute names.
+
+### Read a method chain
+
+An **accessor** gives a Series a group of operations for a particular
+kind of value. With a text column, `.str` provides string methods.
+With timestamps, `.dt` provides date and time operations.
+
+| Expression | Meaning |
+|---|---|
+| `codes.str` | The string accessor for a Series named `codes` |
+| `codes.str.contains` | A method you can inspect with `help` |
+| `codes.str.contains("X")` | A call that searches each entry for the pattern `"X"` |
+| `result.tolist()` | Collect the resulting values in order, leaving their index labels behind. |
 
 (l25-review-apis)=
-## Read a signature as a contract
+## Evaluate an unfamiliar operation
 
 A fabric inspector needs the IDs of rolls marked `"A.1"` anywhere in
 their descriptions. The dot and capitalization matter. Including `"AB1"`
 would send the inspector to the wrong roll. A missing description
-should produce `False`.
-Before searching a complete file, try a known match (`"A.1"`), a near
-miss (`"AB1"`) and a missing value (`None`).
+means the roll should be skipped. The library may supply a different
+kind of result from the one the inspector needs.
+
+| Step | Decision to make | Evidence in the roll example |
+|---|---|---|
+| 1. Write the caller’s contract. | Specify the input and the result before looking for a method. | Descriptions indexed by roll ID go in. A list of matching IDs comes out. |
+| 2. Locate a candidate. | Check the receiving object, installed version and signature. | A Series of descriptions provides string operations through `.str`. |
+| 3. Predict a small result by hand. | Include a case that distinguishes two readings of the requirement. | `"A.1"` matches, `"AB1"` fails and `None` is skipped. |
+| 4. Change one option at a time. | Check the values, labels and result type. | The search can produce one flag per roll. Changing the interpretation of the dot changes one flag. |
+| 5. Adapt and verify. | Translate the library result into the caller’s result, then test the public function. | Use the flags to recover roll IDs. Confirm two rolls with the same mark both appear. |
+
+The signature tells you which arguments a method accepts. The
+documentation explains what those arguments mean. A small experiment
+checks that your interpretation holds for the data you have.
 
 ### Locate the feature
 
@@ -86,7 +112,12 @@ a single text column such as `rolls["description"]` before using `.str`.
 Neither check establishes whether a dot in the search text has a
 special meaning. That depends on the method's parameters.
 
+### Read a signature alongside its documentation
+
 In a VS Code Python session, inspect the method on a short Series.
+Pass `codes.str.contains` to `help` without calling it. Writing
+`help(codes.str.contains("A.1"))` would run the search first and
+show help for the returned Series.
 
 ```python
 import pandas as pd
@@ -101,7 +132,7 @@ argument, `pat`, and optional parameters. Two options matter even
 for this short list. The `regex` setting controls whether the dot has
 a special meaning, and `na` sets the result for a missing entry.
 
-<div class="syntax-strip" role="group" aria-label="Series string methods, pattern, and optional keyword arguments"><code><span class="syntax-iterate">codes.str</span>.contains(<span class="syntax-select">pat</span>, case=True, na=…, <span class="syntax-result">regex=True</span>)</code><div class="syntax-key"><span class="syntax-iterate">receiver</span><span class="syntax-select">required pattern</span><span class="syntax-result">default interpretation</span></div></div>
+<div class="syntax-strip" role="group" aria-label="The pandas 2.2.3 contains method requires pat. The other four parameters have defaults."><code><span class="syntax-iterate">codes.str</span>.contains(<span class="syntax-select">pat</span>, case=True, flags=0, na=None, <span class="syntax-result">regex=True</span>)</code><div class="syntax-key"><span class="syntax-iterate">receiver</span><span class="syntax-select">required pattern</span><span class="syntax-result">default interpretation</span></div></div>
 
 | Parameter | Meaning in this call | Input that exposes the choice |
 |---|---|---|
@@ -110,8 +141,11 @@ a special meaning, and `na` sets the result for a missing entry.
 | `na` | Flag to use for missing entries | `None` |
 | `regex` | Interpret the search as a pattern when true | `"AB1"` |
 
-The ellipsis in the strip means the default depends on the input
-dtype. Setting `na=False` makes the decision explicit.
+The strip shows the parameters in pandas 2.2.3. A parameter followed
+by `=` has a default, so you can omit it. Leave `flags` at zero to
+use the standard pattern settings. With `na=None`, the default
+missing result depends on the input dtype. The inspector needs one
+Boolean decision per row. Setting `na=False` makes that rule explicit.
 
 :::{admonition} Browser experiment A · Probe the default
 :class: experiment
@@ -148,7 +182,30 @@ miss and the lowercase example matter.
 
 [pandas · Series.str.contains](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.str.contains.html)
 
-<p class="l01-practice"><strong>Try P25.1</strong> · Inspect a time parser’s contract.</p>
+### Check how a parser represents failure
+
+The same experiment works for a parser. Here the rule is a calendar
+date with the year first. The format codes `%Y`, `%m` and `%d` stand
+for year, month and day. Predict which row the parser will reject.
+
+```python
+import pandas as pd
+
+days = pd.Series(["2024-02-29", "2025-02-29"], index=[31, 42])
+dates = pd.to_datetime(days, format="%Y-%m-%d", errors="coerce")
+print(dates.isna().to_dict())
+```
+
+The output is `{31: False, 42: True}`. Both entries have the requested
+shape, but only 2024 is a leap year. The valid entry becomes a
+`Timestamp`, a date and time value. The invalid entry becomes `NaT`,
+the missing value for a timestamp. Both row labels survive. With
+`errors="raise"`, the invalid date raises `ValueError` and the call
+never returns a Series.
+
+[pandas · Converting dates and times](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_datetime.html)
+
+<p class="l01-practice"><strong>Try P25.1</strong> · In <code>practice/lesson25.md</code>, check how a time parser handles an impossible reading.</p>
 
 ## Adapt a result to its caller
 
@@ -225,6 +282,13 @@ A plain list of row labels, in source order.
 :::
 ::::
 
+Use the same row order on both sides of `codes.index[mask]`.
+`codes.index` is an Index object. It takes the Boolean values in
+position order. In this example, `mask` comes directly from `codes`
+and no rows move in between. If the Series may have been reordered,
+use `codes.loc[mask].index` to align the flags by their unique labels
+before reading the selected IDs.
+
 :::{admonition} Browser experiment B · Change the labels
 :class: experiment
 
@@ -266,7 +330,21 @@ or displaying a report. If two matching rows carry the same ID, the
 current function returns that ID twice. Document that behavior so a
 caller knows whether to expect repeats.
 
-<p class="l01-practice"><strong>Try P25.2</strong> · Convert an elapsed time.</p>
+### Check which units a method returns
+
+Subtracting two timestamps gives a `Timedelta`, an interval.
+For example, after `import pandas as pd`, set
+`delta = pd.Timedelta(days=1, seconds=1)`. Predict which result
+includes the 86,400 seconds in the full day.
+
+The method `delta.total_seconds()` gives `86401.0`. The attribute
+`delta.seconds` gives only the one second left after counting full
+days. The two answers agree for a short interval of whole seconds,
+which makes a longer interval a useful test.
+
+[pandas · Total seconds in an interval](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Timedelta.total_seconds.html)
+
+<p class="l01-practice"><strong>Try P25.2</strong> · In <code>practice/lesson25.md</code>, check the units returned for a time interval.</p>
 
 ## Test a recommendation before adopting it
 
@@ -291,8 +369,10 @@ r
 ['r', 's']
 ```
 
-`idxmax` returns the first label with the maximum value. The comparison
-creates a mask that selects both occurrences. Reverse the Series with
+`d.max()` returns the value `12`. `d.idxmax()` returns the first
+label with that value. The expression `d == d.max()` gives the flags
+`[False, True, True]`. Indexing `d` with those flags retains both
+maxima, and `.index.tolist()` collects their labels. Reverse the Series with
 `d = d.iloc[::-1]` before the two print calls. The first answer becomes
 `"s"` and the second becomes `["s", "r"]`. The maximum stays 12.
 
@@ -333,9 +413,9 @@ print(pd.DataFrame({"prefix": prefix, "anywhere": anywhere}))
 | `"C-A.1"` | False | True | The mark follows other characters. |
 | `"A-1"` | False | False | The punctuation differs. |
 
-For the original rule, use `str.contains("A.1", regex=False)`.
+For the original rule, use `labels.str.contains("A.1", regex=False)`.
 The second label qualifies because the mark appears after `"C-"`.
-If the mark must begin at position zero, use `str.startswith("A.1")`.
+If the mark must begin at position zero, use `labels.str.startswith("A.1")`.
 Only the second label's expected flag changes, from `True` to `False`.
 For either rule, include `na=False` when missing descriptions are
 possible.
@@ -363,13 +443,24 @@ matches. A blank search could send the inspector every roll with
 a description. If the inspector must supply a mark, have the caller
 reject an empty string before searching and document that precondition.
 
-<p class="l01-practice"><strong>Try P25.3</strong> · Format a clock label.</p>
+### Check the direction of a conversion
+
+`pd.to_datetime` turns text into timestamps. For a display, the
+conversion runs the other way. After the calendar example above,
+`dates.dt.strftime("%m/%d/%Y").iloc[0]` gives the string
+`"02/29/2024"`. The original timestamp is still available for
+calculations. A missing timestamp stays missing in the formatted
+result until the caller chooses a display label.
+
+[pandas · Formatting timestamps](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.dt.strftime.html)
+
+<p class="l01-practice"><strong>Try P25.3</strong> · In <code>practice/lesson25.md</code>, format clock labels and handle missing times.</p>
 
 ## Diagnose an unfamiliar call
 
 | Symptom | First check | A small test to isolate the cause |
 |---|---|---|
-| Module cannot be imported | Interpreter and installed version | Compare `sys.executable` in the terminal and kernel. |
+| Module cannot be imported | Interpreter and installed version | Run `import sys` and `print(sys.executable)` in both Python sessions. Compare the paths. |
 | Attribute missing | Receiver and type | Inspect one column and the table separately. |
 | Unexpected keyword | Installed method's signature | Compare `help(method)` to the documentation version. |
 | Unexpected number of columns | Output representation | Change only the expansion option on a two-row sample. |

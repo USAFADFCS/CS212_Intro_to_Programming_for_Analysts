@@ -67,8 +67,9 @@ html { scroll-behavior: smooth; }
   font-size: .875rem;
 }
 .bd-article:has(.l01-practice) .comparison-card .py-lineno {
-  width: 2.5ch;
-  margin-inline: -3.25ch .75ch;
+  white-space: nowrap;
+  width: 2.8ch;
+  margin-inline: -3.55ch .75ch;
   padding-inline-end: .5ch;
 }
 .lesson-lead { font-size: 1.18rem; line-height: 1.65; margin: 1.25rem 0 1.75rem; color: var(--pst-color-text-muted); }
@@ -90,6 +91,24 @@ html { scroll-behavior: smooth; }
 .syntax-result { color: var(--pilot-blue); font-weight: 600; }
 .syntax-iterate { color: var(--pilot-green); font-weight: 600; }
 .syntax-select { color: var(--pilot-gold); font-weight: 600; }
+/* Keep each label below the part of the inline expression it describes. */
+.l04-choice { margin-bottom: 1rem; }
+.l04-choice .syntax-result { color: color-mix(in srgb, var(--pilot-blue) 65%, var(--pst-color-text-base)); }
+.l04-choice > code, .l04-choice > div {
+  display: grid;
+  grid-template-columns: 1fr 2.6rem 1fr 3.75rem 1fr;
+  align-items: center;
+  text-align: center;
+  padding: 0;
+}
+.l04-choice > code > span {
+  padding: .4rem .1rem;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-radius: .25rem;
+}
+.l04-choice > div { margin-top: .45rem; font-size: .85rem; }
+.l04-choice > div span:nth-child(2) { grid-column: 3; }
+.l04-choice > div span:last-child { grid-column: 5; }
 @media (max-width: 650px) {
   .bd-article { font-size: 1rem; }
   .bd-article h2 { margin-top: 2rem; }
@@ -882,6 +901,230 @@ html { scroll-behavior: smooth; }
   .matrix-body, .pass-pair { grid-template-columns: 1fr; }
 }
 
+/* L11. A failed comparison leads back to the one edit under test. */
+.refactor-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: .65em 2.4em;
+  font-size: .94em;
+  line-height: 1.45;
+}
+.refactor-steps > div {
+  grid-column: 1 / -1;
+  padding: .6em .85em;
+  border-left: .22em solid var(--pilot-blue);
+  background: var(--pst-color-surface);
+}
+.refactor-steps strong { display: block; margin-bottom: .12em; }
+.refactor-steps > div:nth-child(3), .refactor-steps > div:nth-child(4) { grid-column: 1; }
+.refactor-steps > div:last-child { border-color: var(--pilot-green); }
+.refactor-steps > .refactor-retry {
+  grid-column: 2;
+  grid-row: 3 / 5;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  border: 1px solid var(--pilot-gold);
+  border-radius: .35em;
+  background: color-mix(in srgb, var(--pilot-gold) 6%, transparent);
+}
+.refactor-retry strong { color: var(--pilot-gold); }
+.refactor-retry::before, .refactor-retry::after {
+  position: absolute;
+  left: -1.5em;
+  width: 1.5em;
+  font-size: 1.6em;
+  line-height: 1;
+  text-align: center;
+  color: var(--pilot-gold);
+}
+.refactor-retry::before { content: "←"; top: calc(25% - .5em); }
+.refactor-retry::after { content: "→"; bottom: calc(25% - .5em); }
+@container (max-width: 560px) {
+  .refactor-steps { grid-template-columns: minmax(0, 1fr); }
+  .refactor-steps > .refactor-retry { grid-column: 1; grid-row: auto; }
+  .refactor-retry::before, .refactor-retry::after { display: none; }
+}
+
+/* L11. Show the binding the function reads beside the caller's binding. */
+.namespace-demo .pass-pair > div { border-top: .23em solid var(--pilot-blue); }
+.namespace-demo .pass-pair > div:last-child { border-top-color: var(--pilot-green); }
+.namespace-demo .pass-pair > div > code:last-child {
+  padding: .45em;
+  background: var(--pst-color-surface);
+  border-radius: .25em;
+}
+.namespace-demo .pass-pair > div > code[data-used-width] {
+  color: var(--pilot-green);
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.namespace-demo .l04-operation { flex-wrap: wrap; gap: .15em 1em; }
+.namespace-demo [role="status"] p { margin: .7em 0 0; min-height: 3.3em; }
+
+/* L12. Class structure, object identity and the source of each style. */
+.pen-design, .pen-styles, .pen-trace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9em;
+  margin-block: 1em;
+}
+.pen-design { grid-template-columns: 1.1fr 1fr; break-inside: avoid; }
+.pen-design > div, .pen-object, .pen-styles > div {
+  border: 1px solid var(--pst-color-border);
+  border-radius: .4em;
+}
+.pen-design > div { display: grid; grid-template-rows: auto 1fr 1fr; overflow: hidden; }
+.pen-design > div > * { padding: .55em .85em; }
+.pen-design strong { text-align: center; background: var(--pst-color-surface); }
+.pen-design .pen-class { border-color: var(--pilot-blue); }
+.pen-design .pen-class strong { background: #15599d; color: white; }
+.pen-design > div > div { border-top: 1px solid var(--pst-color-border); }
+.pen-design small, .pen-demo [data-pen] span {
+  color: var(--pst-color-text-muted);
+  font-size: .85em;
+  font-weight: 600;
+}
+.pen-design code {
+  display: block;
+  white-space: pre-wrap;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  font-size: .87rem;
+}
+.pen-demo [data-pen="red"] { --pen: #ae3045; }
+.pen-demo [data-pen="blue"] { --pen: #15599d; }
+html[data-theme="dark"] .pen-demo [data-pen="red"] { --pen: #ff9da6; }
+html[data-theme="dark"] .pen-demo [data-pen="blue"] { --pen: #89bfff; }
+.pen-demo [data-pen] { padding: .7em .85em; border-top: .23em solid var(--pen); }
+.pen-demo [data-pen] strong { color: var(--pen); }
+.pen-demo [role="status"] { min-height: 3.2em; line-height: 1.5; }
+.pen-demo .l04-operation { gap: .95em; flex-wrap: wrap; }
+.pen-demo .l04-controls span { width: 7.5em; }
+.pen-trace-grid { grid-template-columns: minmax(13em, 2fr) 3fr; margin-top: 0; }
+.pen-trace-grid:has(.l04-controls[hidden]) { grid-template-columns: 1fr; }
+.pen-trace-grid .l04-controls > div {
+  display: grid;
+  gap: .3em;
+  margin-block: .35em 0;
+  counter-reset: stroke;
+}
+.pen-trace-grid button {
+  text-align: left;
+  font-family: var(--pst-font-family-monospace);
+  counter-increment: stroke;
+  padding: .34em .6em;
+}
+.pen-trace-grid button::before { content: counter(stroke); padding-right: .82em; }
+.pen-objects { display: grid; grid-template-rows: 1fr 1fr; gap: .6em; }
+.pen-objects:has(.pen-object[hidden])::after {
+  content: "Pen 2 has not been created yet.";
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--pst-color-border);
+  border-radius: .4em;
+  color: var(--pst-color-text-muted);
+}
+.pen-object:not([hidden]), .pen-styles > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: .18em .8em;
+}
+.pen-object > :nth-child(even), .pen-styles :is(code,b) { text-align: right; }
+.pen-object.selected-pen [data-names], .pen-styles .has-override b {
+  color: var(--pilot-green);
+  font-weight: 700;
+}
+.pen-meter, .pen-styles i { grid-column: 1 / -1; }
+.pen-meter { background: var(--pst-color-surface); }
+.pen-meter i { display: block; width: 0; height: .33em; background: var(--pen); }
+[data-pen="red"] .pen-meter i { width: 75%; }
+.pen-styles i { border-top: .24em solid var(--pen); margin: .6em 0; }
+.pen-styles b { font: 600 .93em var(--pst-font-family-monospace); }
+@container (max-width: 600px) {
+  .pen-trace-grid, .pen-styles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 740px) {
+  .pen-design { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .pen-trace-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Block 2 comparisons share the course's keyboard-accessible choice controls. */
+.b2-lab .l04-controls > div { margin-bottom: .95em; }
+.b2-code-buttons button { font-family: var(--pst-font-family-monospace); }
+.b2-lab [role="status"] { margin-top: .85em; line-height: 1.5; }
+.b2-lab table { width: 100%; border-collapse: collapse; }
+.b2-lab :is(th, td) {
+  border-bottom: 1px solid var(--pst-color-border);
+  text-align: left;
+  padding: .55em .75em;
+  font-variant-numeric: tabular-nums;
+}
+.b2-lab thead { background: var(--pst-color-surface); }
+.b2-lab .l04-operation { margin-bottom: .65em; }
+.b2-lab [data-match="id"], .b2-lab .b2-from {
+  background: color-mix(in srgb, var(--pilot-blue) 10%, transparent);
+  box-shadow: inset .24em 0 var(--pilot-blue);
+}
+.b2-lab [data-match="pos"], .b2-lab .b2-to {
+  background: color-mix(in srgb, var(--pilot-green) 10%, transparent);
+  box-shadow: inset .24em 0 var(--pilot-green);
+}
+.b2-lab [data-match="both"] {
+  background: color-mix(in srgb, var(--pilot-gold) 10%, transparent);
+  box-shadow: inset .24em 0 var(--pilot-blue), inset -.24em 0 var(--pilot-green);
+}
+.b2-lab [data-match] :last-child, .b2-lab [data-pass] { font-weight: 600; }
+.b2-lab [data-pass="false"], .b2-patch [data-minus] { color: #a12c3b; }
+html[data-theme="dark"] .b2-lab :is([data-pass="false"], [data-minus]) { color: #ffa5aa; }
+.b2-lab [data-pass="true"], .b2-patch [data-plus] { color: var(--pilot-green); }
+.b2-pair, .b2-stages, .b2-scan {
+  display: grid;
+  gap: .85em;
+  margin-block: .95em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.b2-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.b2-pair, .b2-stages, .b2-scan) > div {
+  display: grid;
+  gap: .2em;
+  align-content: start;
+  font-size: .95em;
+  border: 1px solid var(--pst-color-border);
+  border-radius: .35em;
+  padding: .75em 1em;
+}
+.b2-lab [data-match="id"] td:nth-child(2),
+.b2-lab [data-match="pos"] th { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+[data-gallery-demo] .b2-pair > div:first-child { border-top: .22em solid var(--pilot-blue); }
+[data-gallery-demo] .b2-pair > div:last-child { border-top: .22em solid var(--pilot-green); }
+.b2-pair small { color: var(--pst-color-text-muted); font-weight: 600; margin-top: .4em; }
+.b2-pair b { font: 600 .95em var(--pst-font-family-monospace); margin-top: .6em; color: var(--pilot-green); }
+.b2-stages b { font-size: .87em; margin-top: .5em; }
+.b2-stages div:not(.b2-from, .b2-to) b { color: var(--pst-color-text-muted); }
+.b2-patch { padding: .55em .8em; background: var(--pst-color-surface); border-radius: .35em; }
+.b2-patch code:not([hidden]) { display: block; white-space: pre-wrap; }
+.b2-scan > div:last-child > div { display: flex; justify-content: space-between; gap: .6em; margin-top: .55em; }
+.b2-grid:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(16, .62em);
+  grid-auto-rows: .62em;
+  gap: .15em;
+  margin-block: .5em;
+}
+.b2-grid i { background: var(--pilot-blue); border-radius: .08em; }
+@container (max-width: 580px) {
+  .b2-pair, .b2-stages, .b2-scan { grid-template-columns: 1fr; }
+  .b2-lab :is(th, td) { padding: .45em .2em; font-size: .88em; }
+}
+
 /* Lesson 6. Indentation represents containment, and each row shows one call. */
 .file-search .l04-controls b { margin-left: auto; font-size: .9em; }
 .file-search button:disabled { opacity: .55; cursor: default; }
@@ -954,6 +1197,38 @@ html { scroll-behavior: smooth; }
   .search-tree li > div > span { display: none; }
   .file-search .search-tree ul { margin-left: .3em; }
   .file-search .search-tree { font-size: .9em; }
+}
+
+/* L8. Read the scans in file order beside the state after the selected scan. */
+.gate-trace .l04-controls b { margin-left: auto; font-size: .9em; }
+.gate-trace button:disabled { opacity: .55; cursor: default; }
+.gate-grid {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1em;
+  margin-block: .9em;
+}
+.gate-grid table { width: 100%; margin: 0; border-collapse: collapse; text-align: center; }
+.gate-grid :is(th, td) { padding: .25em .42em; border-bottom: 1px solid var(--pst-color-border); }
+.gate-grid th { background: var(--pst-color-surface); text-align: center; }
+.gate-grid tr[aria-current="step"] {
+  font-weight: 700;
+  outline: 2px solid var(--pilot-blue);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--pilot-blue) 12%, transparent);
+}
+.gate-state { display: grid; gap: .55em; }
+.gate-state > div {
+  padding: .5em .8em;
+  border-inline-start: .2em solid var(--pilot-blue);
+  background: var(--pst-color-surface);
+}
+.gate-state > div:nth-child(2) { border-color: var(--pilot-green); }
+.gate-state > div:last-child { border-color: var(--pilot-gold); }
+.gate-state span { display: block; color: var(--pst-color-text-muted); font-size: .86em; }
+.gate-state code { display: block; white-space: pre-wrap; font-size: .9em; margin-top: .24em; }
+@container (max-width: 575px) {
+  .gate-grid { grid-template-columns: 1fr; }
 }
 
 /* Lesson 3 file conversion: keep the file contents next to the code on a projector. */

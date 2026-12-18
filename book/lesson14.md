@@ -26,114 +26,180 @@ kernelspec:
 | Term | Meaning | Route example |
 |---|---|---|
 | **Algorithm** | A sequence of steps for solving a problem | Examine stops in order until a name matches. |
+| **Data structure** | A way to organize data so particular operations are convenient | A list keeps stops in order. A set supports membership tests. |
 | **Linear search** | Inspect items one at a time | Look for Elm by starting at the first stop. |
-| **Index** | A structure built to retrieve related information by key | An index maps each stop name to its positions on a route. |
-| **Frequency** | The number of times a value occurs | Oak has frequency 2 on the route Oak, Elm, Oak. |
-| **Sort key** | The value used to order a record | Compare fares while keeping each fare attached to its zone. |
-| **Stable sort** | Records with equal keys retain their input order | Two equal fares stay in the order advertised. |
+| **Query** | One request for information | Where does the bus first stop at Oak? |
+| **Index** | A structure built to retrieve related information by key | A dictionary maps each stop name to its first position on a route. |
+| **Frequency** | The number of times a value occurs | Oak occurs twice in Oak, Elm, Oak, Ash. |
+| **Sort key** | The value used to order a record | Order trips by total minutes. |
+| **Stable sort** | Records with equal keys retain their input order | Two equally fast trips stay in the order listed. |
 | **Time complexity** | How the work grows as the input grows | An unsuccessful linear search examines every stop. |
+| **Big O** | A bound on how quickly work or storage can grow with input size | A scan that visits at most `n` stops takes `O(n)` time for fixed-cost comparisons. |
 | **Test oracle** | A way to decide whether a result is correct | Check an index against a simple scan of the route. |
 | **Auxiliary space** | Extra storage the algorithm needs | An index holds positions in addition to the original route. |
 
-### Keywords and built-in functions
+### Collection operations and sort keys
 
 | Syntax | What it does |
 |---|---|
 | `for i, stop in enumerate(stops):` | Retrieve each position and stop name together. |
-| `stop in served` | Test membership. For a dictionary this checks its keys. |
+| `list(range(3))` | Collect the values `[0, 1, 2]`. The upper limit 3 is excluded. |
+| `sum(flags)` | Count the `True` entries in a list of Booleans. Each `True` contributes 1 and each `False` contributes 0. |
+| `target in stops` | Search a list from the start. Stop at the first match or the end. |
+| `target in served` | Check a set of names. A dictionary uses the same syntax to check its keys. |
 | `set(stops)` | Build a set of distinct names. It discards positions and frequencies. |
-| `visits.get(stop, [])` | Return the stored value or an empty list if the key is absent. The lookup adds no key. |
-| `sorted(offers, key=...)` | Return a new list of the original records ordered by the chosen key. |
-| `lambda offer: offer[0]` | Define a function that takes one record and returns its first field. |
+| `east & west` | Take the intersection of two sets. The result contains the members common to both. |
+| `east - west` | Take the set difference. Keep members of `east` that are absent from `west`. |
+| `first.get(stop)` | Return the first position or `None` if the key is absent. The lookup adds no key. |
+| `visits["Elm"]["East"]` | In a two-route index, look up Elm first and the eastbound route second. |
+| `sorted(trips, key=duration)` | Build a new list ordered by the values returned by `duration`. |
+| `trips.sort(key=duration)` | Reorder the existing list in place and return `None`. |
+| `lambda trip: trip[0]` | Create a function that returns the first field of a trip. |
 
 ## Searching a sequence
 
+### Choose the information to keep
+
+A bus route lists its stops in travel order. It visits Oak twice.
+
+```python
+stops = ["Oak", "Elm", "Oak", "Ash"]
+```
+
+Start by writing the answer the caller needs. The same list supports
+several requests, and each one requires different work.
+
+| Request | Answer | When the search can stop |
+|---|---|---|
+| Read the stop at position 1. | `"Elm"` | Use `stops[1]` directly. The position is already known. |
+| Check whether the bus serves Oak. | `True` | Stop at the first Oak. |
+| Find the first position of Oak. | `0` | Stop at the first Oak and keep its position. |
+| Count visits to Oak. | `2` | Reach the end. A later stop could also be Oak. |
+| Find every position of Oak. | `[0, 2]` | Reach the end and keep the position of each match. |
+
+First look at the work behind a yes-or-no answer. Then use the
+same route to decide what to save for the next request.
+
 ### Stop at the first match
 
-A bus display keeps the upcoming stop codes in a queue, in travel order.
-To find the first stop labeled E, it compares one code at a time.
-Predict the number of inspections, counting the successful comparison too.
+**When `stops` is a list, `target in stops` performs a linear search.**
+The loop is implicit. Even a short line like `if target in stops:`
+asks Python to check the elements in order until it finds a match.
+If the target is absent, Python checks every element before it can
+skip the branch.
+
+The next cell searches the same list twice so you can see the work
+behind the short expression. Line 3 asks Python for the answer.
+The loop repeats the search and counts the stops it inspects.
+Predict how many stops it visits to find Elm.
 
 ```{code-cell} python
-queue = ["C", "E", "B", "A"]
-target = "E"
+stops = ["Oak", "Elm", "Oak", "Ash"]
+target = "Elm"
+print(target in stops)
+
 inspected = 0
-for label in queue:
+for stop in stops:
     inspected += 1
-    if label == target:
+    if stop == target:
+        print(True, inspected)
         break
-print(inspected)
+else:
+    print(False, inspected)
 ```
 
 Expected output
 
 ```text
-2
+True
+True 2
 ```
 
-Line 5 counts the current label **before** line 6 checks it. The first
-comparison fails. The second succeeds, so `break` leaves the loop and
-line 8 prints `2`. That is the number of inspections. The matching
-element’s zero-based position is `1`.
+The two uses of `in` have different jobs. In `target in stops` it
+asks a membership question and produces a Boolean. In
+`for stop in stops:` it introduces the iterable that supplies one
+stop per iteration. Line 8 makes the comparison explicit.
 
-| Target on line 2 | Labels inspected | Count | Found |
+The loop inspects Oak and then Elm. Elm is at position `1`, so
+finding it takes **two** inspections. Reading `stops[1]` would go
+directly to that position, but only if you already knew where to look.
+
+| Target on line 2 | Stops inspected by each search | Inspections | Result |
 |---|---|---:|---|
-| `"C"` | C | 1 | Yes |
-| `"E"` | C, E | 2 | Yes |
-| `"A"` | C, E, B, A | 4 | Yes |
-| `"G"` | C, E, B, A | 4 | No |
+| `"Oak"` | Oak | 1 | `True` |
+| `"Elm"` | Oak, Elm | 2 | `True` |
+| `"Ash"` | Oak, Elm, Oak, Ash | 4 | `True` |
+| `"Hill"` | Oak, Elm, Oak, Ash | 4 | `False` |
 
-Try the last two targets. The counts agree even though the searches
-end differently. If you added an `else` aligned with `for`, it would
-run for G when the loop exhausts the queue. The `break` that finds A
-would skip that `else` even though A is last. Review {ref}`how a loop ends <l05-loop-else>`.
+Change the target to `"Ash"`, then `"Hill"`. Both searches inspect all
+four stops. For Ash, `break` skips the loop’s `else`. For Hill, the
+loop exhausts the list and the `else` prints `False 4`. Review
+{ref}`how a loop ends <l05-loop-else>`.
 
-Restore `target = "E"` and add a second E at the end of the queue.
-Line 7 still exits at position 1. To find **every** match, record
-each matching position and continue scanning to the end. For this
-queue, the recorded positions would be `[1, 4]`.
+Now try `"Oak"`. The second Oak never gets inspected. To return
+`[0, 2]`, a search must keep going after the first match.
+
+[Python · Membership tests](https://docs.python.org/3.11/reference/expressions.html#membership-test-operations)
 
 ### Match the collection to the required operation
 
-A route visits Oak, Elm and Oak again. A timetable needs both Oak
-positions, `0` and `2`. A map needs Oak only once.
+A route map needs one marker per distinct stop. A timetable needs
+every visit in travel order. Before changing the collection, check
+what information the change would discard.
 
-The word *index* has two related meanings here. The integer `2` names
-a position in a list. A dictionary mapping names to lists of positions
-is a **lookup index** for that route.
-
-| Stop name | List lookups that return the name | Positions stored in `visits` |
+| Collection built from the route | What it retains for Oak | What it tells you |
 |---|---|---|
-| Oak | `stops[0]` and `stops[2]` | `visits["Oak"]` holds `[0, 2]`. |
-| Elm | `stops[1]` | `visits["Elm"]` holds `[1]`. |
+| Set of names | One member, `"Oak"` | Whether the bus serves Oak |
+| Dictionary of counts | `"Oak": 2` | How often the bus visits Oak |
+| Dictionary of first positions | `"Oak": 0` | Where the bus first visits Oak |
+| Dictionary of visit histories | `"Oak": [0, 2]` | Where each visit occurs |
 
-Choose the collection based on which facts the caller needs.
+For 100 visits to Oak, one integer still suffices for the frequency.
+Returning every position requires 100 entries.
 
-| Information needed | Representation | Result for this route |
-|---|---|---|
-| Third stop | A list of stops in order | `stops[2]` gives `"Oak"`. |
-| Whether the route serves Oak | A set of names | `"Oak" in served` gives `True`. |
-| Visit count for Oak | A dictionary of counts | `counts["Oak"]` gives `2`. |
-| Every position of Oak | A dictionary of position lists | `visits["Oak"]` gives `[0, 2]`. |
+### Compare sets of stop names
 
-A set is sufficient for membership tests. If you discard the original
-list after creating that set, you cannot recover the order of stops or
-how often they appear.
+A rider can transfer where two routes share a stop. Use the original
+route for `east` and a second route, Elm then Hill, for `west`. A transfer map needs
+each shared stop just once. Predict which names the routes share
+and which occur only on the eastbound route.
+
+```python
+stops = ["Oak", "Elm", "Oak", "Ash"]
+east = set(stops)
+west = set(["Elm", "Hill"])
+print(east & west)
+print(east - west)
+```
+
+The intersection contains Elm. The difference contains Oak and Ash,
+which can print in either order. Reversing the operands gives
+`west - east == {"Hill"}`. Neither operation changes the original sets.
+
+For repeated membership tests, you can reuse `east`. A set uses a
+hash of the target to locate possible matches. For ordinary stop names,
+a lookup takes constant time on average. Building `east` still required
+visiting all four entries. The set alone cannot recover the second Oak.
+
+[Python tutorial §5.4 · Sets](https://docs.python.org/3.11/tutorial/datastructures.html#sets)
 
 ## Building and using an index
 
 ### Distinguish a valid zero from a missing key
 
-Before building an index of route positions, consider how a lookup
-should report a missing key. In this station directory, zero is a valid
-platform number. Predict each result and use the membership test on
-line 4 to check whether looking up Oak adds a key.
+The word *index* has two related meanings. An integer index gives a
+position in a list. A **lookup index** organizes data by key so a
+caller can retrieve an answer without scanning the original list again.
+
+Start with an index that stores only the **first** position of each stop
+in `["Oak", "Elm", "Oak", "Ash"]`. Predict what the lookup returns for
+Oak, which is first, and Hill, which is absent.
 
 ```{code-cell} python
-platforms = {"Hill": 0, "Lake": 2}
-print(platforms.get("Hill"))
-print(platforms.get("Oak"))
-print("Oak" in platforms)
+first = {"Oak": 0, "Elm": 1, "Ash": 3}
+print(first.get("Oak"))
+print(first.get("Hill"))
+print("Hill" in first)
 ```
 
 Expected output
@@ -144,27 +210,21 @@ None
 False
 ```
 
-The key `"Hill"` exists with value `0`. The key `"Oak"` is absent, so
-`get` returns its default, `None`. The final `False` confirms that the
-lookup left the dictionary unchanged. Both `0` and `None` are false in
-a Boolean condition. A test such as
-`if platforms.get(name):` would wrongly reject Hill.
+Oak’s position is `0`. The missing Hill key gives `None`. Both are
+false in a Boolean condition, so `if first.get(name):` would incorrectly
+reject Oak. Test `name in first` to check whether the key exists.
+Line 4 confirms that `get` did not add Hill.
 
-When valid values are integers, `platforms.get(name) is None` can detect
-a missing station. If `None` is itself allowed as a value, test
-`name in platforms` to check for the key directly.
-
-Change line 3 to `print(platforms.get("Oak", 0))`. The first two
-outputs now agree, but the last still says `False`. A passenger who
-saw only the returned number would go to platform zero. Keeping
-`None` for missing stations lets the display report an unknown station
-without confusing it with Hill.
+Change line 3 to `print(first.get("Hill", 0))`. Now both lookups
+return `0`. A display that treats the result as a position would send
+the rider to Oak for a stop the route never visits.
 
 ### Compare one scan with a reusable index
 
-Return to the route through Oak and Elm. The result now needs to be
-a list of positions, so a missing stop should give `[]`. Predict both
-results for Oak, then compare the work each approach would repeat for Elm.
+A rider wants the **first position** of a stop on the route. Oak occurs
+twice, so the answer for Oak is `0`. Return `None` for a stop the bus
+never visits. Compare how much of the route each example reads before
+it can print the answer.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -174,125 +234,153 @@ results for Oak, then compare the work each approach would repeat for Elm.
 :class-card: comparison-card
 
 ```python
-stops = ["Oak", "Elm", "Oak"]
-hits = []
+stops = ["Oak", "Elm", "Oak", "Ash"]
+answer = None
 for i, stop in enumerate(stops):
     if stop == "Oak":
-        hits.append(i)
-print(hits)
+        answer = i
+        break
+print(answer)
 ```
 
-Store positions only for Oak. Asking about Elm takes another scan.
+The first stop is Oak. The loop ends after one comparison. A new
+question about Elm starts another search.
 :::
 :::{grid-item-card} A reusable index
 :class-card: comparison-card
 
 ```python
-stops = ["Oak", "Elm", "Oak"]
-visits = {}
+stops = ["Oak", "Elm", "Oak", "Ash"]
+first = {}
 for i, stop in enumerate(stops):
-    if stop not in visits:
-        visits[stop] = []
-    visits[stop].append(i)
-print(visits.get("Oak", []))
+    if stop not in first:
+        first[stop] = i
+print(first.get("Oak"))
 ```
 
-Store positions for every name. The next lookup, `visits["Elm"]`, immediately returns `[1]`.
+The loop reads all four stops once. It also records where Elm and Ash
+first occur. The next lookup, `first.get("Elm")`, returns `1`.
 :::
 ::::
 
-Both print `[0, 2]`. In the right example, line 5 creates a fresh list
-only on the first visit to a stop. Line 6 runs on **every** visit.
-If line 6 were indented one more level, the second visit to Oak would
-never reach `append`.
+Both examples print `0`. On the right, the first visit to Oak creates
+the entry `"Oak": 0`. At position 2 the key already exists, so line 4
+prevents the second visit from overwriting the first.
+
+| Requests on the same route | Stops inspected by separate scans | Work with an index |
+|---|---|---|
+| Oak | 1 | Read 4 stops, then look up 1 name |
+| Oak, Elm, Ash, Hill | 1 + 2 + 4 + 4 = 11 | Read 4 stops, then look up 4 names |
+
+For one early match, a scan does very little work. For many requests
+on a fixed route, the index can save repeated trips through the list.
+It costs one pass to build and stores one position per distinct stop.
+A dictionary lookup takes constant time on average.
 
 (swe-l14)=
 ### Check that a faster lookup answers the same question
 
-The timetable promises **every matching position in travel order** and
-an empty list for an unknown stop. A developer wants to build the index
-once for a whole morning of queries. Before switching, compare it with
-a plain scan whose steps you can inspect.
+Before replacing the scan, use it as a **test oracle**. An oracle
+provides the expected answer for a test. Here the scan and the index
+find the first position in different ways, so comparing them can reveal
+a mistake in the new code.
 
 ```{code-cell} python
 def scan(stops, name):
-    return [i for i, stop in enumerate(stops) if stop == name]
+    for i, stop in enumerate(stops):
+        if stop == name:
+            return i
+    return None
 
-stops = ["Oak", "Elm", "Oak"]
-visits = {}
+stops = ["Oak", "Elm", "Oak", "Ash"]
+first = {}
 for i, stop in enumerate(stops):
-    if stop not in visits:
-        visits[stop] = []
-    visits[stop].append(i)
+    if stop not in first:
+        first[stop] = i
 
-for name in ["Oak", "Elm", "Ash"]:
+for name in ["Oak", "Elm", "Ash", "Hill"]:
     expected = scan(stops, name)
-    found = visits.get(name, [])
+    found = first.get(name)
     print(name, expected, found, expected == found)
 ```
 
-| Query | Scan | Index | What this input checks |
+Every comparison prints `True`. Check the first row by hand as well.
+If both implementations accidentally kept the last position, they
+would agree on `2` for Oak and both would be wrong.
+
+| Query | Scan | Index | What the query checks |
 |---|---|---|---|
-| Oak | `[0, 2]` | `[0, 2]` | Keeps a repeat and a match at position zero |
-| Elm | `[1]` | `[1]` | Finds a single visit |
-| Ash | `[]` | `[]` | Handles a stop outside the route |
-
-Now insert `stops.append("Oak")` **just before the query loop**. The
-scan reads the updated route and returns `[0, 2, 3]`. The index still
-holds `[0, 2]`, so only the Oak line ends in `False`. Move the same
-edit above `visits = {}`. The index now includes the new visit and
-all three comparisons pass.
-
-The reference scan acts as a **test oracle**, a way to decide whether
-the result is correct. A disagreement tells you where to investigate.
-The hand-checked Oak row also guards against both implementations
-making the same mistake, such as returning only the last visit.
-
-For a fixed timetable, build once and reuse the index. If stops can
-change, the code that edits the route must also update or rebuild the
-index. A scan may be simpler when edits are frequent and queries are rare.
+| Oak | `0` | `0` | First of two visits, at position zero |
+| Elm | `1` | `1` | One visit in the middle |
+| Ash | `3` | `3` | A match at the last stop |
+| Hill | `None` | `None` | A stop outside the route |
 
 [SWEBook §10.1.4 · Test oracles](https://www.swebook.org/chapters/10-testing/index.html#1014-test-oracles-evaluating-the-response-to-a-test)
 describes checking one implementation against another.
 
-:::{admonition} Browser experiment A · Replace a position or keep a history
+### Detect an outdated index
+
+Add `stops.insert(0, "Ash")` just **before the query loop** in the
+previous cell. The new route starts at Ash. Predict the two positions
+printed for Ash before rerunning the cell.
+
+```text
+Oak 1 0 False
+Elm 2 1 False
+Ash 0 3 False
+Hill None None True
+```
+
+The scan sees `["Ash", "Oak", "Elm", "Oak", "Ash"]`. The dictionary
+still holds positions from the original route. Ash now appears twice.
+Its first visit changed from position 3 to 0. Oak and Elm each shifted
+one place. Hill is still absent, so testing Hill alone would miss the
+problem.
+
+Move the insertion just **above** `first = {}` and rerun the cell.
+The index now describes the changed route and all four comparisons
+pass. If the route changes often, rebuilding the index after each edit
+can cost more than scanning it for the occasional request.
+
+### Match the update to the information needed
+
+:::{admonition} Browser experiment A · First visit or last visit
 :class: experiment
 
-Predict what each dictionary stores for Oak. Add a final visit to Elm,
-then change `query` to `"Elm"`. Try a name outside the route as well.
-Compare the positions retained for each stop.
+Compare the two assignments below. Predict which position each
+dictionary keeps for Oak. Then add another `"Elm"` at the end of the
+list and change `query` to `"Elm"`.
 :::
 
 ```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
 query = "Oak"
+first = {}
 last = {}
-visits = {}
-for index, stop in enumerate(stops):
-    last[stop] = index
-    if stop not in visits:
-        visits[stop] = []
-    visits[stop].append(index)
+for i, stop in enumerate(stops):
+    if stop not in first:
+        first[stop] = i
+    last[stop] = i
+print(first)
 print(last)
-print(visits)
-print(last.get(query), visits.get(query, []))
+print(first.get(query), last.get(query))
 ```
 
-For the original input, track just the entry under `"Oak"`.
+Line 7 runs only when the name is new. Line 8 runs on every visit.
+Trace the original route and compare the two values with the full
+history a timetable would need.
 
-| Position processed | Stop | `last["Oak"]` | `visits["Oak"]` |
-|---:|---|---:|---|
-| 0 | Oak | 0 | `[0]` |
-| 1 | Elm | 0 | `[0]` |
-| 2 | Oak | 2 | `[0, 2]` |
-| 3 | Ash | 2 | `[0, 2]` |
+| Position | Stop | `first["Oak"]` | `last["Oak"]` | All Oak visits so far |
+|---:|---|---:|---:|---|
+| 0 | Oak | 0 | 0 | `[0]` |
+| 1 | Elm | 0 | 0 | `[0]` |
+| 2 | Oak | 0 | 2 | `[0, 2]` |
+| 3 | Ash | 0 | 2 | `[0, 2]` |
 
-Line 6 replaces the value for an existing key. Line 9 extends the
-list already stored there. Line 12 prints `2 [0, 2]`. Adding Elm at
-position 4 and looking it up produces `4 [1, 4]`. A missing name
-produces `None []`. The lists in `visits` preserve every position.
-Placing each stop name back at its recorded positions reconstructs
-the route. The single value `last["Oak"]` has lost the visit at 0.
+The last line prints `0 2` for Oak. After the edit it prints `1 4`
+for Elm. A missing name gives `None None`. If the bus visits a stop
+three times, the first and last positions alone cannot tell you
+where the middle visit occurred.
 
 If you only need visit counts, one integer per distinct name is enough.
 Start with an empty dictionary. On the first visit, `get` supplies
@@ -309,21 +397,67 @@ Oak’s count goes from 0 to 1 to 2. The program prints
 `{'Oak': 2, 'Elm': 1, 'Ash': 1}`. You save space by giving up the
 individual positions. Before the first Elm visit, `counts.get("Elm", 0)`
 returns `0`. Here zero is an appropriate default because an unseen stop
-really has zero visits so far.
+really has zero visits so far. If you only need the final counts,
+the `Counter` from Lesson 11 does this counting for you.
 
 [Python · Dictionaries](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Defaults with `dict.get`](https://docs.python.org/3.11/library/stdtypes.html#dict.get)
 
-<p class="l01-practice"><strong>Try P14.1</strong> · Track repeated detections.</p>
+### Read a nested dictionary one key at a time
+
+Extend the timetable to cover the two routes from the transfer map.
+The eastbound bus visits Oak, Elm, Oak, Ash. The westbound bus visits
+Elm, Hill. Elm belongs to both routes, at position 1 going east and
+position 0 going west. A list such as `[1, 0]` would leave the
+direction of each visit unclear.
+
+Use a **nested dictionary** to look up a stop, then a direction.
+Each list still holds positions in travel order for that route.
+
+```python
+visits = {
+    "Oak": {"East": [0, 2]},
+    "Elm": {"East": [1], "West": [0]},
+    "Ash": {"East": [3]},
+    "Hill": {"West": [1]},
+}
+```
+
+Read the hint `dict[str, dict[str, list[int]]]` from the outside in.
+Each lookup takes you one level deeper.
+
+| Expression | Value | Type |
+|---|---|---|
+| `visits["Elm"]` | `{"East": [1], "West": [0]}` | `dict[str, list[int]]` |
+| `visits["Elm"]["East"]` | `[1]` | `list[int]` |
+| `visits["Elm"]["East"][0]` | `1` | `int` |
+
+The first two brackets select **keys**. The last selects a **position**
+in the list of visits. Changing `"Elm"` to `"Hill"` makes the second
+lookup raise `KeyError` because Hill has no eastbound service. Use
+`"East" in visits["Hill"]` to check for that direction first. It
+returns `False`.
+
+### Recognize a repeat during a scan
+
+The timetable describes the complete route. A display that flags a
+repeat as the bus arrives can use only the stops already visited.
+At position 0, Oak is new. At position 2, Oak has appeared before.
+A membership test against the entire route gives `True` both times.
+The useful collection here is the set of **earlier** stops.
+
+<p class="l01-practice"><strong>Try P14.1</strong> · In <code>practice/lesson14.md</code>, identify the first repeat while scanning race detections in order.</p>
 
 (l14-review-selection)=
 ## Selecting one record or ordering them all
 
 ### Keep a candidate and its score together
 
-Three routes connect the same stops. Each route lists ride times in
-minutes. A traveler spends **three minutes transferring** between
-successive rides. Include those transfers when comparing travel times.
+Knowing that a bus serves a stop tells you little about travel time.
+To choose the quickest trip, a rider needs the time on each bus and
+the time spent changing buses. The planner offers three trips between
+the same two stops. Each trip lists the minutes spent on each bus.
+Changing buses adds **three minutes** between successive rides.
 
 A route with three rides has two gaps between rides. The number of
 transfers for a nonempty route is `len(rides) - 1`. First compute
@@ -338,7 +472,7 @@ seen so far.
 
 Cedar has the fewest minutes on board, yet Pine wins after transfers.
 Keep the route name attached to its score in a tuple such as
-`("Cedar", 23)` so that replacing the candidate updates both values.
+`(23, "Cedar")` so that replacing the candidate updates both values.
 
 :::{admonition} Browser experiment B · Compare complete trips
 :class: experiment
@@ -349,23 +483,23 @@ route with no rides. Trace the branch that handles the empty list.
 :::
 
 ```{code-cell} python
-trips = {"Cedar": [7, 6, 4], "Pine": [20], "Birch": [8, 10]}
+rides_by_route = {"Cedar": [7, 6, 4], "Pine": [20], "Birch": [8, 10]}
 transfer = 3
 best = None
-for route, rides in trips.items():
+for route, rides in rides_by_route.items():
     if not rides:
         continue
     minutes = 0
     for ride in rides:
         minutes += ride
     minutes += (len(rides) - 1) * transfer
-    if best is None or minutes < best[1]:
-        best = (route, minutes)
+    if best is None or minutes < best[0]:
+        best = (minutes, route)
     print(route, minutes, "best so far", best)
 print("quickest", best)
 ```
 
-The last line prints `quickest ('Pine', 20)` with the original times.
+The last line prints `quickest (20, 'Pine')` with the original times.
 Three decisions make that result reliable.
 
 | Lines | Decision | Error this prevents |
@@ -375,7 +509,7 @@ Three decisions make that result reliable.
 | 11–12 | Replace the candidate on the first valid trip or a strictly shorter one. | With `<=` a later tie would replace the earlier winner. |
 
 On the first valid trip, `best is None` is true. Python short-circuits
-the `or`, so it never tries to evaluate `best[1]` on `None`. If every
+the `or`, so it never tries to evaluate `best[0]` on `None`. If every
 route is empty, line 14 prints `quickest None`.
 
 With `transfer = 1`, Cedar and Birch each take 19 minutes. Dictionaries
@@ -385,86 +519,164 @@ now wins. A test that checked only the time would miss that change.
 
 ### Specify how to order tied records
 
-A traveler wants to see all offers from cheapest to most expensive.
-Each tuple holds a fare and a zone. For equal fares, compare two
-policies. The first orders the offers by zone. The second preserves
-the order in which the offers arrived.
+Keep the one-minute transfer time from experiment B. Cedar and Birch
+each take 19 minutes, and Pine takes 20. The rider now wants **all
+three trips in order**, with the quickest first.
+
+Each trip is still a `(minutes, route_name)` tuple. Python compares
+the times first and uses the names to break a tie.
+To preserve the original order of equally fast trips, supply a **sort
+key** that returns just the minutes. Python calls the key function once
+per record. Predict whether Cedar or Birch comes first in each result.
 
 ```{code-cell} python
-offers = [(8, "W"), (4, "N"), (8, "A")]
-print(sorted(offers))
-print(sorted(offers, key=lambda offer: offer[0]))
+def duration(trip):
+    return trip[0]
+
+trips = [(19, "Cedar"), (20, "Pine"), (19, "Birch")]
+print(sorted(trips))
+print(sorted(trips, key=duration))
 ```
 
 Expected output
 
 ```text
-[(4, 'N'), (8, 'A'), (8, 'W')]
-[(4, 'N'), (8, 'W'), (8, 'A')]
+[(19, 'Birch'), (19, 'Cedar'), (20, 'Pine')]
+[(19, 'Cedar'), (19, 'Birch'), (20, 'Pine')]
 ```
 
-The first call compares tuples from left to right. The two fares of 8
-tie on the first field, so the second field places `"A"` before `"W"`.
-The second call compares only fares. The two keys of 8 are equal,
-so a stable sort leaves their offers in the original order, W before A.
+| Rule | Comparison for the two fastest trips | First trip |
+|---|---|---|
+| `sorted(trips)` | The times tie, so compare the names. Birch comes before Cedar alphabetically. | Birch |
+| `sorted(trips, key=duration)` | Both keys are `19`. A stable sort keeps Cedar ahead of Birch because Cedar came first in the input. | Cedar |
 
-### Use a key function to choose a field
+The second result agrees with experiment B’s strict `<` comparison.
+Both give priority to the first trip listed when times tie.
 
-On line 3, `key=` supplies a function for `sorted` to call once per
-record. The input to the function is one complete offer. Its output
-is the value used for the comparison.
+Pass `duration` itself so `sorted` can supply each trip. Writing
+`key=duration()` would call the function immediately without an
+argument and raise `TypeError`. The result still contains complete
+tuples, so each name stays attached to its travel time.
 
-<div class="syntax-strip" role="group" aria-label="For an offer of eight in zone W, the key function returns eight and the sorted list retains the whole offer.">
-<code>lambda <span class="syntax-iterate">offer</span>: <span class="syntax-result">offer[0]</span></code>
-<div class="syntax-key"><span class="syntax-iterate">one record, such as (8, "W")</span><span class="syntax-result">its comparison key, 8</span></div>
-</div>
+Lower Pine’s time to 15. Both calls now put Pine first. Change the
+return expression in `duration` to `trip[1]`. The first call still
+puts Pine first. The second now sorts by name and puts Pine last,
+after Birch and Cedar. A function that returns the name should be
+called `route_name`.
 
-You can give this function a name instead. Add the following lines
-to the offers example and compare the result with line 3.
+**String order is case-sensitive.** Python compares strings at the
+first character that differs, using that character’s Unicode value.
+For English letters, uppercase A–Z come before lowercase a–z.
+For example, `sorted(["cedar", "Pine", "Birch"])` gives
+`["Birch", "Pine", "cedar"]`. If one name is a prefix of another,
+the shorter name comes first, so `"Oak"` precedes `"Oakland"`.
+
+### Read a lambda as a short function
+
+The keyword `lambda` creates a function from one expression.
+Both examples order the original trips by duration. A named function
+lets you reuse the rule elsewhere. A short rule used only here can
+sit beside the call to `sorted`.
+
+::::{grid} 1 1 2 2
+:gutter: 3
+:class-container: comparison-grid
+
+:::{grid-item-card} Named function
+:class-card: comparison-card
 
 ```python
-def fare(offer):
-    return offer[0]
+def duration(trip):
+    return trip[0]
 
-print(sorted(offers, key=fare))
-print(offers)
+by_time = sorted(trips, key=duration)
+```
+:::
+:::{grid-item-card} Lambda expression
+:class-card: comparison-card
+
+```python
+by_time = sorted(
+    trips,
+    key=lambda trip: trip[0]
+)
+```
+:::
+::::
+
+<div class="syntax-strip" role="group" aria-label="For the trip Cedar lasting 19 minutes, the key function returns 19. The sorted list retains the entire trip.">
+<code>lambda <span class="syntax-iterate">trip</span>: <span class="syntax-result">trip[0]</span></code>
+<div class="syntax-key"><span class="syntax-iterate">One trip, such as (19, "Cedar")</span><span class="syntax-result">Its comparison key, 19</span></div>
+</div>
+
+Restore the original example. Replace `key=duration` with
+`key=lambda trip: trip[0]`. The second line of output still orders
+the trips Cedar, Birch, Pine. The expression to the right of the
+colon supplies the value the function returns.
+
+### Keep the original order or sort in place
+
+The rider may want to switch back to the original order. Add these
+lines below the unmodified trip example. Watch what happens to `trips`
+and to the value returned by `sort`.
+
+```python
+print(trips)
+result = trips.sort(key=duration)
+print(result)
+print(trips)
 ```
 
-Pass `fare` itself so `sorted` can supply each offer. That gives the
-same order as the lambda on line 3. Writing `fare()` would try to call
-the function immediately without a record, raising `TypeError`.
-
-Change the key function to return `offer[1]`. The new list starts with
-`(8, "A")` because the zones sort alphabetically as A, N, W. The fare
-stays with its zone. The last print still shows the original offers in
-the order W, N, A because `sorted` builds a separate list.
+Both calls to `sorted` built new lists, so the first line still shows
+Cedar, Pine, Birch. The next line prints `None`. Like the `reverse()`
+method in Lesson 13, `sort()` changes a list in place and returns
+`None`. The final line shows Cedar, Birch, Pine. Every caller holding
+that same list sees the new order.
 
 [Python · Lambda expressions](https://docs.python.org/3.11/tutorial/controlflow.html#lambda-expressions)
 · [The `sorted` built-in](https://docs.python.org/3.11/library/functions.html#sorted)
 · [Stable sorting](https://docs.python.org/3.11/howto/sorting.html#sort-stability-and-complex-sorts)
 
-<p class="l01-practice"><strong>Try P14.2</strong> · Rank records and resolve ties.</p>
+<p class="l01-practice"><strong>Try P14.2</strong> · In <code>practice/lesson14.md</code>, rank race finishers and use the stated rule to resolve ties.</p>
 
 ## Counting how work grows
 
 ### Compare growth rates by doubling the input
 
-Let `n` be the number of stops. Each row counts one kind of work as
-`n` doubles. **Big O** notation describes an upper bound on how fast
-that work grows. Read `O(n)` as linear growth and `O(n²)` as quadratic.
+Return to the first membership test. For `"Hill" in stops`, a miss
+on the four-stop route required four inspections. A route with 4,000
+stops would require 4,000 inspections for the same miss. Finding Oak
+at the first stop would still take just one.
+
+To compare algorithms fairly, specify the **input size**, the
+**operation** you will count and the **case** you are measuring.
+Here `n` counts entries in the list, including repeated visits. Assume
+each comparison of stop names takes roughly the same effort.
+
+**Big O** notation describes an upper bound on how fast work grows
+as the input grows. The table gives a tight bound for each operation.
+The numbers are operation counts. The same counts apply on a faster
+computer, even though the elapsed times may change.
 
 | Work counted | 4 stops | 8 stops | 16 stops | Growth |
 |---|---:|---:|---:|---|
 | Read one known position | 1 | 1 | 1 | Constant, `O(1)` |
-| Examine every stop once | 4 | 8 | 16 | Linear, `O(n)` |
-| Compare each stop with every stop, including itself | 16 | 64 | 256 | Quadratic, `O(n²)` |
+| Look for one absent stop in the list | 4 | 8 | 16 | Linear, `O(n)` |
+| Look for `n` absent stops in the list | 16 | 64 | 256 | Quadratic, `O(n²)` |
 
 Reading a known position takes one lookup at every size, so the work is
 constant, `O(1)`. Two complete scans inspect `2n` items, still linear.
+Doubling `n` doubles the count for both one scan and two scans. For
+the last row, double the list length **and** the number of searches.
+Each search now costs twice as much and you run twice as many. The
+total work grows by a factor of four.
+
 Sorting an arbitrary list can take `O(n log n)` comparisons. Here
 `log₂ n` counts how many times you can halve a power of two to reach 1.
 For 16 items, that takes four halvings. If you only need the shortest
 trip, a single pass over the scored trips avoids sorting them all.
+
+[Problem Solving with Algorithms and Data Structures §2.3 · Big O notation](https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/BigONotation.html)
 
 ### Count the total work across nested loops
 
@@ -474,13 +686,74 @@ adds six ride times, regardless of how those rides are divided among
 the routes. For `r` routes and `m` total rides, this takes `O(r + m)`
 work. Nesting alone cannot tell you the cost.
 
-Now ask about `q` different stop names on a route with `n` stops.
-If every search misses, each one examines all `n` stops. This time
-the inner work repeats in full, for `q × n` comparisons. The next cell
-uses numbered stops. For `n = 8`, the stops run from 0 to 7 and the
-queries from 8 to 15, so none can match.
+Compare that with a rider checking several stop names on one route.
+The following two expressions produce the same list of Booleans.
+The first searches the list of stops again for **each** query. The
+second looks up each name in a set built once.
 
-:::{admonition} Browser experiment C · Compare repeated scans with one index
+```python
+stops = ["Oak", "Elm", "Oak", "Ash"]
+queries = ["Elm", "Hill", "Oak"]
+by_scan = [target in stops for target in queries]
+
+served = set(stops)
+by_set = [target in served for target in queries]
+print(by_scan, by_set)
+```
+
+Both lists are `[True, False, True]`. Line 3 looks like one loop.
+Trace the **inner search** performed by `target in stops`.
+
+| Query | List entries inspected | Inspections |
+|---|---|---:|
+| Elm | Oak, Elm | 2 |
+| Hill | Oak, Elm, Oak, Ash | 4 |
+| Oak | Oak | 1 |
+| **Total** | | **7** |
+
+The first approach makes seven inspections. The second processes
+four entries to build `served`, then makes three set lookups.
+Those are different operations, so these counts alone cannot tell
+you which program runs faster on four stops.
+
+For `q` queries on `n` stops, a list search that misses every time
+requires `q × n` inspections. With just one query, that is `n`. With
+as many queries as stops, it becomes `n²`. Building the set once
+uses extra memory and takes one pass. Each subsequent lookup takes
+constant time on average, for `O(n + q)` total time on average.
+
+### Keep a decision for every query or keep only the matches
+
+To test longer routes without typing every name, give each stop
+a numeric ID. The ID is a label, even when it happens to match
+a position. Start with `served = {0, 1, 2}` and `queries = [2, 7, 0]`.
+The location of the membership test determines what you keep.
+
+<div class="syntax-strip" role="group" aria-label="In the first comprehension, the membership test supplies the value. In the second, the test filters which queries to keep.">
+<code>[<span class="syntax-result">code in served</span> <span class="syntax-iterate">for code in queries</span>]<br>[<span class="syntax-result">code</span> <span class="syntax-iterate">for code in queries</span> <span class="syntax-select">if code in served</span>]</code>
+<div class="syntax-key"><span class="syntax-result">Value to append</span><span class="syntax-iterate">Inputs to visit</span><span class="syntax-select">Condition for keeping an input</span></div>
+</div>
+
+| Query | Append the test result | Append the query only if it matches |
+|---:|---|---|
+| 2 | `True` | `2` |
+| 7 | `False` | Skip this query |
+| 0 | `True` | `0` |
+| Result | `[True, False, True]` | `[2, 0]` |
+
+Save the first list as `found`. Then `sum(found)` counts two matches
+because the flags add up to `1 + 0 + 1`. For the second list, use
+`len` to count matches. Summing the matching IDs also gives 2 here,
+purely by coincidence. Replace the last query with 1. There are
+still two matches, but the matching IDs now add up to 3.
+
+### Compare repeated searches with one set
+
+The next cell uses `list(range(n))` to make a list of numbered stops.
+At `n = 8`, the stops run from 0 to 7. The expression `range(n, 2 * n)`
+supplies the eight query values from 8 to 15, so none can match.
+
+:::{admonition} Browser experiment C · Compare repeated scans with one set
 :class: experiment
 
 All queries miss. Predict the comparison count at `n = 8`, then try
@@ -499,58 +772,123 @@ for query in queries:
         if stop == query:
             break
 
-index = set(stops)
-found = [query in index for query in queries]
+served = set(stops)
+found = [query in served for query in queries]
 print("scan comparisons", comparisons)
 print("items indexed", len(stops), "membership queries", len(found))
 print("matches", sum(found))
 ```
 
-| Stops | Missing queries | Scan comparisons | Items given to `set` | Membership requests |
-|---:|---:|---:|---:|---:|
-| 8 | 8 | 64 | 8 | 8 |
-| 16 | 16 | 256 | 16 | 16 |
-| 16 | 1 | 16 | 16 | 1 |
+Lines 5–9 spell out the search that `query in stops` would perform
+so you can count its comparisons. Lines 11–12 answer the same
+membership questions with one set. For eight misses the first part
+reports `64` comparisons. The second processes `8` entries, makes `8`
+membership requests and reports `0` matches.
+
+Each small square represents **one comparison** in the scan. Each row
+represents one query. Compare a single miss with several misses, then
+try a query that matches the first stop.
+
+<div class="l04-map b2-lab" data-scan-demo role="group" aria-label="Work done by a repeated scan and a set index">
+<div class="l04-controls" hidden>
+<div role="group" aria-label="Choose the stops and searches"><button type="button">8 stops · 8 misses</button><button type="button">16 stops · 16 misses</button><button type="button">16 stops · 1 miss</button><button type="button">16 stops · first hit</button></div>
+</div>
+<div class="b2-scan">
+<div><strong>Scan comparisons</strong><div class="b2-grid" aria-hidden="true"></div><code data-count>8 × 8 = 64</code></div>
+<div><strong>Build a set and query it</strong><div>Stops processed once <b data-index>8</b></div><div>Membership requests <b data-requests>8</b></div><div>Matches <b data-matches>0</b></div></div>
+</div>
+<div role="status" aria-atomic="true">Each of eight failed searches checks all eight stops.</div>
+</div>
 
 Doubling **both** the number of stops and the number of queries
-quadruples the scan comparisons. Holding the number of queries at one
-makes the scan linear. Line 15 prints `matches 0` in all three cases
+quadruples the scan comparisons, from 64 to 256. A single missing
+query takes 16 comparisons on the longer route. Line 15 prints
+`matches 0` for each of the first three choices
 because summing Boolean results counts the true values.
 
-Building the set takes a pass through the stops. For ordinary keys,
-set membership and dictionary lookup take constant time **on average**.
-The indexed approach therefore takes `O(n + q)` time on average and
-stores up to `n` distinct names in addition to the results. The table
-counts requests to the set. It cannot tell you the exact number of
-internal comparisons per request.
+The set stores up to `n` distinct IDs. The diagram counts requests
+to that set. One request can involve several internal operations.
+Dictionary lookups have the same average constant-time behavior.
 
 Try `queries = [0]` with `n = 16`. The first comparison succeeds and
 the final line prints `matches 1`. A scan finds this particular answer
 in one comparison. Building the set still processes all 16 stops.
 
-For hundreds of membership requests about the same route, the work
-of building the set can pay off. For example, 100 missing queries need
-1,600 scan comparisons. The indexed version processes the 16 stops
-once and makes 100 membership requests.
+### Move repeated work outside the loop
 
-<p class="l01-practice"><strong>Try P14.3</strong> · Count matching detections efficiently.</p>
+For 100 missing queries on the same 16 stops, set `n = 16` and
+`queries = list(range(16, 116))` in experiment C. The range starts
+at 16 and stops before 116. Scanning for each query costs 1,600
+comparisons. Switching to a set can save work, but where you build
+it matters. Compare these replacements for lines 11–12.
+
+::::{grid} 1 1 2 2
+:gutter: 3
+:class-container: comparison-grid
+
+:::{grid-item-card} Build on every query
+:class-card: comparison-card
+
+```python
+found = []
+for query in queries:
+    served = set(stops)
+    found.append(query in served)
+```
+
+100 builds process 1,600 stop entries. The loop also makes 100 membership requests.
+:::
+:::{grid-item-card} Build once
+:class-card: comparison-card
+
+```python
+found = []
+served = set(stops)
+for query in queries:
+    found.append(query in served)
+```
+
+One build processes 16 stop entries. The loop still makes 100 membership requests.
+:::
+::::
+
+Both versions produce 100 `False` values. Move an operation outside
+a loop when its inputs stay fixed and reusing its result preserves
+the behavior callers need. In this case `stops` stays fixed and the
+membership test leaves the set unchanged.
+
+Check the change with a mixture of hits and misses. In experiment C
+set `n = 16` and `queries = [0, 16, 15]`. Either loop should give
+`[True, False, True]` because 0 and 15 are present and 16 is absent.
+The scan inspects 1, 16 and 16 items respectively, for a total of 33.
+Add `assert found == [True, False, True]` to catch an error in the
+order of results that `sum(found)` alone would miss.
+
+[Problem Solving with Algorithms and Data Structures §2.7 · Dictionary lookup costs](https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/Dictionaries.html)
+
+### Count comparisons with earlier entries
+
+Suppose you compare each new stop with every earlier stop. The first
+has no earlier stops, the second has one and the third has two.
+Four stops take `0 + 1 + 2 + 3 = 6` comparisons. Eight take 28.
+Each pair is checked once, so the total is `n × (n - 1) / 2`.
+The growth is still quadratic. When the required answer is a count, consider what you
+could remember about earlier entries to avoid scanning them again.
+
+<p class="l01-practice"><strong>Try P14.3</strong> · In <code>practice/lesson14.md</code>, count pairs of matching detections and explain which earlier work you avoid.</p>
 
 ## Troubleshooting
 
 | Symptom | First thing to inspect |
 |---|---|
-| The first position is reported missing | Check whether a valid `0` was treated as false. |
-| Only the last position survives | An assignment to an existing key replaces the previous position. Inspect the update for a missing append. |
-| A route edit fails to appear in the lookup | Check when the index was last built or updated. |
-| The last candidate always wins | Check the placement of the initialization and the comparison used for ties. |
+| The first position is reported missing | A valid `0` is false in a condition. Use a key membership test to distinguish it from a missing value. |
+| The first position changes on a return visit | An unconditional assignment overwrites the old value. Check that the key is absent before storing the first position. |
+| A route edit fails to appear in the lookup | An old index still describes the previous route. Compare with a fresh scan, then rebuild or update the index. |
+| The last candidate always wins | Initializing `best` inside the loop forgets the previous winner. Set it once before the loop. |
 | Tied records appear in an unexpected order | Write out each sort key. Equal first fields can still yield unequal tuples. |
-| A search is slow despite a set lookup | Count how often you build the set and how many items go into it. |
-
-Before changing an algorithm, pick a repeated value, a missing value
-and a tie. Decide which outputs must stay the same. Then count the
-work on those cases and one larger input. Record the extra storage
-alongside the count. For a lookup index, that might mean one stored
-key per distinct stop plus a list entry for each visit.
+| A sorted result is `None` | Check for `result = trips.sort()`. To keep the input and get a new list, use `result = sorted(trips)`. |
+| A one-line membership test gets slower as the list grows | Check the collection after `in`. A missing value requires a complete list scan. |
+| A search is slow despite a set lookup | Count how often the set is built. Reuse it across requests when the input stays fixed. |
 
 ## Assignments and submission
 

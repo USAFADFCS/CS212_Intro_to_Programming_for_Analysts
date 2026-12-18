@@ -26,10 +26,11 @@ kernelspec:
 | Term | Meaning | Example |
 |---|---|---|
 | **Contract** | What a caller can rely on | Only completed inspections count toward the pass fraction. |
-| **Fixture** | A known starting state for a test | Three parcels, their outcomes and a table of inspectors. |
+| **Test data** | The records chosen to exercise a rule | Three parcels, their outcomes and a table of inspectors |
+| **Test oracle** | Evidence that tells you what the answer should be | A hand count of passes among the completed inspections |
 | **Counterexample** | An input that disproves a claim | One pending parcel makes the row count differ from the number inspected. |
 | **Schema** | The fields and types a table promises | `batch` is text and `passed` is an integer count. |
-| **Invariant** | A property that must survive a particular operation | Adding the inspector's name keeps every completed inspection. |
+| **Invariant** | A property that must survive a particular operation | Adding inspector names keeps each completed inspection exactly once. |
 | **Regression test** | A case retained to detect the return of a defect | A test checks that an inspection with no inspector name stays in the report. |
 | **Reproducibility** | The ability to repeat a result using recorded inputs, code and settings | A fresh process produces the same rows in the same order. |
 
@@ -40,8 +41,11 @@ kernelspec:
 | `assert actual == expected` | One Boolean answer about a count, a name or a list. |
 | `with pytest.raises(ValueError):` | The call inside the block must reject this input with the specified exception. |
 | `list(df.columns)` | Column labels in order, even for a frame with zero rows. |
+| `df.reset_index(drop=True)` | Assign row labels starting at zero in the current order. Discard the old labels. |
 | `mask.any()` | Whether at least one value in the Boolean mask is true. |
 | `mask.sum()` | The number of true entries in a Boolean mask with no missing values. |
+| `observed.issubset(allowed)` | Check whether every member of one set also occurs in the other. |
+| `s.where(known, "Review")` | Keep each value whose flag is true. Substitute `"Review"` where the flag is false. The row labels stay in place. |
 | `actual.equals(expected)` | One Boolean answer about the two frames, including their data types. |
 | `pd.testing.assert_frame_equal(actual, expected)` | An assertion with a diagnostic when the tables differ. |
 
@@ -74,8 +78,21 @@ number of **completed inspections**.
 The report returns `None` when no inspection has finished. A pending parcel
 can still pass or fail, so it belongs outside both counts until then.
 
-A developer mistakenly divides by the total number of rows. Compare the
-required fraction with the result of that calculation for each input.
+A developer mistakenly divides by the total number of rows. Build a
+test that would distinguish the two calculations.
+
+1. **Write the rule in terms of the records.** A pass contributes to
+   both counts. A failure contributes only to the completed count.
+   A pending parcel contributes to neither.
+2. **Choose an input on which the mistake matters.** Include a pending
+   parcel to change the denominator. Include a pass so that dividing
+   by a different number changes the answer.
+3. **Write the expected value by hand.** With one pass and one pending
+   parcel, the only finished inspection passed. Expect `1.0`.
+4. **Check that the test can fail.** Temporarily use the wrong
+   denominator. A useful test of this rule must detect the change.
+
+Compare these candidate inputs before writing the assertion.
 
 | Outcomes | Completed | Expected fraction | Divide by all rows | Test detects error |
 |---|---:|---:|---:|---|
@@ -116,6 +133,18 @@ Python evaluates the condition on line 7 first. With two pending parcels,
 `completed.any()` is false. Python selects `None` and skips the division.
 A display can then distinguish “no results yet” from “every inspection
 failed.”
+
+Try step 4 with `["pass", "pending"]` on line 3. Replace the final
+line with these two lines.
+
+```python
+fraction = passed / completed.sum() if completed.any() else None
+assert fraction == 1.0
+```
+
+The assertion passes. Change only the divisor to `len(status)`.
+The fraction falls to `0.5`, so Python raises `AssertionError`.
+Restore the correct divisor and rerun with the same input.
 
 ### Turn a rule into a named test
 
@@ -163,6 +192,11 @@ by its file and function names.
 python -m pytest -q test_readings.py::test_zero_is_a_reading
 ```
 
+The double colon selects one test in the file. If a starter test
+calls `pytest.skip(...)`, pytest stops that test and marks it
+skipped. Replace the skip call with the test you want to run.
+An assertion written below an unconditional skip never runs.
+
 The restored function passes. To see pytest's failure report, repeat
 the change to `if values and values[-1]`. Pytest now shows that the
 function returned `None` where the test expected `0`. Restore the list
@@ -171,7 +205,7 @@ that the empty list still gives `None`.
 
 [pytest · Assertions and failure reports](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
 
-<p class="l01-practice"><strong>Try P27.1</strong> · Expose a repeated donation.</p>
+<p class="l01-practice"><strong>Try P27.1</strong> · In <code>practice/lesson27.md</code>, design a small receipt that exposes a repeated donation.</p>
 
 ## Choose what to compare
 
@@ -181,6 +215,16 @@ Return to the parcel inspections. Batch F has one pass and batch G
 has two. The report must list F before G. Compare a test of the total
 with a test of the entire table when the report reverses the rows
 and assigns a fresh index.
+
+| Operation | Index labels | Batch order | Counts |
+|---|---|---|---|
+| Start with `expected` | `[0, 1]` | F, G | 1, 2 |
+| Reverse positions with `.iloc[::-1]` | `[1, 0]` | G, F | 2, 1 |
+| Assign labels with `.reset_index(drop=True)` | `[0, 1]` | G, F | 2, 1 |
+
+The slice steps backward by one row at a time. Resetting the index
+then changes only the labels. Omitting `drop=True` also moves the
+old labels into a new column named `index` in this example.
 
 :::{admonition} Browser experiment B · Compare the evidence
 :class: experiment
@@ -246,17 +290,28 @@ stored as a float can compare equal.
 :::
 ::::
 
-For a full failure report, append the table check to experiment B.
-With the original reversed rows, look for the first differing column,
-the labels on the two sides and the values in each position. Here the
-row index on both sides is `[0, 1]`. At index 0 the report lists batch
-G where the expected frame lists F. Resetting the index gave the rows
-new labels without restoring their order.
+Append the table check to the original version of experiment B.
+The error identifies the first mismatched column. Here is the
+relevant part of the report in pandas 2.2.3.
 
-Use the default type check if callers require a particular dtype.
-`check_dtype=False` is useful when an empty result or a conversion
-produces an acceptable alternative representation. It also weakens
-the test, so decide which differences are acceptable first.
+```text
+DataFrame.iloc[:, 0] (column name="batch") values are different (100.0 %)
+[index]: [0, 1]
+[left]:  [G, F]
+[right]: [F, G]
+```
+
+Read `left` as the first argument, `actual`, and `right` as the second,
+`expected`. Both rows differ in the `batch` column. At index 0 the
+report lists G where the expected frame lists F. A matching row index
+alone would miss this error.
+
+Now use `actual = expected.copy()` and set `actual["passed"] = [1.0, 2.0]`.
+The values are equal but the new count column contains floats.
+`actual.equals(expected)` gives `False`. The table check above succeeds
+because it allows different column types. Removing `check_dtype=False`
+restores the type check and exposes the difference. Keep the default
+when the caller requires integer counts.
 
 **Common pitfall** · `actual == expected` compares individual cells when
 labels align. Passing that resulting table to `assert` asks pandas for
@@ -334,7 +389,7 @@ If an output is off by one cent, rounding the test can hide a real bug.
 
 [Python · `math.isclose`](https://docs.python.org/3.11/library/math.html#math.isclose)
 
-<p class="l01-practice"><strong>Try P27.2</strong> · Verify a receipt total.</p>
+<p class="l01-practice"><strong>Try P27.2</strong> · In <code>practice/lesson27.md</code>, check a receipt total against the signed amounts in cents.</p>
 
 ## Locate the first incorrect intermediate result
 
@@ -395,8 +450,10 @@ selected IDs would catch the extra row even if a later join dropped it.
 
 A report may allow a missing inspector, but assigning two inspectors to
 one parcel would duplicate the observation. Use a small function with a
-clear policy. In a scratch file called `test_inspectors.py`, try the
-following example.
+clear policy. When the keys violate the declared relationship,
+pandas raises `MergeError`. The name `pd.errors.MergeError` identifies
+that exception class inside the pandas `errors` module. In a scratch
+file called `test_inspectors.py`, try the following example.
 
 ```python
 import pandas as pd
@@ -442,9 +499,48 @@ and conflicting names reach different outcomes.
 
 [pandas · Merge and relationship validation](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.merge.html)
 
-<p class="l01-practice"><strong>Try P27.3</strong> · Retest duplicate handling.</p>
+<p class="l01-practice"><strong>Try P27.3</strong> · In <code>practice/lesson27.md</code>, repair the receipt calculation and rerun the failing case.</p>
 
 ## Evaluate the evidence
+
+### Choose what a check should preserve
+
+A sorter records a parcel destination. The only known destinations
+are `"East"` and `"West"`. A monitor needs to do three different things
+with an unfamiliar value. It can flag a whole batch, extract the
+records for known destinations or keep every ID visible while
+marking unfamiliar values for review.
+
+```python
+import pandas as pd
+
+dest = pd.Series(["East", "Depot", "East"], index=[7, 3, 5])
+allowed = {"East", "West"}
+known = dest.isin(allowed)
+print(set(dest).issubset(allowed))
+print(dest.loc[known].to_dict())
+print(dest.where(known, "Review").to_dict())
+```
+
+| ID | Original | `known` | `.loc[known]` | `.where(known, "Review")` |
+|---:|---|---|---|---|
+| 7 | East | True | East | East |
+| 3 | Depot | False | Row omitted | Review |
+| 5 | East | True | East | East |
+
+The first print gives `False`. The call `set(dest)` collects the
+distinct destinations, including `"Depot"`, which is absent from `allowed`.
+That single Boolean cannot tell you which row failed. The next two
+prints use the same mask. Selection drops ID 3. Replacement keeps
+the ID and changes only its destination in the returned Series.
+The original `dest` still contains `"Depot"`.
+
+Change `"Depot"` to `"East"`. The subset check now gives `True`,
+even though no parcel goes west. Both printed dictionaries contain all three
+IDs. An empty set is also a subset of `allowed`, so a requirement
+for at least one parcel needs its own check.
+
+[pandas · Conditional replacement with Series.where](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
 
 ### Find gaps in a test suite
 
@@ -454,7 +550,7 @@ and conflicting names reach different outcomes.
 | Unexpected category | Add an unrecognized status | Check the rejection or separate count. |
 | Malformed record | Use text in a numeric field | Verify which ID was rejected and why. |
 | Duplicate key | Give one parcel two owners | Check the specified error or documented resolution. |
-| Reordered rows | Supply nonconsecutive labels | Check which IDs each result belongs to. |
+| Reordered rows | Pass two rows in reverse ID order with nonconsecutive index labels | Check the order and the ID attached to each result. |
 | Input changed in place | Save a separate copy before the call | Compare the input with that copy afterward. |
 
 A **unit test** exercises one function with a known fixture. An
@@ -469,10 +565,19 @@ twice with the same settings. Read the saved output after each run and
 check the IDs, number of rows, schema and measurements. An accidental
 append can leave the returned table correct while duplicating the file.
 
+For the three parcels, record the IDs in the **saved file** on each
+run. Assume that each completed inspection should appear exactly once
+and the original order matters.
+
+| First run | Second run | Diagnosis |
+|---|---|---|
+| `[4, 8]` | `[4, 8]` | The IDs agree with both the source and the previous run. Check the outcomes next. |
+| `[4]` | `[4]` | The result repeats but loses a failure. Inspect the join. |
+| `[4, 8]` | `[4, 8, 4, 8]` | The file grew. If the second table still has two rows just before writing, check for append mode. |
+
 Record the input version, code revision, library versions and settings
-that produced the result. Repeatability is one part of the evidence.
-A calculation that always drops parcel 8 will reproduce the same
-incorrect fraction every time.
+that produced the result. Comparing runs checks repeatability.
+Comparing each run with the hand count checks the calculation.
 
 ## Assignments and submission
 

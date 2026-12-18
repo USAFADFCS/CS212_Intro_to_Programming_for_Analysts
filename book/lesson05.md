@@ -42,6 +42,9 @@ kernelspec:
 | `for i, value in enumerate(readings):` | Unpack each index and its reading. |
 | `for a, b in zip(left, right):` | Pair values from corresponding positions. |
 | `[x for x in readings if x > 5]` | Build a list of readings above 5. |
+| `value is None` | Check specifically for a missing value. A recorded zero fails this test. |
+| `sum(readings)` | Add all the numbers. An empty list gives `0`. |
+| `abs(change)` | Find the size of a change regardless of its sign. |
 | `continue` | Skip the rest of this pass and try the next item or condition test. |
 | `break` | Exit the innermost loop and skip its `else` clause. |
 | `else:` aligned with `for` or `while` | Run this block once when a `for` loop runs out of items or a `while` condition becomes false, even if the body ran zero times. A `break` exits the loop early and skips this block. |
@@ -135,6 +138,23 @@ would still share those inner lists, as in [Lesson 4](lesson04.ipynb).
 
 ## Filtering and transforming
 
+### Transforming text without losing the original
+
+A display uses capital letters for station names. An index uses
+lowercase letters. The two versions can come from the same string.
+
+```{code-cell} python
+station = "Pine Ridge"
+display = station.upper()
+index_key = station.lower()
+print(station, display, index_key, sep=" / ")
+```
+
+The output is `Pine Ridge / PINE RIDGE / pine ridge`. The keyword
+argument `sep` places `" / "` between the three values. Each method
+returns a string and leaves `station` unchanged. Try `"Pine  Ridge"`
+with two spaces. Changing case preserves both spaces.
+
 ### Read a comprehension in execution order
 
 A report keeps readings of at least 10, then subtracts 2 from each
@@ -217,6 +237,30 @@ A comprehension works well for one selection rule and one calculation.
 An explicit loop gives each step its own line when you need intermediate
 results, an early exit or state that changes between items.
 
+### Choosing a value or dropping an item
+
+A trailing `if` decides **whether to keep an item**. An
+{ref}`inline if/else <l04-conditional>` in the result expression
+decides **which value to produce**. Compare the lengths of the two
+lists for the same three readings.
+
+```{code-cell} python
+readings = [4, 9, 6]
+high = [x for x in readings if x > 5]
+labels = ["high" if x > 5 else "low" for x in readings]
+print(high)
+print(labels)
+```
+
+| Input | `4` | `9` | `6` | Result |
+|---|---|---|---|---|
+| Filter | Skip | Keep | Keep | `[9, 6]` |
+| Choose a label | `"low"` | `"high"` | `"high"` | `["low", "high", "high"]` |
+
+Change `5` to `9` in both tests. Nothing is greater than 9, so
+`high` is empty. The second comprehension still produces three
+labels, all `"low"`.
+
 [Python tutorial · List comprehensions](https://docs.python.org/3.11/tutorial/datastructures.html#list-comprehensions)
 
 ## Counting and searching
@@ -244,6 +288,23 @@ For `[-4, -9, -6]` the greatest reading is −4. A maximum that starts at
 zero would keep zero, a value the sensor never reported. When the input
 is guaranteed nonempty, start with an actual reading. Otherwise, first
 decide what the function should return for an empty input.
+
+### Summarizing an existing list
+
+A loop can update a total as readings arrive. When the complete
+list is available, these built-ins can summarize it directly.
+
+| Expression | `values = [4, 9, 6]` | `values = []` |
+|---|---|---|
+| `len(values)` | `3` | `0` |
+| `sum(values)` | `19` | `0` |
+| `min(values)` | `4` | Raises `ValueError` |
+| `max(values)` | `9` | Raises `ValueError` |
+
+`max(4, 9)` compares two arguments. `max(values)` compares the
+items in one iterable. For an empty list there is no largest item.
+If the required result is `None` for that case, use
+`max(values, default=None)`. A list containing only `0` still gives `0`.
 
 ### Position and occurrence number
 
@@ -329,8 +390,17 @@ of items without finding a match.
 
 ### Skipping missing readings during a search
 
-The station now uses `None` for a missing reading. Trace which values
-in `[None, 25, 29, 31]` reach the comparison on line 5 and predict the
+The station uses `None` for a missing reading. Zero is a real
+temperature. Use `value is None` to test for the missing reading and
+`value is not None` to test for a recorded one.
+
+| `value` | `not value` | `value is None` | Keep the reading? |
+|---|---|---|---|
+| `None` | `True` | `True` | No |
+| `0` | `True` | `False` | Yes |
+| `25` | `False` | `False` | Yes |
+
+Trace which values reach the comparison on line 5 and predict the
 two lines of output.
 
 ```{code-cell} python
@@ -633,8 +703,9 @@ original order. The result can be shorter than the input.
 
 The second value in `extra` comes from D, at index 3 in `gaps`.
 Keep the mask if you need to know **which** rooms are over capacity.
-Use `extra.sum()` when you need the combined shortage. Combining
-many values into one result this way is called a **reduction**.
+Use `extra.sum()` for the combined shortage. This array method
+plays the same role as `sum(values)` on a list. Combining many
+values into one result this way is called a **reduction**.
 
 :::{admonition} Browser experiment C · Check the two totals
 :class: experiment
@@ -686,6 +757,18 @@ when the search can stop early. Here each room can be checked
 independently, so the array version lets you inspect all the differences
 and decisions together. Both versions require the two inputs to describe
 the same rooms in the same order.
+
+### Magnitude and direction
+
+Room A has a gap of `3` and room C has a gap of `-3`. They differ
+from capacity by the same amount, in opposite directions. Restore
+the original inputs and append `print(abs(gaps).tolist())` to
+experiment C. Python applies `abs` to each array element, giving
+`[3, 0, 3, 2]`.
+
+Use the signed values to decide where to add seats. Taking the
+absolute value first would make three **spare** seats look like a
+shortage of three.
 
 [NumPy · Boolean indexing](https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing)
 · [NumPy · Summing array elements](https://numpy.org/doc/2.4/reference/generated/numpy.sum.html)

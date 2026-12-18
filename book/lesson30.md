@@ -25,18 +25,19 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| Unit of observation | What one row represents | One staffed opening period at a climbing center |
-| Coverage | Which cases the source can capture | Entries while the desk was staffed |
-| Missingness | Where expected measurements are absent | An open period with no recorded count |
-| Denominator | Quantity that gives a comparison its scale | Hours open in a visits-per-hour rate |
-| Quantile | Value at a chosen position in ordered data | The median is the 0.5 quantile |
-| Sensitivity | How a conclusion responds to a changed assumption or observation | Recalculate a rate using a corrected closing time |
-| Limitation | A boundary on what the evidence supports | Entry records omit people turned away |
+| **Unit of observation** | What one row represents | One scheduled session, including a session canceled before opening |
+| **Coverage** | Which cases the source can capture | The turnstile counts entries during open hours. |
+| **Missingness** | Where expected measurements are absent | An open session with no recorded count |
+| **Denominator** | The quantity you divide by to put a comparison on a particular scale | Hours open in a visits-per-hour rate |
+| **Pooled rate** | Total events divided by total exposure across groups | Total visits divided by total staffed hours |
+| **Quantile** | A value at a chosen fraction of the way through ordered data | The median is the 0.5 quantile. |
+| **Sensitivity** | How a conclusion responds to a changed assumption or observation | Recalculate a rate using a corrected closing time. |
+| **Limitation** | A boundary on what the evidence supports | Entry records omit people turned away. |
 
 ### Choose a first inspection
 
-In {ref}`pandas <setup-17>`, use `df` for the full DataFrame and `s` for one column, such as
-`df["visits"]`. Choose the check that matches the detail you need.
+Here `df` is a pandas DataFrame and `s` is one column, such as
+`df["visits"]`. The column names in each check must exist in the table.
 
 | Inspect | Python | What still needs checking |
 |---|---|---|
@@ -46,50 +47,74 @@ In {ref}`pandas <setup-17>`, use `df` for the full DataFrame and `s` for one col
 | Every row with a repeated key | `df.duplicated(["day", "session"], keep=False)` | Whether repeats are legitimate readings |
 | Frequency of each category | `s.value_counts(dropna=False)` | Whether every expected category is represented |
 | Range and middle half of the data | `s.describe()`, `s.quantile([0.25, 0.75])` | Whether an extreme value is an error |
+| Middle value | `s.median()` | Whether one observation represents a whole shift or a single hour |
+| Recorded values | `s.dropna()` | Whether excluded records represent a different population |
+| Exclude a labeled observation | `s.drop(index="Sat")` | Whether the label identifies exactly one observation |
+| Round a number | `round(rate, 2)` | The rounded number may display fewer than two decimal places. |
+
+For numeric data, `describe()` reports the nonmissing count, mean,
+standard deviation (`std`), minimum, quartiles and maximum. The
+standard deviation describes spread around the mean. The three rows
+labeled `25%`, `50%` and `75%` describe positions in the sorted sample.
+They use the same scale as the measurements.
 
 ## Inspect what a row represents
 
 A climbing center wants to compare how busy its desk was on different
-days. A session with more visits may also have lasted longer. To compare
-visits per session with visits per hour, first check what the log counts.
+days. A session with more visits may also have lasted longer. Before
+choosing a rate, check what the log counts.
 
-One row of the climbing center log describes one opening period.
-A day with two staffed sessions contributes twice. A turnstile
-records entries. If a person leaves and returns, that person may
-contribute two visits. Decide whether a question needs sessions,
-visits or distinct visitors before calculating an average.
+One row of the log describes a scheduled session. A day with two
+sessions contributes two rows, even if the center canceled one.
+A visitor who leaves and comes back passes the turnstile twice.
+The log can support several questions, each requiring different evidence.
+
+| Question | What to calculate | Evidence needed |
+|---|---|---|
+| Which session handled more entries? | Compare visit counts. | Recorded counts for both sessions |
+| Which shift handled entries more rapidly? | Divide each count by that session’s hours open. | Counts and positive durations for the same sessions |
+| How many different people came in? | Count distinct visitors. | Visitor identifiers, which the turnstile log lacks |
+
+Start a notebook investigation with one sentence stating the comparison
+and its units. If the needed fields are missing, narrow the question
+before writing the calculation.
 
 ### Count blanks by field
 
-First try the missing-value check on a small table with two columns,
-`x` and `y`. Count the blanks in each column and predict which column
-label `idxmax()` will return.
+Start with three sessions. Count the blanks in the visits and hours
+columns separately. Predict which label `idxmax()` will return.
 
 ```{code-cell} python
 import pandas as pd
 
-d = pd.DataFrame({"x": [4, 2, None], "y": [None, None, 8]})
-print(d.isna().sum().idxmax())
+log = pd.DataFrame({"visits": [4, 2, None], "hours": [None, None, 8]})
+missing = log.isna().sum()
+print(missing.to_dict())
+print(missing.idxmax())
 ```
 
 Expected output
 
 ```text
-y
+{'visits': 1, 'hours': 2}
+hours
 ```
 
 `isna()` produces a Boolean table with the original shape. By default
 `sum()` adds down each column, counting true flags. The two counts
 are 1 and 2. `idxmax()` returns the label associated with the first
-largest count, so `y` wins with two missing entries.
+largest count, so it returns `"hours"`. That answers which field is
+missing most often. It says nothing about which rows are usable.
 
 Replace the first `4` with `None`. Both columns now have two missing
-entries. The program prints `x` because it appears first in the tie.
-Print `d.isna().sum()` alongside the label to make that tie visible.
+entries. The last line prints `visits` because that column appears
+first in the tie. The dictionary exposes the tie.
 
-In the original table, **every row** has a blank somewhere. Dropping
-all rows with a blank would leave no data. A calculation that needs only
-`x` can still use 4 and 2.
+In the original table, **every row** has a blank somewhere. The two
+recorded counts can tell you the average for measured sessions,
+`(4 + 2) / 2 = 3`. No row contains both a count and its duration.
+Dividing six visits by eight hours would pair measurements from
+different sessions.
 
 ### Separate a status from a measurement
 
@@ -131,6 +156,12 @@ visits. The same 81 visits would be spread across three periods instead
 of two, lowering the mean to 27. A closed period does not belong in an
 average of visits **while open**.
 
+The two Sunday rows have the same day label. A duplicate day alone
+does not prove that either row is a duplicate session. Without a
+session number or start time, the table cannot identify which Sunday
+period lost its count. Preserve both rows and seek the missing field
+before removing records.
+
 ### Keep evidence for an exclusion
 
 Restore `"closed"` in the visits column before appending this fragment
@@ -152,7 +183,7 @@ column until you can explain what each exclusion means.
 [pandas · Descriptive statistics](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.describe.html) ·
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html)
 
-<p class="l01-practice"><strong>Try P30.1</strong> · Identify comparable soil measurements.</p>
+<p class="l01-practice"><strong>Try P30.1</strong> · Open <code>practice/lesson30.md</code> in your local HW6 clone and identify comparable soil measurements in <code>practice/lesson30.ipynb</code>.</p>
 
 ## Choose a statistic that matches the question
 
@@ -209,7 +240,15 @@ Expected output
 22.0
 ```
 
-The middle half of the observations lies between 13 and 15. The
+For these five ordered values, the 25%, 50% and 75% positions
+land on the second, third and fourth entries. Passing a list of
+fractions to `quantile` returns a Series labeled by those fractions.
+The call to `.tolist()` keeps the three values in the requested order.
+For an even number of values, the middle position lies halfway
+between two entries. With `[6, 8, 12, 24]`, pandas uses the average
+of 8 and 12, giving a median of 10.
+
+The middle half of the original observations lies between 13 and 15. The
 median is 14, while the mean is 22. Change 56 to 112. The median
 and both quartiles are unchanged because the values at the three middle
 positions stayed put. The total grew by 56, so the mean grows by
@@ -246,11 +285,17 @@ print("All hours", visits.sum() / hours.sum())
 | Saturday | 8 | 48 | 6 |
 | Sunday morning | 4 | 32 | 8 |
 
-Sorting the three rates gives `[6, 8, 12]`. The middle session rate is
-8. Across 15 staffed hours there were 116 visits, about 7.73 visits
-per hour. Taking a simple mean of the three rates would give each
-session equal weight. The ratio of totals gives the eight-hour
-Saturday session eight times the weight of a one-hour session.
+Which result to report depends on how the reader will use it.
+
+| Quantity | Calculation | Interpretation |
+|---|---|---|
+| Median session rate | Middle of `[6, 8, 12]` = 8 | A typical session by rank |
+| Mean of session rates | `(12 + 6 + 8) / 3 ≈ 8.67` | Expected rate if each session has an equal chance of selection |
+| Pooled rate | `(36 + 48 + 32) / (3 + 8 + 4) ≈ 7.73` | Average entries per staffed hour across the log |
+
+The slowest session, Saturday, contributed eight of the fifteen
+staffed hours. It has more influence on the pooled rate than on the
+mean of the three rates. This accounts for the lower pooled value.
 
 Add one hour and 24 visits as a fourth row. The new session rates
 are `[6, 8, 12, 24]` in ascending order. The median becomes 10 and
@@ -265,6 +310,12 @@ Run this {ref}`Plotly <setup-24>` example in a VS Code notebook with the
 {ref}`course kernel <local-kernel-setup>`. Each marker shows one session.
 A separate graph object shows a common rate across all staffed hours.
 Predict which sessions lie above it.
+
+To draw a horizontal line across three days, provide three identical
+y coordinates. The list expression `[pooled] * len(sessions)` repeats
+the pooled rate once per day. The `line` dictionary controls the
+stroke pattern of that trace. `hover_data` gives the reader the two
+inputs behind each point.
 
 ```python
 import pandas as pd
@@ -299,7 +350,7 @@ through Sunday. To reproduce that change in the notebook,
 replace the line's y values with `[sessions["rate"].median()] * len(sessions)`
 and change its name. The points still represent the same sessions.
 
-<p class="l01-practice"><strong>Try P30.2</strong> · Interpret a signed difference between soil measurements.</p>
+<p class="l01-practice"><strong>Try P30.2</strong> · In <code>practice/lesson30.md</code>, compare a signed difference for each plot with the overall pattern.</p>
 
 ## Test how much the conclusion depends on one choice
 
@@ -330,6 +381,29 @@ so the records establish only one explicit no.
 Try `pd.Series([None, None])`. The cell prints `0 of 0 responses`.
 There is no percentage to report because dividing by zero is undefined.
 
+### Remove a label or a missing value
+
+Take three survey responses with labels that are also numbers.
+The distinction matters when a record needs to be excluded for a
+reason other than missing data.
+
+```python
+import pandas as pd
+
+votes = pd.Series(["yes", None, "no"], index=[8, 4, 2])
+print(votes.dropna().to_dict())
+print(votes.drop(index=8).to_dict())
+```
+
+The first call gives `{8: 'yes', 2: 'no'}` because the missing response
+has label 4. The second gives `{4: None, 2: 'no'}` because it drops
+label 8 even though that response was recorded. Both calls start
+from the original Series. If two respondents share label 8, the second
+call removes both. Inspect `votes.index.is_unique` before treating a
+label as one observation.
+
+[pandas · Removing labels from a Series](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.drop.html)
+
 ### Find the value where the conclusion changes
 
 Return to the desk log. Friday had 36 visits in three hours. Saturday
@@ -342,6 +416,8 @@ put Saturday's rate exactly at Friday's rate.
 
 Read the second number on each output line as Saturday's rate minus
 Friday's rate. A negative value puts Friday ahead. Zero indicates a tie.
+The call `round(difference, 2)` rounds the final difference to two
+decimal places. Calculate with the full rates before rounding.
 :::
 
 ```{code-cell} python
@@ -372,7 +448,7 @@ Add zero at the end of the list of durations. Line 3 raises `ValueError`
 before division. Zero visits in an open hour gives a rate of zero.
 Zero open hours leaves the rate undefined.
 
-<p class="l01-practice"><strong>Try P30.3</strong> · Check how much one plot affects the conclusion.</p>
+<p class="l01-practice"><strong>Try P30.3</strong> · In <code>practice/lesson30.md</code>, check how much one plot affects the conclusion.</p>
 
 ## Move a reusable rule out of the notebook
 
@@ -423,15 +499,23 @@ unclear.
 
 The [exploration questions in Learning Data Science §10.5](https://learningds.org/ch/10/eda_guidelines.html) can help you check whether a sample represents the periods you want to describe. For example, if Friday included a special event, compare several ordinary Fridays before recommending a permanent change in staffing.
 
-## Studio · Leave a reproducible argument
+## Reproduce a notebook result
 
-Finish the notebook’s observation and limitation cells.
-Exchange explanations without exchanging code. Have your reader identify
-what you compared, what one row represents, which records you excluded,
-the result with units and one reason for caution. Clarify any point the
-reader had to guess.
+A notebook can display the right number for the wrong reason. Suppose
+you run the cell that sets Saturday's hours to `8`. You then edit it
+to `4` and rerun only the calculation below it. The kernel still holds
+`8`. The displayed result says Friday was busier, even though the
+visible inputs imply a tie.
 
-Pick a transformation another analysis could use. In a Markdown cell, sketch its inputs, output and one test you would keep with the function in a module. Run the notebook from a fresh kernel and verify the conclusion still follows.
+| Check | What to inspect |
+|---|---|
+| Restart the kernel and run all cells in order. | With four hours, both sessions should show 12 visits per hour. A missing name points to a cell that used to supply an input. |
+| Compare the saved conclusion with the new result. | If the text still says Friday led, update the claim or correct the source value and rerun. |
+| Identify the reusable calculation. | Define its inputs, output units and one test that works without the notebook. |
+
+Use the same checks on the soil notebook. Include the observations
+you kept, the units of the comparison and one limitation a reader
+needs to know. Save the rerun notebook before checking it.
 
 ## Practice check and PEX3 checkpoint
 

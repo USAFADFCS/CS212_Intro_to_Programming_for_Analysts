@@ -1,6 +1,6 @@
 # Lesson 19 · Programming Assessment 2
 
-**90 minutes · Individual · 100 assessment points · USAFA GenAI Level 0**
+**90 minutes · Individual · 100 points · USAFA GenAI Level 0**
 
 :::{admonition} Assessment objectives
 :class: learning-objectives
@@ -15,8 +15,8 @@
 ## Assessment scope
 
 Use the {ref}`Lesson 18 PA2 review and self-check <l18-pa2-self-check>`
-before the assessment. Follow the link for a skill you want to rehearse,
-then try it in a blank file.
+before the assessment. Choose a skill below and rehearse it in a blank
+file. **PA2 excludes pandas.**
 
 | Skill | What you should be able to do |
 |---|---|
@@ -24,16 +24,15 @@ then try it in a blank file.
 | Collections and algorithms | Select from nested records, preserve the required order and handle empty groups. |
 | Objects and composition | Construct independent objects, trace their state across calls and use public methods to combine their results. |
 | Testing and debugging | Design pytest assertions from a contract, check state changes and use a failure to guide a repair. |
-| Refactoring and readability | Extract a shared operation while preserving the results and required effects on inputs. Use clear names and helpful comments. |
-
-**PA2 excludes pandas.**
+| Refactoring | Extract a shared operation, update its callers and verify that their results and effects on inputs stay the same. |
+| Maintainability (5 points) | Choose meaningful names, use accurate comments or docstrings and check formatting in all three files. |
 
 ## Before the timer starts
 
 1. Open the assigned PA2 repository in VS Code and verify that you can
    use the supplied Python 3.11.4 environment, pytest, Ruff and the checker.
-2. Locate the {ref}`provided Python quick reference <course-syntax>`.
-   It is the only authorized reference. Close the TeachBook and other
+2. Open the {download}`provided Python quick reference <downloads/python-quick-reference.pdf>`.
+   This PDF is the only authorized reference. Close the TeachBook and other
    references before you begin.
 3. Confirm the deadline and submission instructions with your instructor.
    Work individually. **GenAI Level 0** means no AI use. No collaboration
@@ -41,19 +40,33 @@ then try it in a blank file.
 
 ## Work and submission
 
-The **90 minutes include submission**. Check the released README for the
-files you may edit and the order of testing and repair. For each task,
-identify what the caller supplies, what the function must return and
-which objects it may change.
+The **90 minutes include submission**. Edit only **`pa2.py`, `helpers.py`
+and `test_pa2.py`**. Keep the supplied interfaces. Return results from
+your functions. Do not prompt for input or print answers.
 
-1. Preserve the supplied interfaces. Save your changes and run a single
-   task with `python check.py --task N`, replacing `N` with its number.
-2. Run `python -m pytest -q test_pa2.py` for your own tests. Trace each
-   failure to the stated requirement. After a repair, rerun the test
-   that exposed the problem.
-3. Run `python check.py` for all public examples. Check style with Ruff
-   and review your changes. Commit, push and verify the intended commit
-   in the assigned GitHub repository **before the deadline**.
+1. **Check one task.** Save your work and run `python check.py --task N`,
+   replacing `N` with the task number.
+2. **Write tests first where required.** Write the Task 2 tests before
+   implementing the class in Task 3. In Task 6, run your regression tests
+   against the supplied caller before repairing it. Use the task’s pytest
+   command in the README to isolate those tests. Rerun them after each
+   change. A passing test only tells you that the code and your expectation
+   agree on that input. Check the expectation against the requirement.
+3. **Check the complete submission.** Run these commands from the PA2
+   repository root.
+
+```sh
+python -m pytest -q test_pa2.py
+python check.py
+python -m ruff check pa2.py helpers.py test_pa2.py
+python -m ruff format --check pa2.py helpers.py test_pa2.py
+```
+
+**Submit all three files.** Commit and push your work. Before the
+deadline, open the submitted branch of your assigned GitHub repository.
+Verify that the remote commit matches your intended version and check
+the contents of all three files. Changes saved only on your computer
+will be missing from the submitted version.
 
 ## After PA2
 
