@@ -49,12 +49,10 @@ programming assessment, use only the reference named in its instructions.
 (install-vscode)=
 ## Development environment
 
-{download}`Download the illustrated Windows setup guide (PDF, 3 pages) <downloads/cs212-setup.pdf>`
-
 ### Install the tools
 
-**Before class**, follow pages 1–2. Create or sign in to your GitHub
-account. In **Self Service Client**, install Git, Python 3.11.4 and Visual
+**Before class**, follow the instructions on pages 1–2 of the setup guide below.
+Create or sign in to your GitHub account. In **Self Service Client**, install Git, Python 3.11.4 and Visual
 Studio Code. Wait for all three installations to finish. If VS Code asks
 for administrator credentials to update, cancel the update and use the
 installed version.
@@ -66,6 +64,8 @@ Python extension alone leaves you without an interpreter.
 
 **In class**, share your GitHub username privately with your instructor.
 Use that account for the Classroom50 invitation.
+
+{download}`Download the illustrated Windows setup guide (PDF, 3 pages) <downloads/cs212-setup.pdf>`
 
 (git-first-copy)=
 ### Clone your HW1 repository

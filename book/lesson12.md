@@ -781,9 +781,10 @@ own empty list, create it inside `__init__`.
 |---|---|---|
 | Practice | `practice/lesson12.md` and `practice/lesson12.py` | `python check.py --practice 12` |
 | Homework | `lesson12.md` and `lesson12.py` | `python check.py --lesson 12` |
-| Full homework | All graded lessons | `python check.py` |
 
-**HW3 is due before class at Lesson 13.**
+**HW3 is due before class at Lesson 14.** To prepare for Check 3, aim to
+finish the Lesson 11 and 12 tasks before the next class. The final part
+of HW3 uses composition, which you’ll learn after the check.
 
 **Next lesson** · [Composition and interfaces](lesson13.ipynb).
 **Check 3** opens Lesson 13 and covers material through Lesson 12.

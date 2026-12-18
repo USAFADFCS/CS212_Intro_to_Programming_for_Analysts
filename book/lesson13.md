@@ -11,9 +11,9 @@ kernelspec:
 
 # Lesson 13 · Composition and interfaces
 
-**Complete Check 3 first.** HW3 was due before class. Keep the textbook
-closed during the check and use the provided Python quick reference.
-After submitting, close the assessment and accept the **HW4** Classroom50 invitation.
+**Complete Check 3 first.** Keep the textbook closed during the check
+and use the provided Python quick reference. After submitting the check,
+reopen **HW3** in VS Code for today’s practice and homework.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -725,12 +725,14 @@ tile's visibility rule.
 
 ## Assignments and submission
 
-| Work in HW4 | Files | Check from the repository root |
+| Work in HW3 | Files | Check from the repository root |
 |---|---|---|
 | Practice | `practice/lesson13.md` and `practice/lesson13.py` | `python check.py --practice 13` |
 | Homework | `lesson13.md` and `lesson13.py` | `python check.py --lesson 13` |
+| Full homework | Lessons 11–13 | `python check.py` |
 
-**HW4 is due before class at Lesson 18.**
+**HW3 is due before class at Lesson 14.** Complete `DOCUMENTATION.md`,
+commit and push your work, then verify the commit on GitHub.
 
 **Next lesson** · [Algorithms, data structures, and efficiency](lesson14.ipynb).
 **PEX1 is due before class at Lesson 15.**

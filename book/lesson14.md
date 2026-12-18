@@ -11,6 +11,9 @@ kernelspec:
 
 # Lesson 14 · Algorithms, data structures, and efficiency
 
+**HW3 was due before class.** Accept the **HW4** Classroom50 invitation
+and open the new repository in VS Code for today’s practice and homework.
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 

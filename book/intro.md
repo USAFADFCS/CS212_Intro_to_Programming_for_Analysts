@@ -31,9 +31,9 @@ your team's project.
 | Lesson | Focus | Bring or finish |
 |---|---|---|
 | [11 · Modules and reuse](lesson11.ipynb) | Find names, import tools, and separate responsibilities | Open HW3 |
-| [12 · Objects and classes](lesson12.ipynb) | Trace each instance as its methods run | PEX1 checkpoint, complete HW3 |
-| [13 · Composition and interfaces](lesson13.ipynb) | Connect objects through their methods | HW3 due before class, Check 3, open HW4 |
-| [14 · Algorithms and data structures](lesson14.ipynb) | Measure the work required by a lookup | HW4 Lesson 14 |
+| [12 · Objects and classes](lesson12.ipynb) | Trace each instance as its methods run | PEX1 checkpoint, prepare for Check 3 |
+| [13 · Composition and interfaces](lesson13.ipynb) | Connect objects through their methods | Check 3, finish HW3 |
+| [14 · Algorithms and data structures](lesson14.ipynb) | Measure the work required by a lookup | HW3 due before class, open HW4 |
 | [15 · Unit testing](lesson15.ipynb) | Design pytest tests and protect a repair | PEX1 due before class |
 | [16 · Design and refactoring](lesson16.ipynb) | Extract a shared rule and verify its callers | Check 4 |
 | [17 · DataFrames and selection](lesson17.ipynb) | Distinguish labels, positions, and masks | PEX1 code review, complete HW4 |
@@ -81,7 +81,7 @@ Use {ref}`Live Code <browser-live>` to try browser examples. Use VS Code for
 {ref}`notebook setup <local-kernel-setup>`.
 
 Submit homework **before class** on its due lesson. HW1 is due at L4, HW2 at
-L9, HW3 at L13, HW4 at L18, HW5 at L23 and HW6 at L28. Finish remaining work outside class.
+L9, HW3 at L14, HW4 at L18, HW5 at L23 and HW6 at L28. Finish remaining work outside class.
 
 For assessment preparation, use the [PA1 review](lesson09.ipynb),
 [PA2 review](lesson18.ipynb) or [PA3 review](lesson28.ipynb).

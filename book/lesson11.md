@@ -803,7 +803,7 @@ it is quiet and `python signboard.py` still displays both lines.
 | Practice | `practice/lesson11.md` and `practice/lesson11.py` | `python check.py --practice 11` |
 | Homework | `lesson11.md`, `map_tools.py` and `lesson11.py` | `python check.py --lesson 11` |
 
-**HW3 is due before class at Lesson 13.**
+**HW3 covers Lessons 11–13 and is due before class at Lesson 14.**
 
 **Next lesson** · [Objects and classes](lesson12.ipynb). For the **PEX1
 checkpoint**, be ready to demonstrate count validation and show one accepted

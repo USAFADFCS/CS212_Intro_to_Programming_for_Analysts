@@ -42,8 +42,8 @@ both the graded homework and a `practice/` directory.
 |---|---|---|
 | HW1 | Lessons 1–3 | Lessons 1–3 |
 | HW2 | Lessons 4–8 | Lessons 4–9 |
-| HW3 | Lessons 11–12 | Lessons 11–12 |
-| HW4 | Lessons 13–17 | Lessons 13–18 |
+| HW3 | Lessons 11–13 | Lessons 11–13 |
+| HW4 | Lessons 14–17 | Lessons 14–18 |
 | HW5 | Lessons 20–22 | Lessons 20–22 |
 | HW6 | Lessons 23–27 | Lessons 23–28, 30–32 and 35–37 |
 
