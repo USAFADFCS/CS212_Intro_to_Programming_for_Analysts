@@ -806,5 +806,6 @@ it is quiet and `python signboard.py` still displays both lines.
 **HW3 is due before class at Lesson 13.**
 
 **Next lesson** · [Objects and classes](lesson12.ipynb). For the **PEX1
-checkpoint**, have working count validation, one accepted record,
-one rejected record and at least one executable assertion ready.
+checkpoint**, be ready to demonstrate count validation and show one accepted
+record and one rejected record. Bring one completed test pair. You should
+be able to show which condition changed and what you checked in both calls.

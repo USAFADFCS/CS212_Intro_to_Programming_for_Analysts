@@ -11,8 +11,10 @@ kernelspec:
 
 # Lesson 12 · Objects and classes
 
-**PEX1 checkpoint** · Show working count validation, one accepted
-record, one rejected record and at least one executable assertion.
+**PEX1 checkpoint** · Demonstrate count validation and show one accepted
+record and one rejected record. Run one completed test pair from
+`test_student.py`. Show the condition you changed and the expected result
+you checked for each call.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
