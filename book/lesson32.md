@@ -21,6 +21,10 @@ kernelspec:
 5. Evaluate whether a third-party library function is appropriate for a stated programming need.
 :::
 
+**Local practice** · Open `practice/lesson32.md` and
+`practice/lesson32.ipynb` in your existing HW6 folder in VS Code. Use
+the course kernel. Save your work locally. There is no new submission.
+
 ## Vocabulary and tools
 
 | Term | Meaning | Motor pool example |
@@ -93,7 +97,13 @@ curve = Polynomial.fit(temps, energy, 1)
 print(f"{curve(15):.1f} kWh")
 ```
 
-The program prints `12.5 kWh`. `Polynomial.fit` returns a `Polynomial`
+Expected output
+
+```text
+12.5 kWh
+```
+
+`Polynomial.fit` returns a `Polynomial`
 object that remembers the fitted relationship.
 `curve(15)` evaluates that object halfway between 10 and 20 °C.
 The midpoint of 13 and 12 kWh is 12.5 kWh. Change 15 to 5 and the
@@ -138,7 +148,7 @@ rather than `table[["temp_c"]]` when the documented input is
 one-dimensional. Before fitting, also check that each reading still
 matches its trip. Sorting temperatures alone breaks those pairs.
 
-<p class="l01-practice"><strong>Try P32.1</strong> · Predict energy use for one or more temperatures.</p>
+<p class="l01-practice"><strong>Try P32.1</strong> · In <code>practice/lesson32.md</code>, predict energy use for one or more temperatures.</p>
 
 ## Compare models on trips they have not seen
 
@@ -267,7 +277,7 @@ training range. The experiment gives no evidence about forecasts at
 
 [scikit-learn · Underfitting and overfitting](https://scikit-learn.org/stable/auto_examples/model_selection/plot_underfitting_overfitting.html)
 
-<p class="l01-practice"><strong>Try P32.2</strong> · Compare the three curves using MAE.</p>
+<p class="l01-practice"><strong>Try P32.2</strong> · In <code>practice/lesson32.md</code>, compare the three curves using MAE.</p>
 
 ## Predict a low return from dispatch information
 
@@ -401,7 +411,17 @@ A dispatcher might prefer the model at the same accuracy if the cost
 of a missed low return exceeds the cost of reserving an unused spare. Report both counts
 and the number of trips behind them before recommending a policy.
 
-<p class="l01-practice"><strong>Try P32.3</strong> · Compare five-neighbor warnings with a baseline.</p>
+<p class="l01-practice"><strong>Try P32.3</strong> · In <code>practice/lesson32.md</code>, compare five-neighbor warnings with a baseline.</p>
+
+### Recognize a leak before trusting a score
+
+A scaler learns a center from the inputs. For training trips of 10 and
+20 miles, that center is 15. If you include a held-out 90-mile trip,
+it becomes 40. The representation of the first training trip has now
+changed because of a trip you meant to keep unseen. Fit preprocessing
+on the training set, then apply that same transformation to validation
+trips. The [scikit-learn guide to common pitfalls](https://scikit-learn.org/1.7/common_pitfalls.html)
+explains why a pipeline helps keep these steps together.
 
 ## Troubleshooting
 

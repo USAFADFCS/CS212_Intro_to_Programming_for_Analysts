@@ -433,7 +433,7 @@ never run.
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
-<p class="l01-practice"><strong>Try P1.1</strong> · Return a value another function can use.</p>
+<p class="l01-practice"><strong>Try P1.1</strong> · In <code>practice/lesson01.md</code>, return a value another function can use.</p>
 
 ## Debugging
 
@@ -577,7 +577,7 @@ only tells you about the case you ran.
 [VS Code · Debug controls](https://code.visualstudio.com/docs/debugtest/debugging)
 · [Python debugger](https://code.visualstudio.com/docs/python/debugging)
 
-<p class="l01-practice"><strong>Try P1.2</strong> · Trace a call into a helper.</p>
+<p class="l01-practice"><strong>Try P1.2</strong> · In <code>practice/lesson01.md</code>, trace a call into a helper.</p>
 
 ### A debugging routine
 
@@ -708,7 +708,7 @@ version, review the diff, commit and push again.
 [Pro Git · Recording changes](https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository)
 · [VS Code · Staging and committing](https://code.visualstudio.com/docs/sourcecontrol/staging-commits)
 
-<p class="l01-practice"><strong>Try P1.3</strong> · Predict what Git will commit.</p>
+<p class="l01-practice"><strong>Try P1.3</strong> · In <code>practice/lesson01.md</code>, predict what Git will commit.</p>
 
 ### A clean working tree can still have unpushed commits
 

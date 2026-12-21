@@ -11,7 +11,11 @@ kernelspec:
 
 # Lesson 21 · Combining data
 
-**PEX2 checkpoint today.**
+**Begin in the PEX2 repository.** Show the pushed commit for Tasks 1–2
+and where the catalog uses the supplied index. Run
+`python check.py --student-tests --task 2` and explain how your tests
+distinguish an overlap from an exact handoff. The scheduler may still be
+unfinished. After the checkpoint, switch to HW5 and start a fresh kernel.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -568,6 +572,16 @@ depths, so the result is empty. In a larger table, only unchanged
 measurements would match. That would hide every change in depth.
 
 <p class="l01-practice"><strong>Try P21.3</strong> · In <code>practice/lesson21.md</code>, identify repeated plot codes that could multiply plantings.</p>
+
+### Check coverage separately from uniqueness
+
+A lookup table has one row for K and no row for Z. Two clips carry
+those codes, one each. A left merge with `validate="many_to_one"`
+can pass and return two rows even though Z has no lookup. The check
+asks whether any key on the right is repeated. It cannot guarantee
+that every left key is present. Inspect the merge indicator as a
+separate coverage check. The [pandas merge contract](https://pandas.pydata.org/pandas-docs/version/2.2/reference/api/pandas.DataFrame.merge.html)
+lists the distinct guarantees of `validate` and `indicator`.
 
 ## Troubleshooting
 

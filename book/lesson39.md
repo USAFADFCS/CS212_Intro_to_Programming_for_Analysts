@@ -33,6 +33,8 @@ and search the code for a displayed message. In this example, searching
 for `"Meets reserve"` leads to `range_status()` in `report.py`. That
 function calls `range_margin()` in a separate module.
 
+<!-- module: studio39/report.py -->
+
 ```python
 from dispatch import range_margin
 
@@ -46,8 +48,10 @@ def range_status(remaining_mi: int, route_mi: int) -> str:
 
 Follow the import to `dispatch.py`. Its function works with the
 complete route distance, including the return trip. To run this example,
-save the two excerpts as `report.py` and `dispatch.py` in the same
-scratch folder, separate from your team’s project.
+download `report.py` and `dispatch.py` into the same scratch folder,
+separate from your team’s project. Both files show the starting version.
+
+<!-- module: studio39/dispatch.py -->
 
 ```python
 def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
@@ -182,7 +186,7 @@ Record any unresolved integration risk for rehearsal.
 
 ## Prepare for the clean-start rehearsal
 
-Lesson 40 is the ungraded project rehearsal. Use the README to start in
+[Lesson 40](lesson40.md) is the ungraded project rehearsal. Use the README to start in
 a fresh environment, run the tests, check input validation and practice
 the demonstration. Leave time to fix the first setup problem and repeat
 the run. The project is due before class in Lesson 41. Present the

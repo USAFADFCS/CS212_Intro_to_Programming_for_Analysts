@@ -737,6 +737,43 @@ html { scroll-behavior: smooth; }
   :is(.l02-buttons, .l03-actions, .l04-controls) button { padding-inline: .48em; }
 }
 
+/* L3. Show the original lines and the values read from the same sample. */
+.sample-file {
+  margin-block: .65rem 1.25rem;
+  border: 1px solid var(--pst-color-border);
+  border-radius: .4rem;
+  overflow: hidden;
+}
+.sample-file > div { background: var(--pst-color-surface); }
+.sample-file label { font-size: .9em; cursor: pointer; }
+.sample-file table { width: 100%; border-collapse: collapse; }
+.sample-file :is(th, td) {
+  text-align: left;
+  padding: .37rem .75rem;
+  border-top: 1px solid var(--pst-color-border);
+  overflow-wrap: anywhere;
+}
+.sample-file th:first-child { white-space: nowrap; }
+.sample-file thead th { font-size: .92em; border-bottom: 2px solid var(--pilot-blue); }
+.sample-file tbody th { color: var(--pst-color-text-muted); width: 3.5em; }
+.sample-file td code { white-space: pre-wrap; font-size: .95em; color: inherit; }
+.sample-file td:last-child code { color: var(--pilot-green); }
+.sample-file:has(input:checked) .file-space { position: relative; }
+.sample-file:has(input:checked) .file-space::after {
+  content: "·";
+  position: absolute;
+  left: 0;
+  color: var(--pilot-gold);
+  font-weight: bold;
+}
+@media (max-width: 520px) {
+  .sample-file table { table-layout: fixed; }
+  .sample-file th:first-child { width: 3.3em; }
+  .sample-file td code { overflow-wrap: anywhere; }
+  .sample-file :is(th, td) { padding: .35rem .24rem; font-size: .86rem; }
+  .sample-file label { order: 1; width: 100%; }
+}
+
 /* L3: compare the same retry at the same point in both loops. */
 .l03-pair {
   display: grid;
@@ -1319,3 +1356,12 @@ html[data-theme="dark"] .b2-lab :is([data-pass="false"], [data-minus]) { color: 
 .match-plans .chosen { background: #ddebf8; color: #134f82; font-weight: 700; }
 .match-plans table:last-child .chosen { background: #d7f1ed; color: #125d58; }
 .match-plans tfoot { font-weight: 700; }
+
+/* Wrap long inline identifiers on phones. Leave program listings scrollable. */
+@media (max-width: 600px) {
+  article :is(p, li, td) code.literal,
+  article :is(p, li, td) code.literal span.pre {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

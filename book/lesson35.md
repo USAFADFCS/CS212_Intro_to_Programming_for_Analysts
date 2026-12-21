@@ -23,6 +23,10 @@ kernelspec:
 5. Evaluate whether observed output reflects software behavior, stochastic variation, or an implementation defect.
 :::
 
+**Local practice** · Open `practice/lesson35.md` and
+`practice/lesson35.ipynb` in your existing HW6 folder in VS Code. Use
+the course kernel. Save your work locally. There is no new submission.
+
 ## Vocabulary and simulation tools
 
 | Term | Meaning in a simulation | Workshop example |
@@ -146,7 +150,7 @@ transfer reverses. The air now loses 0.5 kW overall and the slab gains
 not change. A positive sign for the same transfer on **both** sides
 would create energy inside the model.
 
-<p class="l01-practice"><strong>Try P35.1</strong> · Check the workshop’s heat balance.</p>
+<p class="l01-practice"><strong>Try P35.1</strong> · In <code>practice/lesson35.md</code>, check the workshop’s heat balance.</p>
 
 ## Advance both temperatures on a fixed clock
 
@@ -265,6 +269,15 @@ warmer weather reduces the loss through the walls. Both runs return to
 4 °C outdoors for the third interval, but they begin it with different
 indoor temperatures. That difference persists in the saved state.
 
+**A check before changing the clock.** Suppose two runs disagree.
+One takes 24 quarter-hour steps and one takes 24 eighth-hour steps.
+They end at six hours and three hours respectively. A temperature
+difference tells you little about numerical error. To compare the
+methods over six hours, take 48 shorter steps and use each original
+outdoor reading for two consecutive steps. Compare the saved states
+at the same times. Agreement supports the choice of step size. It
+cannot establish whether the walls lose heat at the rate we assumed.
+
 ### Read the full trajectory
 
 The **trajectory** is the sequence of saved states. This chart uses
@@ -280,7 +293,7 @@ slab still holds at 18.66 °C after six hours. The warmer slab slows the
 air's cooling as it releases stored energy. Both lines start at the
 same values under either setting.
 
-<p class="l01-practice"><strong>Try P35.2</strong> · Compare two temperature traces.</p>
+<p class="l01-practice"><strong>Try P35.2</strong> · In <code>practice/lesson35.md</code>, compare two temperature traces.</p>
 
 ## Separate weather variation from changes in the program
 
@@ -353,7 +366,7 @@ elapsed and raises the total to 1.25 °C·h. Using the end reading for
 an entire interval is itself an approximation. A shorter time step can
 capture a temperature crossing the threshold more precisely.
 
-<p class="l01-practice"><strong>Try P35.3</strong> · Compare cold exposure across weather sequences.</p>
+<p class="l01-practice"><strong>Try P35.3</strong> · In <code>practice/lesson35.md</code>, compare cold exposure across weather sequences.</p>
 
 ### Diagnose an unexpected result
 

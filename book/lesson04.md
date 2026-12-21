@@ -483,7 +483,7 @@ the same thing inside the function. Look at the caller’s result.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 
-<p class="l01-practice"><strong>Try P4.1</strong> · Copy a seating plan with independent rows.</p>
+<p class="l01-practice"><strong>Try P4.1</strong> · In <code>practice/lesson04.md</code>, copy a seating plan with independent rows.</p>
 
 ### Removing a key from a copy
 
@@ -607,7 +607,7 @@ The dictionary's keys are `"A"` and `"B"`. Testing `"C" in rooms`
 returns `False`. Replacing `"C"` with `"studio"` still gives `False`
 because the name is inside a value. Testing `"B" in rooms` gives `True`.
 
-<p class="l01-practice"><strong>Try P4.2</strong> · Combine a slice with a catalog lookup.</p>
+<p class="l01-practice"><strong>Try P4.2</strong> · In <code>practice/lesson04.md</code>, combine a slice with a catalog lookup.</p>
 
 (l04-arrays)=
 ## NumPy arrays
@@ -778,7 +778,7 @@ Add `print(column[0], grid[0, 1])` after line 8 to see the difference.
 [NumPy · Indexing](https://numpy.org/doc/2.4/user/basics.indexing.html)
 · [NumPy · Copies and views](https://numpy.org/doc/2.4/user/basics.copies.html)
 
-<p class="l01-practice"><strong>Try P4.3</strong> · Update a row in an availability map.</p>
+<p class="l01-practice"><strong>Try P4.3</strong> · In <code>practice/lesson04.md</code>, update a row in an availability map.</p>
 
 ## Troubleshooting
 

@@ -21,6 +21,10 @@ kernelspec:
 5. Compare database-side and pandas-side processing and select an appropriate location for a task.
 :::
 
+**Local practice** · Open `practice/lesson31.md` and
+`practice/lesson31.ipynb` in your existing HW6 folder in VS Code. Use
+the course kernel. Save your work locally. There is no new submission.
+
 ## Vocabulary and tools
 
 | Term | Meaning in the motor pool |
@@ -212,7 +216,7 @@ are `COUNT(*)`, `COUNT(DISTINCT miles)` and `SUM(miles)` on B’s trip
 rows. Counting distinct distances would discard information about how
 often the vehicle was used.
 
-<p class="l01-practice"><strong>Try P31.1</strong> · Filter trips by mileage.</p>
+<p class="l01-practice"><strong>Try P31.1</strong> · In <code>practice/lesson31.md</code>, filter trips by mileage.</p>
 
 ## Combine vehicle and trip records
 
@@ -350,7 +354,7 @@ agree on the keys, qualifying rows and treatment of missing values.
 [SQLite · Aggregate functions](https://www.sqlite.org/lang_aggfunc.html) ·
 [pandas · Reading a SQL query](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html)
 
-<p class="l01-practice"><strong>Try P31.2</strong> · Summarize trips for every vehicle.</p>
+<p class="l01-practice"><strong>Try P31.2</strong> · In <code>practice/lesson31.md</code>, summarize trips for every vehicle.</p>
 
 ## Find similar patterns of vehicle use
 
@@ -461,7 +465,17 @@ category into smaller pieces without improving a dispatch decision.
 [scikit-learn · K-means](https://scikit-learn.org/stable/modules/clustering.html#k-means) ·
 [scikit-learn · StandardScaler](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html)
 
-<p class="l01-practice"><strong>Try P31.3</strong> · Compare two and three clusters on a second fleet.</p>
+<p class="l01-practice"><strong>Try P31.3</strong> · In <code>practice/lesson31.md</code>, compare two and three clusters on a second fleet.</p>
+
+### Follow a vehicle through both analyses
+
+A vehicle with no trips belongs in a report of the whole fleet. Its
+trip count is zero. Its mean trip length is unknown. Replacing that
+mean with zero before clustering would create a vehicle that appears
+to make unusually short trips. Preserve the vehicle in the fleet
+report and identify it as outside a comparison that requires observed
+trip lengths. Reconcile the number of active and excluded vehicles
+against the original fleet before interpreting the groups.
 
 ## Troubleshooting
 
@@ -476,7 +490,9 @@ category into smaller pieces without improving a dispatch decision.
 
 **HW6 practice** · `python check.py --practice 31`
 
-For the **PEX3 checkpoint**, check that both inventory tests pass. Push
+For the **PEX3 checkpoint**, switch to the PEX3 repository. Run
+`python check.py --checkpoint` after saving the notebook. Verify both
+inventory tests pass and inspect the ranking and hand calculation. Push
 your working `rank_pairs` function and the saved notebook with your hand
 calculation to the PEX3 repository. Compare the predicted and actual scores.
 

@@ -1,0 +1,5 @@
+{
+  "raw/items.csv": "shelf,pages\n004,81\n012,?\n",
+  "raw/negative.csv": "shelf,pages\n004,81\n012,-2\n",
+  "lesson23_supplies.csv": "name,cost,note\npen,2,blue\n"
+}

@@ -595,11 +595,23 @@ to print it, save it or compare it with an expected string.
 | Separate reports use the same formatting convention. | Place `stamp` in a shared `durations.py` module. | Each report imports the same function when it needs a label. |
 | Two displays only happen to look alike today. | Keep the rules separate until you know they should change together. | A clip length may exceed 59 minutes. A clock reading has a different meaning. |
 
-To try the shared module, put the **original** `stamp` from experiment C
-in `durations.py`, with a colon and no leading zero on the minutes.
-Put the following caller in a second file in the same scratch folder.
+Separate the formatter from its caller. The shared file contains
+only the original `stamp` from experiment C. It defines a function
+without printing a clip list.
+
+<!-- module: durations.py -->
 
 ```python
+def stamp(seconds):
+    minutes, part = divmod(seconds, 60)
+    return f"{minutes}:{part:02d}"
+```
+
+Run this caller directly in {ref}`Live Code <browser-live>`. For VS Code,
+download `durations.py` into an empty folder and save the caller in a
+second file there. Predict which lines will appear on import.
+
+```{code-cell} python
 from durations import stamp
 
 print(stamp(68))

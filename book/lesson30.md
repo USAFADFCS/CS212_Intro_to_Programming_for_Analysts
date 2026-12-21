@@ -499,6 +499,17 @@ unclear.
 
 The [exploration questions in Learning Data Science §10.5](https://learningds.org/ch/10/eda_guidelines.html) can help you check whether a sample represents the periods you want to describe. For example, if Friday included a special event, compare several ordinary Fridays before recommending a permanent change in staffing.
 
+### Decide what the evidence can support
+
+Suppose the busiest site is the only site open on Sunday. A large
+Sunday total cannot separate the effect of the day from the effect
+of the site. Compare that site across days before attributing the
+difference to the weekend. If it never opens on weekdays, the table
+cannot answer that question. Record that missing comparison in the
+notebook alongside the result. See
+[Learning Data Science §10.5](https://learningds.org/ch/10/eda_guidelines.html)
+for more ways to examine relationships within groups.
+
 ## Reproduce a notebook result
 
 A notebook can display the right number for the wrong reason. Suppose

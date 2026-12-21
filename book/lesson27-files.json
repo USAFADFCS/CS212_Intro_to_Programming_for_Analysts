@@ -1,0 +1,4 @@
+{
+  "lesson27_parcels.csv": "id,state\n4,pass\n8,fail\n9,pending\n",
+  "lesson27_inspectors.csv": "id,owner\n4,Jo\n"
+}

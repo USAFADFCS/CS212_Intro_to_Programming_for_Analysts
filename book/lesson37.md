@@ -21,6 +21,10 @@ kernelspec:
 5. Evaluate whether a proposed optimization produces a meaningful improvement relative to its added complexity.
 :::
 
+**Local practice** · Open `practice/lesson37.md` and
+`practice/lesson37.ipynb` in your existing HW6 folder in VS Code. Use
+the course kernel. Save your work locally. There is no new submission.
+
 ## Vocabulary and performance tools
 
 | Term | Meaning in this lesson | Example |
@@ -186,6 +190,13 @@ seed controls outdoor temperatures. `optimizer.res` holds the individual
 observations. `optimizer.max` identifies the best observed parameters
 and target in those trials.
 
+**Audit the budget.** A teammate reports eight guided trials after
+three warm-up trials. The first three scores helped fit the model,
+so that search used eleven evaluations. At five shifts per setting,
+it saw 55 simulated shifts while the grid saw 40. Which line in the
+excerpt keeps the total at eight? Count the observations in
+`optimizer.res` before accepting a comparison.
+
 Lock in each method's best setting **before** evaluating on fresh shifts.
 On each fresh shift, compare the cost of the two selected settings.
 Suppose the setting from the guided search costs three points less
@@ -200,7 +211,7 @@ claim about the settings and weather actually sampled. Either search can win.
 Even with equal trial counts, fitting the surrogate takes extra time. That
 expense may be worthwhile when evaluating a single trial is costly.
 
-<p class="l01-practice"><strong>Try P37.1</strong> · Compare two searches on fresh weather.</p>
+<p class="l01-practice"><strong>Try P37.1</strong> · In <code>practice/lesson37.md</code>, compare two searches on fresh weather.</p>
 
 (l37-review-profiling)=
 ## Profile the computation before changing it
@@ -321,7 +332,7 @@ requires a separate accuracy check.
 [Python profiling tools](https://docs.python.org/3.11/library/profile.html) ·
 [Scientific Python Lectures on profiling](https://lectures.scientific-python.org/advanced/optimizing/index.html#profiling-python-code)
 
-<p class="l01-practice"><strong>Try P37.2</strong> · Measure the effect of reusing weather data.</p>
+<p class="l01-practice"><strong>Try P37.2</strong> · In <code>practice/lesson37.md</code>, measure the effect of reusing weather data.</p>
 
 (l37-gr-self-check)=
 ## Cumulative GR review · Trace a failure and justify a repair
@@ -396,7 +407,7 @@ gives `False True False`. Its order also exposes the missing sort.
 A failing test should distinguish these faults so a repair addresses
 the right part of the contract.
 
-<p class="l01-practice"><strong>Try P37.3</strong> · Test a numerical comparison for regressions.</p>
+<p class="l01-practice"><strong>Try P37.3</strong> · In <code>practice/lesson37.md</code>, test a numerical comparison for regressions.</p>
 
 ### Rehearse a reasoning step from each block
 

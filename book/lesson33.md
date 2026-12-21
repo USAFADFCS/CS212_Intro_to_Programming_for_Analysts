@@ -102,6 +102,8 @@ Once the input meaning is settled, put the reusable calculation in
 values are explicit, so the function works in a new Python session
 without rerunning the exploration.
 
+<!-- module: studio33/dispatch.py -->
+
 ```python
 def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
     """Return miles above or below the reserve after the complete route."""
@@ -136,8 +138,8 @@ let teammates reproduce it.
 
 ## Design your team’s first working version
 
-Use your own defense, government, public-service, scientific or operational
-problem. A short report, ranked list or status display can support the
+Choose the campus snow recovery option from the project brief or propose
+a defense, government, public-service, scientific or operational problem. A short report, ranked list or status display can support the
 decision as well as a dashboard. Choose the output that makes the user's
 next action clear.
 
@@ -169,6 +171,7 @@ and identify the first two components to connect.
 | 34 | Set up the shared repository and practice reviewing changes. This activity is ungraded. |
 | 35 | Complete the controlled PEX3 review first. Then use project time to connect components. |
 | 36 | At the project’s one formal progress checkpoint, show working components together, initial tests and individual commits. Explain risks and next steps. |
+| 39 | Integrate a change to a teammate’s component and check an earlier behavior. |
 | 40 | Rehearse the demonstration from a clean start using the README. This self-check is ungraded. |
 | 41 | Submit before class and present the product, the decision it supports and the evidence for its results. |
 

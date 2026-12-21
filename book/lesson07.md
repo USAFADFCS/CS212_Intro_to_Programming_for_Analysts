@@ -192,7 +192,7 @@ The dotted path points to `practice/lesson07.py`. The import makes
 `choose_by_rank` available in your script. Add a call using a practice
 input, set the breakpoint in the function and debug the scratch script.
 
-<p class="l01-practice"><strong>Try P7.1</strong> · Use the debugger to find two errors.</p>
+<p class="l01-practice"><strong>Try P7.1</strong> · In <code>practice/lesson07.md</code>, use the debugger to find two errors.</p>
 
 ## Handling exceptions
 
@@ -425,7 +425,27 @@ that distinction.
 
 [Python tutorial · Raising exceptions](https://docs.python.org/3.11/tutorial/errors.html#raising-exceptions)
 
-<p class="l01-practice"><strong>Try P7.2</strong> · Distinguish a missing item from an invalid input.</p>
+### What does a successful conversion prove?
+
+A ticket scanner promises one character from `0` through `9`. Predict
+which of these strings Python can convert to the number three.
+
+```{code-cell} python
+for mark in ["3", "+3", "٣", "03"]:
+    print(repr(mark), len(mark), int(mark))
+```
+
+All four convert. Only the first matches the scanner's format. The
+plus sign and the leading zero each take an extra position. The third
+character is an Arabic-Indic digit. It occupies one position and has the
+same numeric value as `3`, but a different character code. After conversion
+all three distinctions are lost. Check a rule about spelling while you
+still have the original text. Check the number against its allowed range
+after conversion.
+
+[Python · Integer conversion](https://docs.python.org/3.11/library/functions.html#int)
+
+<p class="l01-practice"><strong>Try P7.2</strong> · In <code>practice/lesson07.md</code>, distinguish a missing item from an invalid input.</p>
 
 ### Use an assertion to catch a wrong answer
 

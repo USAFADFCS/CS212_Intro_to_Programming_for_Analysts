@@ -456,6 +456,16 @@ result until the caller chooses a display label.
 
 <p class="l01-practice"><strong>Try P25.3</strong> · In <code>practice/lesson25.md</code>, format clock labels and handle missing times.</p>
 
+### Leave a small contract at the boundary
+
+A client expects elapsed **minutes**. The library returns a duration.
+If every chart and report performs its own conversion, one display can
+quietly drift into seconds. Let one adapter own the conversion and give
+the result a name that carries its unit. For a 90-second interval the
+adapter should deliver 1.5 minutes. A whole-minute display may round for
+the reader, but rounding in the adapter would lose the half minute for
+every other caller.
+
 ## Diagnose an unfamiliar call
 
 | Symptom | First check | A small test to isolate the cause |

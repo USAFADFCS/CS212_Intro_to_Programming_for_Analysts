@@ -1,0 +1,4 @@
+{
+  "lesson17_exhibits.csv": "id,gallery,visitors\n42,Glass,18\n17,Maps,0\n1,Textiles,\n",
+  "lesson17_zero.csv": "id,gallery,visitors\n42,Glass,18\n17,Maps,0\n1,Textiles,0\n"
+}

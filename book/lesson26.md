@@ -612,6 +612,17 @@ last valid selection.
 
 <p class="l01-practice"><strong>Try P26.3</strong> · In <code>practice/lesson26.md</code>, reconcile a selected hour with a changed set of showtimes.</p>
 
+### Check the return trip through the controls
+
+Select visitors, then visitors per seat, then visitors again without
+changing the data. For 48 visitors and 24 seats, the readout should go
+from 48 to 2 and back to 48. If the final value stays at 2, inspect
+whether the callback overwrote the input table, skipped a redraw or
+used the previous selection. Print the input count, selected unit and
+result immediately before drawing. A correct result there isolates
+the problem to presentation. A changed input count points further
+upstream.
+
 ## Diagnose a notebook interface
 
 | Symptom | Isolate the cause |

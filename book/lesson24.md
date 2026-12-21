@@ -600,6 +600,16 @@ and height, from 0 at the lower left to 1 at the upper right.
 
 <p class="l01-practice"><strong>Try P24.3</strong> · In <code>practice/lesson24.md</code>, return a figure that lets a reader compare both growth curves.</p>
 
+### Decide what to test when the chart changes
+
+A design change replaces blue bars with green bars. A screenshot
+comparison flags every bar, even though all measurements are intact.
+Now imagine a different edit that pairs a value with the wrong site.
+The overall range of heights can stay identical. Compare each trace's
+paired labels and values before judging the presentation. Then inspect
+the rendered chart for clipped text, an honest scale and readable units.
+The checks answer different questions.
+
 ## Troubleshooting a chart
 
 | Symptom | Inspect | Next step |

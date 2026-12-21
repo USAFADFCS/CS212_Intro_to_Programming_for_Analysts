@@ -23,6 +23,25 @@ example into a scratch `.py` file and run it in VS Code. For examples that
 write files, use a separate empty folder to protect your own data. Browser
 edits are temporary. Save work you want to keep in VS Code.
 
+**Files in examples.** If a cell reads a sample CSV or text file,
+Live Code opens it from the lesson. You can inspect the original lines
+beside the code without starting Python. The preview stays unchanged
+when you edit the cell. For VS Code, use **Download** and keep the
+path shown above the preview. For example, place `items.csv` in a
+`raw` subfolder and run your script from the folder containing `raw`.
+Output files are created by the examples. To inspect a changed result,
+read back the file in the same session.
+
+**Python modules.** A browser cell that imports a lesson module uses
+the version shown in the chapter. For a local run, download the module
+beside the caller in your scratch folder. Browser edits and your saved
+VS Code files are separate.
+
+**A warning on the first pandas import.** If Live Code displays a
+`DeprecationWarning` about PyArrow, look below it for the result.
+These examples run without installing PyArrow. A traceback ending
+in an exception means the cell stopped before it finished.
+
 The interactive charts on Lessons 24, 30, 32 and 35 use the data printed in those
 chapters. Explore them directly. Run the Plotly and ipywidgets Python examples
 in your VS Code notebook. The browser experiments use ordinary Python and pandas

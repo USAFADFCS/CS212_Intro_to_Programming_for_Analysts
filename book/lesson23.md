@@ -118,6 +118,12 @@ type. The value `str` is the type itself. In `na_values=["?"]`, the
 list supplies extra **field values** that mean missing across the file.
 Here `"?"` is reserved for that purpose.
 
+<!-- sample: raw/items.csv -->
+
+In {ref}`Live Code <browser-live>`, run the cell as written. In VS Code,
+create a `raw` folder inside your scratch folder. Download `items.csv`
+into `raw` and run your script from the scratch folder, one level up.
+
 :::{admonition} Browser experiment A · Read the same file twice
 :class: experiment
 
@@ -129,19 +135,15 @@ and `named.dtypes` to inspect the values and type together.
 ```{code-cell} python
 import pandas as pd
 
-source = "lesson23_items.csv"
-with open(source, "w") as output:
-    output.write("shelf,pages\n004,81\n012,?\n")
-
+source = "raw/items.csv"
 auto = pd.read_csv(source)
 named = pd.read_csv(source, dtype={"shelf": str}, na_values=["?"])
 print(auto["shelf"].tolist(), named["shelf"].tolist())
 print(named["pages"].isna().tolist())
 ```
 
-Line 5 writes a header and two records. Each `\n` ends one line.
-Both calls to `pd.read_csv` open the file from the beginning. Line 7
-lets pandas infer the types. Line 8 tells pandas how to interpret
+Both calls to `pd.read_csv` open the file from the beginning. Line 4
+lets pandas infer the types. Line 5 tells pandas how to interpret
 the shelf codes and the question mark.
 
 | Observation | Default read | Read with both options |
@@ -164,11 +166,13 @@ A supply export includes a note. A cost report has no reason to
 carry that field. Predict the keys that will appear in the dictionary
 and the type of the cost.
 
+<!-- sample: lesson23_supplies.csv -->
+
+For VS Code, put this download beside your script. This example uses a
+filename without the `raw/` prefix.
+
 ```{code-cell} python
 import pandas as pd
-
-with open("lesson23_supplies.csv", "w") as output:
-    output.write("name,cost,note\npen,2,blue\n")
 
 d = pd.read_csv("lesson23_supplies.csv", usecols=["name", "cost"])
 print(d.to_dict("records"))
@@ -180,7 +184,7 @@ Expected output
 [{'name': 'pen', 'cost': 2}]
 ```
 
-Line 6 gives `read_csv` the two names to keep. The parser reads
+Line 3 gives `read_csv` the two names to keep. The parser reads
 `2` as an integer. The output includes no `note` field, even
 though the original text still contains `blue`.
 
@@ -363,7 +367,7 @@ yourself, import `Path` from `pathlib`. A **relative path** starts at
 the process's working directory, which can differ from the folder
 containing the script. An **absolute path** gives the full location.
 
-```python
+```{code-cell} python
 from pathlib import Path
 
 source = Path("raw") / "items.csv"
@@ -371,7 +375,9 @@ print(Path.cwd())
 print(source.resolve())
 ```
 
-From a folder named `library`, the second path ends in
+In Live Code, look at the end of the second path. It adds `raw/items.csv`
+to the working directory on the first line. Your VS Code path will
+start differently. From a folder named `library`, the second path ends in
 `library/raw/items.csv`. Move into `raw` and run the same code again.
 Now it ends in `library/raw/raw/items.csv`. The expression has not
 changed. The starting directory has. By default, `resolve()` can show
@@ -388,23 +394,26 @@ Constructing the path itself creates neither a file nor a directory.
 
 ### Run the stages in order
 
-In a scratch folder in VS Code, create two directories, `raw` and
-`reports`. Save the following three lines in `raw/items.csv`.
+Run the entire pipeline here, even if you skipped experiment B.
+The catalog is the same one you read in experiment A. Predict which
+rows pass a strict limit of 70 pages and when the report first changes.
 
-```text
-shelf,pages
-004,81
-012,?
-```
+<!-- sample: raw/items.csv -->
 
-Save the following program in `shelves.py`. Insert the `long_items`
-function from experiment B just below the imports. Run `python shelves.py`
-from the scratch folder. Predict how many times the program reads the
-catalog and when it first opens the destination.
+For VS Code, save the cell as `shelves.py` in a scratch folder with
+`items.csv` inside its `raw` subfolder. Run `python shelves.py` from the
+scratch folder. The script creates `reports` if needed and replaces
+`reports/large.csv` only after validation.
 
-```python
+```{code-cell} python
 from pathlib import Path
 import pandas as pd
+
+def long_items(frame, limit):
+    missing = {"shelf", "pages"} - set(frame.columns)
+    if missing:
+        raise ValueError(f"Missing columns: {sorted(missing)}")
+    return frame.loc[frame["pages"] > limit, ["shelf", "pages"]]
 
 def read_catalog(source):
     items = pd.read_csv(
@@ -427,7 +436,10 @@ def shelf_report(source, target, limit):
 if __name__ == "__main__":
     source = Path("raw") / "items.csv"
     target = Path("reports") / "large.csv"
+    target.parent.mkdir(exist_ok=True)
     shelf_report(source, target, limit=70)
+    print("Saved in reports/large.csv:")
+    print(target.read_text(), end="")
 ```
 
 `pd.to_numeric` with `errors="raise"` rejects a word such as `"long"`.
@@ -448,23 +460,50 @@ to `shelf_report` in execution order.
 The source reader validates its own file. The column check in
 `long_items` also protects a caller that built a table another way.
 
-Open `reports/large.csv`. The header is `shelf,pages` and the single
-record is `004,81.0`. The unknown length for shelf 012 became `NaN`
-at extraction, so its comparison with 70 was false. The missing
+**Expected `reports/large.csv` at 70 pages**
+
+```text
+shelf,pages
+004,81.0
+```
+
+The last line of code reads the finished report. The unknown length
+for shelf 012 became `NaN` at extraction, so its comparison with 70
+was false. The missing
 value also explains why pandas stored 81 as a floating-point number.
 
-Try two reruns. First change only the limit to 81. The new file
-contains just the header because the comparison is strict. Restore
-the limit to 70 and change `?` to `-2`. This run raises `ValueError`
-and leaves the header-only file from the previous run in place.
-Restore the original CSV before continuing.
+**Try two reruns.** Change only `limit=70` to `limit=81`. The new file
+contains just the header because the comparison is strict. Now inspect
+a second catalog with an invalid page count.
+
+<!-- sample: raw/negative.csv -->
+
+In VS Code, download `negative.csv` into `raw`. Restore the limit to 70
+and replace `"items.csv"` with `"negative.csv"` in the main block.
+This run raises `ValueError` before the writer opens. The previous
+header-only report survives. To check it, run the next cell in the
+same session, then restore `"items.csv"` in the main program.
+
+```{code-cell} python
+from pathlib import Path
+
+report = Path("reports") / "large.csv"
+if report.exists():
+    print(report.read_text(), end="")
+else:
+    print("Run the shelf report above to create reports/large.csv.")
+```
+
+If you start with this check, it tells you how to create the file.
+After the failed run, it prints just `shelf,pages`.
 
 ### Handle a failure where a decision is possible
 
 A transformation can explain a bad input. The caller can decide
 whether to request another file, display a diagnostic or stop.
-For an interactive run, replace the final call above with this
-handling inside the main block.
+For an interactive run, replace the `shelf_report(...)` call and the
+two print statements in the main block with this handling, indented
+under the main guard.
 
 ```python
 try:
@@ -514,6 +553,8 @@ second.to_csv(target, index=False)
 with open(target) as source:
     print(source.read(), end="")
 ```
+
+**Expected `lesson23_report.csv` after both writes**
 
 ```text
 shelf,pages
@@ -570,6 +611,16 @@ distinguish them.
 [Python · Working with paths](https://docs.python.org/3.11/library/pathlib.html)
 
 <p class="l01-practice"><strong>Try P23.3</strong> · In <code>practice/lesson23.md</code>, rebuild a photo index and check the file after a second run.</p>
+
+### Distinguish a failed refresh from an empty report
+
+A reader sees yesterday’s two books after today's import failed. The
+file exists, but the reader cannot tell whether it is current. Record
+the input version and whether the refresh succeeded. On a successful
+run with no qualifying books, the new report contains its header and
+zero rows. On a failed run, surface the error and label any retained
+file as the last successful result. Those two conditions call for
+different actions even if neither produces a new qualifying book.
 
 ## Diagnose a pipeline by stage
 

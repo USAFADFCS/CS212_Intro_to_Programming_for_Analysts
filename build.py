@@ -1,6 +1,7 @@
 """Build the student book and stage its verified GitHub Pages site."""
 
 from concurrent.futures import ThreadPoolExecutor
+import csv
 import hashlib
 from html.parser import HTMLParser
 import html
@@ -29,6 +30,106 @@ DOWNLOADS = (
     "plotly-quick-reference.pdf",
 )
 STATIC = {"DFCS_nobg.png", "pages-base.js", "pilot.css", "plot-previews.json"}
+
+# Only named public examples belong alongside the chapters. Keep each lesson's
+# test inputs isolated, even though the browser serves all pages from main/.
+SAMPLE_FILES = {
+    "lesson03": {"temps.txt", "c.txt", "stations.csv"},
+    "lesson08": {"lesson08_gate.csv"},
+    "lesson17": {"lesson17_exhibits.csv", "lesson17_zero.csv"},
+    "lesson23": {"raw/items.csv", "raw/negative.csv", "lesson23_supplies.csv"},
+    "lesson27": {"lesson27_parcels.csv", "lesson27_inspectors.csv"},
+    "lesson28": {"lesson28_clips.csv"},
+}
+
+
+# Derive helper modules from the exact starting listings students see. Studio
+# versions have separate directories because they use overlapping filenames.
+MODULE_FILES = {
+    "lesson11": {"signboard.py", "notices.py"},
+    "lesson15": {"printing.py"},
+    "lesson16": {"durations.py"},
+    "lesson33": {"studio33/dispatch.py"},
+    "lesson34": {"studio34/dispatch.py"},
+    "lesson39": {"studio39/report.py", "studio39/dispatch.py"},
+}
+MODULE = re.compile(
+    r"<!-- module: ([\w./]+\.py) -->\n\n```(?:\{code-cell\} )?python\n(.*?)\n```",
+    re.DOTALL,
+)
+
+
+def lesson_files(lesson):
+    """Keep blank lines, significant spaces, empty fields and final newlines exact."""
+    samples = {}
+    if lesson in MODULE_FILES:
+        text = (SOURCE / f"{lesson}.md").read_text(encoding="utf-8")
+        pairs = MODULE.findall(text)
+        modules = {name: code + "\n" for name, code in pairs}
+        require(
+            len(pairs) == len(modules) and modules.keys() == MODULE_FILES[lesson],
+            f"Check module listings in {lesson}",
+        )
+        for name, code in modules.items():
+            compile(code, name, "exec")
+        samples.update(modules)
+    if lesson in SAMPLE_FILES:
+        path = SOURCE / f"{lesson}-files.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        require(data.keys() == SAMPLE_FILES[lesson], f"Unexpected samples in {path.name}")
+        samples.update(data)
+    return samples
+
+
+def all_samples():
+    result = {}
+    for lesson in SAMPLE_FILES.keys() | MODULE_FILES.keys():
+        samples = lesson_files(lesson)
+        require(result.keys().isdisjoint(samples), f"Duplicate sample in {lesson}")
+        result.update(samples)
+    return result
+
+
+def write_samples(directory, samples):
+    for name, data in samples.items():
+        target = directory / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data.encode("utf-8"))
+
+
+def file_preview(name, data):
+    """Pair each physical line with what Python reads from these single-line records."""
+    lines = data.splitlines(keepends=True)
+    is_csv = name.endswith(".csv")
+    header = "CSV fields as text" if is_csv else "String from readlines()"
+    if name in {"stations.csv", "lesson08_gate.csv"}:
+        header = "Fields from csv.reader"
+    values = csv.reader(lines) if is_csv else lines
+    markers = ""
+    if name == "temps.txt":
+        markers = '<label><input type="checkbox" checked> Mark spaces (·)</label>'
+    rows = []
+    for n, (line, value) in enumerate(zip(lines, values, strict=True), 1):
+        raw = html.escape(line.rstrip("\n"))
+        if is_csv:
+            raw = raw.replace(",", ",<wbr>")
+        if markers:
+            raw = raw.replace(" ", '<span class="file-space"> </span>')
+        rows.append(
+            f'<tr><th scope="row">{n}</th>'
+            f'<td><code>{raw}</code></td>'
+            f'<td><code>{html.escape(repr(value))}</code></td></tr>'
+        )
+    return (
+        '<div class="sample-file">'
+        '<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2">'
+        f'<strong>{name}</strong>{markers}'
+        f'<a href="{name}" download="{Path(name).name}" '
+        f'aria-label="Download {name}">Download</a></div>'
+        f'<table class="mb-0" aria-label="Contents of {name}">'
+        '<thead><tr><th scope="col">Line</th><th scope="col">File contents</th>'
+        f'<th scope="col">{header}</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+    )
 
 
 def number_python_lines(page):
@@ -194,7 +295,9 @@ def prepare(book):
         ),
         "Unexpected chapter name",
     )
-    allowed = {Path("_config.yml"), Path("_toc.yml")}
+    require((SAMPLE_FILES.keys() | MODULE_FILES.keys()) <= set(names), "Orphan sample")
+    manifests = {Path(f"{lesson}-files.json") for lesson in SAMPLE_FILES}
+    allowed = {Path("_config.yml"), Path("_toc.yml")} | manifests
     allowed.update(Path(f"{name}.md") for name in names)
     allowed.update(Path("_static") / name for name in STATIC)
     allowed.update(Path("downloads") / name for name in DOWNLOADS)
@@ -211,11 +314,36 @@ def prepare(book):
     cells = []
     for path in sorted(files):
         src, dest = SOURCE / path, book / path
+        if path in manifests:
+            continue
         dest.parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix != ".md" or not src.read_text().startswith("---\njupytext:"):
+        if path.suffix != ".md":
             shutil.copyfile(src, dest)
             continue
-        notebook = jupytext.read(src, fmt="md:myst")
+        samples = lesson_files(path.stem)
+        text = src.read_text(encoding="utf-8")
+        displayed = set()
+        for name in MODULE_FILES.get(path.stem, ()):
+            relative = Path(name).name
+            text = text.replace(
+                f"<!-- module: {name} -->",
+                f'<a class="example-module" href="{name}" download="{relative}">'
+                f'Download {relative}</a>',
+            )
+            displayed.add(name)
+        require("<!-- module:" not in text, f"Invalid module in {path}")
+        if not text.startswith("---\njupytext:"):
+            require("<!-- sample:" not in text, f"Sample needs a notebook in {path}")
+            dest.write_text(text, encoding="utf-8")
+            continue
+
+        def preview(match):
+            name = match[1]
+            require(name in samples, f"Unlisted example in {path}: {name}")
+            displayed.add(name)
+            return file_preview(name, samples[name])
+
+        notebook = jupytext.reads(text, fmt="md:myst")
         notebook.metadata["kernelspec"] = {
             "display_name": "Python 3",
             "language": "python",
@@ -228,8 +356,12 @@ def prepare(book):
                 set(cell.metadata.get("tags", [])) <= {"experiment"},
                 f"Unexpected tag: {path}",
             )
+            if cell.cell_type == "markdown":
+                cell.source = re.sub(r"<!-- sample: ([\w./]+) -->", preview, cell.source)
+                require("<!-- sample:" not in cell.source, f"Invalid preview in {path}")
             if cell.cell_type == "code":
                 cells.append((path.name, n, cell.source))
+        require(displayed == samples.keys(), f"Missing sample preview in {path}")
         jupytext.write(notebook, dest.with_suffix(".ipynb"))
     return names, cells
 
@@ -237,6 +369,7 @@ def prepare(book):
 def run_example(item):
     name, n, source = item
     with tempfile.TemporaryDirectory() as folder:
+        write_samples(Path(folder), lesson_files(Path(name).stem))
         result = subprocess.run(
             [sys.executable, "-B", "-c", source],
             cwd=folder,
@@ -260,6 +393,7 @@ def stage(book):
         HTML / "service-worker.js",
     )
     shutil.copytree(book / "downloads", HTML / "downloads", dirs_exist_ok=True)
+    write_samples(HTML, all_samples())
     for path in HTML.glob("*.html"):
         content, _ = dedupe_thebe_declarations(path.read_text())
         # Limit ScrollSpy to the rendered Contents list. The theme's missing
@@ -305,6 +439,14 @@ def verify_public(book, names):
         "_static",
         "downloads",
     }
+    samples = all_samples()
+    roots.update(Path(name).parts[0] for name in samples)
+    for folder in {Path(name).parent for name in samples if "/" in name}:
+        actual = {p.relative_to(HTML).as_posix() for p in (HTML / folder).rglob("*")}
+        expected_files = {name for name in samples if Path(name).parent == folder}
+        require(actual == expected_files, f"Unexpected file in {folder}")
+    for name, data in samples.items():
+        require((HTML / name).read_bytes() == data.encode("utf-8"), f"Sample differs: {name}")
     require({p.name for p in HTML.iterdir()} == roots, "Unrecognized site entries")
     public_static = {
         p.relative_to(HTML / "_static").as_posix()
@@ -316,7 +458,7 @@ def verify_public(book, names):
     check_downloads(HTML)
     for path in HTML.rglob("*"):
         require(not path.is_symlink(), f"Linked asset: {path}")
-        if path.is_file() and path.suffix in {".html", ".md", ".ipynb", ".js", ".css"}:
+        if path.is_file() and path.suffix in {".html", ".md", ".ipynb", ".js", ".css", ".txt", ".csv", ".py"}:
             if "_static" in path.parts and path.name not in STATIC:
                 continue
             require(
@@ -357,7 +499,8 @@ def main():
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(run_example, cells))
     print(
-        f"Verified {len(cells)} examples, {pages} pages, {links} local references and {len(DOWNLOADS)} downloads."
+        f"Verified {len(cells)} examples, {pages} pages, {links} local references, "
+        f"{len(DOWNLOADS)} PDF downloads and {len(all_samples())} sample files."
     )
 
 

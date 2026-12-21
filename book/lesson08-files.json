@@ -1,0 +1,3 @@
+{
+  "lesson08_gate.csv": "minute,badge,event\n0,A17,IN\n5,B04,IN\n8,A17,IN\n15,A17,OUT\n18,A17,OUT\n20,A17,IN\n25,B04,OUT\n30,C12,IN\n40,A17,OUT\n"
+}

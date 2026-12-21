@@ -277,7 +277,7 @@ If the contract requires `None`, use `assert actual is None`.
 An empty string also evaluates to false, so `assert not actual` would
 accept both outcomes.
 
-<p class="l01-practice"><strong>Try P9.1</strong> · Test the masking function before repairing it.</p>
+<p class="l01-practice"><strong>Try P9.1</strong> · In <code>practice/lesson09.md</code>, test the masking function before repairing it.</p>
 
 A **PASS** for P9.1 means one of your assertions rejected the supplied
 buggy function. An incorrect expectation can do that too. Check each
@@ -328,7 +328,7 @@ rerun that case and then rerun earlier cases. A change that handles a
 short string could still break a long one. The earlier tests protect
 against that regression.
 
-<p class="l01-practice"><strong>Try P9.2</strong> · Repair the function and rerun your tests.</p>
+<p class="l01-practice"><strong>Try P9.2</strong> · In <code>practice/lesson09.md</code>, repair the function and rerun your tests.</p>
 
 (l09-pa1-review)=
 ## PA1 review of indexes and slices
@@ -412,7 +412,7 @@ same width, your loop bounds have to enforce that rule.
 
 [Python · Sequence operations](https://docs.python.org/3.11/library/stdtypes.html#common-sequence-operations)
 
-<p class="l01-practice"><strong>Try P9.3</strong> · Test the first and last complete windows.</p>
+<p class="l01-practice"><strong>Try P9.3</strong> · In <code>practice/lesson09.md</code>, test the first and last complete windows.</p>
 
 (l09-loops)=
 ## PA1 review of loops and summaries

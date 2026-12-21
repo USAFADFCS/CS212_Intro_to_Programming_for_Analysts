@@ -21,6 +21,10 @@ kernelspec:
 5. Distinguish errors in software implementation from issues in model formulation or input data.
 :::
 
+**Local practice** · Open `practice/lesson36.md` and
+`practice/lesson36.ipynb` in your existing HW6 folder in VS Code. Use
+the course kernel. Save your work locally. There is no new submission.
+
 ## Vocabulary and solver tools
 
 | Term | Meaning in the officer assignment lab |
@@ -160,7 +164,7 @@ For a one-to-one plan both sets must be as large as the list. Also
 look up each pair in the original candidate table and recompute its
 score. A made-up billet can pass both uniqueness checks.
 
-<p class="l01-practice"><strong>Try P36.1</strong> · Audit a plan against the allowed pairs.</p>
+<p class="l01-practice"><strong>Try P36.1</strong> · In <code>practice/lesson36.md</code>, audit a plan against the allowed pairs.</p>
 
 ## Express the choices as a model
 
@@ -263,7 +267,7 @@ candidate, so its variable already lies between zero and one.
 `model.add_at_most_one(group)` accepts the corresponding **variables**.
 The example above counts keys to show how the groups form.
 
-<p class="l01-practice"><strong>Try P36.2</strong> · Model the limits on each officer and billet.</p>
+<p class="l01-practice"><strong>Try P36.2</strong> · In <code>practice/lesson36.md</code>, model the limits on each officer and billet.</p>
 
 ## Read the status before reporting results
 
@@ -297,7 +301,7 @@ The counts are 2, 1 and 0. With `plans = [[]]`, the counts are 1, 0
 and 0. The empty plan earns zero points and meets a minimum of zero.
 A request for one match has no solution in that second roster.
 
-<p class="l01-practice"><strong>Try P36.3</strong> · Test whether a coverage requirement is feasible.</p>
+<p class="l01-practice"><strong>Try P36.3</strong> · In <code>practice/lesson36.md</code>, test whether a coverage requirement is feasible.</p>
 
 ## Compare the same eight officers
 
@@ -339,6 +343,16 @@ points on this roster. To require eight matches, add a constraint and
 solve again. The same plan still works. Requiring nine makes the model
 infeasible because each of the eight officers can take at most one billet.
 The ratings and rules are fictional.
+
+### Explain what a better score proves
+
+A plan can meet every constraint while leaving someone unmatched. A
+positive score for that officer's available pair is evidence of a
+benefit, not a requirement to place them. Ask which rule would reject
+the proposed plan. If the user requires full coverage, report whether
+that constraint was included and whether it was feasible. If the score
+weights changed between runs, compare the underlying ratings before
+claiming that either policy improved the result.
 
 ## Troubleshooting
 

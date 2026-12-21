@@ -64,6 +64,10 @@ branch**.
 ### Write the test and inspect the change
 
 In the example repository, `dispatch.py` also contains the decision rule.
+The download below isolates that original rule for a scratch test. Use
+a separate folder so the example leaves your team’s files untouched.
+
+<!-- module: studio34/dispatch.py -->
 
 ```python
 def meets_reserve(margin_mi: int) -> bool:
@@ -113,6 +117,10 @@ The push publishes the branch on GitHub. The shared `main` branch still
 uses the original rule.
 
 ## Review the pull request against the issue
+
+The [GitHub guide to reviewing changes](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request)
+shows where to inspect **Files changed** and comment on a line.
+Leave the reviewer a way to reproduce the claimed change.
 
 On GitHub, open a pull request. Choose `main` as the **base**, the
 branch that will receive the changes. Choose `reserve-boundary` as
@@ -190,6 +198,14 @@ Git can also merge two files cleanly even when their behavior disagrees.
 For example, a caller might pass the range before subtracting the
 reserve. A test that exercises the caller and the function together
 can detect that error.
+
+Git can combine edits on different lines even if they disagree about
+a requirement. For example, one branch changes the unit returned by
+a function to miles and another adds a report labeled kilometers.
+The merge can succeed while the display is wrong. Run one known
+conversion through the merged program and read the label alongside
+the number. See [GitHub’s guide to merge conflicts](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/about-merge-conflicts)
+for the cases where Git itself needs a decision.
 
 ## Collaborate in your project repository
 

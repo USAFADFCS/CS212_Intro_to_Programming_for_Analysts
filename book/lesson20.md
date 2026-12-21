@@ -564,6 +564,19 @@ prevents the old row labels from becoming a new column.
 
 <p class="l01-practice"><strong>Try P20.3</strong> · In <code>practice/lesson20.md</code>, compare team totals by venue.</p>
 
+### Give the caller enough information to combine groups
+
+A lab reports 9 successes in 10 trials on Monday and 1 in 2 on Tuesday.
+The unweighted mean of the daily rates is 70%. The fraction of trials
+that succeeded is 10 out of 12, about 83%. Neither arithmetic step is
+wrong. The first gives each **day** equal weight, the second each **trial**.
+
+If a weekly report needs both, a helper that returns just the daily
+percentages has discarded the denominators. Returning the counts with
+each group lets the caller decide which comparison it needs. This is
+one reason to decide what a row represents before choosing the columns
+in a [grouped summary](https://learningds.org/ch/06/pandas_aggregating.html).
+
 ## Troubleshooting
 
 | Symptom | Inspect | Next step |

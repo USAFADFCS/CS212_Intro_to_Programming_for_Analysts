@@ -244,6 +244,29 @@ unknown event like `"EXIT"` without knowing any earlier scans.
 
 [Python · CSV readers](https://docs.python.org/3.11/library/csv.html#csv.reader)
 
+### Separate a broken record from an invalid value
+
+A comma inside a quoted field belongs to the field. What happens if
+a station name starts with a quote and the file ends before it closes?
+
+```{code-cell} python
+import csv
+
+for row in ['"Oak, West",7', '"Oak, West,7', 'Oak,seven']:
+    try:
+        print(next(csv.reader([row], strict=True)))
+    except csv.Error:
+        print("Check the quoting")
+```
+
+The first row yields `['Oak, West', '7']`. The second prints
+`Check the quoting`. The third still yields `['Oak', 'seven']`.
+Strict parsing catches the unfinished quote. Whether the second field
+must be a number is a separate decision for the program. Remove
+`strict=True` and inspect how the parser treats the incomplete record.
+
+[Python · Strict CSV parsing](https://docs.python.org/3.11/library/csv.html#csv.Dialect.strict)
+
 <p class="l01-practice"><strong>Try P8.1</strong> · In <code>practice/lesson08.md</code>, write a valid catalog row and a row with one invalid field. Predict the reader’s response to each.</p>
 
 ### Distinguish a missing key from minute zero
@@ -368,6 +391,8 @@ with open("lesson08_minutes.csv") as source:
     print(source.read(), end="")
 ```
 
+**Expected `lesson08_minutes.csv` with the original totals**
+
 ```text
 badge,minutes
 A17,35
@@ -395,6 +420,25 @@ Finish reading, validating and calculating **before** opening the
 destination. If the header is wrong, the previous report survives.
 A failure during writing can still leave a partial report.
 
+A second problem arises when a report belongs in a folder that does
+not exist yet. Run this in a scratch directory, then run it again.
+
+```{code-cell} python
+from pathlib import Path
+
+folder = Path("art_show") / "labels"
+folder.mkdir(parents=True, exist_ok=True)
+print(folder.is_dir())
+```
+
+Both runs print `True`. On the first run, `parents=True` lets Python
+create a missing `art_show`. On the second, `exist_ok=True` allows reuse
+of the directory. A regular file named `labels` would still block that
+path. Decide when creating a new folder is appropriate and when a
+missing folder signals a mistake in the request.
+
+[Python · Creating a directory](https://docs.python.org/3.11/library/pathlib.html#pathlib.Path.mkdir)
+
 <p class="l01-practice"><strong>Try P8.3</strong> · In <code>practice/lesson08.md</code>, predict the report for a small catalog, then connect the helpers and compare the file with your prediction.</p>
 
 ### Run the complete gate report
@@ -403,12 +447,14 @@ The test `event not in ("IN", "OUT")` checks membership in a tuple
 of allowed strings. It rejects `"I"` because neither item equals `"I"`.
 A test such as `"I" in "IN"` would instead look for a substring.
 
-The triple quotes around `sample` preserve the line breaks between the
-nine scans from the trace. The cell writes the log to `lesson08_gate.csv`,
-then calls `read_scans`, `summarize` and `write_totals` in order. Run it once
-and compare the results with the last step of the trace. Each run replaces
-both `lesson08_gate.csv` and `lesson08_minutes.csv`, so use a scratch
-folder if you run the example in VS Code.
+Follow `A17` through the nine scans. Which two records should go to
+review? Which two intervals contribute minutes to the report?
+
+<!-- sample: lesson08_gate.csv -->
+
+Run this cell directly in {ref}`Live Code <browser-live>`. It reads the
+log in file order and replaces only `lesson08_minutes.csv`. For VS Code,
+download the log and run the script from a fresh folder containing it.
 
 ```{code-cell} python
 import csv
@@ -456,32 +502,25 @@ def write_totals(path, totals):
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
 assert summarize(scans) == ({"A17": 15}, {"B04": 5}, [])
 
-sample = """minute,badge,event
-0,A17,IN
-5,B04,IN
-8,A17,IN
-15,A17,OUT
-18,A17,OUT
-20,A17,IN
-25,B04,OUT
-30,C12,IN
-40,A17,OUT
-"""
-with open("lesson08_gate.csv", "w") as output:
-    output.write(sample)
-
 scans = read_scans("lesson08_gate.csv")
 totals, entered, issues = summarize(scans)
 write_totals("lesson08_minutes.csv", totals)
 print("Completed:", totals)
 print("Open:", entered)
 print("Review:", issues)
+print("Saved in lesson08_minutes.csv:")
+with open("lesson08_minutes.csv") as report:
+    print(report.read(), end="")
 ```
 
 ```text
 Completed: {'A17': 35, 'B04': 20}
 Open: {'C12': 30}
 Review: [(8, 'A17', 'IN'), (18, 'A17', 'OUT')]
+Saved in lesson08_minutes.csv:
+badge,minutes
+A17,35
+B04,20
 ```
 
 ### Follow the three calls
@@ -499,7 +538,9 @@ Review: [(8, 'A17', 'IN'), (18, 'A17', 'OUT')]
    that completed one visit and then entered again can appear in both
    `totals` and `entered`. Its unfinished visit contributes no minutes.
 
-Add `45,A17,IN` on a new line after `40,A17,OUT` in `sample`.
+Try one more entry without changing the original file. Insert
+`scans.append((45, "A17", "IN"))` immediately after
+`scans = read_scans("lesson08_gate.csv")` and rerun the cell.
 The file still reports 35 minutes for `A17`, and `entered` becomes
 `{'C12': 30, 'A17': 45}`.
 The report answers how much completed time the log documents. The

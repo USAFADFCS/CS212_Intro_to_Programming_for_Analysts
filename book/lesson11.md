@@ -259,7 +259,10 @@ A signboard reserves 18 characters for a notice beside the location
 label. When the notice is too long, the final `…` counts toward that
 limit. Predict which words of `"West gate closed today"` will fit.
 
-Save this complete program as `signboard.py` in an empty folder in VS Code.
+Save this original `signboard.py` in an empty folder in VS Code.
+Live Code uses this same starting version for the first import check.
+
+<!-- module: signboard.py -->
 
 ```{code-cell} python
 from textwrap import shorten
@@ -360,7 +363,10 @@ Restore the original loop. Save these **characterization tests** in
 `check_summary(summary)` passes the function itself. Each assertion
 calls that function through the parameter `summarize`.
 
-```python
+In {ref}`Live Code <browser-live>`, run the checks directly. Predict
+what the original `signboard.py` will print on the first import.
+
+```{code-cell} python
 from signboard import summary
 
 
@@ -378,6 +384,9 @@ print("Four checks passed")
 Run `python check_notices.py`. Importing `signboard` runs its top-level
 loop, so the two `Hall A` lines appear first. The final line,
 `Four checks passed`, appears only if every assertion succeeds.
+Run the cell again in the same browser session. Python reuses the
+imported module, so only the last line repeats. A new terminal run
+starts a new interpreter and prints all three lines again.
 
 **Why keep the two middle cases?** Temporarily change `width=18` to
 `width=17` in `signboard.py`. The two original notices still look
@@ -422,6 +431,8 @@ The next change is **Move Function**. Create `notices.py` beside
 
 :::{grid-item-card} notices.py · Shared rule
 :class-card: comparison-card
+
+<!-- module: notices.py -->
 
 ```python
 from textwrap import shorten
@@ -512,9 +523,11 @@ characters. Every caller then gets the wider setting.
 
 Use the refactored program with `DEFAULT_WIDTH = 18` in `notices.py`.
 Add `digest.py` in the same folder. Its entire job here
-is to print a bullet and one summary.
+is to print a bullet and one summary. Run this caller in Live Code
+to import the `notices.py` shown above. For VS Code, keep both files
+together in your scratch folder.
 
-```python
+```{code-cell} python
 import notices
 
 text = "West gate closed today"

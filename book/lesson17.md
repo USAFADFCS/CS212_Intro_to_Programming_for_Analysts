@@ -58,9 +58,9 @@ without installing PyArrow.
 
 ### Reading pandas expressions
 
-Page 1 of the {download}`pandas cheat sheet (PDF) <downloads/pandas-cheat-sheet.pdf>`
-shows how to select rows and columns. Use the diagrams to compare
-`.loc` for labels with `.iloc` for positions.
+Page 1 of the {download}`CS 212 pandas reference (PDF) <downloads/pandas-cheat-sheet.pdf>`
+shows two ways to reach a light reading. Compare `.loc` for labels with
+`.iloc` for positions, then predict what sorting changes.
 
 By convention, `import pandas as pd` gives the pandas module the short
 name `pd`. In this table, `exhibits` is a DataFrame with one row per
@@ -143,8 +143,22 @@ information needed to look up a gallery by ID.
 
 `pd.read_csv` takes column names from the CSV header. The last record
 in this file ends in a comma. That leaves the visitor field empty.
-The example writes the file so you can run it in the browser. If you
-already have a CSV, start with the import and the `pd.read_csv` call.
+Compare the last two records. The Maps gallery reported zero visitors.
+The Textiles gallery sent no count. The preview shows each CSV field
+as text, before pandas chooses column types.
+
+<!-- sample: lesson17_exhibits.csv -->
+
+<details><summary>Compare the second file, with a recorded zero for Textiles</summary>
+
+<!-- sample: lesson17_zero.csv -->
+
+</details>
+
+{ref}`Live Code <browser-live>` can open either file directly. For VS Code,
+download both files and run your script from the folder containing them.
+If a PyArrow warning appears on the first import, look below it for the
+table and counts.
 
 Inspect a new file in three steps.
 
@@ -158,19 +172,13 @@ Inspect a new file in three steps.
 :::{admonition} Browser experiment A · Inspect a missing observation
 :class: experiment
 
-Predict the shape and the number of missing visitor counts. Then change
-`1,Textiles,` to `1,Textiles,0`, rerun and compare how pandas displays
-the entire `visitors` column.
+Predict the shape and the number of missing visitor counts. Run the
+cell. Then change only the filename to `"lesson17_zero.csv"` and rerun.
+Compare the shape, missing count and type of the `visitors` column.
 :::
 
 ```{code-cell} python
 import pandas as pd
-
-with open("lesson17_exhibits.csv", "w") as output:
-    output.write("id,gallery,visitors\n")
-    output.write("42,Glass,18\n")
-    output.write("17,Maps,0\n")
-    output.write("1,Textiles,\n")
 
 exhibits = pd.read_csv("lesson17_exhibits.csv", index_col="id")
 print(exhibits.head())

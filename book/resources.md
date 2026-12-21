@@ -13,10 +13,10 @@ Complete pages 1–2 before Lesson 1 and page 3 in class.
 
 Core Python syntax for Blocks 1 and 2. Print both sides of one sheet.
 
-{download}`pandas cheat sheet (PDF, 3 pages) <downloads/pandas-cheat-sheet.pdf>`
+{download}`CS 212 pandas reference (PDF, 3 pages) <downloads/pandas-cheat-sheet.pdf>`
 
-Use page 1 for selection and reshaping, page 2 for groups and joins,
-and page 3 for types, strings and file I/O.
+Use page 1 for labels, positions and masks, page 2 for groups and joins,
+and page 3 for conversion, missing values and CSV files.
 
 {download}`Plotly quick reference (PDF, 2 pages) <downloads/plotly-quick-reference.pdf>`
 

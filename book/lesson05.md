@@ -437,7 +437,7 @@ Inside a function, `return` ends the entire call. Use it when the caller
 can have the result immediately. Use `break` when the function still has
 work to do after the loop. Revisit {ref}`skipping a record and stopping a loop <l03-loop-control>`.
 
-<p class="l01-practice"><strong>Try P5.1</strong> · Find a second match or exhaust the list.</p>
+<p class="l01-practice"><strong>Try P5.1</strong> · In <code>practice/lesson05.md</code>, find a second match or exhaust the list.</p>
 
 ### One last attempt and the retry limit
 
@@ -551,7 +551,7 @@ a break in the run before checking the best length, the report can miss
 the final record. Cover both a reset and a run that reaches the end when
 you test a loop.
 
-<p class="l01-practice"><strong>Try P5.2</strong> · Detect crossings of a threshold.</p>
+<p class="l01-practice"><strong>Try P5.2</strong> · In <code>practice/lesson05.md</code>, detect crossings of a threshold.</p>
 
 ## Pairing records
 
@@ -773,7 +773,7 @@ shortage of three.
 [NumPy · Boolean indexing](https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing)
 · [NumPy · Summing array elements](https://numpy.org/doc/2.4/reference/generated/numpy.sum.html)
 
-<p class="l01-practice"><strong>Try P5.3</strong> · Compare a loop and an array calculation.</p>
+<p class="l01-practice"><strong>Try P5.3</strong> · In <code>practice/lesson05.md</code>, compare a loop and an array calculation.</p>
 
 ## Troubleshooting
 

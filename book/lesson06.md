@@ -287,7 +287,7 @@ data, two commas in a row can mark a missing field.
 Use an explicit separator when empty fields carry meaning. For a CSV
 file that allows quoted commas, use the CSV reader from Lesson 3.
 
-<p class="l01-practice"><strong>Try P6.1</strong> · Format text to a specified width.</p>
+<p class="l01-practice"><strong>Try P6.1</strong> · In <code>practice/lesson06.md</code>, format text to a specified width.</p>
 
 ## Decomposition and refactoring
 
@@ -430,7 +430,7 @@ enough.
 · [SWEBook · Coupling and cohesion](https://www.swebook.org/chapters/06-design-and-architecture/index.html#622-coupling-and-cohesion)
 · [Python · Tuple unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
-<p class="l01-practice"><strong>Try P6.2</strong> · Build a display card with your line helper.</p>
+<p class="l01-practice"><strong>Try P6.2</strong> · In <code>practice/lesson06.md</code>, build a display card with your line helper.</p>
 
 ## Recursion and base cases
 
@@ -729,7 +729,7 @@ children before returning its answer.
 [Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
 · [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
 
-<p class="l01-practice"><strong>Try P6.3</strong> · Trace the deepest path through nested containers.</p>
+<p class="l01-practice"><strong>Try P6.3</strong> · In <code>practice/lesson06.md</code>, trace the deepest path through nested containers.</p>
 
 ## Troubleshooting
 

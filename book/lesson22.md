@@ -367,6 +367,13 @@ the same as for the two identical readings. Both groups still have
 `.size()` equal to 2. Only the second group's `.count()` drops to 1
 because it skips the missing reading.
 
+What if the disagreement is in the spelling of a label? Before
+counting distinct event codes, predict which spellings the registration
+desk treats as the same event. Check whether repeating the cleanup
+can change the result a second time.
+
+<p class="l01-practice"><strong>Try P22.2</strong> · In <code>practice/lesson22.md</code>, normalize event codes and check a second pass.</p>
+
 ## Correct, exclude, flag or stop
 
 ### Choose a policy with a reason
@@ -507,8 +514,6 @@ Idempotence alone cannot establish correctness. Replacing every unit
 with `"C"` also gives a stable second result, but it loses the evidence
 that sample 18 was reported in Fahrenheit.
 
-<p class="l01-practice"><strong>Try P22.2</strong> · In <code>practice/lesson22.md</code>, normalize event codes and check a second pass.</p>
-
 ### Compare the values that must stay fixed
 
 Return to the original unit correction in experiment C. Add
@@ -552,6 +557,18 @@ The result becomes `[]`. The names now meet the contract. The test
 has established nothing about the validity of a future amount.
 
 <p class="l01-practice"><strong>Try P22.3</strong> · In <code>practice/lesson22.md</code>, check for changed, reordered or lost registrations.</p>
+
+### Check who disappears after a correction
+
+Suppose a sensor drops its last two readings every evening. Removing
+missing values leaves plausible numbers but gives daytime observations
+more influence. Compare the number of retained records by time of day
+before interpreting a daily average. If all evening observations vanish,
+describe the result as a daytime average. A successful conversion alone
+does not establish that the retained records represent a whole day.
+
+[Learning Data Science §9.2](https://learningds.org/ch/09/wrangling_checks.html)
+discusses how a quality decision changes the population a result describes.
 
 ## Prepare for Check 5
 

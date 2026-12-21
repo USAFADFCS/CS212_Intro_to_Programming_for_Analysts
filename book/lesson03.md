@@ -244,11 +244,26 @@ minute 30. With zero attempts the range is empty. The final `print`
 still runs and displays `Elapsed: 0` because line 1 initialized `minute`
 before the loop.
 
-<p class="l01-practice"><strong>Try P3.1</strong> · Trace a countdown one tick at a time.</p>
+<p class="l01-practice"><strong>Try P3.1</strong> · In <code>practice/lesson03.md</code>, trace a countdown one tick at a time.</p>
 
 ## Reading and filtering text
 
 ### Read the lines and close the file
+
+A weather station sent five lines. Turn **Mark spaces** off. Lines 2
+and 3 both look blank. Turn it back on to see the three spaces on
+line 3. Each dot marks one space in the preview only. In the last
+column, `\n` marks a newline. Which line ends without one?
+
+<!-- sample: temps.txt -->
+
+**In the browser**, choose {ref}`Live Code <browser-live>` from the rocket
+menu and run the cell below. Python opens the sample files directly from
+this lesson. You can start at any file example without running earlier cells.
+
+**In VS Code**, download the file above and run your script from the
+folder containing it. Use a fresh practice folder because later examples
+create or replace output files.
 
 Use `open()` to read a file in the current working directory. The file
 object acts as a [context manager](https://docs.python.org/3.11/glossary.html#term-context-manager).
@@ -257,12 +272,15 @@ function you call on an object. In `source.readlines()`, the dot selects
 the method and `()` calls it. The result is a **list**, an ordered
 collection containing one string per remaining line.
 
-```python
+```{code-cell} python
 with open("temps.txt") as source:
     lines = source.readlines()
 
 for line in lines:
     print(line, end="")
+
+print()
+print(lines)
 ```
 
 The indentation tells you how long the file stays open. On line 2,
@@ -272,6 +290,9 @@ saved list, so it can run again without reopening the file.
 
 By default, `print()` adds one newline at the end of each call. Here
 the keyword argument `end=""` lets each line supply its own line ending.
+The last line of the file ends immediately after `26`, so the empty
+`print()` moves the list to a new line. Compare the second and third
+strings in the list. The quotes show where each string starts and ends.
 
 | To read the remaining text… | Use | Result for a file containing `"A\nB"` |
 |---|---|---|
@@ -283,9 +304,8 @@ file to the end.
 
 ### Blank lines and trailing newlines
 
-Suppose `temps.txt` contains the text `" 18 \n\n   \n0\n26"`. Each
-`\n` represents one newline character. Calling `print(lines)` after
-`readlines()` shows exactly where those characters went.
+Each `\n` represents one newline character. For `temps.txt`, the final
+`print(lines)` displays the following list.
 
 ```text
 [' 18 \n', '\n', '   \n', '0\n', '26']
@@ -381,11 +401,17 @@ before converting it.
 
 ### Keep a valid zero reading
 
+<details><summary>Inspect the five lines in temps.txt</summary>
+
+<!-- sample: temps.txt -->
+
+</details>
+
 :::{admonition} Browser experiment B · Separate blank lines from zeros
 :class: experiment
 
-The list below is the result of `readlines()` for the five lines in
-`temps.txt`. Predict which strings reach `float()`.
+Each run reads `temps.txt` from the beginning. Predict which lines
+reach `float()` and whether zero survives.
 
 1. Run the cell with `if text:`.
 2. Replace the condition with `if line:`. Locate the first failed conversion.
@@ -394,7 +420,9 @@ The list below is the result of `readlines()` for the five lines in
 
 ```{code-cell} python
 :tags: [experiment]
-lines = [" 18 \n", "\n", "   \n", "0\n", "26"]
+with open("temps.txt") as source:
+    lines = source.readlines()
+
 for line in lines:
     text = line.strip()
     if text:
@@ -493,7 +521,13 @@ The loop processes one line at a time, so it can start work without
 first building a list of every line. Keep the loop **inside** the
 `with` block because each iteration needs the open file.
 
-```python
+<details><summary>Inspect the five lines in temps.txt</summary>
+
+<!-- sample: temps.txt -->
+
+</details>
+
+```{code-cell} python
 with open("temps.txt") as source:
     for line in source:
         text = line.strip()
@@ -511,10 +545,16 @@ steps. First `next(source)` reads one line. Then `strip()` removes
 whitespace from that string. The following loop starts at the next
 line because it uses the same open file.
 
-The first two lines create a small file
-with one blank line between two names. Opening a file in `"w"` mode
-replaces its contents. If you run this in VS Code, use an empty
-practice folder.
+The first two lines of code create `regions.txt`. Opening a file in
+`"w"` mode replaces its contents. In VS Code, use an empty practice folder.
+Follow the file position through the three lines below. Which line
+will the `for` loop read first?
+
+```text
+east
+
+west
+```
 
 ```{code-cell} python
 with open("regions.txt", "w") as output:
@@ -562,13 +602,24 @@ Prepare the output lines before opening the destination in `"w"` mode.
 Start with an empty list `[]`. Each pass through the loop creates one
 string and calls `report.append(...)` to add it to the end of the list.
 
-```python
+```{code-cell} python
 report = []
 for temp in (18, 0, 26):
     report.append(f"{temp} C\n")
 
 with open("report.txt", "w") as output:
     output.writelines(report)
+
+with open("report.txt") as source:
+    print(source.read(), end="")
+```
+
+**Expected `report.txt` with the original code**
+
+```text
+18 C
+0 C
+26 C
 ```
 
 | After processing | Contents of `report` | `len(report)` |
@@ -604,6 +655,13 @@ with open("status.txt") as source:
 print(lines)
 ```
 
+**Expected `status.txt` with the original code**
+
+```text
+started
+finished
+```
+
 The writer closes before the reader opens. `readlines()` returns
 `['started\n', 'finished\n']`. The two `write` calls would give the same
 result as `output.writelines(["started\n", "finished\n"])`.
@@ -617,15 +675,19 @@ because only the second call supplied a newline.
 Put the arithmetic in a small function that you can check without any
 files. For example, `fahrenheit(0.0)` should give `32.0`. In the same
 script, define `convert_file` to manage the input, collect the results
-and write the report. Predict the output of `convert_file("c.txt", "f.txt")`
-when one of three input lines is blank.
+and write the report. Predict two results separately. Which values
+will appear in `f.txt`? What count will the function return?
 
-```python
+<!-- sample: c.txt -->
+
+Live Code supplies `c.txt`. The cell replaces `f.txt` each time it runs,
+then reopens the file so you can check what was actually saved.
+
+```{code-cell} python
 def fahrenheit(c: float) -> float:
     return c * 9 / 5 + 32
-```
 
-```python
+
 def convert_file(src: str, dst: str) -> int:
     with open(src) as source:
         lines = source.readlines()
@@ -640,6 +702,13 @@ def convert_file(src: str, dst: str) -> int:
     with open(dst, "w") as output:
         output.writelines(results)
     return len(results)
+
+
+count = convert_file("c.txt", "f.txt")
+print("Returned count:", count)
+with open("f.txt") as source:
+    print("Saved in f.txt:")
+    print(source.read(), end="")
 ```
 
 | File or result | Value |
@@ -654,7 +723,7 @@ number actually written. Returning `len(lines)` would count blank
 input lines too. For an empty source, the writer still creates an
 empty file and the function returns zero.
 
-<p class="l01-practice"><strong>Try P3.2</strong> · Skip blank notes and verify the rewritten file.</p>
+<p class="l01-practice"><strong>Try P3.2</strong> · In <code>practice/lesson03.md</code>, skip blank notes and verify the rewritten file.</p>
 
 ## Parsing CSV records
 
@@ -704,10 +773,16 @@ temperature before doing arithmetic.
 
 ### Read the header before processing data
 
-The first row of `stations.csv` contains the column names
-`location,celsius`. A row such as `south,9.0` follows.
+Compare the two commas on line 2 of `stations.csv`. The first belongs to
+the location. The second separates the location from the temperature.
+Line 1 holds the column names. Which lines should reach `float()`?
 
-```python
+<!-- sample: stations.csv -->
+
+Run the cell directly in {ref}`Live Code <browser-live>`, or download
+`stations.csv` and run your script from the same folder in VS Code.
+
+```{code-cell} python
 import csv
 
 with open("stations.csv", newline="") as source:
@@ -717,6 +792,14 @@ reader = csv.reader(lines)
 header = next(reader)
 for location, text in reader:
     print(location, float(text))
+```
+
+Only lines 2 and 3 reach the loop. The first location still contains
+its comma.
+
+```text
+north, annex 12.5
+south 9.0
 ```
 
 - `newline=""` lets the CSV reader handle line endings.
@@ -734,10 +817,10 @@ row contains column names. Check the names if the format requires them.
 :::{admonition} Browser experiment C · Convert a CSV field to a number
 :class: experiment
 
-The list contains the lines read from `stations.csv`. Change `12.5` to
-`12` and compare the field with its converted value. Add a second comma
-inside the quoted location and check whether the reader still returns
-two fields.
+This cell gives you an editable copy of the lines from `stations.csv`.
+Your edits leave the file unchanged. Change `12.5` to `12` and compare
+the text with the converted value. Then change the location to
+`"north, annex, gate"`. Predict how many fields the reader will find.
 :::
 
 ```{code-cell} python
@@ -755,10 +838,16 @@ for location, text in reader:
     print(location, text, type(text), "->", float(text))
 ```
 
-For the edited row, the program prints `north, annex 12 <class 'str'> -> 12.0`.
-The reader recognizes the quoted location as one field. The other
-field still contains text, even when every character is a digit.
-The conversion to `float` makes it usable in a calculation.
+Compare the first data row after each edit.
+
+| Change | First line printed |
+|---|---|
+| Change `12.5` to `12` | `north, annex 12 <class 'str'> -> 12.0` |
+| Also add `, gate` inside the quotes | `north, annex, gate 12 <class 'str'> -> 12.0` |
+
+Both versions have two fields. The quotes keep all the location text
+together. Even when every character in the second field is a digit,
+the field is a string until `float` converts it to a number.
 
 A parts catalog uses the same two-field format. This time the second
 field is a length in meters. Convert it to centimeters.
@@ -793,6 +882,7 @@ changing the calculation.
 | A blank line causes `ValueError` | Strip whitespace and skip empty strings before calling `float`. |
 | Readings of 0°C disappear | Check the stripped text. Testing the converted number rejects `0.0`. |
 | A `while` loop never stops | Trace the path through `continue`. Move a skipped counter update ahead of it. |
+| `FileNotFoundError` for a sample | In Live Code, check the spelling against the preview. In VS Code, download the sample and run your script from the folder containing it. |
 | The wrong file changes | Inspect the working directory and resolve both relative paths from it. |
 
 A single nonzero reading can pass even when the program overwrites each

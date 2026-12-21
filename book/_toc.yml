@@ -27,9 +27,9 @@ parts:
       - file: lesson16
       - file: lesson17
       - file: lesson18
-      - file: lesson19
   - caption: Block 3 · Programming with data
     chapters:
+      - file: lesson19
       - file: lesson20
       - file: lesson21
       - file: lesson22
@@ -52,3 +52,7 @@ parts:
       - file: lesson37
       - file: lesson38
       - file: lesson39
+  - caption: Block 5 · Final project integration
+    chapters:
+      - file: lesson40
+      - file: lesson41

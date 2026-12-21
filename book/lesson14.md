@@ -642,6 +642,31 @@ that same list sees the new order.
 
 <p class="l01-practice"><strong>Try P14.2</strong> · In <code>practice/lesson14.md</code>, rank race finishers and use the stated rule to resolve ties.</p>
 
+### When an early choice closes off a later one
+
+A lab can use **six minutes** of a shared instrument. A run must finish
+in full. Three samples are waiting.
+
+| Sample | Minutes | Useful readings |
+|---|---:|---:|
+| Amber | 5 | 9 |
+| Blue | 3 | 6 |
+| Copper | 3 | 5 |
+
+A **greedy rule** takes the best available choice by one measure and
+keeps that choice. If the measure is readings from one run, Amber wins.
+Trace the remaining time before considering Blue or Copper. Just one
+minute remains. The lab gets nine readings.
+
+Try giving the two short runs priority. Blue leaves three minutes,
+enough for Copper. The lab gets eleven readings from the same six
+minutes. The ordering changed which choices were still possible.
+
+Does choosing shorter runs always win? Change Amber's yield to **12**
+without changing any duration. Now Amber alone gives more readings
+than Blue and Copper together. A stable sort makes ties predictable.
+It cannot tell you whether the ranking rule serves the lab's goal.
+
 ## Counting how work grows
 
 ### Compare growth rates by doubling the input

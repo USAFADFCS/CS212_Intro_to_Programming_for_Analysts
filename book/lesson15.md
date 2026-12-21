@@ -102,6 +102,8 @@ the test will catch it.
 :::{grid-item-card} printing.py
 :class-card: comparison-card
 
+<!-- module: printing.py -->
+
 ```python
 def sheets(labels):
     return labels // 8 + 1
@@ -249,20 +251,22 @@ count the partial sheet. The total can differ.
 :::{admonition} Browser experiment A · A misleading pass
 :class: experiment
 
+Live Code imports the original `printing.py` with the extra sheet.
 Predict which comparisons will print `False`. Run the cell, then add
-`(16, 2)` to the list on line 4 to check a second exact fit.
+`(16, 2)` to the list on line 3 to check a second exact fit. In VS Code,
+use the original file beside this caller.
 :::
 
 ```{code-cell} python
-def sheets(labels):
-    return labels // 8 + 1
+from printing import sheets
 
 for labels, expected in [(0, 0), (7, 1), (8, 1), (9, 2)]:
     actual = sheets(labels)
     print(labels, "expected", expected, "got", actual, actual == expected)
 ```
 
-The comparisons fail for 0 and 8. Line 2 always adds a sheet. For
+The comparisons fail for 0 and 8. In `printing.py`, the expression
+`labels // 8 + 1` always adds a sheet. For
 seven and nine labels that extra sheet holds the leftover labels.
 For eight, `8 // 8` already counts the only sheet needed. The added case
 gives `2 + 1` instead of 2. All three failures leave a remainder of zero.
@@ -501,6 +505,10 @@ def test_notice(tmp_path, capsys):
     captured = capsys.readouterr()
     assert captured.out.splitlines() == ["Open"]
 ```
+
+The test creates its own temporary `notice.txt`. The entire file is
+the four characters `Open`. The newline in the captured output comes
+from `print`, so there is no input file to download for this example.
 
 | Expression | What it does in this test |
 |---|---|

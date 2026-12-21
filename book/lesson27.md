@@ -560,14 +560,51 @@ A correct function can still be called with the wrong columns.
 
 ### Reproduce the report from saved inputs
 
-Start a new Python process with the saved input files. Run the pipeline
-twice with the same settings. Read the saved output after each run and
-check the IDs, number of rows, schema and measurements. An accidental
-append can leave the returned table correct while duplicating the file.
+Parcel 8 failed inspection. Its inspector is missing from the lookup
+table. Can you still find the failed inspection in the saved report?
 
-For the three parcels, record the IDs in the **saved file** on each
-run. Assume that each completed inspection should appear exactly once
-and the original order matters.
+<!-- sample: lesson27_parcels.csv -->
+
+<!-- sample: lesson27_inspectors.csv -->
+
+Run this cell directly in {ref}`Live Code <browser-live>`. For VS Code,
+download both inputs into a fresh folder and run the script there.
+Each pass rereads both files, writes `lesson27_report.csv` and reopens
+it. Predict which IDs you will see on each pass.
+
+```{code-cell} python
+import pandas as pd
+
+target = "lesson27_report.csv"
+for run in (1, 2):
+    parcels = pd.read_csv("lesson27_parcels.csv")
+    owners = pd.read_csv("lesson27_inspectors.csv")
+    done = parcels.loc[parcels["state"].isin(["pass", "fail"])]
+    report = done.merge(owners, on="id", how="left", validate="many_to_one")
+    report.to_csv(target, index=False)
+
+    saved = pd.read_csv(target)
+    print("Run", run, "saved IDs", saved["id"].tolist())
+    with open(target) as source:
+        print(source.read(), end="")
+```
+
+**Expected `lesson27_report.csv` after each pass**
+
+```text
+id,state,owner
+4,pass,Jo
+8,fail,
+```
+
+Both passes print `[4, 8]`. Check the header and both outcomes too.
+The comma after `fail` leaves the owner field empty. With `how="inner"`,
+both passes print `[4]`. A repeatable result can still be wrong.
+
+Restore `how="left"`. To reproduce a growing report, add
+`mode="a" if run == 2 else "w", header=(run == 1)` to `to_csv`.
+The first pass starts a new file. The second appends both records to it.
+Look at the IDs read from disk, even if `report` still has two rows.
 
 | First run | Second run | Diagnosis |
 |---|---|---|
@@ -578,6 +615,16 @@ and the original order matters.
 Record the input version, code revision, library versions and settings
 that produced the result. Comparing runs checks repeatability.
 Comparing each run with the hand count checks the calculation.
+
+### A failure should distinguish two explanations
+
+A report total is 60 when you expected 40. Two identical 20-unit
+rows might represent one duplicated event or two different events.
+Check the event IDs. With three distinct IDs, a test that removes
+repeated amounts would reject a legitimate total of 60. With one
+repeated ID, the same three amounts can represent only two events
+under a one-row-per-event rule. A useful failure tells you whether
+identity was lost before the total was calculated.
 
 ## Assignments and submission
 

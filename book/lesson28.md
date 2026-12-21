@@ -101,6 +101,14 @@ checks only the number of rows would miss that change in meaning.
 
 ### Preserve information at the first read
 
+The CSV stores the clip IDs as three characters each. Compare the last
+two durations. One is unknown and one is a measured zero.
+
+<!-- sample: lesson28_clips.csv -->
+
+Open the file directly in {ref}`Live Code <browser-live>`. In VS Code,
+download the CSV and run the script from its folder.
+
 :::{admonition} Browser experiment A · Preserve leading zeros
 :class: experiment
 
@@ -111,18 +119,15 @@ the `dtype` argument and compare the IDs.
 ```{code-cell} python
 import pandas as pd
 
-with open("lesson28_clips.csv", "w") as output:
-    output.write("clip,series,seconds\n007,A,68\n008,A,?\n009,B,0\n")
-
 d = pd.read_csv("lesson28_clips.csv", dtype={"clip": str}, na_values=["?"])
 print(d["clip"].tolist())
 print(d["seconds"].count(), len(d))
 print(d["seconds"].mean())
 ```
 
-Line 6 reads `clip` as text and interprets `?` as missing. Line 7
-prints `['007', '008', '009']`. Line 8 prints `2 3` because there are
-two duration measurements and three records. Line 9 averages the two
+Line 3 reads `clip` as text and interprets `?` as missing. Line 4
+prints `['007', '008', '009']`. Line 5 prints `2 3` because there are
+two duration measurements and three records. Line 6 averages the two
 measured durations, giving 34.0 seconds.
 
 Without `dtype`, pandas reads the codes as integers `[7, 8, 9]`.
@@ -159,10 +164,18 @@ d = pd.DataFrame({"team": ["Gold"], "minutes": [17]})
 target = "lesson28_minutes.csv"
 d.to_csv(target, index=False)
 print(pd.read_csv(target).columns.tolist())
+with open(target) as saved:
+    print(saved.read(), end="")
 ```
+
+The cell replaces `lesson28_minutes.csv` each time. The first line
+below shows what pandas calls the columns. The next two lines are
+the contents of the saved file with the original code.
 
 ```text
 ['team', 'minutes']
+team,minutes
+Gold,17
 ```
 
 Line 5 saves the report without the row index. Line 6 reopens the
@@ -171,7 +184,8 @@ saved CSV and prints the column names the next tool would receive.
 Change line 5 to `d.to_csv(target)` and rerun. Pandas now writes
 the index too. The header begins with a comma because the index has
 no name. When pandas reads that file, it names the extra column
-`Unnamed: 0`. If the index carries an important identifier, give it
+`Unnamed: 0`. Compare that name with the actual header `,team,minutes`.
+If the index carries an important identifier, give it
 a name and make it an explicit column before export.
 
 Now try `d.iloc[:0].to_csv(target, index=False)` on line 5.

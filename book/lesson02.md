@@ -390,7 +390,7 @@ count. Put the guard first to make the calculation safe.
 
 [Python · Boolean operations](https://docs.python.org/3.11/library/stdtypes.html#boolean-operations-and-or-not)
 
-<p class="l01-practice"><strong>Try P2.1</strong> · Guard an area calculation.</p>
+<p class="l01-practice"><strong>Try P2.1</strong> · In <code>practice/lesson02.md</code>, guard an area calculation.</p>
 
 ## Decisions and boundaries
 
@@ -466,7 +466,7 @@ Use a chain when the report needs one category. Use separate `if`
 statements when both actions should be possible. For example, a station
 can issue a heat alert **and** request a battery change in the same report.
 
-<p class="l01-practice"><strong>Try P2.2</strong> · Classify the endpoints of a band.</p>
+<p class="l01-practice"><strong>Try P2.2</strong> · In <code>practice/lesson02.md</code>, classify the endpoints of a band.</p>
 
 ### Branch order sets priority
 
@@ -636,7 +636,7 @@ that checks only the mean misses this classification error.
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Tuples and unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
-<p class="l01-practice"><strong>Try P2.3</strong> · Trace how a Boolean changes a rectangle’s orientation.</p>
+<p class="l01-practice"><strong>Try P2.3</strong> · In <code>practice/lesson02.md</code>, trace how a Boolean changes a rectangle’s orientation.</p>
 
 ## Troubleshooting
 

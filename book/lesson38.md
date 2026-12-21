@@ -30,12 +30,21 @@ about software behavior to the evidence that supports it. The
 
 ## Assessment logistics
 
+Complete the review individually in **Blackboard**. Most questions
+are multiple choice. You will also fill in blanks and write longer
+responses that explain your reasoning. For a design decision, identify
+the relevant constraint and use evidence from the supplied material
+to justify your choice.
+
 | Section | Lesson 38 |
 |---|---|
 | M | Wednesday, May 5, 2027 |
 | T | Thursday, May 6, 2027 |
 
-**Level 0** means no GenAI assistance. Follow the Graded Review
-instructions for timing, authorized materials and submission.
+Plan for **one 90-minute attempt**. You may use the supplied Blackboard
+exhibits, blank scratch paper and a writing implement. Leave the IDE,
+personal notes, calculators and outside resources closed. **Level 0**
+means no GenAI assistance. Work independently and submit in Blackboard.
+If a technical issue interrupts the attempt, notify the proctor immediately.
 
 **Next lesson** · [Integrated analytical software and project studio](lesson39.md).
