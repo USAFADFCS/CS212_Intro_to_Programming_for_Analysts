@@ -29,6 +29,11 @@ Imagine a dispatcher has one trip and two candidate vehicles. A chart of
 estimated range shows that B has more range. The user needs to know
 whether either vehicle can make the trip with the required reserve.
 
+Separate **ranking** from **feasibility**. To rank the vehicles by
+range, compare their estimates. To check feasibility, subtract the
+trip and the reserve from each estimate. A vehicle qualifies when
+its margin is zero or positive.
+
 | Vehicle | Estimated range | Complete trip | Reserve | Margin |
 |---|---:|---:|---:|---:|
 | A | 35 mi | 26 mi | 10 mi | −1 mi |
@@ -40,8 +45,8 @@ check the arithmetic and see how much room there is for error.
 
 Now add a three-mile detour. B's margin falls to −1 mile and A's to
 −4 miles. B still has the longer range, yet neither meets the rule.
-Ranking identifies the better of two options. A separate feasibility
-check tells the dispatcher whether to send either one.
+The ranking stayed the same. The recommendation changed because the
+detour made both vehicles infeasible for this trip.
 
 ## Defend a design choice with evidence
 

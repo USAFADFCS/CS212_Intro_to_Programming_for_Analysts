@@ -109,6 +109,11 @@ two durations. One is unknown and one is a measured zero.
 Open the file directly in {ref}`Live Code <browser-live>`. In VS Code,
 download the CSV and run the script from its folder.
 
+`dtype={"clip": str}` tells the reader to keep the ID as text.
+`na_values=["?"]` gives it an extra marker for a missing value.
+By default, `.mean()` skips missing values and includes recorded
+zeros. Count the measurements that will contribute before dividing.
+
 :::{admonition} Browser experiment A · Preserve leading zeros
 :class: experiment
 
@@ -208,6 +213,10 @@ two sample clips, X in series A and Y in series B. In this test the
 limits should be 45 seconds for A and 90 for B. Both rules accidentally
 name series A.
 
+With no `how` argument, `merge` performs an **inner join**. Count
+one row for every matching pair. A clip with two partners contributes
+twice, and a clip with no partner contributes nothing.
+
 :::{admonition} Browser experiment B · Trace a duplicate and a missing match
 :class: experiment
 
@@ -231,8 +240,8 @@ print(linked["clip"].tolist())
 | Y in series B | None | 90 |
 | Output IDs | `["X", "X"]` | `["X", "Y"]` |
 
-Line 5 uses an inner join by default. The extra match for X and the
-lost match for Y cancel in the row count. Line 6 prints `2 2` both times.
+The extra match for X and the lost match for Y cancel in the row
+count. Line 6 prints `2 2` both times.
 Only line 7 changes when you correct the rule for B.
 
 Restore the original rules and add `how="left"` to the merge. X appears
@@ -272,6 +281,11 @@ example. A separate check is needed to detect an incorrect limit.
 A set comparison would catch the loss of clip Y. It can miss a change
 in how often a code occurs. In these two lists of color codes, compare
 the distinct colors with the number of times each color appears.
+
+`Counter` comes from Python’s `collections` module. It builds a
+specialized dictionary with one key for each distinct item and its
+count as the value. For example, `Counter(a)["red"]` tells you how
+often red occurs, regardless of its positions in the list.
 
 ```{code-cell} python
 from collections import Counter
@@ -503,6 +517,11 @@ In a scratch notebook using the course kernel, copy the original browser
 cell above and run it. In a second cell, use the same names to create
 and inspect the figure.
 
+`go.Scatter` builds a single trace that `fig.add_trace` attaches to
+the figure. Read `fig.data[0]` to inspect that trace. Plotly accepts
+`yaxis_title` as a shortcut when updating the layout. To read the
+result back, follow the objects in `fig.layout.yaxis.title.text`.
+
 ```python
 import plotly.graph_objects as go
 
@@ -552,12 +571,15 @@ each call so each result keeps its own data.
 
 After these direct calls work, connect the callback to a slider.
 In the {ref}`Lesson 26 decorator example <l26-decorators>`, a Boolean
-default produces a checkbox. For this recording, run
-`from ipywidgets import interact` and put
-`@interact(start=(0, 2, 1))` above `def preview(start):`. The tuple
-sets the minimum, maximum and step, so the slider can supply 0, 1
-or 2. Have `preview` display the figure returned by the function
-you tested. If a direct call works but the slider does not, inspect
+default produces a checkbox. This time, configure the decorator
+with a tuple of three integers for the slider’s minimum, maximum and
+step. Use the same name for the control and the function parameter so
+the widget knows where to send the selected time.
+
+Run `from ipywidgets import interact` and put
+`@interact(start=(0, 2, 1))` above `def preview(start):`. The slider
+can supply 0, 1 or 2. Have `preview` display the figure returned by
+the function you tested. If a direct call works but the slider does not, inspect
 the parameter name and value reaching the callback.
 
 (l28-pa3-self-check)=

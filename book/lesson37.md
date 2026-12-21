@@ -73,8 +73,13 @@ the most time and check that a faster version produces the same results.
 
 At the start of each 15-minute interval, measure how far the air falls
 below the setting. Apply 2 kW per degree, limited to the heater's range
-of 0 to 8 kW. Keep that power fixed during the step. Predict the power
-when the room is warmer than the requested setting.
+of 0 to 8 kW. Keep that power fixed during the step.
+
+Read `min(8, max(0, request))` from the inside out. The inner `max`
+sets a lower limit of 0. The outer `min` caps that result at 8.
+This is called **clamping** a value to a range. For a request of
+12 kW, the inner call gives 12 and the outer call gives 8. Predict
+the power when the room is warmer than the requested setting.
 
 ```{code-cell} python
 setting = 22
@@ -119,6 +124,16 @@ Two trials give different energy and cold-exposure totals. Predict the
 winner when each degree-hour costs four points. Reduce the penalty to
 one point and predict whether the same trial wins.
 :::
+
+The loop unpacks one dictionary item at a time. The first item,
+`("Cooler", (12, 3))`, gives `name` the value `"Cooler"`, `energy`
+the value 12 and `exposure` the value 3.
+
+In `max(targets, key=targets.get)`, Python passes the method itself
+as a **callback**, a function another function will call. Iterating
+over `targets` supplies the trial names. For each name, `max` calls
+`targets.get(name)` to find its score. Then `max` returns the
+winning name.
 
 ```{code-cell} python
 penalty = 4
@@ -171,6 +186,12 @@ The [Bayesian Optimization basic tour](https://bayesian-optimization.github.io/B
 shows the interface used in the notebook. Read this excerpt with
 `search` standing for the notebook function that runs one setting.
 
+Here `f=search` supplies another callback. The optimizer chooses a
+temperature from the bounds in `pbounds`, then makes a call such as
+`search(setting=21.5)` to obtain a score. The key `"setting"` must
+match the function’s parameter name because the optimizer passes
+the value by keyword.
+
 ```python
 from bayes_opt import BayesianOptimization
 
@@ -184,8 +205,7 @@ optimizer.maximize(init_points=3, n_iter=5)
 print(optimizer.max)
 ```
 
-The key `"setting"` matches the parameter in `search(setting)`. The
-search seed controls the choice of trial settings. A separate weather
+The search seed controls the choice of trial settings. A separate weather
 seed controls outdoor temperatures. `optimizer.res` holds the individual
 observations. `optimizer.max` identifies the best observed parameters
 and target in those trials.
@@ -227,7 +247,9 @@ in kWh per shift for each grid setting. The earlier search also charged
 a penalty for cold exposure. The timing exercise checks that the mean
 energy values stay the same as we change the implementation. Each
 setting runs on every shift. Each outdoor reading advances the state
-one step. Predict the number of steps and rate estimates.
+one step. Lesson 35’s fourth-order Runge–Kutta method (RK4) needs
+four rate estimates per step. Predict the number of steps and rate
+estimates.
 
 ```{code-cell} python
 settings, shifts, intervals = 8, 5, 24
@@ -242,8 +264,7 @@ Expected output
 40 960 3840
 ```
 
-Each of 40 simulated shifts uses 24 steps. Lesson 35’s fourth-order
-Runge–Kutta method (RK4) needs four rate estimates per step. Halving
+Each of 40 simulated shifts uses 24 steps. Halving
 the time step while covering the same six hours requires 48 intervals
 and 7,680 rate estimates. Doubling the number of settings as well
 would raise that count to 15,360.
@@ -257,6 +278,11 @@ weather data into numbers again. Use Python’s built-in `cProfile` to measure h
 time that repetition costs. This excerpt passes the function itself to
 `runcall` so the profiler sees the work. Calling `original_grid(...)`
 before starting the profiler would time the wrong operation.
+
+In the last line, `pstats.Stats(profile)` reads the recorded results.
+The methods chained after it shorten file paths and sort by
+**cumulative time**, which includes the work each function delegates
+to other functions. `print_stats(10)` shows the first ten entries.
 
 ```python
 import cProfile
@@ -277,8 +303,8 @@ counts to check the loop structure. Times depend on the machine.
 | `rk4_step` | 960 | 0.008 | 0.012 |
 | `parse_day` | 40 | 0.000 | 0.000 |
 
-**Total time** (`tottime`) measures the function's own work. **Cumulative
-time** (`cumtime`) includes functions it calls. The 0.012 seconds spent
+**Total time** (`tottime`) measures the function's own work. The
+`cumtime` column includes functions it calls. The 0.012 seconds spent
 inside `rk4_step` are already included in `run_day`. Adding the column
 would count that time repeatedly. A displayed 0.000 can also mean that
 a small positive time rounded to zero.
@@ -313,8 +339,11 @@ Moving `parse_day` outside the loop over settings reduces 40 calls
 to five. Compare the original list of mean energy values (`baseline`)
 with the revised list (`updated`) using the same weather, settings and
 output order. Check the list length first, then compare results using
-a tolerance justified by the reported units. The notebook uses a tight absolute tolerance because
-reusing identical inputs should leave every arithmetic operation unchanged.
+a tolerance justified by the reported units. Here `rtol=0` turns off
+the relative tolerance. With `atol=1e-9`, every pair of energy values
+must agree to within one billionth of a kWh. The notebook uses this
+tight limit because reusing identical inputs should leave every
+arithmetic operation unchanged.
 
 ```python
 assert len(baseline) == len(updated)

@@ -55,17 +55,20 @@ so a name from an earlier import cannot hide a mistake. The calls to
 | `help(tw.shorten)` | Documentation for the function, including its parameters. |
 | `if __name__ == "__main__":` | Run the indented code when this file starts the program. Skip it when another file imports the module. |
 
+A function is a value you can pass to another function. In
+`help(tw.shorten)`, the dot finds the function and `help` inspects it.
+Adding parentheses after `shorten` would run it first.
+
 Try `help(tw.shorten)` after `import textwrap as tw` in a Python terminal.
-The first two parameters are `text` and `width`. The `**kwargs` in the
-signature collects any extra keyword arguments into a dictionary.
+The first two parameters are `text` and `width`. In the definition,
+the two stars in `**kwargs` tell Python to collect extra keyword
+arguments into a dictionary. The author chose `kwargs` as its name.
 For example, passing `placeholder="..."` gives the function the entry
 `{"placeholder": "..."}` in that dictionary. At the call site, use the
 option’s name directly.
 
-Pass the function itself to `help`. In `help(tw.shorten("Hi", width=10))`,
-Python calls `shorten` first and passes its result, `"Hi"`, to `help`.
-In that case, `help` searches for a topic named `Hi`. Only the first
-form gives it the function whose signature you need.
+In `help(tw.shorten("Hi", width=10))`, Python passes the result,
+`"Hi"`, to `help`. Now `help` searches for a topic named `Hi`.
 
 (l11-review-imports)=
 ## Names created by imports
@@ -363,6 +366,12 @@ Restore the original loop. Save these **characterization tests** in
 `check_summary(summary)` passes the function itself. Each assertion
 calls that function through the parameter `summarize`.
 
+When Python first imports a file, it runs the **top-level statements**.
+In `signboard.py`, the `def` statement defines `summary` and the loop
+below it runs immediately. Even `from signboard import summary` runs
+that loop. The import names just one function for the checking script
+to use, but Python still loads the whole module.
+
 In {ref}`Live Code <browser-live>`, run the checks directly. Predict
 what the original `signboard.py` will print on the first import.
 
@@ -643,6 +652,11 @@ screens, it can keep one configured `TextWrapper` object for each screen.
 Each call to `TextWrapper(...)` creates a separate **instance**.
 Each instance remembers its own width between calls.
 
+Read `narrow.wrap(message)` in two steps. The dot finds a **method**
+on the wrapper named `narrow`. Calling that method uses the width
+stored on that particular wrapper. `wrap` returns a list of lines.
+`fill` joins the lines into one string with newline characters.
+
 :::{admonition} Browser experiment B · Two layouts, one library
 :class: experiment
 
@@ -661,8 +675,8 @@ print(wide.wrap(message))
 print(narrow.fill(message))
 ```
 
-The first two calls return lists. The third produces a single string
-containing newline characters. Printing that string displays four lines.
+The first two lists show the line breaks chosen for each width.
+Printing the string from `narrow.fill(message)` displays four lines.
 
 ```text
 ['West', 'gate', 'closed', 'today']
@@ -693,18 +707,20 @@ of that function waits for a call.
 A top-level `print`, `input` or file write also runs during import.
 If a checker imports the module to call just one function, an unexpected
 prompt can stop it before it reaches that call. Keep a standalone
-demonstration behind a **main guard**. Append these lines after the
-definitions in `notices.py`.
+demonstration behind a **main guard**.
+
+Python supplies a special variable called `__name__` in each module.
+Read it as “dunder name,” with a double underscore on each side.
+When you run `python notices.py`, its value is `"__main__"`.
+When another file imports `notices`, its value is `"notices"`.
+The guard uses that difference to decide whether to run the demonstration.
+
+Append these lines after the definitions in `notices.py`.
 
 ```python
 if __name__ == "__main__":
     print(summary("Closed: West gate"))
 ```
-
-Python sets `__name__` to `"__main__"` for the file it runs as the
-program. When another file imports `notices.py`, Python sets that
-module’s `__name__` to `"notices"` instead. The guard lets the program
-demonstrate the function while other callers decide what to print.
 
 Run these commands at the **terminal prompt** in the folder containing
 `notices.py`. With `python -c`, Python starts a fresh interpreter,

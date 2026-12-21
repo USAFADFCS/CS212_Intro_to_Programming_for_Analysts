@@ -58,6 +58,11 @@ zero, so `code[2]` selects the third character. For ticket `"A17"`,
 `third_character` returns `"7"` and `ticket_message` builds the label
 `"section 7"`.
 
+In `print(ticket_message(ticket))`, Python needs the argument before
+it can call `print`. The call to `ticket_message` in turn needs the
+result of `third_character`. If that lookup fails, trace which calls
+are still waiting for a value.
+
 | Ticket | Index 0 | Index 1 | Index 2 |
 |---|---|---|---|
 | `"A17"` | `"A"` | `"1"` | `"7"` |
@@ -287,6 +292,13 @@ on the problem.
 A delay setting is optional. If the key is absent, use 10. If the key
 exists, its text must represent an integer. Compare what the two
 functions do when the stored value is `"slow"`.
+
+Exception types form a **hierarchy**. A handler matches the named
+type and its more specific types, called subclasses. `KeyError` and
+`ValueError` are both subclasses of `Exception`. That makes
+`except Exception:` broad enough to catch either failure. When
+reading a handler, check both the type it catches and the operations
+inside its `try` block.
 
 ::::{grid} 1 1 2 2
 :gutter: 3

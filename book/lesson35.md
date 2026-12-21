@@ -101,6 +101,11 @@ Predict which temperature changes faster. Divide the powers by the heat
 capacities, then estimate the change in the first quarter hour by holding
 these initial rates constant.
 
+Keep the arrays in the same order, air first and slab second.
+NumPy divides **element by element**, so `net_kw / capacity`
+calculates `1.5 / 2` for the air and `-1 / 8` for the slab.
+Multiplying by the single value `dt` uses that duration for both.
+
 ```{code-cell} python
 import numpy as np
 
@@ -176,6 +181,10 @@ rate at the start of the interval. Its update is
 Hold the heater at 4 kW and the outdoors at 4 °C for one hour. Predict
 whether the fourth interval warms the air as much as the first.
 
+In the update `air, slab = ...`, Python evaluates both expressions
+on the right before assigning either new value. Each step uses the
+same starting temperatures for both rates.
+
 ```{code-cell} python
 air, slab = 18.0, 20.0
 dt = 0.25
@@ -226,6 +235,17 @@ gives each midpoint estimate twice the weight of an endpoint estimate.
 The weights sum to six. See the [MIT notes on Runge–Kutta methods](https://web.mit.edu/10.001/Web/Course_Notes/Differential_Equations_Notes/node5.html)
 for the formula. Here `k1` through `k4` are rates, so the update
 multiplies their weighted average by `dt` once.
+
+In the code, `slope` is a **nested function** defined inside `step`.
+Each call to `slope(state)` gets a trial pair of temperatures.
+When Python looks up `outdoor`, it finds that parameter in the
+enclosing call to `step`. This is why the four trials can use different
+indoor temperatures while all four use the same outdoor reading.
+
+Trace the first midpoint for the air. With `k1` giving 0.75 °C/h,
+`start + dt * k1 / 2` uses `18 + 0.25 * 0.75 / 2`, or 18.09375 °C.
+The call that computes `k2` uses this estimate to recalculate heat
+flow. Only the final weighted update advances the simulation clock.
 
 :::{admonition} Browser experiment B · Carry a warm interval forward
 :class: experiment

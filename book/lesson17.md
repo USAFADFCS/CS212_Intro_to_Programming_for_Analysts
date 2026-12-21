@@ -30,6 +30,11 @@ After the review, open HW4 in VS Code. Select your course interpreter,
 open a new terminal and run these commands. If you installed this version
 of NumPy in Lesson 4, pip will reuse it.
 
+The second command runs a short Python program. It imports pandas
+under the name `pd` and reads `pd.__version__`. Like a module’s
+`__name__`, this is an attribute containing text. You can read it
+without calling a method.
+
 ```sh
 python -m pip install numpy==2.4.6 pandas==2.2.3
 python -c "import pandas as pd; print(pd.__version__)"
@@ -169,6 +174,12 @@ Inspect a new file in three steps.
 3. **Check the measurements.** Read `dtypes` and count missing entries.
    An empty field can change how pandas stores the entire column.
 
+Read `exhibits["visitors"].isna().sum()` from left to right. The
+brackets select one column. The method `isna()` produces a flag for
+each row. The final `sum()` counts the true flags. Each step acts
+on the result of the previous step, so the sum counts missing entries
+even though the original column contains visitor numbers.
+
 :::{admonition} Browser experiment A · Inspect a missing observation
 :class: experiment
 
@@ -234,8 +245,11 @@ such as `18.7` would silently discard the fraction.
 ### Select a column or a table
 
 Append either snippet to experiment A. Both select the same three
-gallery names from `exhibits`. Predict the shape with one pair of
-brackets and then with two.
+gallery names from `exhibits`. The outer brackets tell pandas to make
+a selection. In `exhibits["gallery"]`, you supply one label. In
+`exhibits[["gallery"]]`, the inner brackets build a list of labels.
+Think of `columns = ["gallery"]` followed by `exhibits[columns]`.
+Predict what happens to the number of dimensions in each result.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -263,7 +277,7 @@ print(table.columns.tolist())
 # ['gallery']
 ```
 
-The inner brackets make a list of labels. Selecting that list keeps both dimensions.
+A list of labels keeps the column axis, even with just one column.
 :::
 ::::
 
@@ -689,9 +703,10 @@ display order. A test that only counts the selected rows could miss
 a swap.
 
 Read the three fees first. B and C qualify. Predict the order of those
-IDs after the reversal. The first method keeps the labels on the
-mask. The second calls `to_numpy()` to get just the flags in their
-original order.
+IDs after the reversal. In `fees.iloc[::-1]`, the slice takes every
+row with a step of `-1`, starting at the end. Each value travels with
+its ID. The first selection keeps the labels on the mask. The second
+calls `to_numpy()` to get just the flags in their original order.
 
 ```{code-cell} python
 import pandas as pd

@@ -167,6 +167,11 @@ route for `east` and a second route, Elm then Hill, for `west`. A transfer map n
 each shared stop just once. Predict which names the routes share
 and which occur only on the eastbound route.
 
+The types of the operands determine what an operator does. With
+numbers, `-` subtracts. With sets, `east - west` keeps the members of
+`east` missing from `west`. The expression `east & west` keeps the
+members shared by both. Each expression produces a new set.
+
 ```python
 stops = ["Oak", "Elm", "Oak", "Ash"]
 east = set(stops)
@@ -477,6 +482,11 @@ Cedar has the fewest minutes on board, yet Pine wins after transfers.
 Keep the route name attached to its score in a tuple such as
 `(23, "Cedar")` so that replacing the candidate updates both values.
 
+Before the first valid trip, `best` is `None`. How can the program
+safely read `best[0]`? In `best is None or minutes < best[0]`, Python
+stops as soon as the left side is true. This **short-circuit** rule
+means the right side runs only when there is a tuple to inspect.
+
 :::{admonition} Browser experiment B · Compare complete trips
 :class: experiment
 
@@ -511,9 +521,10 @@ Three decisions make that result reliable.
 | 5–6 | Skip a route with no rides. | With zero rides, `len(rides) - 1` is −1. At three minutes per transfer, an impossible trip would win with −3 minutes. |
 | 11–12 | Replace the candidate on the first valid trip or a strictly shorter one. | With `<=` a later tie would replace the earlier winner. |
 
-On the first valid trip, `best is None` is true. Python short-circuits
-the `or`, so it never tries to evaluate `best[0]` on `None`. If every
-route is empty, line 14 prints `quickest None`.
+Try reversing the two conditions on line 11. The first valid trip
+now raises `TypeError` because Python tries to read `best[0]` while
+`best` is still `None`. Restore the original order. If every route
+is empty, line 14 prints `quickest None`.
 
 With `transfer = 1`, Cedar and Birch each take 19 minutes. Dictionaries
 iterate in insertion order, so Cedar appears first here. Change `<` to
@@ -529,8 +540,12 @@ three trips in order**, with the quickest first.
 Each trip is still a `(minutes, route_name)` tuple. Python compares
 the times first and uses the names to break a tie.
 To preserve the original order of equally fast trips, supply a **sort
-key** that returns just the minutes. Python calls the key function once
-per record. Predict whether Cedar or Birch comes first in each result.
+key** that returns just the minutes.
+
+Read `key=duration` as “give `sorted` the function to call on each
+trip.” Python calls it once per record. For `(19, "Cedar")`, it uses
+`19` for comparisons and keeps the complete tuple in the result.
+Predict whether Cedar or Birch comes first in each result.
 
 ```{code-cell} python
 def duration(trip):
@@ -556,10 +571,8 @@ Expected output
 The second result agrees with experiment B’s strict `<` comparison.
 Both give priority to the first trip listed when times tie.
 
-Pass `duration` itself so `sorted` can supply each trip. Writing
-`key=duration()` would call the function immediately without an
-argument and raise `TypeError`. The result still contains complete
-tuples, so each name stays attached to its travel time.
+Writing `key=duration()` would call the function immediately without
+a trip and raise `TypeError` before sorting could begin.
 
 Lower Pine’s time to 15. Both calls now put Pine first. Change the
 return expression in `duration` to `trip[1]`. The first call still

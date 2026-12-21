@@ -102,6 +102,13 @@ Once the input meaning is settled, put the reusable calculation in
 values are explicit, so the function works in a new Python session
 without rerunning the exploration.
 
+Read the type hints as part of the agreement between teammates.
+`route_mi: int` says to pass an integer, and `-> int` describes
+the result. A negative trip distance is also an integer. Python
+does not enforce the hints or check the units, so the input code must
+verify that the input represents a nonnegative **round trip** in miles
+before calling the calculation.
+
 <!-- module: studio33/dispatch.py -->
 
 ```python

@@ -220,6 +220,11 @@ the same inputs. Run each in its own notebook cell after the
 Recall the {ref}`decorator rule from Lesson 15 <l15-decorators>`.
 Python applies the decorator when it defines the function. The
 decorator’s return value determines what the name means afterward.
+Read `@interact` above `def show_b(...)` as if Python defined the
+function, then ran `show_b = interact(show_b)`. The right side passes
+the function itself to the decorator. The left side keeps whatever
+the decorator returns. This is why the two names below can end up
+referring to different kinds of objects.
 
 In `def show_b(per_seat=False):`, `False` is the **default value** for
 the `per_seat` parameter.
@@ -309,6 +314,12 @@ the **value**.
 The first item from `rooms.items()` is `("A", (84, 60))`. The loop
 unpacks the outer pair into a room name and its data. The parentheses
 around `visitors, seats` unpack that inner pair into 84 and 60.
+
+Inside the loop, `else` belongs to the `try` statement. If `measure`
+raises `ValueError`, the handler prints the error for that room. If
+the call finishes normally, `else` prints the value and its units.
+The loop can continue to the next room in either case.
+
 Look for the initial report before you touch the dropdown.
 
 ```python
@@ -402,6 +413,10 @@ Each click advances from that page. The dictionary below holds the
 current page between calls. Predict the page after advancing by two
 and then by one.
 
+The assignment `state["page"] += step` changes an entry in an
+existing dictionary. The name `state` still refers to the same object
+outside the function. Each call can read the page left by the last call.
+
 ```{code-cell} python
 state = {"page": 1}
 
@@ -451,6 +466,11 @@ Run the {ref}`gallery setup cell <gallery-setup>` first. Use the
 The callback needs only `change["new"]`. It uses that value for both
 the bar heights and the axis title, so the numbers and units agree.
 
+In `with output:`, the widget acts as a **context manager**. It
+collects the text and figures displayed inside the indented block.
+When the block ends, Python restores the previous destination for
+output. The widget keeps the latest report visible.
+
 ```python
 import ipywidgets as widgets
 import plotly.express as px
@@ -499,10 +519,10 @@ Follow the two sequences passed to `px.bar`. The expression
 `rooms.values()` in that same order. In ratio mode, it builds
 `[1.4, 2.0]`. Reversing only the heights would assign B's result to A.
 
-The `with` statement uses the same context manager pattern as
-`with open(...)`. Here the context directs everything printed or
-displayed inside the block to the output widget. The last line calls
-`update` with just `"new"` because no earlier choice exists yet.
+The last line passes `update` a dictionary with just one key,
+`"new"`, holding the current choice. Registering a callback with
+`observe` sets up future notifications. The program requests the
+first drawing itself because the user has yet to change the selection.
 
 **Try a change without a click.** Start with the visitors chart. In a
 new cell, run `selector.value = "ratio"`. The result is the same as

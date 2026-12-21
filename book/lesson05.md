@@ -161,6 +161,11 @@ A report keeps readings of at least 10, then subtracts 2 from each
 reading it keeps. Follow the input `10` through both versions. Pay
 attention to when each version tests the value.
 
+A **list comprehension** builds a new list by spelling out what to
+produce for each item. Read the `for` clause first to find the next
+item, then check the trailing `if`. When the condition is true, Python
+evaluates the expression at the front and adds its value to the list.
+
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -194,9 +199,6 @@ adjusted = [
 <code>[<span class="syntax-result">reading - 2</span> <span class="syntax-iterate">for reading in readings</span> <span class="syntax-select">if reading &gt;= 10</span>]</code>
 <div class="syntax-key"><span class="syntax-result">result expression</span><span class="syntax-iterate">source and binding</span><span class="syntax-select">selection rule</span></div>
 </div>
-
-Read the `for` clause first. For each item, evaluate the `if` condition.
-Only when it succeeds does Python evaluate the expression at the front.
 
 | Original reading | Passes `reading >= 10` | Result so far |
 |---|---|---|
@@ -343,7 +345,10 @@ keep the default start of 0.
 A station reports the **first reading above 25**. The program should
 print `No match` only after checking every reading. With `[18, 29]`,
 18 fails the test, but the search can still succeed on the next pass.
-Compare how each version records success.
+The first version uses a Boolean variable called a **flag** to
+remember whether it found a match. The second uses a **loop `else`**.
+The indentation ties this `else` to `for`. It runs once if the loop
+runs out of items. A `break` skips it, even on the last item.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -381,7 +386,7 @@ else:
 
 Both versions print only `High: 29`. On the left, `found = True`
 records success and prevents the message after the loop. On the
-right, `break` skips the loop's `else` even on the last item.
+right, the match on 29 triggers `break`.
 
 The **indentation** of `else` determines when the message appears.
 Aligned with `if`, the `else` would report a failure for 18 before
@@ -657,6 +662,11 @@ Both versions use `people = [23, 16, 12, 19]` and `seats = [20, 16, 15, 17]`.
 Position 0 in both lists describes A, position 1 describes B, and so on.
 In the array version, `np` is the usual alias for NumPy.
 
+In {ref}`Lesson 4 <l04-arrays>` a comparison produced a
+**Boolean mask**. Here we use that mask as an index. The expression
+`gaps[over]` keeps each value whose matching flag is `True`, in the
+original order. The result can be shorter than the input.
+
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -689,11 +699,6 @@ total = extra.sum()
 The loop uses `if` to decide whether to add each difference.
 NumPy subtracts the two arrays **element by element**. For room C,
 the subtraction at index 2 gives `12 - 15`, or `-3`.
-
-In {ref}`Lesson 4 <l04-arrays>` a comparison produced a
-**Boolean mask**. Here we use that mask as an index. The expression
-`gaps[over]` keeps each value whose matching flag is `True`, in the
-original order. The result can be shorter than the input.
 
 | Expression | Values | What one position represents |
 |---|---|---|

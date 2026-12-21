@@ -191,6 +191,11 @@ its result. The test needs to choose its own inputs.
 
 ### Run the same tests before and after a repair
 
+Watch the colon in the two implementations. `text[-2]` asks for the
+second-to-last character. `text[-2:]` asks for a slice from that
+position through the end. If the string has only one character, the
+index is out of range and the slice keeps the available character.
+
 :::{admonition} Browser experiment B · Follow the first failure
 :class: experiment
 
@@ -235,9 +240,16 @@ pass. Leave failures uncaught in your tests so the checker can report them.
 
 ### Read the callable type in practice
 
-Read the return type of **each function** in the test header.
-Here `candidate` should return a string. The test `check_tail`
-checks that string and returns `None` when it finishes.
+There are **two functions** to keep track of in this header.
+The import gives you `Callable`, a type hint describing an object
+you can call. Read `Callable[[str], str]` from the inside out.
+The inner `[str]` lists the argument types. Here the test will pass
+one string to `candidate`. The `str` after the comma is the expected
+return type of `candidate`.
+
+The final `-> None` belongs to `check_tail` itself. When the
+assertions pass, the test reaches the end of its body and Python
+returns `None` to its caller.
 
 ```python
 from collections.abc import Callable
@@ -246,10 +258,6 @@ def check_tail(candidate: Callable[[str], str]) -> None:
     assert candidate("tool") == "ol"
     assert candidate("x") == "x"
 ```
-
-The import makes the type name `Callable` available. In the header,
-the inner brackets list the types of the arguments that the test
-will supply.
 
 <div class="syntax-strip" role="group" aria-label="The supplied function takes one string and returns a string. The test itself returns None.">
 <code>def check_tail(candidate: Callable[<span class="syntax-iterate">[str]</span>, <span class="syntax-result">str</span>]) <span class="syntax-select">-&gt; None</span>:</code>
@@ -422,6 +430,10 @@ same width, your loop bounds have to enforce that rule.
 A maximum depends on which observations the requirement includes. In
 this example, the starting observation counts and each update supplies
 a new observed value. An empty list of updates still leaves one observation.
+
+For the display, `[start]` makes a one-item list. The `+` in
+`[start] + updates` joins the two lists into a new list. The loop
+still visits only the items in `updates`.
 
 :::{admonition} Browser experiment C · Initial state is evidence too
 :class: experiment

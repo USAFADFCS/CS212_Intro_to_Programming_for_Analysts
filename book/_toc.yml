@@ -27,9 +27,9 @@ parts:
       - file: lesson16
       - file: lesson17
       - file: lesson18
+      - file: lesson19
   - caption: Block 3 · Programming with data
     chapters:
-      - file: lesson19
       - file: lesson20
       - file: lesson21
       - file: lesson22
@@ -40,9 +40,9 @@ parts:
       - file: lesson27
       - file: lesson28
       - file: lesson29
-      - file: lesson30
   - caption: Block 4 · Programming in analytical domains
     chapters:
+      - file: lesson30
       - file: lesson31
       - file: lesson32
       - file: lesson33
@@ -51,8 +51,8 @@ parts:
       - file: lesson36
       - file: lesson37
       - file: lesson38
-      - file: lesson39
   - caption: Block 5 · Final project integration
     chapters:
+      - file: lesson39
       - file: lesson40
       - file: lesson41

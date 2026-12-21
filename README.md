@@ -7,10 +7,10 @@ USAFA · Department of Computer and Cyber Sciences · ESCS CS212 Team
 | Block | Lessons |
 |---|---|
 | [Programming foundations](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson01.html) | 1–10 |
-| [Software development](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson11.html) | 11–18 |
-| [Programming with data](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson19.html) | 19–30 |
-| [Programming in analytical domains](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson31.html) | 31–39 |
-| [Final project integration](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson40.html) | 40–41 |
+| [Software development](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson11.html) | 11–19 |
+| [Programming with data](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson20.html) | 20–29 |
+| [Programming in analytical domains](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson30.html) | 30–38 |
+| [Final project integration](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson39.html) | 39–41 |
 
 Use the rocket menu on a lesson with runnable examples to try Live Code.
 For practice and submissions, use the repositories your instructor assigns.

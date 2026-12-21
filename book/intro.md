@@ -38,12 +38,12 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [16 · Design and refactoring](lesson16.ipynb) | Extract a shared rule and verify its callers | Check 4 |
 | [17 · DataFrames and selection](lesson17.ipynb) | Distinguish labels, positions, and masks | PEX1 code review, complete HW4 |
 | [18 · Integration and PA2 preparation](lesson18.ipynb) | Read a diff, repair an interface, and rehearse | HW4 due before class |
+| [19 · Programming Assessment 2](lesson19.md) | Testable content and assessment workflow | PA2, then PEX2 release |
 
 ## Block 3 · Programming with data
 
 | Lesson | Focus | Bring or finish |
 |---|---|---|
-| [19 · Programming Assessment 2](lesson19.md) | Testable content and assessment workflow | PA2, then PEX2 release |
 | [20 · Transform and aggregate](lesson20.ipynb) | Compare observations and grouped summaries | Open HW5 and your first local notebook |
 | [21 · Combine data](lesson21.ipynb) | Trace unmatched records and repeated keys | PEX2 checkpoint |
 | [22 · Validate data](lesson22.ipynb) | Write rules and verify corrections | Finish HW5 and PEX2 |
@@ -54,12 +54,12 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [27 · Pipeline tests](lesson27.ipynb) | Design fixtures and locate a failure | Finish HW6 |
 | [28 · Data programming studio](lesson28.ipynb) | Rehearse the PA3 workflow | HW6 due before class |
 | [29 · Programming Assessment 3](lesson29.md) | Testable content and assessment workflow | PA3, then PEX3 release |
-| [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice, PEX3 checkpoint at L31 |
 
 ## Block 4 · Programming in analytical domains
 
 | Lesson | Focus | Bring or finish |
 |---|---|---|
+| [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice, PEX3 checkpoint at L31 |
 | [31 · SQL and clustering](lesson31.ipynb) | Summarize fleet records and group similar vehicles | PEX3 checkpoint, local HW6 notebook |
 | [32 · Prediction](lesson32.ipynb) | Detect overfitting and classify low returns | Finish PEX3 |
 | [33 · Project design](lesson33.md) | Connect a user decision to testable components | PEX3 due before class, project kickoff |
@@ -68,12 +68,12 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [36 · Optimization](lesson36.ipynb) | Compare greedy and optimal officer assignments | Project checkpoint |
 | [37 · Search and profiling](lesson37.ipynb) | Tune a simulator and measure runtime | Prepare for the GR |
 | [38 · Graded Review](lesson38.md) | Cumulative scope and preparation | Controlled GR |
-| [39 · Project integration](lesson39.md) | Test the integrated project on an unfamiliar case | Prepare for the demonstration |
 
 ## Block 5 · Final project integration
 
 | Lesson | Focus | Bring or finish |
 |---|---|---|
+| [39 · Project integration](lesson39.md) | Test the integrated project on an unfamiliar case | Prepare for the demonstration |
 | [40 · Project rehearsal](lesson40.md) | Reproduce a decision from a clean start | Team repository and ungraded rehearsal |
 | [41 · Presentations and synthesis](lesson41.md) | Demonstrate and defend a recommendation | Final project due before class, then presentations |
 

@@ -106,6 +106,12 @@ zero. Including a pass and a pending inspection makes the fractions
 differ. An all-pending input checks a separate rule. The absence of a
 completed inspection must produce `None`, even though the pass count is zero.
 
+Read the Boolean mask in two ways. When you **count**, `.sum()` adds
+one for each `True` and zero for each `False`. When you **decide**
+whether division is safe, `.any()` asks if there is at least one `True`.
+Python checks the condition in `a if condition else b` first and
+evaluates only the selected expression.
+
 :::{admonition} Browser experiment A · Vary the number of completed inspections
 :class: experiment
 
@@ -259,6 +265,14 @@ expected table and the actual table, both can contain the same mistake.
 
 ### Inspect a failure field by field
 
+`assert` needs one truth value. With matching labels, comparing two
+DataFrames with `==` produces a table of answers, one per cell. Asking
+Python to treat that table as one decision raises an error.
+`actual.equals(expected)` gives one Boolean. To locate a mismatch,
+call `pd.testing.assert_frame_equal` directly. It raises an assertion
+error on a mismatch and returns `None` on success, so putting `assert`
+in front of it would fail even on matching frames.
+
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -313,12 +327,6 @@ because it allows different column types. Removing `check_dtype=False`
 restores the type check and exposes the difference. Keep the default
 when the caller requires integer counts.
 
-**Common pitfall** · `actual == expected` compares individual cells when
-labels align. Passing that resulting table to `assert` asks pandas for
-a single truth value and raises an error. Use `.equals` when you need
-a Boolean or `assert_frame_equal` when you need to locate a mismatch.
-Call the latter directly. It returns `None` on success.
-
 [pandas · Comparing DataFrames in tests](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.testing.assert_frame_equal.html)
 
 ### Keep the schema when no rows remain
@@ -359,6 +367,12 @@ of the number of rows alone cannot tell whether a reading is present.
 An instrument reports two intervals in seconds. Their sum should agree
 with an independent timer. Predict whether strict equality will work
 for the decimal fractions in this example.
+
+A decimal like `0.1` repeats when written in binary, much as one third
+repeats in decimal. Python stores a nearby value in a `float`. The
+rounding in a sum can differ slightly from the rounding in the value
+you compare it with. `math.isclose` checks whether the difference lies
+within an allowed tolerance.
 
 ```{code-cell} python
 from math import isclose
@@ -454,6 +468,11 @@ clear policy. When the keys violate the declared relationship,
 pandas raises `MergeError`. The name `pd.errors.MergeError` identifies
 that exception class inside the pandas `errors` module. In a scratch
 file called `test_inspectors.py`, try the following example.
+
+The tests expect two kinds of success. In the first, the function
+returns a table you can inspect. In the second, `with pytest.raises(...)`
+asks pytest to watch the indented call for a specific exception.
+Returning a table from that call would fail the test.
 
 ```python
 import pandas as pd

@@ -77,8 +77,10 @@ turn `-1` into `1` and the report would incorrectly accept the vehicle.
 
 The data reader uses `None` for an unknown range. With the original
 code, `range_status(None, 26)` passes `None` into the subtraction in
-`dispatch.py`. Python raises `TypeError` because it cannot subtract
-an integer from `None`.
+`dispatch.py`. The annotation `remaining_mi: int` describes what the
+function expects. Python still enters the function when the caller
+passes `None`. The subtraction raises `TypeError` because Python
+cannot subtract an integer from `None`.
 
 A reported range of zero has a different meaning. The vehicle has no
 estimated miles available. For a 26-mile route and a 10-mile reserve,
@@ -114,6 +116,12 @@ The report decides which message to display. Let it handle a missing
 estimate before calling the numeric function. Keep `range_margin()`
 available to other callers that already supply distances.
 
+Read `int | None` as “an integer or `None`.” This **union type**
+documents both accepted inputs. The caller still supplies the
+argument on every call. The runtime check `remaining_mi is None`
+identifies the missing value. In that case the report returns early.
+A measured range of zero still reaches the calculation.
+
 Replace `range_status()` in `report.py`, keeping its import.
 
 ```python
@@ -127,9 +135,7 @@ def range_status(remaining_mi: int | None, route_mi: int) -> str:
     return "Meets reserve"
 ```
 
-The type hint `int | None` records the two accepted kinds of input.
-The `is None` check handles the missing value at runtime. All three
-tests now pass. Changing the check to `if not remaining_mi:` would
+All three tests now pass. Changing the check to `if not remaining_mi:` would
 send both `None` and `0` to the warning branch. The measured-zero test
 would fail even though the new warning still worked.
 

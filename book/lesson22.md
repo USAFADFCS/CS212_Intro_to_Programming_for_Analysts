@@ -40,6 +40,12 @@ check combines those decisions into one truth value. Here `s` is a
 Series of readings, and `bad` and `good` are Boolean Series with one
 `True` or `False` per row.
 
+Each Boolean Series is a **mask**. Use `&` to require both conditions
+at the same row and `~` to reverse each flag. Put parentheses around
+each comparison before combining them. Python’s `and` would ask for
+one truth value for the whole Series. Pandas raises an error because
+“any row passes” and “every row passes” can give different answers.
+
 | Expression | Result | Meaning of `True` |
 |---|---|---|
 | `s.isna()` | Boolean Series | The entry is missing. |
@@ -62,6 +68,11 @@ Start with two temperature sensors. A row can be incomplete even
 when both columns contain some readings. Decide whether you need
 one answer per sensor or one per sample.
 
+For `.any()`, the **axis** tells pandas which labels to combine.
+`axis=0` goes down the rows of each sensor column and leaves one
+answer per sensor. `axis=1` goes across the columns of each sample
+row and leaves one answer per sample.
+
 ```python
 import pandas as pd
 
@@ -77,8 +88,7 @@ print(gaps.any(axis=1).to_dict())
 | 73 | False | True | True |
 | **Down each column · `axis=0`** | **False** | **True** | |
 
-The axis names the dimension the operation combines. Line 5 combines
-the rows, leaving the column labels in `{'A': False, 'B': True}`.
+Line 5 combines the rows, leaving the column labels in `{'A': False, 'B': True}`.
 Line 6 combines the columns, leaving the sample IDs in
 `{71: False, 73: True}`. With `.all(axis=1)` on the same flags,
 both samples give `False`. Even sample 73 has a reading from sensor A.
@@ -121,6 +131,10 @@ separate so a failure identifies the rule that was broken.
 
 Let `raw` be a Series of the original entries, indexed by sample ID.
 Choose how `pd.to_numeric` should handle a value like `"OFF"`.
+With `errors="coerce"`, pandas marks an unreadable value as missing.
+To find conversion failures, test the same row twice. `.notna()` on
+the original checks that a value was present. `.isna()` on the result
+checks that the value is now missing.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -185,7 +199,9 @@ receives before classifying them.
 
 A lab controller uses two phase codes, A and B. The technician wants
 to find unexpected labels in one report and examine missing codes
-separately. Predict which entries pass both conditions on line 4.
+separately. Read `~phase.isin(["A", "B"])` as “outside the allowed
+set.” The `~` flips each membership flag. Predict which entries pass
+both conditions on line 4.
 
 ```{code-cell} python
 import pandas as pd
@@ -200,8 +216,8 @@ Expected output
 ['Q']
 ```
 
-On line 4, `~` inverts each membership decision. The `&` combines
-that result with the test for a recorded value.
+On line 4, `&` selects a code only when it was recorded and falls
+outside the allowed set.
 
 | Entry | Present | Outside A and B | Flagged in this report |
 |---|---|---|---|
@@ -304,8 +320,9 @@ create a tie.
 
 Read `list("ABCD")` as `["A", "B", "C", "D"]`. The Series uses these
 letters as labels. On the last line, `.empty` is an attribute that
-tells whether the Series has zero entries. The conditional expression
-calls `.idxmin()` only when there is at least one distance to compare.
+tells whether the Series has zero entries. `.idxmin()` finds the row
+label of the smallest value. Python checks `not distance.empty` first
+and only calls `.idxmin()` if there is a distance to compare.
 
 ```{code-cell} python
 import pandas as pd

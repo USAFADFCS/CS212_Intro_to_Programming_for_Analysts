@@ -157,6 +157,11 @@ The station has already reported 18°C. Three more readings arrive in
 a tuple. The initial reading counts, so the first row of the trace starts
 at 1. Since 18°C is the only reading so far, it is also the initial peak.
 
+The loop uses **augmented assignment** to update a running value.
+For these integers, `count += 1` means `count = count + 1`. Read the
+old count, add one and assign the result back to `count`. Similarly,
+`wait *= 2` doubles a numeric wait time.
+
 ```python
 peak = 18
 count = 1
@@ -171,11 +176,6 @@ for temp in (16, 21, 19):
 | `16` | 2 | 18 |
 | `21` | 3 | 21 |
 | `19` | 4 | 21 |
-
-For these integers, `count += 1` means `count = count + 1`.
-This is **augmented assignment**. The operator tells you how to
-combine the current value with the value on the right. For example,
-`wait *= 2` doubles a numeric wait time.
 
 The count changes on every pass. The peak changes only when the new reading
 exceeds the previous peak. After every pass, `peak` must be the highest
@@ -272,6 +272,11 @@ function you call on an object. In `source.readlines()`, the dot selects
 the method and `()` calls it. The result is a **list**, an ordered
 collection containing one string per remaining line.
 
+When Python leaves the indented block, the context manager closes the
+file, even if a read failed. A list you already read stays available.
+Look at the indentation of the `for` loop to tell whether the file
+will still be open when the loop starts.
+
 ```{code-cell} python
 with open("temps.txt") as source:
     lines = source.readlines()
@@ -283,10 +288,8 @@ print()
 print(lines)
 ```
 
-The indentation tells you how long the file stays open. On line 2,
-Python reads the file. As execution leaves the `with` block, Python
-closes it, even if an error occurs. The loop on line 4 reads from the
-saved list, so it can run again without reopening the file.
+Line 2 reads the file. By line 4 the file is closed. The loop reads
+from `lines`, so it can run again without reopening the file.
 
 By default, `print()` adds one newline at the end of each call. Here
 the keyword argument `end=""` lets each line supply its own line ending.
@@ -777,6 +780,13 @@ Compare the two commas on line 2 of `stations.csv`. The first belongs to
 the location. The second separates the location from the temperature.
 Line 1 holds the column names. Which lines should reach `float()`?
 
+A CSV reader is an **iterator**. Each call to `next(reader)` takes
+one row and advances the reader. The loop continues from that position.
+Read `for location, text in reader:` as two steps per pass. Python
+gets one row, then **unpacks** it, assigning the first field to
+`location` and the second to `text`. Each row must supply exactly two
+fields for that assignment.
+
 <!-- sample: stations.csv -->
 
 Run the cell directly in {ref}`Live Code <browser-live>`, or download
@@ -802,9 +812,9 @@ north, annex 12.5
 south 9.0
 ```
 
-- `newline=""` lets the CSV reader handle line endings.
-- `next(reader)` consumes one record. It treats the header like any other row.
-- `for location, text in reader` **unpacks** the two fields into names.
+The `newline=""` argument lets the CSV reader handle line endings.
+The reader treats the header like any other row. On the first loop pass,
+`location` holds `"north, annex"` and `text` holds `"12.5"`.
 
 Without `header = next(reader)` the first pass would try to convert
 `'celsius'` to a number. The example assumes a header is present.

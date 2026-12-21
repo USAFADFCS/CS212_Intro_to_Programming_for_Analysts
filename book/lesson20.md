@@ -59,6 +59,11 @@ the result.
 
 ### Reading a pandas expression
 
+Read a **method chain** from left to right. Each operation acts on the
+object the previous step returned. For example, `runs.groupby("station")`
+returns a `GroupBy` object that remembers which runs belong together.
+You still need to choose the measurements and what to do with them.
+
 | Syntax | How to read it |
 |---|---|
 | `report = runs.copy()` | Start a separate table for adding or changing columns. |
@@ -94,10 +99,10 @@ other runs at the same station calls for a group transformation.
 <div class="syntax-key"><span class="syntax-iterate">Which rows belong together</span><span class="syntax-select">Which values to use</span><span class="syntax-result">What to calculate</span></div>
 </div>
 
-`groupby` returns a `GroupBy` object that remembers which rows belong
-together. The brackets select a column within those groups. The last
-call does the arithmetic. Use `[["built", "usable"]]` to select two
-columns and calculate a separate total for each.
+The brackets select a column within the groups. The last call does
+the arithmetic. To total two columns, use `[["built", "usable"]]`.
+The inner brackets make a Python list of names. The outer brackets
+pass that list to pandas to select both columns.
 
 ## Notebook cells and the state of a program
 
@@ -269,8 +274,9 @@ a temporary table and leave `report` unchanged.
 A row can also depend on other rows in its group. On a load sheet,
 each package needs the maximum weight on its rack beside its own weight.
 Use `groupby` to gather packages by rack and `transform` to return the
-maximum to each package row. Predict how many rows receive rack a's
-maximum.
+maximum to each package row. In `.transform("max")`, the string
+`"max"` tells pandas which calculation to run on each group. Predict
+how many rows receive rack a's maximum.
 
 ```{code-cell} python
 import pandas as pd
@@ -313,14 +319,18 @@ needs one row per station, so combine the Mill's two runs into one
 row and keep one row for the Lathe. The `accepted` column totals the
 usable parts for each station.
 
+Read `accepted=("usable", "sum")` as a keyword argument to `.agg()`.
+Pandas uses the keyword as the new column name. The tuple pairs an
+input column with an operation. If you save the result as `report`,
+read the totals with `report["accepted"]`.
+
 <div class="syntax-strip" role="group" aria-label="Group by station, calculate the sum of usable values, name the result accepted.">
 <code>runs.groupby(<span class="syntax-iterate">"station"</span>, as_index=False).agg(<span class="syntax-result">accepted</span>=(<span class="syntax-select">"usable"</span>, "sum"))</code>
 <div class="syntax-key"><span class="syntax-iterate">group key</span><span class="syntax-result">output name</span><span class="syntax-select">input column</span></div>
 </div>
 
-Inside `.agg()`, `accepted` names the new column. The tuple to the
-right of `=` gives the input column and operation. With `as_index=False`,
-`station` remains a column. The default places it in the result index.
+With `as_index=False`, `station` remains a column. The default places
+it in the result index.
 
 | Station | Usable counts | `accepted` | Number of runs |
 |---|---|---:|---:|
@@ -487,6 +497,11 @@ flag the station for review. A rate of zero would mean something
 different. It would say that parts were built and none passed.
 
 ### Reuse a calculation for different keys
+
+The function below uses two lists for different jobs. In `groupby(key)`,
+a list like `["station", "shift"]` means rows belong together only when
+**both** labels agree. In `[["built", "usable"]]`, the list selects the
+two measurements to add within each group.
 
 :::{admonition} Browser experiment C · Change the group key
 :class: experiment

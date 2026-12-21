@@ -46,6 +46,12 @@ Both can now predict the expected result before reading an implementation.
 Start in a clean clone. If `git status` shows unfinished changes, save
 them on the branch where they belong before switching.
 
+Think of a branch name as a movable label on a commit. `git switch main`
+selects your **local** branch. The pull brings it up to date when
+Git can move that label forward without merging separate lines of work.
+This is a **fast-forward**. The `-c` in `git switch -c` creates and
+selects a new branch at the current commit.
+
 ```bash
 git status
 git switch main
@@ -53,13 +59,11 @@ git pull --ff-only
 git switch -c reserve-boundary
 ```
 
-`git pull --ff-only` advances local `main` to the shared version when
-Git can do so without combining diverging histories. If it stops because
-the histories diverged, inspect `git log --oneline --graph --all` with
-your teammate before continuing. The last command creates and selects
-the new branch. Subsequent commits move `reserve-boundary` while `main`
-stays where it was. This branch for one change is called a **feature
-branch**.
+If `git pull --ff-only` stops because the histories diverged, inspect
+`git log --oneline --graph --all` with your teammate before continuing.
+After a successful switch, both labels point to the same commit.
+Your next commit moves `reserve-boundary` while `main` stays where
+it was. This branch for one change is called a **feature branch**.
 
 ### Write the test and inspect the change
 
@@ -100,6 +104,16 @@ marks its replacement.
 In `README.md`, replace “Check the margin” with “A margin of zero
 meets the reserve.” Inspect the files you intend to share.
 
+`git diff` shows unstaged edits to tracked files. A new test file can
+be missing from that view. `git status` identifies untracked files.
+After `git add`, use `git diff --staged` to inspect the exact changes
+the next commit will include. If you edit a file again, stage the
+new edits you want to include and recheck the diff before committing.
+
+The last command publishes the branch on GitHub. The `-u` option
+records the remote branch as its **upstream**, so a later `git push`
+from `reserve-boundary` knows where to send new commits.
+
 ```bash
 python -m pytest -q
 git status
@@ -110,11 +124,8 @@ git commit -m "Accept the exact reserve and test both sides of zero"
 git push -u origin reserve-boundary
 ```
 
-`git diff` shows unstaged edits to tracked files. A new test file can
-be missing from that view. `git status` identifies untracked files and
-`git diff --staged` shows exactly what the next commit will include.
-The push publishes the branch on GitHub. The shared `main` branch still
-uses the original rule.
+After the push, a teammate can inspect your new commit on
+`reserve-boundary`. The shared `main` branch still uses the original rule.
 
 ## Review the pull request against the issue
 
@@ -152,16 +163,21 @@ about units into `main`. Both branches replaced “Check the margin”
 in `README.md`. With a clean working tree on `reserve-boundary`, bring
 the new shared commits into the feature branch.
 
+`origin/main` is your clone’s record of the shared `main` branch
+as of the last update. `git fetch origin` refreshes that record and
+leaves your files alone. `git merge origin/main` then tries to
+combine those commits with the branch you are on. Check the current
+branch first because it receives the changes.
+
 ```bash
 git fetch origin
 git merge origin/main
 git status
 ```
 
-`git fetch` updates your local view of the GitHub branches. The merge
-tries to combine the latest shared version with your feature branch.
 If Git reports a conflict, open the file it names. For this merge,
-`HEAD` means your current feature branch.
+`HEAD` marks the version on your feature branch. The line of equals
+signs separates it from the incoming version on `origin/main`.
 
 ```text
 <<<<<<< HEAD

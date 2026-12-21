@@ -59,15 +59,15 @@ The `catalog` table lists the language on each tape. Match the tape
 codes to label each recording with its language, keeping recordings
 even when the catalog has no entry.
 
+Read the call from left to right. `clips` is the **left** table because
+it appears before `.merge`. The first argument, `catalog`, is the
+**right** table. Reversing the two tables changes which records
+`how="left"` promises to keep.
+
 <div class="syntax-strip" role="group" aria-label="Use clips on the left and catalog on the right. Match by tape and keep every left row.">
 <code><span class="syntax-iterate">clips</span>.merge(<span class="syntax-select">catalog</span>, on=<span class="syntax-result">"tape"</span>, how="left")</code>
 <div class="syntax-key"><span class="syntax-iterate">left table</span><span class="syntax-select">right table</span><span class="syntax-result">matching column</span></div>
 </div>
-
-Read the call from left to right. `clips` is the **left** table because
-it appears before `.merge`. The first argument, `catalog`, is the
-**right** table. These names depend only on the order of the tables
-in the call.
 
 | Argument | Decision it controls |
 |---|---|
@@ -275,6 +275,11 @@ Now suppose the catalog has a row for K but its language is unknown.
 Filtering for a missing language will collect both K and J. The two
 cases call for different repairs.
 
+Use `indicator=True` to have pandas create a column named `_merge`.
+Read `both` as evidence that the key matched, even if a field is
+missing. `left_only` and `right_only` tell you which table supplied
+an unmatched row. Filter that column to investigate missing partners.
+
 :::{admonition} Browser experiment B · Look for a partner
 :class: experiment
 
@@ -314,6 +319,11 @@ gaps filled. Keep `_merge` until you finish diagnosing their causes.
 Use `join` to look up a field by another table's index. Use `isin`
 to check membership without copying fields. Compare the results using
 the frames `a` and `b` from the experiment.
+
+`keyed = b.set_index("tape")` gives you a copy of the catalog with K
+and R as row labels. Now `a.join(keyed, on="tape")` can look up the code from
+each row of `a` among those labels. The two rows for K use the same
+catalog entry, even though its language is missing.
 
 ::::{grid} 1 1 2 2
 :gutter: 3

@@ -38,6 +38,12 @@ kernelspec:
 
 ### Choose what to inspect
 
+The examples use {ref}`pandas 2.2.3 <setup-17>`. The name `pd` comes
+from `import pandas as pd`. Recall the double underscores in the name
+of the special method `__init__`. A **dunder** name can also hold data.
+`pd.__name__` and `pd.__version__` are module attributes containing
+strings. Read them without parentheses.
+
 | Inspection target | Tool | What the result tells you |
 |---|---|---|
 | Installed package | `pd.__name__`, `pd.__version__` | Check the module name and match the documentation version. |
@@ -46,15 +52,15 @@ kernelspec:
 | Callable object | `callable(obj)` | A callable may still require arguments. |
 | Accepted arguments | `help(codes.str.contains)` | Pass the method itself to `help` to see parameters, defaults, return type and examples. |
 
-The examples use {ref}`pandas 2.2.3 <setup-17>`. The name `pd` comes
-from `import pandas as pd`. The double underscores in `__name__` and
-`__version__` are part of the attribute names.
-
 ### Read a method chain
 
 An **accessor** gives a Series a group of operations for a particular
 kind of value. With a text column, `.str` provides string methods.
 With timestamps, `.dt` provides date and time operations.
+
+Python lets you pass a method to another function. Stop at
+`codes.str.contains` to give `help` the method itself. Add parentheses
+and arguments to run the search and get its result.
 
 | Expression | Meaning |
 |---|---|
@@ -147,6 +153,11 @@ use the standard pattern settings. With `na=None`, the default
 missing result depends on the input dtype. The inspector needs one
 Boolean decision per row. Setting `na=False` makes that rule explicit.
 
+Python passes the same three characters in `"A.1"` on every call.
+The search method decides how to interpret them. With `regex=True`,
+the dot in the pattern matches any one character except a newline
+by default. With `regex=False`, it matches only a printed dot.
+
 :::{admonition} Browser experiment A · Probe the default
 :class: experiment
 
@@ -164,9 +175,8 @@ found = codes.str.contains("A.1", case=True, na=False, regex=True)
 print(found.tolist())
 ```
 
-A dot in a regular expression matches a single character other than
-a newline by default. Both the printed dot and the letter B satisfy
-that pattern. Read each output position against one rule.
+Both the printed dot and the letter B satisfy the pattern in the
+first run. Read each output position against one rule.
 
 | Options | `"A.1"` | `"AB1"` | `"a.1"` | `None` |
 |---|---|---|---|---|
@@ -186,7 +196,9 @@ miss and the lowercase example matter.
 
 The same experiment works for a parser. Here the rule is a calendar
 date with the year first. The format codes `%Y`, `%m` and `%d` stand
-for year, month and day. Predict which row the parser will reject.
+for year, month and day. `errors="coerce"` asks the parser to mark
+invalid dates as missing so you can find them with `.isna()`. Predict
+which row the parser will reject.
 
 ```python
 import pandas as pd

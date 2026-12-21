@@ -81,8 +81,15 @@ before writing the calculation.
 
 ### Count blanks by field
 
-Start with three sessions. Count the blanks in the visits and hours
-columns separately. Predict which label `idxmax()` will return.
+Start with three sessions. Follow the shape of the data through
+`log.isna().sum()`. First, `isna()` marks each blank with `True`.
+Then `sum()` adds down each column, counting each `True` as 1.
+The resulting Series, `missing`, has one count per column. Its index
+contains the **column names**.
+
+`missing.max()` would give the largest count. `missing.idxmax()` gives
+the first index label with that count. Count the blanks in visits
+and hours separately, then predict which label will print.
 
 ```{code-cell} python
 import pandas as pd
@@ -100,11 +107,9 @@ Expected output
 hours
 ```
 
-`isna()` produces a Boolean table with the original shape. By default
-`sum()` adds down each column, counting true flags. The two counts
-are 1 and 2. `idxmax()` returns the label associated with the first
-largest count, so it returns `"hours"`. That answers which field is
-missing most often. It says nothing about which rows are usable.
+The largest count is 2, so `idxmax()` returns its label, `"hours"`.
+That answers which field is missing most often. It says nothing about
+which rows are usable.
 
 Replace the first `4` with `None`. Both columns now have two missing
 entries. The last line prints `visits` because that column appears
@@ -121,7 +126,9 @@ different sessions.
 The climbing center’s log has two scheduled periods on Sunday.
 The center was closed for one period. The other has no recorded visit
 count. Keep the original entries so you can distinguish these cases
-after numeric conversion makes both values missing.
+after numeric conversion. With `errors="coerce"`, `pd.to_numeric`
+turns unreadable text into a missing value. An existing blank also
+stays missing.
 
 :::{admonition} Browser experiment A · Look behind the dtype
 :class: experiment
@@ -260,6 +267,12 @@ discarding it.
 [pandas · Series.quantile](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.quantile.html)
 
 ### Distinguish a session from an hour
+
+When you divide two Series, pandas pairs values by **index label**.
+Here both Series have labels `0`, `1` and `2`, and label `0` means
+Friday in both. The first rate is therefore `36 / 3`. If someone
+sorted just the visit counts and reset their index, label `0` could
+pair one session’s visits with another session’s hours.
 
 :::{admonition} Browser experiment B · Compare competing measures
 :class: experiment

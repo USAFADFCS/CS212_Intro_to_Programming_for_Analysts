@@ -115,6 +115,12 @@ its job. A `Square` holds a tile. Its `draw()` returns three characters,
 so using `draw()` as a replacement for a tile’s `face()` would break the
 one-character rule. The code in the two panels works together.
 
+Read `class Star(Tile):` as “Star inherits from Tile.” When you call
+`face()` on a star, Python looks for the method on `Star` first.
+If `Star` supplies its own version, that **override** runs.
+Otherwise the search continues to `Tile`. In the other panel,
+`self.tile.face()` sends the call to the object stored in the square.
+
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -507,6 +513,9 @@ miss the difference between a shallow and a deep copy.
 
 In `show`, the square brackets build a list of characters for `join`.
 You may also see the same loop written directly inside the call.
+A **generator expression** produces values on demand. When `join`
+asks for the next character, the generator calls `face()` on the next
+tile. The generator keeps its place between requests.
 
 | With a list comprehension | With a generator expression |
 |---|---|
@@ -514,10 +523,9 @@ You may also see the same loop written directly inside the call.
 | Build the list, then pass it to `join`. | Pass an iterable that produces each character as `join` requests it. |
 
 Start with the original version of experiment B. Try the second form
-on line 9. Both produce `"AB"`
-for the original first row and `"ZB"` after the edit. A **generator
-expression** gives you one pass through its results. To see the
-difference, run these lines after the `Letter` definition in experiment B.
+on line 9. Both produce `"AB"` for the original first row and `"ZB"`
+after the edit. What happens if you ask the same generator for a
+second pass? Run these lines after the `Letter` definition in experiment B.
 
 ```python
 row = [Letter("A"), Letter("B")]
@@ -586,7 +594,13 @@ See [SWEBook §6.2.2 · Coupling and cohesion](https://www.swebook.org/chapters/
 
 A word tile displays the first letter of a lowercase English word.
 A special tile capitalizes whichever letter the base class selects.
-Predict the two faces for `"orbit"`.
+The override needs to reuse part of the original method.
+
+Inside `Capital.face`, `super().face()` starts the method search
+after `Capital`. Here that leads to `Word.face`. The same capital
+tile is still `self`, so the base method can read its word. In
+`super().face().upper()`, the last call acts on the **string**
+the base method returns. Predict the two faces for `"orbit"`.
 
 ```{code-cell} python
 class Word:
@@ -609,10 +623,8 @@ Expected output
 o O
 ```
 
-`Word.face()` selects `"o"`. For the second call, Python finds the
-override on `Capital` first. `super().face()` continues the search after
-`Capital`, reaching `Word.face` with the same instance as `self`.
-The base method selects `"o"` and the override converts it to `"O"`.
+Both tiles use `Word.face` to select `"o"`. The override on `Capital`
+then converts that string to `"O"`.
 
 Calling `self.face()` here would start the same search at `Capital`
 again. Each call would enter the override and make another call until

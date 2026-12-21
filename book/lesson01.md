@@ -16,10 +16,10 @@ kernelspec:
 <div class="l01-plan">
 <ol class="l01-blocks">
 <li><span>Lessons 1–10</span>Programming foundations</li>
-<li><span>11–18</span>Software development</li>
-<li><span>19–30</span>Programming with data</li>
-<li><span>31–39</span>Analytical applications</li>
-<li><span>40–41</span>Final project</li>
+<li><span>11–19</span>Software development</li>
+<li><span>20–29</span>Programming with data</li>
+<li><span>30–38</span>Analytical applications</li>
+<li><span>39–41</span>Final project</li>
 </ol>
 </div>
 
@@ -160,7 +160,12 @@ before changing any code.
 ### Troubleshoot your workspace
 
 **Check the interpreter path.** In the VS Code terminal, enter `python`.
-At the `>>>` prompt, type these lines. Use `exit()` to return to the shell.
+The prompt changes to `>>>`. Python now reads what you type as Python code.
+
+A **module** groups related names and operations. Here `import sys` gives
+you access to Python’s system information module. The dot in `sys.version`
+selects the value named `version` from that module. Type these lines at
+the Python prompt, then use `exit()` to return to the shell.
 
 ```python
 import sys
@@ -169,9 +174,8 @@ print(sys.version)
 print(sys.executable)
 ```
 
-`import sys` loads Python’s system information module. The dot selects a
-value from that module. Look for the version number at the start of
-`sys.version`. The second call prints the program’s path, `sys.executable`.
+Look for the version number at the start of `sys.version`. The second
+call prints the program’s path, `sys.executable`.
 Compare that path with the interpreter selected in VS Code. Two installations can have the same version and
 different packages. The browser has its own Python environment, so
 running this example there tells you about the browser.
@@ -325,6 +329,17 @@ back to the code that called it. In `trip_minutes(6, 3)`, the caller
 supplies the **arguments** `6` and `3`. The function receives them through
 its **parameters** `minutes` and `trips`.
 
+Read the `def` line as a definition. Python saves the indented body to
+run when you call the function. The **type hints** in `minutes: int`
+and `-> int` describe the expected input and result. A type hint leaves
+a text argument like `"6"` unchanged. Converting that string to a number
+takes an operation such as `int("6")`.
+
+Follow the call on the `duration` line. The `return` statement sends
+the result back to that line. In the last line, the `f` before the
+opening quote tells Python to insert the value of each expression in
+braces into the text. This is an **f-string**.
+
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:
     return minutes * trips
@@ -333,14 +348,8 @@ duration = trip_minutes(6, 3)
 print(f"Travel time: {duration} min")
 ```
 
-- `def` defines the function. The indented lines form its body. Python
-  runs those lines when the function is called.
-- The `int` annotations describe the expected inputs and result. They
-  do not convert an argument like `"6"` to an integer.
-- `return` ends the call and sends `18` back. The caller binds `duration`
-  to that value.
-- The `f` before the quotation mark creates a formatted string. Python
-  evaluates the expression in braces, giving `Travel time: 18 min`.
+The call returns `18`. Python assigns it to `duration`, so `{duration}`
+contributes `18` to the displayed line `Travel time: 18 min`.
 
 The name `duration` tells the reader what the calculation produces.
 A comment starts with `#` and can explain a choice the numbers alone
@@ -384,9 +393,17 @@ already shows the number you expected.
 
 ### Running a file versus importing it
 
-A Python file can serve as a **module** that another program loads. Here
-is a complete example saved as `travel.py`. The **main guard** is the
-line starting with `if __name__`.
+You want `travel.py` to display an example when you run it directly.
+You also want another program to import its functions without
+displaying the example. Python sets `__name__` in each module.
+Read `__name__` as “dunder name.” **Dunder** is short for **double
+underscore**. Python supplies this value for you. Running
+`python travel.py` sets `__name__` to `"__main__"`. Importing the file
+with `import travel` sets it to `"travel"`.
+
+The **main guard**, `if __name__ == "__main__":`, checks for a direct
+run. The `==` operator compares the two values. The `if` runs the
+indented sample call only when they match.
 
 ```python
 def trip_minutes(minutes, trips):
@@ -397,9 +414,8 @@ if __name__ == "__main__":
     print(trip_minutes(6, 3))
 ```
 
-Read the guard as a question about how Python started the file.
-`==` compares the two values. The `if` runs the indented call only
-when they match. A single `=` assigns a value to a name.
+The function definition is outside the guard, so Python defines
+`trip_minutes` in both cases.
 
 | When you… | What Python does |
 |---|---|
@@ -415,7 +431,14 @@ runs when the checker loads the file.
 ### Reading an unfinished function
 
 The assignment instructions show a function header with `...` in place
-of the body. The file you edit may look like this.
+of the body. In the starter file, look for a **docstring** at the
+start of the body. This triple-quoted text describes what the
+function should do.
+
+The line `raise NotImplementedError` deliberately interrupts the call
+with an **exception**. It signals to you and the checker that the
+function still needs an implementation. Any code you put after that
+line in the same block will never run.
 
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:
@@ -423,12 +446,9 @@ def trip_minutes(minutes: int, trips: int) -> int:
     raise NotImplementedError
 ```
 
-The triple-quoted text at the start of the body is the function’s
-**docstring**. It describes the result. The next line deliberately
-stops an unfinished call. Keep the header and docstring, and replace
+Keep the header and docstring. In this example, replace
 `raise NotImplementedError` with `return minutes * trips`. Now
-`trip_minutes(6, 3)` returns `18`. Code written below the `raise` would
-never run.
+`trip_minutes(6, 3)` returns `18`.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
@@ -782,6 +802,10 @@ Each **cell** contains a block of code or text. The **kernel** is the
 running Python session that keeps values between code cells. The output
 under a cell records what happened the last time you ran that cell.
 
+Cell 2 needs `limit` from Cell 1. The `try` block attempts the comparison.
+If the kernel has no name `limit`, Python raises `NameError`. The
+`except NameError` block handles that error by displaying a reminder.
+
 :::{admonition} Browser experiment B · Recalculate a 9-minute delay
 :class: experiment cutoff-pair
 
@@ -813,10 +837,11 @@ except NameError:
 | Only Cell 1 after the edit | 10 | `Late? True` from the earlier run |
 | Cell 2 again | 10 | `Late? False` |
 
-The comparison runs only when you execute Cell 2. If `limit` is missing,
-the `except NameError` clause tells you to run Cell 1. You’ll study error
-handling in Lesson 7. Before sharing a notebook, use **Restart Kernel and
-Run All** to check that the cells reproduce your results in order.
+The comparison runs only when you execute Cell 2. If `limit` still
+holds a value from an earlier run, the name exists. The error handler
+cannot tell whether that value is current. Before sharing a notebook,
+use **Restart Kernel and Run All** to check that the cells reproduce
+your results in order. You’ll study error handling in Lesson 7.
 
 ## Assignments and submission
 

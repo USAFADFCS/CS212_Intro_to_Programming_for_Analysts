@@ -56,9 +56,11 @@ a name Python makes available without an import.
 
 ### Read a function’s documentation with `help()`
 
-A **docstring** describes what a function does. Pass the function itself
-to `help()` to see its signature and documentation. For example,
-`help(isinstance)` lets you check which argument goes first.
+A function’s **signature** tells you how to call it. Its **docstring**
+describes what it does. Python lets you pass a function as an argument
+just as you can pass a number or a string. In `help(isinstance)`, the
+name `isinstance` refers to the function itself. On line 5 the parentheses
+in `isinstance(value, int)` tell Python to call it and use its result.
 
 ```{code-cell} python
 help(isinstance)
@@ -264,7 +266,9 @@ spaces and return to the previous indentation level to end the block.
 
 A station reports **degrees above a reference temperature**. At or below
 the reference, the excess is zero. Above it, the excess is the difference.
-Trace each call until it reaches its first `return`.
+A **guard clause** handles a special case at the start of a function.
+Once the guard returns a value, Python skips the rest of the function.
+Trace each call until its first `return`.
 
 ```{code-cell} python
 def degrees_above(temp: float, reference: float) -> float:
@@ -289,9 +293,7 @@ the types the caller should supply and the type the function should return.
 | `int \| float` | Either an integer or a floating-point number is acceptable. |
 
 The first call returns `0.0` on line 3. The second skips line 3 and
-returns `6.0` on line 4. This pattern is a **guard clause**. Handle a
-special case at the start of the function and return immediately. The
-remaining calculation runs only for inputs that pass the guard.
+returns `6.0` on line 4. Only the second call reaches the subtraction.
 
 Try `20.0` as the first argument. When the two values are equal,
 `<=` is true and line 3 returns `0.0`. A breakpoint there confirms which
@@ -319,8 +321,13 @@ or if its **mean temperature is at least 20°C**. Otherwise it files the
 report automatically. The station records the sum of the temperatures
 as `total` and the number of readings as `count`.
 
+For two conditions joined by `or` or `and`, Python tests the left
+condition first. If it settles the result, Python skips the second
+condition entirely. This is **short-circuit evaluation**. A true first
+condition settles `or`. A false first condition settles `and`.
+
 With no readings, `total / count` would divide by zero. Trace line 3
-from left to right to see why this program can still make a decision.
+from left to right to see whether Python reaches the division.
 
 ```{code-cell} python
 total = 0
@@ -335,8 +342,7 @@ the entire `or` expression true. **Python skips the division.** Line 4
 prints `Needs review: True`. On line 5, `not` reverses the Boolean
 value, so the program prints `File automatically: False`.
 
-This is **short-circuit evaluation**. Python stops as soon as it knows
-the result. Set `total = 44` and try `count = 2`, then `count = 3`.
+Set `total = 44` and try `count = 2`, then `count = 3`.
 Both times the first comparison is false, so the mean decides the result.
 
 | Total | Count | `count == 0` | `total / count >= 20` | `needs_review` |
@@ -531,6 +537,14 @@ a value, so Python raises `TypeError` before the body runs.
 
 Swapping the two readings leaves their mean unchanged. For a **change**
 in temperature, the sign tells you whether the air warmed or cooled.
+
+Read lines 1–3 as one function header. While the parentheses are
+open, you can spread the parameters over several lines. The vertical
+bar `|` in `int | float` forms a **union type**. Read it as “an integer
+or a floating-point number.” Here that choice applies to each input
+and to the result. The colon after the return hint marks the start
+of the body.
+
 Predict the sign of each difference before running these calls.
 
 ```{code-cell} python
@@ -543,11 +557,6 @@ def temperature_change(
 print(temperature_change(18, 23))
 print(temperature_change(18, 12))
 ```
-
-Lines 1–3 form one function header. While the parentheses are open,
-you can put parameters on separate lines. Here both parameters
-and the result allow either type in `int | float`. The colon
-after the return hint marks the start of the body.
 
 Each call gets its own local names. The first binds `initial` to 18
 and `final` to 23, so the difference is `5`. The next call starts again
@@ -602,6 +611,12 @@ A weather report needs both the mean temperature and its category.
 Like `divmod`, the function returns a single tuple. The hint
 `tuple[float, str]` says the first value is a floating-point number and
 the second is text.
+
+In `return mean, label`, the comma **packs** the two values into a
+tuple. The caller can **unpack** that tuple by placing two names on the
+left of `=`. Python matches each name to a value by position. For example,
+`quotient, remainder = divmod(9, 4)` assigns `2` to `quotient` and `1`
+to `remainder`.
 
 Before running the example, predict the label for readings of 18°C
 and 26°C. Trace the value assigned to `mean` before following the branches.

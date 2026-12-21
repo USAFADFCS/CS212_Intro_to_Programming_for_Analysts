@@ -90,6 +90,12 @@ behavior you want to protect. Give each function a different name.
 If you reuse a name, the second definition replaces the first during
 import and pytest sees only the second.
 
+You will see a test function with no call to it at the bottom of the
+file. **Pytest is the caller.** Importing the file defines the test.
+When pytest runs the test, it calls that function and reports whether
+its assertions pass. Running the file directly with Python would
+only define the functions in this example.
+
 A print shop fits eight labels on each sheet. A job with eight labels
 needs one sheet. A job with nine needs two. Try this pair of files in
 a scratch folder. The sheet calculation has a defect. Predict whether
@@ -382,8 +388,13 @@ in another.
 
 A test runner needs to know which checks to run. In this small example,
 `register` adds a function to a list so another part of the program
-can run it later. Start with the ordinary function call on the left.
-Both versions assume `register` is already defined.
+can run it later. Both versions assume `register` is already defined.
+
+A **decorator** runs when Python reaches the definition. Read
+`@register` above `def check():` as an instruction to pass the newly
+defined function to `register` and bind its return value to `check`.
+Follow the two versions below. In each, `register` gets the function
+itself. The body of `check` waits for a call.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -410,10 +421,8 @@ def check():
 :::
 ::::
 
-The `@` line applies to the definition immediately below it. Python
-passes the **function object** to `register` and saves the result under
-the name `check`. The decorator decides what to do with that function.
-It can return the original function or a different object.
+A decorator can return the original function or a different object.
+The return value determines what the name `check` means afterward.
 
 In the complete example, predict whether the first output will be
 `Checking` or the number of registered functions.
@@ -493,6 +502,12 @@ Some supplied tests need a file or a way to inspect printed output.
 A **fixture** is a resource pytest provides to a test that asks for it
 by name. In the optional example below, pytest supplies both arguments.
 There is no table of cases to write.
+
+Here `tmp_path` is a directory represented by a Python `Path` object.
+The `/` operator joins it to a filename. Building the path leaves the
+directory empty until `write_text` creates the file. The second fixture,
+`capsys`, captures text the program prints so the test can inspect it.
+Read `captured.out` as the text written to standard output.
 
 Save this as `test_notice.py` in the scratch folder and run
 `python -m pytest -q test_notice.py`.

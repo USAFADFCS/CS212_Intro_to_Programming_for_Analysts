@@ -62,14 +62,18 @@ second display selects `16`.
 A teammate proposes returning the route as a tuple instead of a list.
 Review the change by tracing how each display uses that sequence.
 
+A **diff** shows how the file changed. In the example below, `-` marks
+a removed line and `+` marks an added line. The unchanged function
+header gives you context. The new file contains just one return
+statement, the one that returns a tuple.
+
 ```diff
  def available():
 -    return [32, 16, 20]
 +    return (32, 16, 20)
 ```
 
-The minus line shows the old return statement. The plus line replaces
-it. The unchanged line identifies `available` as the function to search
+The unchanged line identifies `available` as the function to search
 for elsewhere in the project. A caller in another file may be affected
 even if it never appears in this diff.
 
@@ -373,6 +377,12 @@ fields. A **data class** can save the author from writing a repetitive
 initializer. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
 also applies to a class. Python passes the newly defined class to the
 decorator, which adds methods such as `__init__`.
+
+Read `stop: str` and `minute: int` as field declarations. The generated
+initializer accepts the values in that order. The decorator also adds
+`__eq__`, the dunder method Python calls for `==`. For two `StopTime`
+objects it compares the corresponding fields. Predict what happens
+when you construct two separate records with matching values.
 
 ```python
 from dataclasses import dataclass

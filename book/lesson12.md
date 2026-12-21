@@ -41,6 +41,26 @@ you checked for each call.
 | **Alias** | A second name for the same object | After `selected = red`, either name reaches the same pen. |
 | **Invariant** | A condition that holds after initialization and after each operation | For a pen starting at zero, total distance is at least the absolute value of its position. |
 
+### How Python calls dunder methods
+
+**Dunder** is short for **double underscore**. Read `__init__` as
+“dunder init.” There are two underscores on each side of the name.
+In Lesson 11, `__name__` stored a module’s name. Here, `__init__` and
+`__str__` are **special methods** that let a class define how its
+objects respond to familiar Python operations.
+
+Python calls these methods **implicitly**. You write the operation,
+and Python calls the corresponding method for you.
+
+- **Create a pen.** When you write `red = Pen("red")`, Python creates a
+  pen and calls `__init__` to set its color and starting distance.
+- **Display a brush.** Later in this lesson, `print(brush)` uses
+  `__str__` to get the text to display. The method returns a string
+  and `print` displays it.
+
+A call like `red.draw(-6)` is **explicit**. You name the method
+`draw` yourself. Look for both kinds of calls in the first `Pen` example.
+
 ### Class syntax and special methods
 
 | Syntax | How to read it |
@@ -55,12 +75,14 @@ you checked for each call.
 | `blue.style = "dotted"` | Give this instance its own setting. |
 | `type(red) is Pen` | Check whether the exact class of `red` is `Pen`. |
 | `selected is red` | Check whether both names refer to the very same object. |
-| `def __str__(self):` | Return a string describing the current object for `str(pen)` and `print(pen)`. |
+| `def __str__(self):` | Return a string describing the current object for `str(brush)` and `print(brush)`. |
 
 `class`, `def` and `is` are Python keywords. `self` is a parameter
-name by convention. Names such as `__init__` and `__str__` have two
-underscores on each side because Python recognizes those exact spellings
-for particular operations.
+name by convention. Python recognizes the exact spelling of each special
+method. If you write `_init_` with only one underscore on each side,
+Python treats it as an ordinary method. In the first example,
+`Pen("red")` would then raise `TypeError` because the class has no
+initializer that accepts a color.
 
 ## Choosing a representation
 
@@ -124,8 +146,10 @@ red.draw(-6)
 print(red.distance)
 ```
 
-Calling `Pen("red")` sets the initial distance. Calling `red.draw(-6)`
-updates that particular pen.
+`Pen("red")` calls `__init__` implicitly and sets the distance to 0.
+The explicit call `red.draw(-6)` adds 6. The last line prints the
+integer `red.distance`, so Python never needs to convert the pen
+itself to text.
 :::
 ::::
 
@@ -538,8 +562,12 @@ True Brush 5 px
 False Brush 5 px
 ```
 
-Both `print(brush)` and `str(brush)` use `__str__` to read the current
-width. The first request stores 5. The second returns `False` **before**
+`brush = Brush()` implicitly calls `__init__` to set the width to 3.
+The first `print(brush)` implicitly calls `__str__`, which returns
+`"Brush 3 px"`. In the loop, you call `resize` explicitly and
+`str(brush)` uses `__str__` to read the updated width.
+
+The first request stores 5. The second returns `False` **before**
 the assignment, so the brush still reports 5. Change the second request
 from 0 to 1 and the last line becomes `True Brush 1 px`. One pixel is the
 smallest valid width.

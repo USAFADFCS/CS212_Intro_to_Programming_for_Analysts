@@ -135,8 +135,12 @@ contract when displaying the result is part of its job.
 
 A **global** name belongs to a module. A **local** name belongs to a
 function call. A local parameter can have the same spelling as a global
-name. Predict the value of `rate` inside `scale` and again after the
-call returns.
+name. Within the function, Python finds the local parameter first.
+This is called **shadowing**. The global name keeps its own value.
+
+In `scale(3, rate=2)`, the keyword argument `rate=2` gives a value to
+the parameter for this call. Predict the value of `rate` inside `scale`
+and again after the call returns.
 
 ```{code-cell} python
 rate = 7
@@ -148,9 +152,8 @@ print(scale(3, rate=2))
 print(rate)
 ```
 
-In `scale(3, rate=2)`, the keyword argument gives the local parameter
-`rate` the value 2. The body multiplies 3 by 2 and returns `6`. The
-last line looks up the global `rate`, which still holds `7`.
+The local `rate` holds 2, so the body multiplies 3 by 2 and returns
+`6`. The last line looks up the global `rate`, which still holds `7`.
 
 Change the call to `scale(3, rate=rate)`. On the right of `=` the caller
 looks up its own `rate` and finds 7. On the left, `rate` identifies
@@ -405,14 +408,18 @@ call prints `(2, 17)`. Follow the first report call in execution order.
 
 ### Change one requirement after checking the refactor
 
-The report now needs a clock display. Change only line 7.
+The report now needs a clock display. The colon between the two
+fields in the f-string appears on the clock face. The colon inside
+`{seconds:02d}` starts a **format specification**. Here `d` displays
+a decimal integer, `2` sets a minimum width of two characters and
+`0` fills an empty space on the left with a zero. Change only line 7.
 
 ```python
     return f"{minutes}:{seconds:02d}"
 ```
 
-The `02d` format gives the seconds at least two digits, filling with a
-leading zero when needed. The report now prints `2:17` and `1:00`.
+The report now prints `2:17` and `1:00`. The second duration has zero
+seconds, so the formatter displays `00`.
 The scoreboard still receives `(2, 17)` and `(1, 0)` from `elapsed_parts`.
 
 For a boundary check, try `elapsed_parts(60, 60)`. No time elapsed,
@@ -494,6 +501,16 @@ from the path still to explore. A file or an empty folder always
 ends that path.
 
 ### Search every branch until a match
+
+When `contains_file` calls itself, Python pauses the current call
+and starts a new one. Each call has its own **frame** with its own
+local names. When the search of `root` pauses to search `flight`,
+the name `node` refers to `root` in the waiting frame and `flight`
+in the new frame.
+
+Read `if contains_file(child, target):` in two steps. Wait for the
+child call to return a Boolean, then use that Boolean as the condition
+in the waiting call.
 
 :::{admonition} Browser experiment C · Find a file in a later branch
 :class: experiment

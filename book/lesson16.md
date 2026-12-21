@@ -237,8 +237,12 @@ move the calculation.
 The archive still needs `duration(row)`. A stopwatch needs the same
 arithmetic but already has seconds. Add `minute_parts` above the
 original function and rerun the test. Then change only the last
-line of `duration` to call the helper. The two functions now look
-like this.
+line of `duration` to call the helper.
+
+Read `seconds: int` as the input the helper expects and
+`-> tuple[int, int]` as its promise to return a pair of integers.
+The hint leaves the order up to the contract. Here the first integer
+counts whole minutes and the second counts leftover seconds.
 
 ```python
 def minute_parts(seconds: int) -> tuple[int, int]:
@@ -328,8 +332,14 @@ The archive checks a record with `has_caption`. An editor previews
 plain text and shows a placeholder for unusable captions. A usable
 caption should appear exactly as typed, including any surrounding spaces.
 
+The same truth test appears in two forms below. `strip()` returns
+a string with surrounding whitespace removed. `bool(...)` turns that
+result into `True` or `False`. An `if` statement tests the string
+directly, using the same rule that an empty string is false.
+
 Start a scratch file named `test_captions.py` with the two working
-functions. Trace the input `" Wind "` through both.
+functions. Trace the input `" Wind "` through both. Which string
+does the editor actually return?
 
 ```python
 def has_caption(row):
@@ -513,6 +523,11 @@ A clip list shows a duration beside every title and a total at the
 bottom. Keep durations numeric while you calculate the total. Apply
 the same formatting rule at each place that needs a display string.
 
+In `f"{minutes}:{part:02d}"`, the first colon sits **outside** the braces.
+It appears in the string. The second colon introduces the **format specifier**
+for `part`. The `0` requests leading zeros, `2` sets the minimum field
+width and `d` selects a decimal integer.
+
 :::{admonition} Browser experiment C · A shared display rule
 :class: experiment
 
@@ -541,11 +556,6 @@ print("Total", stamp(sum(clips)))
 Line 6 formats each clip separately. Line 7 adds the original values
 to get `133`, then formats that number once. All four labels use line 3,
 so changing the separator produces `1-01`, `1-04`, `0-08` and `2-13`.
-
-In `f"{minutes}:{part:02d}"`, the first colon sits **outside** the braces.
-It appears in the string. The second colon introduces the **format specifier**
-for `part`. The `0` requests leading zeros, `2` sets the minimum field
-width and `d` selects a decimal integer.
 
 Try `stamp(68)` with and without `:02d`. The same duration displays as
 `"1:08"` or `"1:8"`. Padding only the seconds is a display convention.

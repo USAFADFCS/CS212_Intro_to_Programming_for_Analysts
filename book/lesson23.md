@@ -272,6 +272,11 @@ selected rows independently of `sample`.
 
 ### Reject an invalid source before writing
 
+`required - available` is a **set difference** when both operands are
+sets. Here it leaves the required column names absent from the input.
+The test `if missing:` uses Python’s truth rule for sets. An empty
+set is false. Even one missing name makes the set true.
+
 :::{admonition} Browser experiment B · Distinguish missing fields from empty results
 :class: experiment
 
@@ -367,6 +372,13 @@ yourself, import `Path` from `pathlib`. A **relative path** starts at
 the process's working directory, which can differ from the folder
 containing the script. An **absolute path** gives the full location.
 
+Python lets a type define what an operator does. This is called
+**operator overloading**. With numbers, `/` divides. With a `Path` on
+the left, `/` joins path components. `Path("raw") / "items.csv"`
+describes the location without reading the file. `Path.cwd()` gives
+the working directory, and `source.resolve()` shows the full path
+Python will use from there.
+
 ```{code-cell} python
 from pathlib import Path
 
@@ -404,6 +416,14 @@ For VS Code, save the cell as `shelves.py` in a scratch folder with
 `items.csv` inside its `raw` subfolder. Run `python shelves.py` from the
 scratch folder. The script creates `reports` if needed and replaces
 `reports/large.csv` only after validation.
+
+Read the script in execution order. Python defines the three functions
+first. When you run the file directly, `__name__` is `"__main__"`, so
+Python enters the block at the bottom. `target.parent` gives the
+`reports` directory and `.mkdir(exist_ok=True)` makes sure it exists.
+Then follow the call to `shelf_report` back up to its definition.
+Importing the file from a test skips this block and leaves the report
+untouched.
 
 ```{code-cell} python
 from pathlib import Path
@@ -505,6 +525,11 @@ For an interactive run, replace the `shelf_report(...)` call and the
 two print statements in the main block with this handling, indented
 under the main guard.
 
+Python checks the `except` clauses in order and runs the first one
+that matches. A handler for `OSError` would also catch its more
+specific type `FileNotFoundError`. Inside the handler, `as exc` gives
+you the exception object so you can inspect what failed.
+
 ```python
 try:
     shelf_report(source, target, limit=70)
@@ -514,9 +539,9 @@ except ValueError as exc:
     print("Check the catalog", exc)
 ```
 
-A missing input file raises `FileNotFoundError`. The name `exc`
-refers to the exception, and `exc.filename` identifies the missing
-path. If the output directory is missing, pandas can raise the more general `OSError`
+A missing input file raises `FileNotFoundError`. The attribute
+`exc.filename` identifies the missing path. If the output directory
+is missing, pandas can raise the more general `OSError`
 when `to_csv` checks the parent directory. The first `except` branch
 catches the missing input but misses the broader `OSError`.
 To diagnose other file errors, add an

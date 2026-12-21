@@ -107,9 +107,15 @@ understate the distance by 9 miles.
 
 ### Filter rows and choose columns
 
-SQL stands for Structured Query Language. Read the following query
-as four choices. Start with `trips`, keep the rows for A, return two
-columns and put the longest trip first.
+SQL stands for Structured Query Language. In a query you describe
+the result you want. The database chooses how to find the rows.
+To trace this query, start with `FROM trips` and apply the `WHERE`
+condition to each row. In SQL, `=` tests equality and single quotes
+enclose text. Keep the trips where the vehicle ID equals `'A'`.
+
+Now read the `SELECT` list to find the two columns to return.
+`ORDER BY` sorts the result by decreasing miles (`DESC`), breaking
+ties by increasing trip ID (`ASC`).
 
 ```sql
 SELECT trip_id, miles
@@ -141,8 +147,8 @@ Expected output
 [[43, 12], [41, 8]]
 ```
 
-`DESC` sorts miles from high to low. With `"B"` the only two trips
-have equal distances, so `trip_id ASC` breaks the tie in increasing
+Change the vehicle ID to `'B'`. Its two trips have equal distances,
+so `trip_id ASC` breaks the tie in increasing
 order. The result becomes `[[42, 9], [44, 9]]`. A SQL query without
 `ORDER BY` gives no guarantee about which row arrives first.
 
@@ -153,6 +159,18 @@ an empty table with `CREATE TABLE`, then uses `executemany` to insert
 the four trips before running the query. SQLite keeps this database
 in memory until the connection closes. Using `closing` in the `with`
 statement closes the connection even if a query raises an exception.
+
+Two languages share this example. Python’s triple quotes store the
+SQL as one multiline string. SQLite runs that string when Python
+calls `db.execute`. Each `?` reserves a place for a **value**. The
+insert has three placeholders for each trip. The query has one for
+the vehicle ID. In `("A",)` the comma makes a one-item tuple so
+SQLite receives one value to bind to that placeholder.
+
+`execute` returns a **cursor** that keeps track of where you are in
+the results. `fetchall()` reads all remaining rows into a Python list
+of tuples. Notice which lines run before the connection closes and
+which can still use that list afterward.
 
 ```python
 import sqlite3
@@ -176,17 +194,15 @@ print(rows)
 print(sum(miles for trip_id, miles in rows))
 ```
 
-`execute` returns a **cursor** for reading results. `fetchall()` reads
-all remaining rows into a list of tuples. The example prints
-`[(43, 12.0), (41, 8.0)]` and then `20.0`. Each tuple follows the
-column order in `SELECT`. A second `fetchall()` on that same cursor
-would return `[]` because the first call already consumed every row.
+The example prints `[(43, 12.0), (41, 8.0)]` and then `20.0`. The
+generator expression unpacks each tuple in `SELECT` order and passes
+only the miles to `sum`. A second `cursor.fetchall()` **inside** the `with` block
+would return `[]` because the first call consumed every row. Outside
+the block the connection is closed, but `rows` still holds both trips.
 
-The `?` marks a value to supply separately. In `("A",)` the comma
-creates a one-item tuple. SQLite binds the text to the placeholder,
-so the same query also works for a vehicle ID containing a quote.
-For a new request change the value passed to `execute`. Keep the SQL
-text fixed.
+For a new request, change the value passed to `execute` and keep
+the SQL text fixed. Binding the value separately also works for a
+vehicle ID containing a quote.
 
 [Python · SQLite parameters and cursors](https://docs.python.org/3.11/library/sqlite3.html#how-to-use-placeholders-to-bind-values-in-sql-queries)
 
@@ -227,16 +243,21 @@ query shows the matches. A second query will summarize them.
 
 ### Trace the rows of a left join
 
+In a **left join**, the table after `FROM` supplies the rows to keep.
+For each vehicle, the `ON` condition finds every trip with the same
+vehicle ID. A vehicle with no match still gets one row, with `NULL`
+in the trip columns.
+
+`AS v` and `AS t` give the tables short names within this query.
+Both tables have a `vehicle_id` column. The prefix in `v.vehicle_id`
+tells SQLite to read it from `vehicles`.
+
 ```sql
 SELECT v.vehicle_id, v.bay, t.trip_id, t.miles
 FROM vehicles AS v
 LEFT JOIN trips AS t ON v.vehicle_id = t.vehicle_id
 ORDER BY v.vehicle_id, t.trip_id
 ```
-
-`AS v` and `AS t` give each table a short name within this query.
-`v.vehicle_id` identifies the column from the vehicle table. The
-`ON` condition pairs that vehicle with every matching trip.
 
 | vehicle_id | bay | trip_id | miles |
 |---|---|---:|---:|
@@ -246,11 +267,11 @@ ORDER BY v.vehicle_id, t.trip_id
 | B | South | 44 | 9 |
 | C | North | `NULL` | `NULL` |
 
-Both A and B appear twice. A **left join** also keeps C, with missing
-values in the trip columns. An **inner join** would keep only the four
-matching pairs. The pandas example below uses only the two ID columns.
-Run it with `how="left"` first, then change `how` to `"inner"` to see
-how the choice affects the counts.
+Both A and B appear twice. An **inner join** would keep only the four
+matching pairs, dropping C. In pandas, `size()` counts all joined rows
+in a group and `count()` counts the nonmissing values of a column.
+Predict how many rows and how many trip IDs C has with `how="left"`.
+Then change `how` to `"inner"` to see how the choice affects the counts.
 
 ```{code-cell} python
 import pandas as pd
@@ -271,12 +292,17 @@ Expected output
 {'A': 2, 'B': 2, 'C': 0}
 ```
 
-`size()` counts joined rows. The row for C exists, so its size is 1.
-`count()` on trip IDs ignores the missing value, so C has zero trips.
+The row for C exists, so its size is 1. Its missing trip ID contributes
+zero to the trip count.
 An inner join removes C from **both** dictionaries. It also prevents
 a later aggregation from reporting that C was idle.
 
 ### Collapse the pairs to one row per vehicle
+
+`GROUP BY` collects the joined rows that share a vehicle ID. Within
+each group, `COUNT(t.trip_id)` counts nonmissing IDs and `AVG(t.miles)`
+averages the recorded distances. The `AS` after each calculation names
+the result column. Predict how the row for C affects each calculation.
 
 ```sql
 SELECT v.vehicle_id, COUNT(t.trip_id) AS trips, AVG(t.miles) AS mean_miles
@@ -286,8 +312,7 @@ GROUP BY v.vehicle_id
 ORDER BY v.vehicle_id
 ```
 
-`GROUP BY` collects rows with the same key. The database calculates
-each aggregate once per group. A gets two trips with mean
+A gets two trips with mean
 `(8 + 12) / 2 = 10` miles. B also gets two trips, with mean 9 miles.
 C gets a count of zero and a `NULL` mean. Python’s SQLite cursor returns
 that missing mean as `None`. Writing zero miles would imply that C
@@ -377,6 +402,11 @@ Consider four active vehicles with 2, 4, 8 and 10 trips in one week.
 Start with two centers at 2 and 8 trips. The halfway point is 5.
 Predict which counts go to each center before running the cell.
 
+In `min(centers, key=lambda c: abs(n - c))`, the `lambda` defines a
+small function. For the current count `n`, it takes one center `c`
+and returns the distance to it. `min` compares the distances and
+returns the **center** that produced the smallest one.
+
 ```{code-cell} python
 from statistics import mean
 
@@ -395,8 +425,8 @@ Expected output
 [8, 10] 9
 ```
 
-For a count `n`, `min` compares centers by the distance `abs(n - c)`
-and returns the nearest center. A count of 4 is closer to 2 than to 8.
+For a count of 4, the distances are `abs(4 - 2) = 2` and
+`abs(4 - 8) = 4`. The closer center is 2.
 The first new center is `(2 + 4) / 2 = 3`. The second moves to 9. The new midpoint is 6,
 so the next assignment keeps the same members. Changing 4 to 7 in
 the original list gives the first center just one member, 2. The
@@ -418,6 +448,17 @@ A vehicle made 3 trips averaging 15 miles. Compare it with two proposed
 centers. First use the raw numbers. Then use fleet standard deviations
 of 2 trips and 20 miles. The column means cancel when taking differences.
 :::
+
+Each row of `centers` holds a trip count and a mileage. NumPy uses
+**broadcasting** to subtract each row from the same two values in
+`vehicle`. The first row of differences is `[3 - 10, 15 - 5]`.
+Division uses the same two spreads on every row.
+
+The operator `**` raises a number to a power. On a NumPy array,
+`differences ** 2` squares each entry separately. With the first
+spread, `[-7, 10]` becomes `[49, 100]`. The call `sum(axis=1)` adds
+across each row, giving the first center a score of 149.
+`argmin()` returns the position of the lowest score.
 
 ```{code-cell} python
 import numpy as np

@@ -27,7 +27,10 @@ so someone other than the author runs the software.
 In [Lesson 39](lesson39.md), the dispatcher needed a vehicle with enough
 range for the complete trip plus a 10-mile reserve. A teammate runs the
 same demonstration and sees a different decision. Before editing code,
-compare the two runs.
+compare the two runs. Compute the **signed margin** for each run by
+subtracting the complete trip and the reserve from the available range.
+A zero margin meets the reserve exactly. A negative margin indicates
+a shortfall. A margin of −1 mile means the vehicle is 1 mile short.
 
 | Evidence | Author's demonstration | Teammate's run |
 |---|---|---|
@@ -39,7 +42,8 @@ compare the two runs.
 | Margin | 0 mi | −1 mi |
 | Display | Meets reserve | Short by 1 mi |
 
-The one-mile change consumes the entire margin and one mile more.
+The local draft leaves exactly 10 miles on return. The shared fixture
+adds one mile to the trip, leaving only 9 miles.
 Both displays agree with their inputs. Reinstalling Python would leave
 that difference untouched. When both drivers select the shared 26-mile
 fixture, both should see **Short by 1 mi**.

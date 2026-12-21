@@ -87,6 +87,13 @@ training temperatures.
 For a first check use three readings that lie on a line. Every increase
 of 10 °C corresponds to one fewer kWh. Predict the result at 15 °C.
 
+Look for two different calls. `Polynomial.fit(...)` builds a model
+and returns a `Polynomial` object. That object is **callable**, so
+you can write `curve(15)` much as you would call a function. As with
+the special methods in Lesson 12, Python calls a method implicitly.
+Here it calls `__call__` on the fitted object to evaluate the curve
+at 15 °C. You can supply another temperature without fitting again.
+
 ```{code-cell} python
 import numpy as np
 from numpy.polynomial import Polynomial
@@ -103,8 +110,6 @@ Expected output
 12.5 kWh
 ```
 
-`Polynomial.fit` returns a `Polynomial`
-object that remembers the fitted relationship.
 `curve(15)` evaluates that object halfway between 10 and 20 °C.
 The midpoint of 13 and 12 kWh is 12.5 kWh. Change 15 to 5 and the
 prediction becomes 13.5 kWh. Neither prediction changes the fit.
@@ -221,6 +226,18 @@ the quadratic’s despite a training error that rounds to zero.
 
 ### Reproduce the comparison
 
+The random number generator `rng` supplies the variation in both
+sets of readings. Each call to
+`rng.normal(0, 0.65, len(c))` draws one random deviation per temperature
+from a normal distribution with mean 0 and standard deviation 0.65 kWh.
+The generator advances with each draw. Repeating the whole cell
+starts the sequence over.
+
+The expression `x == 12` creates a **Boolean mask**, one flag per
+training temperature. The value 12 refers to a temperature in °C.
+The mask finds its position in `x`, so `y[x == 12] += shift` changes
+only the energy reading at that position.
+
 :::{admonition} Browser experiment B · Move one reading
 :class: experiment
 
@@ -252,10 +269,9 @@ for degree in [1, 2, 12]:
     print(f"{degree}  at -10: {curve(-10):.2f}  MAE: {error:.2f}")
 ```
 
-The first call to `readings` adds random deviations to the training
-trips. The second draws fresh deviations for the validation trips.
-The two sets share a broad curved pattern. The generator rounds
-each reading to a tenth of a kWh.
+The training and validation trips share a broad curved pattern
+with different deviations. `np.round` rounds each reading to a
+tenth of a kWh.
 
 | Degree | Original prediction at −10 °C | After the edit |
 |---:|---:|---:|
@@ -309,8 +325,15 @@ A nearest-neighbor classifier compares a new trip with the most
 similar training trips. The first number in each pair measures how
 far a training trip is from the new trip using **both** scaled starting
 charge and scheduled miles. Smaller values indicate more similar trips.
-The second number is the training trip’s actual return charge. Each of the three nearest
-neighbors gets one vote.
+The second number is the training trip’s actual return charge.
+Each of the three nearest neighbors gets one vote.
+
+Python compares tuples from left to right. Here all distances differ,
+so `sorted(trips)[:3]` takes the three smallest distances. If two
+distances tied, Python would compare return charges next. To keep
+charge out of that choice, sort by distance alone with
+`sorted(trips, key=lambda trip: trip[0])`. Equal distances then keep
+their input order.
 
 ```{code-cell} python
 trips = [(0.3, 24), (0.1, 16), (0.7, 28), (0.2, 20), (0.4, 12)]
@@ -344,8 +367,11 @@ training trips look close. A pipeline keeps the transformations and
 the classifier together.
 
 In the notebook, `train` and `valid` are separate DataFrames.
-In this fragment the classifier calculates distances from the two
-dispatch fields, then applies the three-neighbor vote illustrated above.
+`make_pipeline` connects two steps. During `fit`, the scaler learns
+from the training columns. The pipeline passes the scaled values
+and one label per trip to the classifier. During `predict`, the
+pipeline uses those same training means and spreads to scale the new
+trips. The classifier then applies the three-neighbor vote.
 
 ```python
 from sklearn.neighbors import KNeighborsClassifier
@@ -365,7 +391,7 @@ new trip still needs a two-dimensional table. Use `valid[fields].iloc[[0]]`
 to keep one row and two columns. With `.iloc[0]`, pandas would return a
 one-dimensional Series.
 
-`predict` reuses the training scaler. It returns an array of predictions
+`predict` returns an array of predictions
 in input order. Wrap it in `pd.Series(warnings, index=valid.index)`
 before comparing it with a Series indexed by trip ID. An array carries
 positions but has no memory of the original trip labels.
@@ -373,6 +399,11 @@ positions but has no memory of the original trip labels.
 [scikit-learn · Pipelines and data leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)
 
 ### Count the two kinds of mistake
+
+Each Boolean array has one entry per trip. In `actual & ~flags`,
+`~` flips each warning flag and `&` combines the conditions for
+the same trip. A `True` result means the vehicle returned low and
+the model gave no warning. Summing those flags counts the misses.
 
 :::{admonition} Browser experiment C · Compare a warning policy with a baseline
 :class: experiment
@@ -404,8 +435,8 @@ for name, flags in [("Always adequate", baseline), ("Model", warnings)]:
 Both policies initially get three decisions right. The model catches the
 14% return, misses the 18% return and warns unnecessarily at 20%.
 Changing the second warning to `False` removes the false alarm. The
-18% trip is still missed. In `actual & ~flags`, `~` reverses each
-Boolean prediction and `&` requires both conditions on the same trip.
+18% trip is still missed. In `~actual & flags` the roles reverse.
+A `True` result marks an adequate charge that triggered a warning.
 
 A dispatcher might prefer the model at the same accuracy if the cost
 of a missed low return exceeds the cost of reserving an unused spare. Report both counts

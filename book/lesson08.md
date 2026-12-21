@@ -173,6 +173,13 @@ Write down a check for `summarize` before writing its body. Use the
 three scans from step 2. Badge `A17` has 15 completed minutes, `B04`
 is still inside and no scans need review.
 
+The expected result is a tuple containing two dictionaries and a
+list. Python compares the tuple entries in order. Two dictionaries
+are equal when they have the same keys and corresponding values,
+regardless of insertion order. Two lists must match item for item
+in sequence. Here the empty list means no flags. In a test with several
+flags, the same comparison would also check their order.
+
 ```python
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
 assert summarize(scans) == ({"A17": 15}, {"B04": 5}, [])
@@ -249,6 +256,12 @@ unknown event like `"EXIT"` without knowing any earlier scans.
 A comma inside a quoted field belongs to the field. What happens if
 a station name starts with a quote and the file ends before it closes?
 
+Here `csv.reader([row], strict=True)` creates a separate reader for
+each string. The `strict=True` option tells it to report problems
+such as an unfinished quote. The call to `next` asks for a record,
+which is when the reader parses the text. The handler catches
+`csv.Error`, the exception type defined by the `csv` module.
+
 ```{code-cell} python
 import csv
 
@@ -262,8 +275,10 @@ for row in ['"Oak, West",7', '"Oak, West,7', 'Oak,seven']:
 The first row yields `['Oak, West', '7']`. The second prints
 `Check the quoting`. The third still yields `['Oak', 'seven']`.
 Strict parsing catches the unfinished quote. Whether the second field
-must be a number is a separate decision for the program. Remove
-`strict=True` and inspect how the parser treats the incomplete record.
+must be a number is a separate decision for the program. Try
+`csv.reader([row])` with the default settings. The second row now
+yields a single field, `['Oak, West,7']`. Without a closing quote,
+the reader treats both commas as part of that field.
 
 [Python · Strict CSV parsing](https://docs.python.org/3.11/library/csv.html#csv.Dialect.strict)
 
@@ -421,7 +436,14 @@ destination. If the header is wrong, the previous report survives.
 A failure during writing can still leave a partial report.
 
 A second problem arises when a report belongs in a folder that does
-not exist yet. Run this in a scratch directory, then run it again.
+not exist yet. A `Path` object represents a location on disk. With a
+`Path` on the left, the `/` operator joins path components, so
+`Path("art_show") / "labels"` describes a folder named `labels` inside
+`art_show`. Building the path leaves the disk unchanged. The call to
+`mkdir` creates the directory and `is_dir()` checks whether the path
+now refers to a directory.
+
+Run this in a scratch directory, then run it again.
 
 ```{code-cell} python
 from pathlib import Path

@@ -129,6 +129,11 @@ points for CN. Predict the best complete plan, then remove `"DS"`
 from `scores` and check which plan still has two valid pairs.
 :::
 
+The expression `pair in scores for pair in plan` inside `all` is a
+**generator expression**. It supplies one membership test at a time.
+`all` stops at the first missing key, so the program looks up scores
+inside `sum` only when every pair in that plan has a score.
+
 ```{code-cell} python
 scores = {"CN": 18, "CS": 16, "DN": 16, "DS": 4}
 for plan in [("CN", "DS"), ("CS", "DN")]:
@@ -146,6 +151,10 @@ can affect both score and coverage.
 Checking a total alone misses conflicts. In the next example, both
 rows assign North. A set of distinct officer IDs has size two, while
 the set of used billets has size one.
+
+In a **set comprehension** like `{job for person, job in selected}`,
+each pair unpacks into two names. The expression before `for` chooses
+which value to keep. The set stores repeated values only once.
 
 ```{code-cell} python
 selected = [("C", "North"), ("D", "North")]
@@ -176,6 +185,12 @@ that pair and 0 leaves it out. Python builds the model first. The solver
 chooses values later. A name like `"CN"` helps identify a variable in
 the printed model.
 
+The meaning of `+` and `<=` depends on the types of the values.
+With integers, `cn + cs <= 1` gives `True` or `False` immediately.
+With solver variables, the OR-Tools class defines how `+` and `<=`
+build a **symbolic expression**. `model.add` records that expression
+as a rule to enforce when the solver chooses values.
+
 | Expression | Meaning |
 |---|---|
 | `model.new_bool_var("CN")` | Create a binary choice for C → North. |
@@ -185,6 +200,8 @@ the printed model.
 
 For C there are four combinations of the two binary values. Inspect
 the expression using integers before asking a solver to enforce it.
+`itertools.product([0, 1], repeat=2)` pairs each possible value of
+`cn` with each possible value of `cs`, just as two nested loops would.
 
 :::{admonition} Browser experiment B · Allow an officer to remain unassigned
 :class: experiment
@@ -213,6 +230,17 @@ model, the `points` dictionary stores known scores. The `x` dictionary
 holds the decision variables. The four constraints cover the two rows
 and two columns of the table.
 
+Read `{key: model.new_bool_var(key) for key in points}` as a
+**dictionary comprehension**. For each key in `points`, the expression
+before the colon gives the new dictionary key and the expression
+after it creates the value. The two dictionaries share the same keys.
+For example, `points["CN"]` is 18 and `x["CN"]` represents the choice
+of whether C goes to North.
+
+After `solve`, the status `OPTIMAL` means the solver found a feasible
+plan and established that no plan scores higher under these rules.
+Only then does this example read the choices with `solver.value`.
+
 ```python
 from ortools.sat.python import cp_model
 
@@ -232,10 +260,10 @@ if status == cp_model.OPTIMAL:
     print(chosen, solver.objective_value)
 ```
 
-The result is `['CS', 'DN'] 32.0`. On line 10, a zero variable contributes
-zero points. On line 15, `solver.value` reads the chosen value from
-the completed solve. Calling `bool(x[key])` during construction would
-ask Python to decide an unresolved choice.
+The result is `['CS', 'DN'] 32.0`. The solver set `x["CN"]` to zero,
+so its contribution to the objective was `18 * 0 = 0`. Calling
+`bool(x[key])` during construction would ask Python to decide an
+unresolved choice.
 
 ### Replace repeated constraints with groups
 

@@ -32,6 +32,11 @@ and open it in VS Code.
 Both Lesson 4 files use arrays. With the course Python 3.11.4 interpreter selected,
 open a new VS Code terminal and run these commands once in this environment.
 
+The first command installs NumPy. In the second command, `python -c`
+runs the Python code inside the quotes. The import gives NumPy a
+short name, `np`. Read `np.__version__` as the version value stored
+in the NumPy module. The double underscores are part of its name.
+
 ```sh
 python -m pip install numpy==2.4.6
 python -c "import numpy as np; print(np.__version__)"
@@ -102,6 +107,12 @@ rooms were used, but the number and order of the visits disappear.
 The studio is the second room in a building directory and has the
 label `"B"`. Compare how a list and a dictionary find `"studio"`.
 Each program then adds `"store"`.
+
+Square brackets around a sequence of values create a list. Braces
+around **key–value pairs** create a dictionary. Read `"B": "studio"`
+as “the key B maps to the value studio.” After a collection’s name,
+square brackets select an entry. Supply a position for a list and a
+key for a dictionary.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -457,6 +468,11 @@ When you call `revise(plan[0])`, Python gives the parameter `row` a
 reference to the same list as `plan[0]`. The call creates a local name.
 It makes no automatic copy of the list.
 
+Watch what appears on the left of `=`. An assignment to `row[1]`
+changes an entry in the shared list (**mutation**). An assignment
+to `row` alone changes which object the local name refers to
+(**rebinding**). Predict which edit the caller will see.
+
 ```{code-cell} python
 def revise(row):
     row[1] = "Z"
@@ -476,10 +492,9 @@ the same thing inside the function. Look at the caller’s result.
 | `row[1] = "Z"` | `['A', 'Z']` | `['A', 'Z']` |
 | `row = ["A", "Z"]` | `['A', 'Z']` | `['A', 'B']` |
 
-- **Mutation.** Assigning to `row[1]` changes an entry in the list.
-  The caller sees the change because `plan[0]` refers to that list.
-- **Rebinding.** Assigning to `row` makes this local name refer to
-  a new list. The caller’s `plan[0]` still points to the original row.
+As the first version prints its result, `row` and `plan[0]` still
+refer to the same edited row. In the second version, `row` refers
+to a new list and `plan[0]` still points to the original row.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 
@@ -521,8 +536,15 @@ the group will use the data.
 
 ### Selecting one item or a slice
 
-An **index** selects one item. A **slice** selects a sequence of
-items. As in `range`, the stop is excluded.
+An **index** selects one item. Index `0` selects the first item and
+`-1` selects the last. A **slice** selects a sequence of items. Read
+`message[start:stop:step]` like `range(start, stop, step)`. Include
+the start, exclude the stop and move by the step each time.
+
+The colons hold the places of omitted values. With the default step
+of `1`, `message[:4]` starts at the beginning and `message[5:]` runs
+to the end. With a step of `-1`, `message[::-1]` starts at the last
+character and moves backward to the first.
 
 <div class="syntax-strip" role="group" aria-label="A slice includes its start index and excludes its stop index."><code>text[<span class="syntax-result">start</span>:<span class="syntax-select">stop</span>:<span class="syntax-iterate">step</span>]</code><div class="syntax-key"><span class="syntax-result">first included position</span><span class="syntax-select">first excluded position</span><span class="syntax-iterate">distance between positions</span></div></div>
 
@@ -543,9 +565,8 @@ starts at position 5. The space you see comes from `print` separating
 its two arguments. Try `print(message[:4] + message[5:])`. Joining
 the two slices produces `DATASET` because both slices skip position 4.
 
-The final line displays `TES ATAD`. With step `-1` and both endpoints
-omitted, Python starts at the last character and walks backward through
-the entire string.
+The final line displays `TES ATAD`. The reverse slice includes
+position 4, so this time the space comes from the string itself.
 
 ### Read a code without losing leading zeros
 
@@ -644,6 +665,11 @@ along that axis.
 </div>
 </div>
 
+NumPy arithmetic operates **element by element**. Adding one number
+to an array adds it to every element and produces a new array of the
+same shape. The examples call `.tolist()` to display the result as
+a Python list.
+
 Read column 0 from top to bottom. Select `matrix[:, 0]` to highlight those cells.
 Compare the order with the list printed on line 5. Then predict the six
 values that line 6 will print after adding 10 to each entry.
@@ -660,10 +686,9 @@ print((matrix + 10).tolist())
 The second row has index 1, and the third column has index 2.
 Their intersection, `matrix[1, 2]`, contains `5`. The selection
 `matrix[:, 0]` takes column 0 from each row and gives a
-one-dimensional array containing 2 and 1. The method `.tolist()`
-converts an array to a Python list for display. Adding 10 to the
-matrix gives `[[12, 14, 16], [11, 13, 15]]` because NumPy adds
-the number to every element in a new array. The original `matrix` keeps its values.
+one-dimensional array containing 2 and 1. Adding 10 to the matrix
+gives `[[12, 14, 16], [11, 13, 15]]`. The original `matrix` keeps
+its values.
 
 Compare these selections by printing their `.shape` attributes. A
 single integer index removes that axis. A slice preserves it, even

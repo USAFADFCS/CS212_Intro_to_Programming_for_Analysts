@@ -147,6 +147,11 @@ A sensor records wind speed and particle count in separate lists.
 The first item in each list belongs to the same sample. Predict the
 pairs before and after sorting only the counts in descending order.
 
+`zip` gives you an **iterator** that produces one pair at a time.
+`list(...)` requests all the pairs and saves them in order. By default,
+`zip` stops when the shorter input runs out. With `strict=True`, it
+raises `ValueError` if it encounters an extra item in either input.
+
 ```{code-cell} python
 wind = [4, 8]
 particles = [11, 15]
@@ -162,8 +167,8 @@ Expected output
 
 `zip` pairs items by position, giving a count of 11 at 4 km/h.
 With `particles = [15, 11]`, the pairs become `[(4, 15), (8, 11)]`.
-Both observations would be wrong. `strict=True` raises `ValueError`
-when the lengths differ, but a sort leaves both lengths unchanged.
+Both observations would be wrong. `strict=True` cannot detect the
+sort because both lengths stayed the same.
 Sorting whole rows of a DataFrame keeps each sample's measurements
 together.
 
@@ -173,6 +178,12 @@ Return to the three wind and particle pairs in the second survey.
 The `site` column now identifies each sample. Predict which point
 will be furthest right. Read the first trace's coordinates before
 looking at the chart.
+
+`px.scatter` builds a figure you can inspect before calling `fig.show()`.
+Read `fig.data[0]` in two steps. `fig.data` holds the traces, and `[0]`
+selects the first **trace**. A single trace can contain many points.
+Within that trace, `trace.x[0]` and `trace.y[0]` give the coordinates
+of its first **point**.
 
 | Argument | Where the reader sees its effect |
 |---|---|
@@ -336,6 +347,11 @@ Run the notebook cell with the lower bound at zero. Then replace
 of the printed output will change. The selector below lets you see
 the two scales without changing the notebook.
 
+`fig.update_yaxes(...)` modifies the existing figure. Follow the
+attributes after the update. `fig.layout.yaxis.range` reads the two
+limits on the vertical axis, while `fig.data[0].y` reads the heights
+supplied to the first trace.
+
 ```python
 import plotly.express as px
 
@@ -467,6 +483,9 @@ The rooftop sensor now supplies one reading per hour. Time gives the
 samples a meaningful order, so a line can show how the count changed.
 Trace the figure from its creation inside `trend` to its display in
 the notebook. The caller needs the figure to inspect the units.
+`return fig` hands that object to the caller. Writing `return fig.show()`
+would display the chart and return `None`, leaving the caller without
+a figure to test.
 
 ```python
 import plotly.express as px
@@ -494,8 +513,7 @@ asks Plotly to display that entry.
 let the caller check `[13, 20, 18]` and `"Particles per litre"` before
 displaying the chart. To save the interactive figure, replace only
 the last line with `chart.write_html("morning.html")`. The function
-stays the same. Writing `return fig.show()` inside `trend` would display
-the chart and return `None`, leaving the caller without a figure to test.
+stays the same.
 
 :::{admonition} Browser experiment C · Keep a timestamp attached to its reading
 :class: experiment
