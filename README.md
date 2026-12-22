@@ -9,7 +9,7 @@ USAFA · Department of Computer and Cyber Sciences · ESCS CS212 Team
 | [Programming foundations](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson01.html) | 1–10 |
 | [Software development](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson11.html) | 11–19 |
 | [Programming with data](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson20.html) | 20–29 |
-| [Programming in analytical domains](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson30.html) | 30–38 |
+| [Analytical applications](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson30.html) | 30–38 |
 | [Final project integration](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson39.html) | 39–41 |
 
 Use the rocket menu on a lesson with runnable examples to try Live Code.

@@ -84,7 +84,8 @@ already express one coherent calculation clearly.
 
 ### Choose a boundary for the change
 
-In Lesson 11, two displays needed the same existing function.
+The board and email digest in {ref}`Lesson 11 <l11-decide-what-belongs-in-a-module>`
+shared a width rule. Each caller still chose its own label.
 Here, the decision you want to share may be buried inside a larger
 function. Start by tracing one proposed change through the callers.
 
@@ -115,7 +116,9 @@ whole minutes. `143 % 60` leaves 23 seconds. The built-in `divmod`
 returns both results in that order. Check the identity
 `2 * 60 + 23 == 143` before considering the display format.
 
-The archive uses a nested dictionary like the timetable in Lesson 14.
+Recall {ref}`Lesson 14’s timetable <l14-read-a-nested-dictionary-one-key-at-a-time>`.
+Looking up a stop gave you a dictionary of directions. The archive
+uses the same two steps to find a number.
 Start with `row = {"clip": {"sec": 143}}` and trace which keys the
 caller must know to extract the duration.
 
@@ -319,6 +322,11 @@ Order and duplicates also matter. Converting `["alto", "bass", "alto"]`
 to a set loses both the original order and the second occurrence.
 Use an expected sequence when a sequence is part of the promise.
 
+Check the caller’s list separately. As in {ref}`Lesson 15’s queue example <l15-capture-the-earlier-state>`,
+save its contents before the call. A second name for the same list
+would show the new order too. A shallow copy preserves the original
+order, but it still shares the items inside.
+
 <p class="l01-practice"><strong>Try P16.1</strong> · In <code>practice/lesson16.md</code>, record the running order and check that the original entries survive the call unchanged.</p>
 
 (l16-review-refactoring)=
@@ -357,6 +365,7 @@ That duplicated decision is the **code smell**. Changing only the
 archive's rule could leave the editor showing a caption that the
 archive rejects.
 
+(l16-protect-both-callers-before-extracting-a-predicate)=
 ### Protect both callers before extracting a predicate
 
 Add these tests below the original functions. Each checks an outcome

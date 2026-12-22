@@ -14,12 +14,12 @@ kernelspec:
 ## Course overview
 
 <div class="l01-plan">
-<ol class="l01-blocks">
-<li><span>Lessons 1–10</span>Programming foundations</li>
-<li><span>11–19</span>Software development</li>
-<li><span>20–29</span>Programming with data</li>
-<li><span>30–38</span>Analytical applications</li>
-<li><span>39–41</span>Final project</li>
+<ol class="l01-blocks" role="list" aria-label="Course overview">
+<li aria-current="step"><span>Block 1</span> Programming foundations <small>Lessons 1–10</small></li>
+<li><span>Block 2</span> Software development <small>Lessons 11–19</small></li>
+<li><span>Block 3</span> Programming with data <small>Lessons 20–29</small></li>
+<li><span>Block 4</span> Analytical applications <small>Lessons 30–38</small></li>
+<li><span>Block 5</span> Final project <small>Lessons 39–41</small></li>
 </ol>
 </div>
 
@@ -157,6 +157,7 @@ with `NotImplementedError` means the checker reached the unfinished
 function. If Python cannot open the file, check your working directory
 before changing any code.
 
+(l01-troubleshoot-your-workspace)=
 ### Troubleshoot your workspace
 
 **Check the interpreter path.** In the VS Code terminal, enter `python`.
@@ -241,6 +242,7 @@ The first run prints `Cutoff: 8` because the terminal runs the copy on disk.
 Saving writes `10` to disk. The terminal still shows the earlier result
 until you run the file again and see `Cutoff: 10`.
 
+(l01-names-types-and-conversion)=
 ### Names, types and conversion
 
 An **assignment** evaluates the expression on the right of `=` and binds
@@ -322,6 +324,7 @@ Starting with `"6"` in the original order gives `8` and `666` because
 Python repeats the string before `minutes` becomes an integer.
 This same issue can leave a {ref}`notebook result <l01-books>` out of date.
 
+(l01-reading-a-function-call)=
 ### Reading a function call
 
 A **function** groups instructions under a name and can send a result
@@ -351,6 +354,13 @@ print(f"Travel time: {duration} min")
 The call returns `18`. Python assigns it to `duration`, so `{duration}`
 contributes `18` to the displayed line `Travel time: 18 min`.
 
+Keep the **function**, the **call** and the **result** separate.
+`trip_minutes` names the function. The parentheses in `trip_minutes(6, 3)`
+tell Python to run it. After that call, `duration` names an integer.
+Check with `print(type(trip_minutes), type(duration))`. The two types
+are `<class 'function'>` and `<class 'int'>`. Even empty parentheses
+after a name ask Python to call whatever that name refers to.
+
 The name `duration` tells the reader what the calculation produces.
 A comment starts with `#` and can explain a choice the numbers alone
 cannot convey. For instance, a round trip counts as two trips here.
@@ -360,6 +370,7 @@ cannot convey. For instance, a round trip counts as two trips here.
 duration = trip_minutes(6, 2)
 ```
 
+(l01-printing-a-result-and-returning-a-value)=
 ### Printing a result and returning a value
 
 Consider two functions for reporting travel time. Predict which one
@@ -518,6 +529,7 @@ In the simulation, predict the value and type of `total` before using
 Here the program runs successfully even though text repetition produced
 the wrong result.
 
+(l01-following-a-call-into-a-helper)=
 ### Following a call into a helper
 
 An arrival is late when its delay **exceeds** the cutoff. A delay of 9
@@ -665,6 +677,7 @@ The [Git cheat sheet](https://git-scm.com/cheat-sheet) lists more commands.
 See [VS Code · Working with remotes](https://code.visualstudio.com/docs/sourcecontrol/repos-remotes)
 for the editor workflow.
 
+(l01-follow-one-saved-change-through-a-push)=
 ### Follow one saved change through a push
 
 A report starts with `limit = 8`. You save 10 and stage the file. Then

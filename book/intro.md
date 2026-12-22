@@ -44,24 +44,25 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 
 | Lesson | Focus | Bring or finish |
 |---|---|---|
-| [20 · Transform and aggregate](lesson20.ipynb) | Compare observations and grouped summaries | Open HW5 and your first local notebook |
-| [21 · Combine data](lesson21.ipynb) | Trace unmatched records and repeated keys | PEX2 checkpoint |
-| [22 · Validate data](lesson22.ipynb) | Write rules and verify corrections | Finish HW5 and PEX2 |
-| [23 · Reproducible pipelines](lesson23.ipynb) | Read, transform and replace a report | HW5 and PEX2 due before class, Check 5, open HW6 |
-| [24 · Visualization](lesson24.ipynb) | Build a Plotly Express figure and customize its traces | HW6 notebook and script |
-| [25 · Unfamiliar APIs](lesson25.ipynb) | Read a contract and test an assumption | PEX2 code review |
-| [26 · Interactive applications](lesson26.ipynb) | Connect ipywidgets to calculations and state | Check 6 |
-| [27 · Pipeline tests](lesson27.ipynb) | Design fixtures and locate a failure | Finish HW6 |
-| [28 · Data programming studio](lesson28.ipynb) | Rehearse the PA3 workflow | HW6 due before class |
-| [29 · Programming Assessment 3](lesson29.md) | Testable content and assessment workflow | PA3, then PEX3 release |
+| [20 · Transform and aggregate](lesson20.ipynb) | Inspect a table and compare one result per group with one per row | Open HW5 and your first local notebook |
+| [21 · Combine data](lesson21.ipynb) | Stack batches and predict which records a join will keep | PEX2 checkpoint |
+| [22 · Validate data](lesson22.ipynb) | Distinguish missing, malformed and ambiguous values | Finish HW5 and PEX2 |
+| [23 · Reproducible pipelines](lesson23.ipynb) | Design and test stages that protect the last good report | HW5 and PEX2 due before class, Check 5, open HW6 |
+| [24 · Visualization](lesson24.ipynb) | Explore a relationship and explain a finding with a chart | HW6 notebook and script |
+| [25 · Unfamiliar APIs](lesson25.ipynb) | Read an interface, test a default and challenge a recommendation | PEX2 code review |
+| [26 · Interactive applications](lesson26.ipynb) | Connect a tested figure function to user controls | Check 6 |
+| [27 · Testing and debugging analytical software](lesson27.ipynb) | Judge supplied code, isolate a fault and verify a repair | Finish HW6 |
+| [28 · Data programming studio](lesson28.ipynb) | Filter trips to and from a state, run a peer trial and rehearse PA3 | HW6 due before class |
+| [29 · Programming Assessment 3](lesson29.md) | Testable content and assessment workflow | PA3, then PEX3 · Staff the travel desk |
 
-## Block 4 · Programming in analytical domains
+(block-4-programming-in-analytical-domains)=
+## Block 4 · Analytical applications
 
 | Lesson | Focus | Bring or finish |
 |---|---|---|
-| [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice, PEX3 checkpoint at L31 |
-| [31 · SQL and clustering](lesson31.ipynb) | Summarize fleet records and group similar vehicles | PEX3 checkpoint, local HW6 notebook |
-| [32 · Prediction](lesson32.ipynb) | Detect overfitting and classify low returns | Finish PEX3 |
+| [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice and PEX3 hand prediction |
+| [31 · SQL and clustering](lesson31.ipynb) | Summarize fleet records and group similar vehicles | PEX3 hourly and ranking checkpoint, local HW6 notebook |
+| [32 · Prediction](lesson32.ipynb) | Detect overfitting and classify low returns | Compare travel desk policies in PEX3 |
 | [33 · Project design](lesson33.md) | Connect a user decision to testable components | PEX3 due before class, project kickoff |
 | [34 · Team development](lesson34.md) | Review a change and integrate it safely | Team repository |
 | [35 · Simulation](lesson35.ipynb) | Follow two temperatures through fixed time steps | PEX3 code review, then local HW6 notebook |

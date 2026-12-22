@@ -1,5 +1,15 @@
 # Lesson 39 · Integrated analytical software and project studio
 
+<div class="l01-plan">
+<ol class="l01-blocks" role="list" aria-label="Course overview">
+<li><span>Block 1</span> Programming foundations <small>Lessons 1–10</small></li>
+<li><span>Block 2</span> Software development <small>Lessons 11–19</small></li>
+<li><span>Block 3</span> Programming with data <small>Lessons 20–29</small></li>
+<li><span>Block 4</span> Analytical applications <small>Lessons 30–38</small></li>
+<li aria-current="step"><span>Block 5</span> Final project <small>Lessons 39–41</small></li>
+</ol>
+</div>
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 

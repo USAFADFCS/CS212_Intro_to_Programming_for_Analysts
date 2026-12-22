@@ -103,6 +103,7 @@ Each adjustment halves the error. The next test fails at `1.5`.
 :::
 ::::
 
+(l03-start-stop-and-step-in-a-range)=
 ### Start, stop and step in a range
 
 Run `help(range)` and find the two forms of `range` near the top. In
@@ -244,6 +245,44 @@ minute 30. With zero attempts the range is empty. The final `print`
 still runs and displays `Elapsed: 0` because line 1 initialized `minute`
 before the loop.
 
+Suppose another part of the program needs two numbers after the
+retries finish. How many minutes have passed, and how long should
+the station wait before trying again? Use {ref}`Lesson 2’s tuple return <l02-return-a-mean-and-a-label-together>`
+to send both values back. Predict the pair for zero retries first.
+
+```{code-cell} python
+def retry_times(attempts: int) -> tuple[int, int]:
+    minute = 0
+    wait = 1
+    for retry in range(attempts):
+        minute += wait
+        wait *= 2
+    return minute, wait
+
+
+print(retry_times(0))
+print(retry_times(3))
+```
+
+Expected output
+
+```text
+(0, 1)
+(7, 8)
+```
+
+The `return` lines up with `for`. With zero passes, the caller receives
+the starting values. With three passes, the waits of 1, 2 and 4 minutes
+add up to 7. The **next** wait has doubled to 8. What would happen
+to both calls if you indented `return` one level further?
+Try it. With zero attempts the function reaches the end and returns
+`None`. With three attempts it leaves on the first pass and returns
+`(1, 2)`. Line up `return` with `for` again before moving on.
+
+Here both updates happen on every pass. When only one action is
+allowed per pass, revisit {ref}`Lesson 2 on choosing one branch <l02-independent-decisions-and-mutually-exclusive-branches>`.
+A second independent `if` can see a value changed by the first.
+
 <p class="l01-practice"><strong>Try P3.1</strong> · In <code>practice/lesson03.md</code>, trace a countdown one tick at a time.</p>
 
 ## Reading and filtering text
@@ -332,6 +371,7 @@ extra empty string at the end of the file.
 
 For a large file, {ref}`stream one line at a time <l03-streaming>` to limit memory use.
 
+(l03-remove-whitespace-or-just-the-newline)=
 ### Remove whitespace or just the newline
 
 The string methods below return new text. The original `line` stays the same.
@@ -349,9 +389,11 @@ only trailing newline characters. Both preserve interior spaces.
 For a numeric reading, use `strip()` so a line of spaces becomes `""`.
 For text where indentation matters, `rstrip("\n")` preserves those spaces.
 
+(l03-implicit-boolean-evaluation)=
 ### Implicit Boolean evaluation
 
-An `if` statement tests the **truth value** of an expression implicitly.
+In {ref}`Lesson 2 on Boolean conditions <l02-from-a-comparison-to-a-decision>`, a comparison supplied the decision.
+An `if` statement can also test the **truth value** of a string directly.
 `bool(value)` lets you see that decision. Empty strings count as false,
 and every nonempty string counts as true.
 
@@ -402,6 +444,7 @@ before converting it.
 
 [Python · Truth value testing](https://docs.python.org/3.11/library/stdtypes.html#truth-value-testing)
 
+(l03-keep-a-valid-zero-reading)=
 ### Keep a valid zero reading
 
 <details><summary>Inspect the five lines in temps.txt</summary>
@@ -589,6 +632,7 @@ Remove `, None` from the final call. With no lines left and no default,
 
 ## Writing files with functions
 
+(l03-choose-the-mode-before-opening-the-file)=
 ### Choose the mode before opening the file
 
 | Mode | What happens when you open the file |
@@ -730,6 +774,7 @@ empty file and the function returns zero.
 
 ## Parsing CSV records
 
+(l03-commas-inside-quoted-fields)=
 ### Commas inside quoted fields
 
 In a comma-separated values (CSV) file, a quoted location can contain
@@ -774,6 +819,7 @@ print(next(reader))
 separates the two fields. Both fields are strings, so convert the
 temperature before doing arithmetic.
 
+(l03-read-the-header-before-processing-data)=
 ### Read the header before processing data
 
 Compare the two commas on line 2 of `stations.csv`. The first belongs to

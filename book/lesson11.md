@@ -11,6 +11,16 @@ kernelspec:
 
 # Lesson 11 · Modules and software reuse
 
+<div class="l01-plan">
+<ol class="l01-blocks" role="list" aria-label="Course overview">
+<li><span>Block 1</span> Programming foundations <small>Lessons 1–10</small></li>
+<li aria-current="step"><span>Block 2</span> Software development <small>Lessons 11–19</small></li>
+<li><span>Block 3</span> Programming with data <small>Lessons 20–29</small></li>
+<li><span>Block 4</span> Analytical applications <small>Lessons 30–38</small></li>
+<li><span>Block 5</span> Final project <small>Lessons 39–41</small></li>
+</ol>
+</div>
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -40,6 +50,11 @@ kernelspec:
 | **Instance** | One object of a particular class | `TextWrapper(width=8)` creates a wrapper that remembers its own width. |
 
 ### Import syntax and inspection
+
+Recall {ref}`Lesson 1’s interpreter check <l01-troubleshoot-your-workspace>`.
+After `import sys`, the name `sys` refers to a module and the dot in
+`sys.version` looks up a value inside it. Now follow the name each
+import puts in your script. Which name can you use to reach a function?
 
 The first four rows show alternative imports. Try each in a fresh script
 so a name from an earlier import cannot hide a mistake. The calls to
@@ -73,6 +88,7 @@ In `help(tw.shorten("Hi", width=10))`, Python passes the result,
 (l11-review-imports)=
 ## Names created by imports
 
+(l11-locate-the-operation-before-making-the-call)=
 ### Locate the operation before making the call
 
 The two calculations below use the same three readings. Before running
@@ -106,6 +122,7 @@ In a fresh script with these imports, `mean(values)` raises `NameError`.
 The name `statistics` is available in the script. The name `mean` belongs
 to the module, so use `statistics.mean(values)` to reach it.
 
+(l11-compare-qualified-and-direct-imports)=
 ### Compare qualified and direct imports
 
 A signboard has room for 14 characters. The `textwrap` module can
@@ -293,6 +310,7 @@ Hall A · West gate closed…
 takes 16 characters. The single `…` brings the total to 17. Including
 `" today"` would take the original message to 22 characters.
 
+(l11-decide-what-belongs-in-a-module)=
 ### Decide what belongs in a module
 
 An email digest now needs the same 18-character summaries. Copying
@@ -312,7 +330,8 @@ to the width. Changing the location label affects only the signboard.
 
 ## Refactoring with tests
 
-In Lesson 6, you moved a repeated calculation into a function. Now a
+In {ref}`Lesson 6 <l06-extract-one-reusable-function>`, you moved a repeated
+calculation into a function. Now a
 second program needs a function you already have. A **refactor** makes
 the function easier to share while keeping the signboard’s output
 the same. First establish what works. Then make one change at a time
@@ -346,7 +365,11 @@ describe small changes you can explain and check individually.
 | **Replace Magic Literal** | A value in the code has an unexplained meaning. | Give the number `18` the name `DEFAULT_WIDTH`. |
 | **Move Function** | Another module is a better home for a rule. | Put `summary` in `notices.py` so either display can use it. |
 
+(l11-record-behavior-at-the-boundary)=
 ### Record behavior at the boundary
+
+Recall {ref}`Lesson 9 on choosing test cases <l09-choose-cases-that-distinguish-behaviors>`.
+Which two message lengths would reveal a one-character error in the limit?
 
 The signboard already handles `"Open"` and `"West gate closed today"`.
 Run the original program with `"Gate closes at six"` and
@@ -362,7 +385,8 @@ strings returned by `summary` separately from the location the loop adds.
 | `"West gate closed today"` | 22 | `"West gate closed…"` |
 
 Restore the original loop. Save these **characterization tests** in
-`check_notices.py` beside `signboard.py`. As in Lesson 9,
+`check_notices.py` beside `signboard.py`. As in
+{ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`,
 `check_summary(summary)` passes the function itself. Each assertion
 calls that function through the parameter `summarize`.
 
@@ -598,6 +622,7 @@ Restore `placeholder="…"` and rerun the four checks to finish the exercise.
 
 ## Importing a class and a constant
 
+(l11-count-in-one-order-and-report-in-another)=
 ### Count in one order and report in another
 
 A report needs the digits in `"9A29"` and their counts, in ascending
@@ -644,6 +669,7 @@ Replace `"9A29"` with
 
 [Python · Counter](https://docs.python.org/3.11/library/collections.html#collections.Counter)
 
+(l11-reuse-settings-for-multiple-calls)=
 ### Reuse settings for multiple calls
 
 Use a function when a single call has all the information it needs.
@@ -693,10 +719,26 @@ The call to `fill` now returns `"West gate closed\ntoday"`.
 A caller that needs to group lines into pages can use the list directly.
 A caller that wants a block of text can print the string.
 
+Suppose notices A, B and C take 4, 2 and 2 lines in that order.
+Which notice uses the fewest lines? A tie goes to the earlier notice.
+In {ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, the highest score won. Here the
+fewest lines win. The comparison changes, but the tie rule stays the
+same. B replaces A when the length drops to 2. C ties B, so B keeps
+its place. Could a test that checks only the length detect a different
+winner?
+
+For the next task, read `list[list[str]]` from the outside in, as in
+{ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`. The outer list holds pages.
+Each page is a list of lines. Each line is a string. In {ref}`Lesson 9 on complete windows <l09-complete-windows>`,
+a short final slice could be unusable. Here a partially filled page
+still belongs on the screen. How many pages do five lines need
+when the screen holds two lines?
+
 <p class="l01-practice"><strong>Try P11.2</strong> · In <code>practice/lesson11.md</code>, group wrapped lines into pages.</p>
 
 ## Running a file and importing it
 
+(l11-top-level-statements-and-the-main-guard)=
 ### Top-level statements and the main guard
 
 When Python first imports a module, it executes its top-level statements.
@@ -831,6 +873,11 @@ it is quiet and `python signboard.py` still displays both lines.
 |---|---|---|
 | Practice | `practice/lesson11.md` and `practice/lesson11.py` | `python check.py --practice 11` |
 | Homework | `lesson11.md`, `map_tools.py` and `lesson11.py` | `python check.py --lesson 11` |
+
+**Connect this to PEX1.** Compare a call through `api` in
+`test_student.py` with a call through an imported module. In both
+cases the name before the dot tells you where to look for the
+function. In PEX1, the checker supplies `api` to your test.
 
 **HW3 covers Lessons 11–13 and is due before class at Lesson 14.**
 

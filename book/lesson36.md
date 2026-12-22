@@ -341,9 +341,10 @@ earn 17 points. Eleven pairs qualify across eight officers and eight
 billets.
 
 Both methods use those same eleven scores. Start with **zero required
-matches** so each plan can leave officers unassigned. If you use the
-officer assignment dashboard, set the weight to 1 and minimum fit to
-3 to reproduce the greedy result.
+matches** so each plan can leave officers unassigned. The supplied `previous`
+plan in the practice notebook is the greedy comparison. As in the travel
+desk exercise, hold the inputs and constraints fixed when comparing
+methods. This roster is a separate problem.
 
 | Evidence | Greedy | CP-SAT |
 |---|---:|---:|

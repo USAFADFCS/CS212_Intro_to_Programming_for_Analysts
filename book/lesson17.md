@@ -144,9 +144,15 @@ information needed to look up a gallery by ID.
 
 [pandas · Series and DataFrames](https://pandas.pydata.org/pandas-docs/version/2.2.3/getting_started/intro_tutorials/01_table_oriented.html)
 
+(l17-read-a-table-from-csv)=
 ### Read a table from CSV
 
-`pd.read_csv` takes column names from the CSV header. The last record
+In {ref}`Lesson 3 <l03-read-the-header-before-processing-data>`, you took the header
+from `csv.reader` with `next` and converted individual fields in a loop.
+Here `pd.read_csv` uses the header for column names and infers a type
+for each column.
+
+The last record
 in this file ends in a comma. That leaves the visitor field empty.
 Compare the last two records. The Maps gallery reported zero visitors.
 The Textiles gallery sent no count. The preview shows each CSV field
@@ -342,6 +348,7 @@ The output is `id [3, 9]` and then `(2, 1) ['wing']`. The call to
 `set_index` returns a new DataFrame. If you omit `wings =`, the name
 `wings` still refers to the original two-column table.
 
+(l17-recover-numbers-from-a-text-column)=
 ### Recover numbers from a text column
 
 A visitor log uses `"?"` to mark a missing duration. The entries in
@@ -374,10 +381,22 @@ The mask on line 6 marks the position of `"?"` with `True`.
 The count on line 7 still includes zero.
 
 Change `"8"` to `"8 min"`. You now have two missing values, although
-only one was missing in the source. Use the mask to select the original
-text with `minutes.loc[numeric.isna()]`. It keeps the entries marked
-`True`, giving `"?"` and `"8 min"`. The first marks an unknown
-duration. The second records a number with a unit, so it may be
+only one was missing in the source.
+
+Recall {ref}`Lesson 4’s NumPy masks <l04-boolean-masks-and-shared-storage>`.
+Each position gets a flag. A pandas Series also keeps a label with
+each flag. Apply {ref}`Lesson 14’s distinction between decisions and matches <l14-keep-a-decision-for-every-query-or-keep-only-the-matches>`
+to the changed example.
+
+| Expression | What you get |
+|---|---|
+| `numeric.isna()` | Four decisions in order, `False`, `True`, `True`, `False`. |
+| `minutes.loc[numeric.isna()]` | The original text at the two labels marked `True`, `"?"` and `"8 min"`. |
+
+Read the second expression from the inside out. Build the mask from
+the converted numbers, then use `.loc` to retrieve the original text
+at each matching label. The `"?"` marks an unknown duration. The text
+`"8 min"` records a number with a unit, so it may be
 recoverable once you verify the expected unit.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Converting to numbers](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
@@ -402,6 +421,7 @@ the first answer should stay the same when rows move.
 For a request based on a condition such as “fewer than 10 visitors,”
 you need one decision per row. A Boolean mask supplies those decisions.
 
+(l17-read-row-and-column-selectors-from-left-to-right)=
 ### Read row and column selectors from left to right
 
 <div class="syntax-strip" role="group" aria-label="Use loc with a row label followed by a column label. The first selects exhibit ID 1 and the second selects the gallery field.">
@@ -521,6 +541,7 @@ both lookups give `Textiles`. A test using only this order would pass
 even if you used `.iloc` to answer the ID question. Include an order
 where the target label and position differ.
 
+(l17-predict-the-shape-of-a-selection)=
 ### Predict the shape of a selection
 
 For unique labels, a single label removes that axis from the result.
@@ -619,6 +640,7 @@ The decision keeps its ID, giving `{42: False, 17: True, 1: True}`.
 :::
 ::::
 
+(l17-combine-conditions-one-row-at-a-time)=
 ### Combine conditions one row at a time
 
 For the pandas Series `counts`, let `present = counts.notna()` and

@@ -102,8 +102,9 @@ with **Python: Select Interpreter** in VS Code.
 
 Use a notebook for practice at **L20, L21, L24, L30–32 and L35–37**. Keep the series,
 tables, charts and your observations together while you investigate a question.
-Keep reusable functions in Python scripts. Lesson 26's rental preview and PA3's
-optional preview use supplied notebooks to call your functions. Streamlit
+Keep reusable functions in Python scripts. Use `flight_app.ipynb` in HW6 for the Lesson 26
+controls and `practice/studio28.ipynb` for the local Lesson 28 change request.
+PA3 also has a separate optional preview. Streamlit
 first appears in PEX3, where the graded notebook and dashboard share the same calculations.
 
 1. Open the homework **folder** in VS Code. Confirm the Python and Jupyter extensions are available. In a new terminal run the following check.

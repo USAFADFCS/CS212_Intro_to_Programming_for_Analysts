@@ -52,10 +52,11 @@ input validation, use an explicit check in the function. Python can
 skip assertions when it runs with optimization enabled.
 
 [Python · The assert statement](https://docs.python.org/3.11/reference/simple_stmts.html#the-assert-statement)
-· [Lesson 7 · Debugging and explicit error policies](lesson07.ipynb)
+· {ref}`Lesson 7 on checking a prediction with an assertion <l07-use-an-assertion-to-catch-a-wrong-answer>`
 
 ## From requirements to tests
 
+(l09-choose-cases-that-distinguish-behaviors)=
 ### Choose cases that distinguish behaviors
 
 A function should return the last two characters of a string. If the
@@ -153,9 +154,12 @@ Python stops at that assertion before it can check the type.
 
 ## Testing a supplied function
 
+(l09-passing-a-function-and-calling-it)=
 ### Passing a function and calling it
 
-A function can be an argument. In `check_tail(original_tail)` the name
+Recall {ref}`Lesson 2’s call to help <l02-read-a-function-s-documentation-with-help>`. You passed a function so Python
+could describe it. Here you pass a function so a test can run it.
+In `check_tail(original_tail)` the name
 `original_tail` refers to the function itself. Inside `check_tail`, the
 parameter `candidate` now refers to that same function.
 `candidate("AB")` calls it with the string `"AB"`.
@@ -189,6 +193,7 @@ Passing `original_tail` gives the test a function to call. Passing
 `original_tail("AB")` would run the function first and give the test
 its result. The test needs to choose its own inputs.
 
+(l09-run-the-same-tests-before-and-after-a-repair)=
 ### Run the same tests before and after a repair
 
 Watch the colon in the two implementations. `text[-2]` asks for the
@@ -296,6 +301,7 @@ expected result against the written rule before changing the function.
 (l09-repair)=
 ## Diagnosing failures
 
+(l09-check-the-expected-result-independently)=
 ### Check the expected result independently
 
 A failing assertion tells you that two values disagree. To decide
@@ -411,6 +417,7 @@ Draw a mark between the two halves of each word. An odd length leaves
 one character in the center. An even length places the mark between
 characters. Spaces and punctuation still occupy positions.
 
+(l09-complete-windows)=
 ### Complete windows
 
 For a **window** of two characters in `"orbit"`, the final complete
@@ -595,13 +602,13 @@ input and check your prediction.
 
 | Skill | What to demonstrate | Where to practice |
 |---|---|---|
-| Expressions, decisions and return values | Trace a calculation for an ordinary input, zero and equality at a cutoff. Identify the meaning and permitted type of each result. | [Lesson 2](lesson02.ipynb) and a calculation you already wrote |
+| Expressions, decisions and return values | Trace a calculation for an ordinary input, zero and equality at a cutoff. Identify the meaning and permitted type of each result. | {ref}`L2 cutoff decisions <l02-inclusive-and-exclusive-endpoints>` and {ref}`L2 return values <l02-return-a-mean-and-a-label-together>` |
 | Loop control | Trace `continue`, `break` and `return`. Explain when the `else` on a `for` or `while` runs, including zero iterations. | {ref}`File batch trace <l09-exit-paths>`, {ref}`Lesson 3 <l03-loop-control>` and {ref}`Lesson 5 <l05-loop-else>` |
-| Iteration and state | Explain update count, termination and an initial maximum. Trace two histories that end with the same reading in different states. | {ref}`Experiment C and state traces <l09-loops>` and [Lesson 5](lesson05.ipynb) |
-| Strings, indexes and slices | Mark the center of odd and even strings. Explain the excluded endpoint and the last complete window. Try one character. | {ref}`Index and slice review <l09-pa1-review>` and P9.3 |
-| Filtering and percentages | Identify what belongs in the numerator and denominator. Distinguish zero successes from zero attempts. | {ref}`Upload success rate <l09-denominator>` and [Lesson 5](lesson05.ipynb) |
-| Files, dictionaries and helper interfaces | Distinguish a header from data, text from a number and replacement from accumulation. Trace a zero contribution and the value passed between helpers. | [Lesson 4](lesson04.ipynb), [Lesson 6](lesson06.ipynb) and [Lesson 8](lesson08.ipynb) experiments A and B |
-| Validation, test design and repair | Derive normal, boundary and required invalid cases. Check types and values through a supplied function. Explain what a failure tells you. | [Lesson 7](lesson07.ipynb), {ref}`diagnosing failures <l09-repair>` and P9.1–P9.2 |
+| Iteration and state | Explain update count, termination and an initial maximum. Trace two histories that end with the same reading in different states. | {ref}`Experiment C <l09-loops>` and {ref}`L5 current and best values <l05-current-and-best-values>` |
+| Strings, indexes and slices | Mark the center of odd and even strings. Explain the excluded endpoint and the last complete window. Try one character. | {ref}`L4 slice notation <l04-selecting-one-item-or-a-slice>`, {ref}`index and slice review <l09-pa1-review>` and P9.3 |
+| Filtering and percentages | Identify what belongs in the numerator and denominator. Distinguish zero successes from zero attempts. | {ref}`Upload success rate <l09-denominator>` and {ref}`L5 counting and totaling <l05-counting-items-and-adding-values>` |
+| Files, dictionaries and helper interfaces | Distinguish a header from data, text from a number and replacement from accumulation. Trace a zero contribution and the value passed between helpers. | {ref}`L3 CSV headers <l03-read-the-header-before-processing-data>`, {ref}`L4 lookup defaults <l04-get>`, {ref}`L6 function inputs and results <l06-the-caller-s-view-of-a-function>` and {ref}`L8 visit totals <l08-close-a-visit-and-add-its-minutes>` |
+| Validation, test design and repair | Derive normal, boundary and required invalid cases. Check types and values through a supplied function. Explain what a failure tells you. | {ref}`L7 input rules <l07-what-does-a-successful-conversion-prove>`, {ref}`diagnosing failures <l09-repair>` and P9.1–P9.2 |
 
 Choose one **Revisit** item for focused practice. Show what changed
 your confidence with a state trace, a hand calculation or an assertion

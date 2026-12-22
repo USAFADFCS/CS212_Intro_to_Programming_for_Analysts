@@ -37,6 +37,7 @@ SAMPLE_FILES = {
     "lesson03": {"temps.txt", "c.txt", "stations.csv"},
     "lesson08": {"lesson08_gate.csv"},
     "lesson17": {"lesson17_exhibits.csv", "lesson17_zero.csv"},
+    "lesson20": {"lesson20_runs.csv"},
     "lesson23": {"raw/items.csv", "raw/negative.csv", "lesson23_supplies.csv"},
     "lesson27": {"lesson27_parcels.csv", "lesson27_inspectors.csv"},
     "lesson28": {"lesson28_clips.csv"},
@@ -394,6 +395,7 @@ def stage(book):
     )
     shutil.copytree(book / "downloads", HTML / "downloads", dirs_exist_ok=True)
     write_samples(HTML, all_samples())
+    previews = json.loads((HTML / "_static/plot-previews.json").read_text())
     for path in HTML.glob("*.html"):
         content, _ = dedupe_thebe_declarations(path.read_text())
         # Limit ScrollSpy to the rendered Contents list. The theme's missing
@@ -401,6 +403,14 @@ def stage(book):
         if 'id="pst-page-toc-nav"' in content:
             content = content.replace(
                 'data-bs-target=".bd-toc-nav"', 'data-bs-target="#pst-page-toc-nav"'
+            )
+        # A file:// preview cannot fetch its JSON sidecar. Embed only this page's figures.
+        chart_ids = sorted(set(re.findall(r'data-chart="([\w-]+)"', content)))
+        if chart_ids:
+            data = json.dumps({key: previews[key] for key in chart_ids}, separators=(",", ":"))
+            payload = data.replace("<", "\\u003c")
+            content = content.replace(
+                "</body>", f'<script type="application/json" id="book-charts">{payload}</script>\n</body>'
             )
         path.write_text(number_python_lines(content))
     (SITE / "index.html").write_text(

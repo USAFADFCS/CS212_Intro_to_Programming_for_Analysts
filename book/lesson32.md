@@ -467,5 +467,11 @@ explains why a pipeline helps keep these steps together.
 
 **HW6 practice** · `python check.py --practice 32`
 
+In PEX3, restart and run the notebook. Give the dashboard the same
+airport and budget. Compare one chosen shift and the totals for both
+policies. Could a gain for one direction hide a loss for the other?
+Use the existing views for this discussion. No additional chart is due. Change a control, then switch back. Check your tests, design
+answers and assistance record before the final push.
+
 **PEX3 is due before class at Lesson 33.** The final project launches
 after submission.

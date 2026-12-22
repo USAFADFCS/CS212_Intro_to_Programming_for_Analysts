@@ -53,8 +53,9 @@ this chapter and your **HW2** folder in VS Code.
 
 ### Start with a lookup that works
 
-A ticket's third character identifies its section. Python counts from
-zero, so `code[2]` selects the third character. For ticket `"A17"`,
+A ticket's third character identifies its section. Recall
+{ref}`Lesson 4 on indexing <l04-selecting-one-item-or-a-slice>`. Python counts from zero, so `code[2]`
+selects the third character. For ticket `"A17"`,
 `third_character` returns `"7"` and `ticket_message` builds the label
 `"section 7"`.
 
@@ -151,6 +152,10 @@ logic error without raising an exception.
 
 ### Inspect the state before the failure
 
+Use {ref}`Lesson 1’s debugger steps <l01-following-a-call-into-a-helper>` to follow a call that fails.
+Before stepping into the helper, predict the argument it will receive.
+If it receives the right text, which positions exist in that text?
+
 Copy experiment A into `ticket.py` with `def third_character(code):`
 on line 1. Set `ticket = "AB"` on line 7 and save the file. Click
 the margin beside line 5 to set a **breakpoint**. Press **F5** and
@@ -217,6 +222,7 @@ handler can respond.
 | `ZeroDivisionError` | `12 / 0` | The divisor is zero. |
 | `FileNotFoundError` | `open("tickets.csv")` | The named file or a directory on its path does not exist. |
 
+(l07-choose-a-handler-and-a-success-path)=
 ### Choose a handler and a success path
 
 The `try` statement groups an operation with code that can respond
@@ -272,6 +278,7 @@ Replace `"AB"` with `None`. The same lookup raises `TypeError` because
 `None` cannot be indexed. This handler only covers `IndexError`, so the
 new exception reaches the caller and the loop stops before `"C42"`.
 
+(l07-match-a-response-to-the-contract)=
 ### Match a response to the contract
 
 A function's **contract** describes the inputs it accepts and the
@@ -396,6 +403,7 @@ an absent setting, a valid zero and an invalid empty string.
 
 ## Validation and assertions
 
+(l07-raise-an-exception-when-a-value-breaks-a-rule)=
 ### Raise an exception when a value breaks a rule
 
 The previous helper converted `" 12 "` to the integer `12`. Now suppose
@@ -437,6 +445,7 @@ that distinction.
 
 [Python tutorial · Raising exceptions](https://docs.python.org/3.11/tutorial/errors.html#raising-exceptions)
 
+(l07-what-does-a-successful-conversion-prove)=
 ### What does a successful conversion prove?
 
 A ticket scanner promises one character from `0` through `9`. Predict
@@ -459,6 +468,7 @@ after conversion.
 
 <p class="l01-practice"><strong>Try P7.2</strong> · In <code>practice/lesson07.md</code>, distinguish a missing item from an invalid input.</p>
 
+(l07-use-an-assertion-to-catch-a-wrong-answer)=
 ### Use an assertion to catch a wrong answer
 
 Earlier, changing `code[2]` to `code[1]` produced a plausible label.
@@ -510,6 +520,13 @@ so the test runner can report it.
 | An assertion passes while the output is wrong. | State what it checks in words. Identify which aspect of the result is still untested. |
 
 ## Assignments and submission
+
+**Before repairing a parser**, choose a small input and use the
+written rule to predict its outcome. Write down the value or the
+exception you expect. Run the unchanged parser and record what
+actually happened. If the two disagree, trace the first decision
+that could explain the difference. Keep that input to try again
+after your edit.
 
 | Work in HW2 | Files | Check from the repository root |
 |---|---|---|

@@ -531,11 +531,13 @@ against the original fleet before interpreting the groups.
 
 **HW6 practice** · `python check.py --practice 31`
 
-For the **PEX3 checkpoint**, switch to the PEX3 repository. Run
-`python check.py --checkpoint` after saving the notebook. Verify both
-inventory tests pass and inspect the ranking and hand calculation. Push
-your working `rank_pairs` function and the saved notebook with your hand
-calculation to the PEX3 repository. Compare the predicted and actual scores.
+For the **PEX3 checkpoint**, switch to the PEX3 repository. Save
+`analysis.ipynb` with your hand prediction and verification. Run
+`python check.py --checkpoint` and check `hourly` and `rank_windows`
+against your prediction. Push the working code and saved notebook.
+Be prepared to trace one arrival and one departure to their local
+support hours. Explain why adjacent candidates may count the same hour.
+You can finish selecting shifts and building the dashboard afterward.
 
 [Lesson 32](lesson32.ipynb) covers fitting curves and predicting which
 vehicles will return with low charge. PEX3 is due before class at Lesson 33.

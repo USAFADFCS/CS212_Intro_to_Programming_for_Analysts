@@ -11,6 +11,16 @@ kernelspec:
 
 # Lesson 30 · Exploratory programming with data
 
+<div class="l01-plan">
+<ol class="l01-blocks" role="list" aria-label="Course overview">
+<li><span>Block 1</span> Programming foundations <small>Lessons 1–10</small></li>
+<li><span>Block 2</span> Software development <small>Lessons 11–19</small></li>
+<li><span>Block 3</span> Programming with data <small>Lessons 20–29</small></li>
+<li aria-current="step"><span>Block 4</span> Analytical applications <small>Lessons 30–38</small></li>
+<li><span>Block 5</span> Final project <small>Lessons 39–41</small></li>
+</ol>
+</div>
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -545,5 +555,22 @@ needs to know. Save the rerun notebook before checking it.
 
 **HW6 practice** · `python check.py --practice 30`
 
-The **PEX3 checkpoint** is at Lesson 31, when the course also introduces
-relational data and SQL.
+### Try a change in PEX3 · 20 minutes
+
+Switch to PEX3. Ask a partner to name an airport and try another one
+after your initial prediction. Keep the implementation and notebook your
+own. If the dashboard is unfinished, use the supplied report and the
+candidate table in the notebook. Inspect the arrival and departure
+counts. Predict which events survive the selected airport and desk hours
+before comparing results. Use support time for the boundary check.
+What happens if an arrival is scheduled at 20:50 and support starts at
+21:05? Work through the small two-hour examples
+by hand in `analysis.ipynb` and compare them with `rank_windows`.
+Would a single unusual group of flights explain the top-ranked window?
+Compare arrivals with departures. Remember that `FlightDate` records
+the flight's departure date, even on an overnight arrival. State one
+limitation on your claim. This trial
+adds no deliverable. Save the notebook and run `python check.py --checkpoint`.
+The **PEX3
+checkpoint** is at Lesson 31. That lesson also introduces relational
+data and SQL.

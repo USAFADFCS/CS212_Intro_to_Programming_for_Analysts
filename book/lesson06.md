@@ -54,6 +54,7 @@ kernelspec:
 
 ## Function interfaces
 
+(l06-the-caller-s-view-of-a-function)=
 ### The caller's view of a function
 
 A timer reports whole minutes and seconds. Its display uses two fields,
@@ -166,8 +167,9 @@ by searching for a global name with the same spelling.
 
 ### Rebinding a name or mutating an object
 
-At the start of a call, the parameter and the caller’s argument refer
-to the **same object**. The two names belong to different scopes. To
+Recall {ref}`Lesson 4 on aliases <l04-which-list-does-the-assignment-change>`. At the start of a call, the parameter and
+the caller’s argument refer to the **same object**. The two names
+belong to different scopes. To
 predict what the caller will see, look at what the function changes.
 
 - **Rebinding** assigns a different object to a local name. The caller
@@ -288,7 +290,22 @@ data, two commas in a row can mark a missing field.
 | `"".split(",")` | `[""]` | There is one empty field. |
 
 Use an explicit separator when empty fields carry meaning. For a CSV
-file that allows quoted commas, use the CSV reader from Lesson 3.
+file that allows quoted commas, use {ref}`the CSV reader from Lesson 3 <l03-commas-inside-quoted-fields>`.
+
+**When the width matters**, spaces count as characters. A display has
+three spaces for a code. Recall {ref}`Lesson 4 on text slices <l04-selecting-one-item-or-a-slice>`. A slice can
+shorten a long code. The string method `.ljust(3)` adds spaces on the
+right until a short code reaches three characters.
+
+| Original code | First three characters | Padded to a minimum width of three |
+|---|---|---|
+| `"AB"` | `"AB"[:3]` gives `"AB"` | `"AB".ljust(3)` gives `"AB "` |
+| `"WXYZ"` | `"WXYZ"[:3]` gives `"WXY"` | `"WXYZ".ljust(3)` gives `"WXYZ"` |
+
+Each operation starts with the original code. With `·` marking a
+space, the padded result in the first row reads `"AB·"`. Python
+stores a space there. Which operation alone could leave the field too short?
+Which could leave it too long?
 
 <p class="l01-practice"><strong>Try P6.1</strong> · In <code>practice/lesson06.md</code>, format text to a specified width.</p>
 
@@ -330,6 +347,7 @@ program is organized while preserving what its callers observe. For
 this script, both lines should stay exactly the same after each step.
 Changing the display comes later.
 
+(l06-extract-one-reusable-function)=
 ### Extract one reusable function
 
 Turn the values that vary into **parameters**. Give the repeated work
@@ -352,6 +370,7 @@ The two calls produce the original two lines. Add
 third line reads `1 min 3 sec`. Adding an event now takes one call.
 The conversion and formatting rules each appear once.
 
+(l06-separate-the-calculation-from-the-display)=
 ### Separate the calculation from the display
 
 The same timer also drives a scoreboard with **two numeric fields**.
@@ -369,7 +388,7 @@ if it returns the two numbers before anyone formats them.
 | `duration_text` | The same two times | The report string `"2 min 17 sec"` |
 
 Both functions assume whole-second readings with `0 <= start <= end`.
-The helper uses `divmod(total, 60)` from [Lesson 2](lesson02.ipynb).
+The helper uses `divmod(total, 60)` from {ref}`Lesson 2 on division and remainder <l02-division-floor-division-and-remainder>`.
 It returns the same two integers as `total // 60` and `total % 60`,
 in that order, as a single tuple.
 
@@ -742,6 +761,27 @@ approaches need memory for unfinished work.
 The search can stop at the first match. A calculation that needs
 information from every branch must finish checking the remaining
 children before returning its answer.
+
+Trace three questions through the same `root` folder. Follow the
+children in order, starting with `flight`, then `empty`, then `"brief.txt"`.
+
+| Question | What the waiting call learns | Result for `root` |
+|---|---|---|
+| Is `"map.pdf"` present? | `flight` reports a match. The search can stop. | `True` |
+| How many files are there? | `flight` contains two files, `empty` contains zero and `"brief.txt"` adds one. | 3 files |
+| What is the longest path to a file? | The path to `"log.csv"` goes through `root`, `flight` and `archive`. The path to `"brief.txt"` goes through `root` alone. | 3 folders |
+
+Each call returns one answer to the folder that asked. For the file
+count, `root` combines the answers as `2 + 0 + 1`. For the longest
+path, `flight` reports two folders on its deepest path to a file.
+The waiting call adds one for `root` itself. The empty folder has
+no path to a file.
+
+Both calculations give 3. Imagine adding a file directly inside
+`root`. Only the file count increases. As in
+{ref}`Lesson 5 on accumulating a total <l05-counting-items-and-adding-values>`, each branch can contribute to
+the count. For a longest path, revisit {ref}`Lesson 5 on keeping the best value <l05-current-and-best-values>`
+and ask which result survives when a shorter path comes next.
 
 [Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
 · [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)

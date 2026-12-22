@@ -41,11 +41,13 @@ you checked for each call.
 | **Alias** | A second name for the same object | After `selected = red`, either name reaches the same pen. |
 | **Invariant** | A condition that holds after initialization and after each operation | For a pen starting at zero, total distance is at least the absolute value of its position. |
 
+(l12-how-python-calls-dunder-methods)=
 ### How Python calls dunder methods
 
 **Dunder** is short for **double underscore**. Read `__init__` as
 “dunder init.” There are two underscores on each side of the name.
-In Lesson 11, `__name__` stored a module’s name. Here, `__init__` and
+In {ref}`Lesson 11 on the main guard <l11-top-level-statements-and-the-main-guard>`,
+`__name__` held a module’s name. Here, `__init__` and
 `__str__` are **special methods** that let a class define how its
 objects respond to familiar Python operations.
 
@@ -87,6 +89,10 @@ initializer that accepts a color.
 ## Choosing a representation
 
 ### Put the update rule in one place
+
+In {ref}`Lesson 11 on reusable settings <l11-reuse-settings-for-multiple-calls>`,
+each `TextWrapper` remembered its own width. This time you will write
+the class. What should each object remember between calls?
 
 A drawing program records how far a pen travels along a line. The sign
 of `delta` gives the direction. A stroke of `-6` moves six units left
@@ -277,12 +283,17 @@ call `stroke(-4)`, the stroke still goes to the red pen.
 (l12-review-state)=
 ## Independent instances and aliases
 
+(l12-distinguish-equal-attributes-from-object-identity)=
 ### Distinguish equal attributes from object identity
 
 Each call to `Pen("red")` creates a new object. If you create two red
 pens, both start with distance zero and the same color. A stroke on
-one leaves the other at zero. In contrast, `selected = red` gives an
-existing pen another name. That assignment calls no initializer.
+one leaves the other at zero.
+
+Recall {ref}`Lesson 4 on aliases <l04-which-list-does-the-assignment-change>`.
+The assignment `selected = red` gives an existing pen another name.
+It calls no initializer. To predict what a stroke changes, count
+the objects you created and trace each name to its object.
 
 Step through the six statements. Read the **names** on each pen to
 see which object a call will change. The bars show total distance
@@ -317,6 +328,7 @@ drawn stay with the red pen.
 
 [Python tutorial §9.1 · Names and objects](https://docs.python.org/3.11/tutorial/classes.html#a-word-about-names-and-objects)
 
+(l12-trace-a-method-call-through-an-alias)=
 ### Trace a method call through an alias
 
 :::{admonition} Browser experiment A · Track a stroke through an alias
@@ -684,11 +696,15 @@ leave it at position 4 with distance 16.
 
 [Python tutorial §9.4 · Calling methods through self](https://docs.python.org/3.11/tutorial/classes.html#random-remarks)
 
+(l12-test-both-the-result-and-the-state)=
 ### Test both the result and the state
 
-Use the assertion pattern from Lesson 11. The test below starts a new
-pen, checks the first two returned positions and inspects the state
-that the next call will use. In experiment C, keep the class definition
+Use the assertion pattern from
+{ref}`Lesson 11 on recording behavior <l11-record-behavior-at-the-boundary>`.
+Save the result of one stroke before you check it. Calling `draw`
+again to inspect the result would move the pen a second time.
+The test checks both the returned positions and the state that
+the next call will use. In experiment C, keep the class definition
 and replace the code below it with this test.
 
 ```python

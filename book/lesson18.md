@@ -82,7 +82,11 @@ even if it never appears in this diff.
 `HEAD` names the commit you currently have checked out. The **staging
 area** holds the version you have prepared for the next commit. The
 **working tree** contains the files you can open and edit. Saving a
-file after staging it leaves the staged copy unchanged.
+file after staging it leaves the staged copy unchanged. In
+{ref}`Lesson 1’s Git walkthrough <l01-follow-one-saved-change-through-a-push>`, you
+staged a limit of 10 and then saved 12. If you commit now, the next
+commit records 10. Which command below would show you the 12 that
+remains only in the working file?
 
 | Command | Evidence | Use in a review |
 |---|---|---|
@@ -284,7 +288,9 @@ names would refer to the same list and the order check would miss a sort.
 Change line 2 to `return min(rooms)`. The list and tuple checks still
 pass. The first empty input now raises `ValueError` before the display
 can choose its message. Restore `default=None` and rerun the whole cell.
-That sequence demonstrates why the review needs a test for each promise.
+Use {ref}`Lesson 15’s regression testing strategy <l15-keep-the-failing-case-as-a-regression-test>`.
+Keep the empty route case to catch a future edit that drops the default even if every
+nonempty route still works.
 
 Close the review with evidence. An author could reply, “The helper now
 uses `min`. The tuple test returns 16, the list keeps its original order,
@@ -370,6 +376,7 @@ both versions.
 (l18-review-integration)=
 ## Integrate two interfaces
 
+(l18-read-a-supplied-record-class)=
 ### Read a supplied record class
 
 **Optional reading.** Some interfaces return a record with named
@@ -381,8 +388,9 @@ decorator, which adds methods such as `__init__`.
 Read `stop: str` and `minute: int` as field declarations. The generated
 initializer accepts the values in that order. The decorator also adds
 `__eq__`, the dunder method Python calls for `==`. For two `StopTime`
-objects it compares the corresponding fields. Predict what happens
-when you construct two separate records with matching values.
+objects it compares the corresponding fields. Recall
+{ref}`Lesson 12’s identity check <l12-distinguish-equal-attributes-from-object-identity>`.
+Can two separate records with matching values pass `==`? What about `is`?
 
 ```python
 from dataclasses import dataclass
@@ -518,7 +526,7 @@ assert lap == before
 
 Here `2.75` is exactly representable as a binary fraction. For a
 calculation subject to floating-point roundoff, use the approximate
-comparison from [Lesson 15](lesson15.ipynb).
+comparison from {ref}`Lesson 15’s measurement example <l15-comparing-a-measured-value>`.
 
 ### Diagnose a dependency conflict
 
@@ -548,6 +556,12 @@ A music building keeps a list of instrument names for each room. Two
 oboes in one room count as one kind of instrument. An oboe in another
 room counts toward that room’s total too. A set removes duplicate names,
 but where you create it determines which rooms share the count.
+
+In {ref}`Lesson 14’s nested loops <l14-count-the-total-work-across-nested-loops>`, the
+outer loop chose a route and the inner loop visited its rides. Here
+the outer loop chooses a room and the inner loop visits its instruments.
+An empty room still gets an outer pass. Which steps should run even
+when there are no instruments to visit?
 
 :::{admonition} Browser experiment C · Compare a shared set with a set per room
 :class: experiment
@@ -683,12 +697,12 @@ the required result.
 
 | Skill | Try it in a scratch file | Revisit |
 |---|---|---|
-| Modules and names | Import the same function two ways. Rebind one name and predict both calls. | {ref}`Imports <l11-review-imports>` |
-| Classes and state | Create two objects and change one. Check both after each method call. | {ref}`Instance state <l12-review-state>` |
-| Composition | Trace a container calling its components. Change one component’s result. | {ref}`Composition <l13-review-composition>` |
-| Selection and cost | Swap panels B and C. Predict which panel wins the tie and count the comparisons. | {ref}`Selection <l14-review-selection>` |
-| Tests and debugging | Pick one case from each input group, then check the boundary. Trace a failure to the code or the expectation. | {ref}`Test design <l15-review-tests>` |
-| Refactoring | Extract one repeated calculation. Compare the output and the original inputs before and after. | {ref}`Refactoring <l16-review-refactoring>` |
+| Modules and names | Import the same function two ways. Rebind one name and predict both calls. | {ref}`Two ways to import <l11-compare-qualified-and-direct-imports>` |
+| Classes and state | Create two objects and change one. Check both after each method call. | {ref}`Checking state <l12-test-both-the-result-and-the-state>` and {ref}`independent queues <l15-check-that-each-printer-owns-its-queue>` |
+| Composition | Trace a container calling its components. Change one component’s result. | {ref}`Replacing a tile <l13-test-a-replacement-through-the-caller>` |
+| Selection and cost | Swap panels B and C. Predict which panel wins the tie and count the comparisons. | {ref}`Choosing a trip <l14-keep-a-candidate-and-its-score-together>` |
+| Tests and debugging | Pick one case from each input group, then check the boundary. Trace a failure to the code or the expectation. | {ref}`Boundary cases <swe-l15>` |
+| Refactoring | Extract one repeated calculation. Compare the output and the original inputs before and after. | {ref}`Testing both callers <l16-protect-both-callers-before-extracting-a-predicate>` |
 | Integration | Trace a changed return shape from supplier to display. Identify where conversion belongs. | {ref}`Field order and units <l18-review-integration>` |
 
 ### Rehearse the workflow

@@ -54,6 +54,7 @@ a name Python makes available without an import.
 | `isinstance("18", int)` | Check whether the value is an instance of `int` or one of its subclasses. | `False` |
 | `help(isinstance)` | Look up how to call a function. | Signature and documentation |
 
+(l02-read-a-function-s-documentation-with-help)=
 ### Read a function’s documentation with `help()`
 
 A function’s **signature** tells you how to call it. Its **docstring**
@@ -71,7 +72,9 @@ print(isinstance(value, int))
 ```
 
 Find `isinstance(obj, class_or_tuple, /)` near the top of the help text.
-Read the call on line 5 against that signature.
+Read the call on line 5 against that signature. If the difference
+between `isinstance` and `isinstance(...)` is unclear, revisit
+{ref}`Lesson 1 on a function and its result <l01-reading-a-function-call>`.
 
 | Part of the signature | What goes in the call |
 |---|---|
@@ -111,8 +114,9 @@ are all acceptable.
 
 ### String concatenation and numeric addition
 
-Predict the value and type of each sum. The only difference between
-the two programs is the quotation marks.
+In {ref}`Lesson 1 on types and conversion <l01-names-types-and-conversion>`, quotation marks changed what
+multiplication did. What will they change about addition? Predict
+the value and type of each sum.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -193,6 +197,7 @@ gives `7.0`, which is 13 away from `-6` and 19 away from `26`.
 Line 4 gives `10.0`, which is 16 away from each. Checking both
 distances catches a mistake that a range check alone would miss.
 
+(l02-division-floor-division-and-remainder)=
 ### Division, floor division and remainder
 
 For two integers, `/` gives a floating-point quotient. Floor division
@@ -240,6 +245,7 @@ parentheses to `18 // (4 * 2)` gives `2`.
 
 ## Conditions and early returns
 
+(l02-from-a-comparison-to-a-decision)=
 ### From a comparison to a decision
 
 A comparison produces a Boolean. `=` assigns a value to a name, while
@@ -400,6 +406,7 @@ count. Put the guard first to make the calculation safe.
 
 ## Decisions and boundaries
 
+(l02-inclusive-and-exclusive-endpoints)=
 ### Inclusive and exclusive endpoints
 
 This report calls a reading **warm** starting at 20°C and **hot** starting
@@ -420,6 +427,7 @@ At 19°C the first comparison, `20 <= t`, is false, so Python skips
 `t < 30`. At 22°C the first comparison is true, so Python checks the
 upper limit too. Both comparisons succeed, placing 22°C in the warm band.
 
+(l02-independent-decisions-and-mutually-exclusive-branches)=
 ### Independent decisions and mutually exclusive branches
 
 An `if` / `elif` / `else` chain runs the **first branch whose
@@ -575,6 +583,9 @@ but the same type.
 
 ### A displayed value and a returned value
 
+Recall {ref}`Lesson 1 on printing and returning <l01-printing-a-result-and-returning-a-value>`. Trace the value that
+reaches the caller separately from the text you see in the terminal.
+
 :::{admonition} Browser experiment C · Trace the return value
 :class: experiment
 
@@ -605,6 +616,7 @@ calculation. After the repair, only line 6 displays the mean. Adding
 The original version would try to compare `None` with `20` and raise
 `TypeError`.
 
+(l02-return-a-mean-and-a-label-together)=
 ### Return a mean and a label together
 
 A weather report needs both the mean temperature and its category.

@@ -277,6 +277,7 @@ because the remainder is zero. If `Digit.face()` instead returned
 the strings, but the result now occupies four characters. Testing only
 single-digit inputs would miss that violation.
 
+(l13-test-a-replacement-through-the-caller)=
 ### Test a replacement through the caller
 
 Keep the definitions of `Letter`, `Digit` and `Square` above. Replace
@@ -313,6 +314,10 @@ without reading any tile attributes. Restore the original `Digit`
 so both checks pass again.
 
 ### Separate squares can refer to the same die
+
+Recall {ref}`Lesson 12 on aliases and state <l12-trace-a-method-call-through-an-alias>`.
+Two names can reach the same pen. Two objects can also hold references
+to the same part. When that part changes, who sees the change?
 
 A die can serve as a tile because its `face()` returns the number
 showing as a single character. Two squares can ask the same die for
@@ -424,12 +429,14 @@ Both names lead to the same empty list because `clear` mutates the existing obje
 The identity test `box.contents is tokens` gives `False` after
 `tokens = []` and `True` after `tokens.clear()`.
 
+(l13-copy-the-layout-while-sharing-the-tiles)=
 ### Copy the layout while sharing the tiles
 
 Two layouts should arrange the same physical tiles independently.
 Reordering one layout should leave the other order intact. Changing
 a letter on a shared tile should be visible from both layouts.
 
+Apply {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
 `second = first.copy()` creates a **new list**. Each slot holds a
 reference to a tile from `first`. Call the tile that starts with A
 **tile 1** and the tile that starts with B **tile 2**. The numbers
@@ -448,9 +455,12 @@ Changing its letter affects both layouts. Writing
 `second = second.reverse()` would also rearrange the slots, then
 assign the method's return value, `None`, to `second`.
 
-The next example reuses the `Letter` class.
-The list comprehension `[tile.face() for tile in row]` collects the
-current characters. As in Lesson 6, `join` combines the strings.
+The next example reuses the `Letter` class. Read
+`[tile.face() for tile in row]` in the order from
+{ref}`Lesson 5 on comprehensions <l05-read-a-comprehension-in-execution-order>`.
+Take one tile from the row, call `face()` and collect that character.
+Once you have the list, use `join` to combine the strings as in
+{ref}`Lesson 6 on joining text <passing-text-between-helpers>`.
 For example, `"".join(["A", "B"])` gives `"AB"` because the separator
 between adjacent strings is empty.
 
@@ -540,6 +550,42 @@ the expression to square brackets. The list can be read again, so both
 lines now show `AB`.
 
 [Python tutorial · Generator expressions](https://docs.python.org/3.11/tutorial/classes.html#generator-expressions)
+
+(l13-visit-a-board-one-row-at-a-time)=
+### Visit a board one row at a time
+
+A board has three rows. Each row holds the letters displayed by its
+tiles. The middle row is empty. A **nested loop** is a loop inside
+another loop. The outer loop picks a row. The inner loop visits every
+tile in that row before the outer loop moves on.
+
+Recall {ref}`Lesson 5 on counting items <l05-counting-items-and-adding-values>`.
+We need a count for each row and a running count for the whole board.
+Predict how many times the `print` line runs. What will it show for
+the empty row?
+
+```{code-cell} python
+board = [["A", "B"], [], ["C", "D", "E"]]
+board_count = 0
+for row in board:
+    row_count = 0
+    for tile in row:
+        row_count += 1
+        board_count += 1
+    print(row, row_count, board_count)
+```
+
+| Row | Visits to the inner loop body | `row_count` at print | `board_count` at print |
+|---|---:|---:|---:|
+| A, B | 2 | 2 | 2 |
+| Empty | 0 | 0 | 2 |
+| C, D, E | 3 | 3 | 5 |
+
+The indentation puts `print` inside the outer loop. It runs three
+times, even though the inner loop skips the empty row. The line
+`row_count = 0` runs once per row. The line `board_count = 0` runs
+once per board. Move `row_count = 0` above the outer loop, then
+predict which two lines of output will change. Run it to check.
 
 ## Extending a class without changing its callers
 

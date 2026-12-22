@@ -159,6 +159,10 @@ flagged scans so repeated problems with one badge stay in file order.
 
 ### Give each function one responsibility
 
+In {ref}`Lesson 6 <l06-separate-the-calculation-from-the-display>`, the same calculation could serve two displays.
+Apply that idea to a file. If tomorrow’s report needs a different
+heading, which part of the program should you be able to leave alone?
+
 Work backward from the report. The writer needs a total for each
 badge. Calculating a total requires paired scans. Pairing requires an
 ordered sequence of events with numeric times.
@@ -197,8 +201,9 @@ When a check fails, trace the first step where the values differ.
 
 ### Read and validate the log
 
-[Lesson 3](lesson03.ipynb) introduced `csv.reader` and headers. Here
-the important decision is **which failures should stop the report**.
+Use {ref}`Lesson 3’s CSV header check <l03-read-the-header-before-processing-data>` to establish what each field means.
+Then revisit {ref}`Lesson 7’s error policies <l07-match-a-response-to-the-contract>`. Which failures should stop the
+report? Which can you record while continuing to process other scans?
 
 | Input | Response | Reason |
 |---|---|---|
@@ -317,9 +322,10 @@ Python skips the lookup, so a missing key never raises `KeyError` here.
 The condition `if entered.get(badge):` would
 test the truth of the returned value. For `"A17"` that value is `0`.
 For `"C12"` the missing key gives `None`. Both evaluate to false, even
-though only one badge is missing. Use `badge in entered` whenever the
+though only one badge is missing. Recall {ref}`Lesson 3 on keeping a valid zero <l03-keep-a-valid-zero-reading>`. Use `badge in entered` whenever the
 decision depends on the presence of a key.
 
+(l08-close-a-visit-and-add-its-minutes)=
 ### Close a visit and add its minutes
 
 :::{admonition} Browser experiment B · Replace or accumulate
@@ -377,6 +383,13 @@ Keeping the test for membership beside the `OUT` check makes it safe
 to call `entered.pop(badge)`. Every path that reaches that call has
 already established that the key exists.
 
+Suppose the coordinator now wants to inspect **every visit**.
+A total of 35 minutes could mean a single 35-minute visit or separate
+visits of 15 and 20 minutes. Sketch the dictionary after each visit.
+Which information would a single total lose? Revisit the
+{ref}`list of rooms stored under one key in Lesson 4 <l04-hashable-dictionary-keys-and-set-members>`.
+If two people visit, what might go wrong if both keys share one list?
+
 <p class="l01-practice"><strong>Try P8.2</strong> · In <code>practice/lesson08.md</code>, trace two titles in one section. Choose a structure that keeps both.</p>
 
 ### Choose the output order
@@ -430,7 +443,8 @@ the first field.
 
 ### Decide when to open the destination
 
-Opening a file with `"w"` clears its previous contents immediately.
+Recall {ref}`Lesson 3 on file modes <l03-choose-the-mode-before-opening-the-file>`. Opening a file with `"w"` clears
+its previous contents immediately.
 Finish reading, validating and calculating **before** opening the
 destination. If the header is wrong, the previous report survives.
 A failure during writing can still leave a partial report.
@@ -460,6 +474,12 @@ path. Decide when creating a new folder is appropriate and when a
 missing folder signals a mistake in the request.
 
 [Python · Creating a directory](https://docs.python.org/3.11/library/pathlib.html#pathlib.Path.mkdir)
+
+In a report listing individual visits, you could sort the badge IDs
+while preserving the order of visits within each badge. To display
+several values in a single text field, recall
+{ref}`Lesson 6 on joining strings <passing-text-between-helpers>`. Which characters belong inside the
+field, and which separate fields in the CSV?
 
 <p class="l01-practice"><strong>Try P8.3</strong> · In <code>practice/lesson08.md</code>, predict the report for a small catalog, then connect the helpers and compare the file with your prediction.</p>
 
@@ -545,6 +565,7 @@ A17,35
 B04,20
 ```
 
+(l08-follow-the-three-calls)=
 ### Follow the three calls
 
 1. **Read.** `read_scans` closes the source after collecting its lines.

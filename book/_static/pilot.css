@@ -24,6 +24,36 @@ html[data-theme="light"] {
 .bd-sidebar-primary .logo__image { max-width: 220px; width: 100%; height: auto; }
 .bd-sidebar-primary .logo__title { font-size: 1.12rem; line-height: 1.45; }
 html { scroll-behavior: smooth; }
+/* Block headings in the left contents. Without JavaScript all lessons stay visible. */
+nav.bd-links p.caption:has(> .block-toggle) { margin-block: .25rem 0; }
+.bd-docs-nav .block-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  width: 100%;
+  padding: .55rem .5rem;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: .25rem;
+}
+.bd-docs-nav .block-toggle::after {
+  content: "";
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  margin-inline-end: .25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.bd-docs-nav .block-toggle[aria-expanded="true"]::after { transform: rotate(45deg); }
+.bd-docs-nav .block-toggle:is(:hover, :focus-visible) { background: var(--pst-color-surface); }
+.bd-docs-nav .block-toggle:focus-visible { outline: 2px solid var(--pst-color-primary); outline-offset: -2px; }
+
 .bd-main .bd-content .bd-article-container { max-width: 64rem; }
 .bd-article { font-size: 1.06rem; line-height: 1.65; }
 .bd-article h1 { font-size: clamp(2rem, 3vw, 2.7rem); line-height: 1.18; }
@@ -468,31 +498,59 @@ html { scroll-behavior: smooth; }
 @media screen {
   .lesson-presenting .bd-article .book-only { display: none; }
 }
-.l01-plan { margin-block: .8em; }
-.l01-plan > ol {
+/* Course overview at the start of each block. */
+.l01-plan {
+  container-type: inline-size;
+  margin-block: .8em 1em;
+  break-inside: avoid;
+}
+.l01-plan .l01-blocks {
   display: grid;
-  margin: .42em 0 1em;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
   gap: .45em;
   padding: 0;
   list-style: none;
 }
-.l01-plan .l01-blocks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .l01-blocks li {
-  background: var(--pst-color-surface);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: .36em;
+  margin: 0;
+  padding: .58em;
   border-top: .23em solid var(--pilot-blue);
   border-radius: .28em;
-  padding: .48em .56em;
+  background: var(--pst-color-surface);
   font-size: .92em;
   font-weight: 600;
   line-height: 1.27;
 }
-.l01-blocks li:first-child { border-color: var(--pilot-green); }
 .l01-blocks span {
-  display: block;
+  font-size: .82em;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.l01-blocks small {
   color: var(--pst-color-text-muted);
   font-size: .86em;
   font-weight: 500;
-  margin-bottom: .32em;
+}
+.l01-blocks li[aria-current="step"] { border-top-color: var(--pilot-green); }
+@container (width < 40em) {
+  .l01-blocks li { padding-inline: .42em; }
+}
+@container (width < 36.5em) {
+  .l01-plan .l01-blocks { grid-template-columns: 1fr; gap: .25em; }
+  .l01-blocks li {
+    grid-template: auto / 5.2em 1fr 6.4em;
+    align-items: center;
+    padding: .4em .48em;
+  }
+  .l01-blocks small { text-align: end; text-wrap: balance; }
+}
+@container (width < 20em) {
+  .l01-blocks li { grid-template-columns: 5em 1fr 4.6em; }
 }
 .l01-compare, .l01-bindings {
   display: grid;
@@ -537,9 +595,6 @@ html { scroll-behavior: smooth; }
   padding: .38em .9em;
 }
 .l01-bindings small { color: var(--pilot-green); font-family: var(--pst-font-family-monospace); }
-@media (max-width: 1199px) {
-  .l01-plan .l01-blocks { grid-template-columns: repeat(auto-fit,minmax(9em,1fr)); }
-}
 @media (max-width: 760px) {
   .l01-compare, .l01-bindings { grid-template-columns: 1fr; }
 }
@@ -1320,6 +1375,23 @@ html[data-theme="dark"] .b2-lab :is([data-pass="false"], [data-minus]) { color: 
 .book-plot .plot-view { width: 100%; min-width: 0; }
 .book-plot .plot-view.js-plotly-plot { height: 370px; }
 
+.plot-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .85rem;
+  margin: 1.2rem 0;
+}
+.plot-pair .book-plot { margin: 0; min-width: 0; }
+.plot-caption {
+  display: block;
+  padding: .65rem .85rem;
+  color: #153857;
+  background: #eef5fa;
+  line-height: 1.35;
+}
+.plot-pair .plot-view.js-plotly-plot { height: 270px; }
+.plot-pair, .book-plot { break-inside: avoid; }
+
 .match-demo {
   margin: 1.25rem 0;
   border: 1px solid var(--pst-color-border);
@@ -1364,4 +1436,214 @@ html[data-theme="dark"] .b2-lab :is([data-pass="false"], [data-minus]) { color: 
     overflow-wrap: anywhere;
     white-space: normal;
   }
+}
+
+/* Row traces adapt the CS 212 pandas reference. Labels carry the meaning in print. */
+.bd-article .df-trace {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+  border-block: 1px solid var(--pst-color-border);
+  padding-block: .85rem;
+  break-inside: avoid;
+  --df-head: #062858;
+  --df-base: #f1f5f8;
+  --df-ink: #172f47;
+  --df-match: #d6f0e8;
+  --df-other: #dceaf9;
+  --df-alert: #ffead2;
+}
+html[data-theme="dark"] .df-trace {
+  --df-head: #254667;
+  --df-base: #283644;
+  --df-ink: #f3f7ff;
+  --df-match: #144a41;
+  --df-other: #1e3952;
+  --df-alert: #5c3921;
+}
+.bd-article .df-trace figcaption {
+  color: var(--pst-color-text-base);
+  font-size: 1.05em;
+  font-style: normal;
+  font-weight: 600;
+  padding: 0;
+  text-align: left;
+}
+.df-line {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);
+  gap: .45em;
+  margin-block: .85em;
+}
+.df-step { min-width: 0; }
+.df-step strong { display: block; margin-bottom: .4em; font-size: .91em; }
+.bd-article .df-step table {
+  border-collapse: collapse;
+  margin: 0;
+  width: 100%;
+  font-size: .86em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.df-step :is(th, td) {
+  padding: .45em .38em;
+  text-align: center;
+  border: 1px solid var(--pst-color-background);
+  background: var(--df-row, var(--df-base));
+  color: var(--df-ink);
+  overflow-wrap: anywhere;
+}
+.df-step thead th { color: white; background: var(--df-head); font-weight: 500; }
+.df-match { --df-row: var(--df-match); }
+.df-other { --df-row: var(--df-other); }
+.df-alert { --df-row: var(--df-alert); }
+.df-arrow { align-self: center; color: var(--pilot-green); font-weight: 600; }
+.df-lesson { color: var(--pilot-green); font-size: .95em; }
+@container (max-width: 40rem) {
+  .df-line { grid-template-columns: minmax(0, 1fr); gap: .1em; }
+  .df-arrow { justify-self: center; }
+  .df-arrow[data-down] { transform: rotate(90deg); }
+}
+
+/* Prediction walkthroughs. All selectors are local to the component. */
+.predict-change {
+  --pc-accent: #15599d;
+  --pc-line: var(--pst-color-border);
+  --pc-tint: color-mix(in srgb, var(--pc-accent) 8%, var(--pst-color-background));
+  scroll-margin-top: 5rem;
+  container-type: inline-size;
+  margin-block: 1.1rem;
+}
+html[data-theme="dark"] .predict-change { --pc-accent: #9bc8ff; }
+.predict-change .predict-ui, .predict-change .predict-source {
+  border: 1px solid var(--pc-line);
+  border-top: 3px solid var(--pc-accent);
+  border-radius: .45rem;
+  padding: .85rem 1.1rem 1rem;
+  line-height: 1.4;
+  color: var(--pst-color-text-base);
+}
+@media screen { .predict-change.pc-ready .predict-source { display: none; } }
+@media print { .predict-change .predict-ui { display: none; } }
+.predict-change table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  font-size: .94rem;
+  margin: .6rem 0 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.predict-change :is(td, th) {
+  text-align: center;
+  padding: .36rem;
+  border: 1px solid var(--pc-line);
+  overflow-wrap: anywhere;
+}
+.predict-change thead { background: var(--pst-color-surface); }
+.predict-change .pc-edit { color: var(--pc-accent); background: var(--pc-tint); font-weight: 700; }
+.predict-change .pc-edit span { font-weight: 400; }
+.predict-change .pc-top, .predict-change .pc-actions {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.predict-change .pc-step { color: var(--pc-accent); font-weight: 650; font-size: .9rem; }
+.predict-change progress {
+  appearance: none;
+  width: 6rem;
+  height: .32rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--pc-line);
+}
+.predict-change progress::-webkit-progress-bar { background: var(--pc-line); }
+.predict-change progress::-webkit-progress-value { background: var(--pc-accent); }
+.predict-change progress::-moz-progress-bar { background: var(--pc-accent); }
+.predict-change button {
+  padding: .48em .9em;
+  font-size: .93rem;
+  border-radius: .35rem;
+  color: var(--pc-accent);
+  background: var(--pst-color-background);
+  border: 1px solid var(--pc-line);
+  font-weight: 600;
+  cursor: pointer;
+}
+.predict-change .pc-reset { margin-left: auto; border: 0; padding: .22em .3em; font-size: .87rem; }
+.predict-change .pc-action { background: #15599d; color: white; border-color: #15599d; }
+.predict-change button:disabled { opacity: .48; cursor: default; }
+.predict-change button:enabled:hover { text-decoration: underline; }
+.predict-change :is(button, input):focus-visible { outline: 3px solid var(--pc-accent); outline-offset: 3px; }
+.predict-change fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.predict-change .pc-prompt, .predict-change legend {
+  font-size: 1.07rem;
+  font-weight: 650;
+  line-height: 1.32;
+  margin: .45rem 0;
+  float: none;
+}
+.predict-change .pc-line {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0,1fr) 4.5rem 4.5rem;
+  align-items: center;
+  column-gap: .5rem;
+  margin: 0;
+  padding: .6rem .52rem;
+  font-size: .96rem;
+  border-bottom: 1px solid var(--pc-line);
+}
+.predict-change .pc-head { font-size: .84rem; font-weight: 600; padding-block: .4rem; }
+.predict-change .pc-head > span:first-child { grid-column: 1 / 3; }
+.predict-change .pc-line > span:nth-last-child(-n+2) { text-align: center; }
+.predict-change input { width: 1.04rem; height: 1.04rem; margin: 0; accent-color: var(--pc-accent); }
+.predict-change :is(.pc-code, .pc-titles) { display: grid; grid-template-columns: 7.5rem 1fr; }
+.predict-change .pc-titles { padding-left: 1.75rem; }
+.predict-change .pc-code code {
+  color: inherit;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-size: .87rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.predict-change .pc-code code:first-child { font-weight: 700; }
+.predict-change .pc-line:has(input:enabled) { cursor: pointer; }
+.predict-change .pc-line:has(input:checked:not(:disabled)),
+.predict-change .pc-line:has(input:enabled):hover { background: var(--pc-tint); }
+.predict-change .pc-changed {
+  background: color-mix(in srgb, var(--pilot-green) 10%, transparent);
+  box-shadow: inset .22rem 0 var(--pilot-green);
+}
+.predict-change .pc-changed > span:last-child b { color: var(--pilot-green); text-decoration: underline; text-underline-offset: .2em; }
+.predict-change .pc-line input:disabled:checked {
+  appearance: none;
+  border-radius: 50%;
+  border: .1rem solid var(--pc-accent);
+  background: radial-gradient(circle, var(--pc-accent) 42%, transparent 46%);
+  opacity: 1;
+}
+.predict-change .pc-action { scroll-margin-bottom: 1.5rem; }
+.predict-change .predict-source [data-measures] { table-layout: auto; }
+.predict-change .predict-source li { margin-bottom: .65rem; }
+.predict-change .pc-feedback:not(:empty) { margin-top: .8rem; font-size: .97rem; }
+.predict-change .pc-actions { margin-top: .9rem; }
+@container (max-width: 34rem) {
+  .predict-change .predict-source { padding-inline: .65rem; }
+  .predict-change .predict-source [data-measures] { font-size: .82rem; }
+  .predict-change .predict-source [data-measures] :is(th,td) { padding-inline: .22rem; }
+  .predict-change .predict-source [data-measures] th:last-child { white-space: nowrap; }
+  .predict-change .pc-titles { display: block; padding-left: 0; }
+  .predict-change .pc-titles span + span { display: none; }
+  .predict-change .pc-code { grid-template-columns: 1fr; }
+  .predict-change .pc-code code { font-size: .79rem; }
+  .predict-change .pc-line { grid-template-columns: 1.15rem minmax(0,1fr) 3.1rem 2.65rem; gap: .3rem; padding: .44rem .2rem; }
+  .predict-change .predict-ui { padding-inline: .65rem; }
+  .predict-change .pc-top, .predict-change .pc-actions { gap: .35rem; }
+  .predict-change progress { display: none; }
+  .predict-change button { min-height: 2.75rem; }
+  .predict-change button { font-size: .88rem; padding: .5em .55em; }
+  .predict-change .pc-prompt, .predict-change legend { font-size: 1rem; }
 }

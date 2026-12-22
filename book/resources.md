@@ -18,6 +18,12 @@ Core Python syntax for Blocks 1 and 2. Print both sides of one sheet.
 Use page 1 for labels, positions and masks, page 2 for groups and joins,
 and page 3 for conversion, missing values and CSV files.
 
+The miniature tables in Block 3 adapt the highlighted rows in this
+course reference and the before-and-after diagrams in the
+[pandas Data Wrangling cheat sheet, pages 1–2](https://pandas.pydata.org/Pandas_Cheat_Sheet.pdf).
+Follow the labels across the tables to see whether an operation keeps
+an observation, changes it or combines it with other observations.
+
 {download}`Plotly quick reference (PDF, 2 pages) <downloads/plotly-quick-reference.pdf>`
 
 Page 1 shows how to build a figure and change its traces and axes.
@@ -33,7 +39,14 @@ in the assessment instructions.
 |---|---|---|
 | 2 · Software development | [Software Engineering: Standing on the Shoulders of Giants](https://www.swebook.org/) | {ref}`Design, testing and review by lesson <swe-by-lesson>` |
 | 3 · Programming with data | [Learning Data Science](https://learningds.org/intro.html) | [Aggregation](https://learningds.org/ch/06/pandas_aggregating.html) · [Joins](https://learningds.org/ch/06/pandas_joining.html) · [Data quality](https://learningds.org/ch/09/wrangling_checks.html) · [Plotly](https://learningds.org/ch/11/viz_plotly.html) · [Exploration](https://learningds.org/ch/10/eda_guidelines.html) |
-| 4 · Analytical programming | [Scientific Python Lectures](https://lectures.scientific-python.org/) | [Finding documentation](https://lectures.scientific-python.org/intro/help/help.html) · [Runge–Kutta methods](https://web.mit.edu/10.001/Web/Course_Notes/Differential_Equations_Notes/node5.html) · [Constraints](https://lectures.scientific-python.org/advanced/mathematical_optimization/index.html#optimization-with-constraints) · [Profiling](https://lectures.scientific-python.org/advanced/optimizing/index.html#profiling-python-code) |
+| 4 · Analytical applications | [Scientific Python Lectures](https://lectures.scientific-python.org/) | [Finding documentation](https://lectures.scientific-python.org/intro/help/help.html) · [Runge–Kutta methods](https://web.mit.edu/10.001/Web/Course_Notes/Differential_Equations_Notes/node5.html) · [Constraints](https://lectures.scientific-python.org/advanced/mathematical_optimization/index.html#optimization-with-constraints) · [Profiling](https://lectures.scientific-python.org/advanced/optimizing/index.html#profiling-python-code) |
+
+For Block 3, read [SWEBook section 7.4.1 on pipes and filters](https://www.swebook.org/chapters/07-architectural-patterns/index.html#741-dataflow-pipelines--pipes-and-filters)
+with Lesson 23. For Lesson 24 compare
+[exploration and explanation](https://www.storytellingwithdata.com/blog/2014/04/exploratory-vs-explanatory-analysis),
+[Tufte’s approach to quantitative graphics](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/)
+and [UC Davis on visual grouping](https://ucdavisdatalab.github.io/adventures_in_data_science/chapters/week05/data-visualization-principles.html).
+Use the [Plotly histogram examples](https://plotly.com/python/histograms/) to try another bin width.
 
 For Block 4 code examples, see the [Python SQLite tutorial](https://docs.python.org/3.11/library/sqlite3.html#tutorial)
 and [CP-SAT model and solver](https://developers.google.com/optimization/cp/cp_solver).
@@ -75,7 +88,8 @@ and [CP-SAT model and solver](https://developers.google.com/optimization/cp/cp_s
 
 **Dependencies** · [nbformat](https://nbformat.readthedocs.io/en/latest/) · [Protocol Buffers](https://protobuf.dev/reference/python/)
 
-## Analytical programming
+(analytical-programming)=
+## Analytical applications
 
 | Topic | Reference |
 |---|---|

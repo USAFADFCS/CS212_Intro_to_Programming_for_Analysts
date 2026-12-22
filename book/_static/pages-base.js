@@ -12,6 +12,50 @@
   config.textContent = JSON.stringify(settings);
 })();
 
+// Group the generated lesson links while leaving Resources independent.
+document.addEventListener("DOMContentLoaded", () => {
+  const nav = document.querySelector(".bd-docs-nav");
+  if (!nav) return;
+  for (const caption of nav.querySelectorAll(".bd-toc-item > p.caption")) {
+    const lessons = caption.nextElementSibling;
+    const block = caption.textContent.trim().match(/^Block (\d+)\b/);
+    if (!block || !lessons?.matches("ul.bd-sidenav")) continue;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "block-toggle";
+    lessons.id ||= "lesson-block-" + block[1];
+    button.setAttribute("aria-controls", lessons.id);
+    button.append(...caption.childNodes);
+    caption.append(button);
+
+    function expand(open) {
+      button.setAttribute("aria-expanded", String(open));
+      lessons.hidden = !open;
+    }
+    expand(lessons.classList.contains("current"));
+    button.addEventListener("click", () => expand(lessons.hidden));
+  }
+
+  // The theme restores the last sidebar position and moves this nav into a mobile dialog.
+  const current = nav.querySelector("ul.current .toctree-l1.current > a");
+  if (!current) return;
+  current.setAttribute("aria-current", "page");
+  function revealLesson() {
+    const sidebar = current.closest(".bd-sidebar-primary");
+    if (!sidebar || !current.getClientRects().length) return;
+    const link = current.getBoundingClientRect();
+    const panel = sidebar.getBoundingClientRect();
+    if (link.top < panel.top || link.bottom > panel.bottom) {
+      sidebar.scrollTop += link.top - panel.top - sidebar.clientHeight / 3;
+    }
+  }
+  window.addEventListener("load", revealLesson);
+  document.querySelector(".primary-toggle")?.addEventListener("click", () => {
+    requestAnimationFrame(revealLesson);
+  });
+});
+
 // The two measures use different units and share a fixed pair of observations.
 document.addEventListener("DOMContentLoaded", () => {
   for (const demo of document.querySelectorAll("[data-room-demo]")) {
@@ -499,25 +543,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const mill = document.querySelector("[data-mill-counts]");
-  if (mill) {
-    const results = mill.querySelectorAll("[data-total]");
-    bindChoices(mill, index => {
-      const [usable, shift, reason] = [
-        [null, "AM", "The second run has no recorded count. Both runs took place on the same shift."],
-        [0, "AM", "Zero is a measurement. Only the count of recorded values increases."],
-        [0, "PM", "The second shift is now distinct. Both measurements are still present."],
-        [null, "PM", "The missing measurement reduces count. Both shift names are still recorded."]
-      ][index];
-      const readings = [18, usable];
-      const totals = [readings.length, readings.filter(v => v !== null).length, new Set(["AM", shift]).size];
-      mill.querySelector("[data-reading]").textContent = usable === null ? "Missing" : usable;
-      mill.querySelector("[data-shift]").textContent = shift;
-      results.forEach((field, i) => field.textContent = totals[i]);
-      mill.querySelector('[role="status"]').textContent = reason;
-    });
-  }
-
   const join = document.querySelector("[data-clip-join]");
   if (join) {
     const cells = join.querySelectorAll("tbody td");
@@ -915,9 +940,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   document.head.append(library);
   try {
-    const response = await fetch("_static/plot-previews.json");
-    if (!response.ok) throw new Error("Chart data unavailable");
-    const charts = await response.json();
+    const embedded = document.getElementById("book-charts");
+    // The local review file includes these figures even when fetch is unavailable.
+    let charts;
+    if (embedded) {
+      charts = JSON.parse(embedded.textContent);
+    } else {
+      const response = await fetch("_static/plot-previews.json");
+      if (!response.ok) throw new Error("Chart data unavailable");
+      charts = await response.json();
+    }
     await ready;
     for (const example of examples) {
       const key = example.dataset.chart;
@@ -971,6 +1003,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const {data, layout} = structuredClone(charts[key]);
         const accent = ["#12629b", "#aa4617"];
+        if (example.matches(".plot-pair > .book-plot + .book-plot")) accent.reverse();
         data.forEach((trace, i) => {
           trace.marker = {...trace.marker, color: accent[i]};
           if (trace.type === "scatter") {
@@ -987,8 +1020,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const title = layout.title?.text;
         layout.margin = {l: 68, r: 26, t: title ? 68 : 24, b: 62};
-        layout.height = 370;
+        const compact = example.closest(".plot-pair");
+        layout.height = compact ? 270 : 370;
+        if (compact) layout.margin = {l: 62, r: 20, t: 20, b: 65};
         layout.font = {family: "Arial, sans-serif", size: 14, color: "#213650"};
+        if (compact) layout.font.size = 13;
         layout.legend = {orientation: "h", x: 0, y: -0.26, yanchor: "top"};
         layout.showlegend = data.length > 1;
         if (title) layout.title = {text: title, x: 0.085, xanchor: "left"};
@@ -1014,5 +1050,170 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   } catch (error) {
     console.error("Could not load the course chart previews", error);
+  }
+});
+
+// One input edit and one changed result. Keep the readable walkthrough for
+// print and no-script use. See templates/teachbook-interaction.md.
+document.addEventListener("DOMContentLoaded", () => {
+  for (const demo of document.querySelectorAll(".predict-change")) {
+    try {
+      enhance(demo);
+    } catch (error) {
+      console.warn("Cannot prepare prediction exercise", demo.id, error);
+    }
+  }
+
+  function enhance(demo) {
+    const source = demo.querySelector(".predict-source");
+    const inputs = source.querySelector("[data-inputs]");
+    const results = source.querySelector("[data-measures]");
+    const measures = [...results.tBodies[0].rows];
+    const columns = [...inputs.tHead.rows[0].cells].map(c => c.textContent.trim());
+    const steps = [];
+    const table = inputs.cloneNode(true);
+    let before = measures.map(row => row.cells[2].textContent.trim());
+
+    // Each step owns its comparison. Previous and Start over never depend on click history.
+    for (const edit of source.querySelectorAll("[data-edits] > li")) {
+      const {row, column, value, add} = edit.dataset;
+      const after = edit.dataset.after.trim().split(/\s+/);
+      const changed = before.map((v, i) => i).filter(i => before[i] !== after[i]);
+      if (before.length !== after.length || changed.length !== 1) {
+        throw Error("Each edit must change exactly one result.");
+      }
+      const body = table.tBodies[0];
+      const snapshot = table.cloneNode(true);
+      if (add) {
+        const values = JSON.parse(add);
+        if (values.length !== columns.length) throw Error("Check the new row.");
+        const tr = body.insertRow();
+        values.forEach((text, i) => {
+          const cell = document.createElement(i ? "td" : "th");
+          if (!i) cell.scope = "row";
+          cell.textContent = text;
+          tr.append(cell);
+        });
+        const added = tr.cloneNode(true);
+        added.className = "pc-edit";
+        added.cells[0].append(" (new)");
+        snapshot.tBodies[0].append(added);
+      } else {
+        const tr = [...body.rows].find(r => r.cells[0].textContent.trim() === row);
+        const cell = tr.cells[columns.indexOf(column)];
+        const display = snapshot.rows[tr.rowIndex].cells[cell.cellIndex];
+        const old = document.createElement("span");
+        old.textContent = cell.textContent;
+        const arrow = document.createElement("span");
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = " → ";
+        const to = document.createElement("span");
+        to.className = "visually-hidden";
+        to.textContent = " changes to ";
+        old.append(arrow, to);
+        display.replaceChildren(old, value);
+        display.className = "pc-edit";
+        cell.textContent = value;
+      }
+      steps.push({table: snapshot, before, after, changed: changed[0],
+        prompt: edit.querySelector("strong").textContent,
+        reason: edit.querySelector("span").cloneNode(true)});
+      before = after;
+    }
+
+    if (!demo.id || !steps.length || measures.length < 2) throw Error("Check the exercise ID, edits and choices.");
+    const ui = document.createElement("div");
+    ui.className = "predict-ui";
+    ui.innerHTML = `
+      <div class="pc-top">
+        <span class="pc-step"></span><progress aria-hidden="true"></progress>
+        <button type="button" class="pc-reset">Start over</button>
+      </div>
+      <div class="pc-prompt" tabindex="-1"></div>
+      <div class="pc-input"></div>
+      <fieldset>
+        <legend></legend>
+        <div class="pc-line pc-head" aria-hidden="true"><span class="pc-titles"><span></span><span></span></span><span>Before</span><span>After</span></div>
+        <div class="pc-choices"></div>
+      </fieldset>
+      <div class="pc-feedback" role="status" aria-atomic="true"></div>
+      <div class="pc-actions">
+        <button type="button" class="pc-back">Previous</button>
+        <button type="button" class="pc-action">Show result</button>
+      </div>`;
+    const find = selector => ui.querySelector(selector);
+    const progress = find("progress");
+    const prompt = find(".pc-prompt");
+    const feedback = find(".pc-feedback");
+    const action = find(".pc-action");
+    progress.max = steps.length;
+    ui.querySelectorAll(".pc-titles > span").forEach((el, i) => {
+      el.textContent = results.tHead.rows[0].cells[i].textContent;
+    });
+    find("legend").textContent = source.querySelector("[data-question]").textContent;
+    let index, shown;
+    const options = measures.map(row => {
+      const label = document.createElement("label");
+      label.className = "pc-line";
+      label.innerHTML = `<input type="radio"><span class="pc-code"><code></code><code></code></span>
+        <span><span class="visually-hidden">Before </span><b></b></span>
+        <span><span class="visually-hidden">After </span><b></b></span>`;
+      const radio = label.querySelector("input");
+      radio.name = "predict-" + demo.id;
+      radio.onchange = () => { action.textContent = "Check prediction"; };
+      label.querySelectorAll("code").forEach((code, i) => code.textContent = row.cells[i].textContent);
+      find(".pc-choices").append(label);
+      return {label, radio, cells: label.querySelectorAll("b")};
+    });
+
+    function present(i, focus = true) {
+      index = i;
+      shown = false;
+      const step = steps[i];
+      progress.value = i + 1;
+      const context = demo.dataset.context ? demo.dataset.context + " · " : "";
+      find(".pc-step").textContent = context + "Change " + (i + 1) + " of " + steps.length;
+      prompt.textContent = step.prompt;
+      find(".pc-input").replaceChildren(step.table);
+      options.forEach(({label, radio, cells}, j) => {
+        radio.disabled = radio.checked = false;
+        label.classList.remove("pc-changed");
+        cells[0].textContent = step.before[j];
+        cells[1].textContent = "?";
+      });
+      feedback.replaceChildren();
+      find(".pc-back").disabled = !i;
+      action.textContent = "Show result";
+      if (focus) {
+        prompt.focus({preventScroll: true});
+        if (prompt.getBoundingClientRect().top < 72) demo.scrollIntoView({block: "start"});
+      }
+    }
+
+    find(".pc-reset").onclick = () => present(0);
+    find(".pc-back").onclick = () => present(index - 1);
+    action.onclick = () => {
+      if (shown) return present((index + 1) % steps.length);
+      const step = steps[index];
+      const guess = options.findIndex(o => o.radio.checked);
+      options.forEach(({label, radio, cells}, j) => {
+        radio.disabled = true;
+        cells[1].textContent = step.after[j];
+        label.classList.toggle("pc-changed", j === step.changed);
+      });
+      const lead = document.createElement("strong");
+      if (guess < 0) lead.textContent = "Why it changes. ";
+      else if (guess === step.changed) lead.textContent = "Correct. ";
+      else lead.textContent = "The value of " + measures[guess].cells[0].textContent + " stays at " + step.before[guess] + ". ";
+      feedback.replaceChildren(lead, step.reason);
+      action.textContent = index + 1 === steps.length ? "Try again" : "Next change →";
+      shown = true;
+      if (action.getBoundingClientRect().bottom > window.innerHeight) {
+        action.scrollIntoView({block: "nearest"});
+      }
+    };
+    present(0, false);
+    demo.append(ui);
+    demo.classList.add("pc-ready");
   }
 });

@@ -2,6 +2,11 @@
 
 **PEX3 is due before class.** The final project begins after PEX3 submission.
 
+In PEX3 you compared two schedules under one staffing constraint. For
+your team’s project, name the decision, the evidence the user can see
+and a simpler comparison that would reveal whether your method helps.
+Choose one input you can trace through the entire system.
+
 :::{admonition} Lesson objectives
 :class: learning-objectives
 

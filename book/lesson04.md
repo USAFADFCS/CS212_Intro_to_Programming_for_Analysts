@@ -216,8 +216,9 @@ directory in its original order.
 ### Choosing a value with inline `if/else`
 
 A display shows the first name on a waitlist, or `"No one"` when the
-list is empty. As with strings in Lesson 3, an empty list counts as
-false and a nonempty list counts as true. Start with an `if` statement.
+list is empty. Recall {ref}`Lesson 3 on the truth value of a string <l03-implicit-boolean-evaluation>`.
+Lists follow the same rule. An empty list counts as false and a
+nonempty list counts as true. Start with an `if` statement.
 
 ```python
 waiting = ["Lee", "Ortiz"]
@@ -253,6 +254,7 @@ or the choice is hard to read on one line.
 
 [Python · Conditional expressions](https://docs.python.org/3.11/reference/expressions.html#conditional-expressions)
 
+(l04-set-membership-and-duplicates)=
 ### Set membership and duplicates
 
 Use `set()` to start an empty set. Empty braces `{}` create a
@@ -309,6 +311,7 @@ assignment and Python raises `TypeError`.
 
 [Python tutorial · Tuples and sequences](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
+(l04-hashable-dictionary-keys-and-set-members)=
 ### Hashable dictionary keys and set members
 
 A dictionary uses a key’s **hash**, an integer, to narrow the search,
@@ -336,6 +339,7 @@ on that floor without changing the key.
 [Python tutorial · Data structures](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Python glossary · Hashable](https://docs.python.org/3.11/glossary.html#term-hashable)
 
+(l04-reading-nested-type-hints)=
 ### Reading nested type hints
 
 Read the outer type first, then look inside its brackets. A `list`
@@ -360,6 +364,7 @@ For `list[int] | None`, the entire list can be absent. For
 
 ## Aliases and copies
 
+(l04-which-list-does-the-assignment-change)=
 ### Which list does the assignment change?
 
 A seating plan has two rows. The **outer list** holds a reference to
@@ -384,6 +389,7 @@ In an assignment, the **last index** identifies the entry that changes.
 - `original[0] = ["P", "Q"]` replaces the first entry in the outer
   list. That entry now points to a new row.
 
+(l04-which-objects-does-a-copy-share)=
 ### Which objects does a copy share?
 
 To try a change without altering `original`, make a second plan called
@@ -534,12 +540,14 @@ the group will use the data.
 
 ## Indexing and slicing text
 
+(l04-selecting-one-item-or-a-slice)=
 ### Selecting one item or a slice
 
 An **index** selects one item. Index `0` selects the first item and
 `-1` selects the last. A **slice** selects a sequence of items. Read
-`message[start:stop:step]` like `range(start, stop, step)`. Include
-the start, exclude the stop and move by the step each time.
+`message[start:stop:step]` like `range(start, stop, step)` in
+{ref}`Lesson 3 on ranges <l03-start-stop-and-step-in-a-range>`. Include the start, exclude the stop and move
+by the step each time.
 
 The colons hold the places of omitted values. With the default step
 of `1`, `message[:4]` starts at the beginning and `message[5:]` runs
@@ -568,6 +576,7 @@ the two slices produces `DATASET` because both slices skip position 4.
 The final line displays `TES ATAD`. The reverse slice includes
 position 4, so this time the space comes from the string itself.
 
+(l04-read-a-code-without-losing-leading-zeros)=
 ### Read a code without losing leading zeros
 
 | Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
@@ -756,6 +765,7 @@ Each element is multiplied. The shape stays the same.
 :::
 ::::
 
+(l04-boolean-masks-and-shared-storage)=
 ### Boolean masks and shared storage
 
 A comparison such as `grid >= 4` produces a **Boolean mask**, an
@@ -799,6 +809,13 @@ Add `print(column[0], grid[0, 1])` after line 8 to see the difference.
 |---|---|---|
 | `False` | The view `grid[:, 1]` shares the grid's data. | The print shows `99 99` because both positions refer to the same storage. |
 | `True` | The call `.copy()` gives the column its own storage. | The print shows `99 4` because the grid keeps its original value. |
+
+The same storage rule applies to a **one-dimensional array**. Suppose
+`values = np.array([8, 2, 6, 4, 9])`. The slice `sample = values[1::2]`
+starts at index 1 and steps by 2 to the end, selecting 2 and 4.
+Which original position does `sample[0]` refer to? Setting `sample[0] = 7`
+changes `values[1]` to 7. With a fresh array, try the same edit after
+taking a copy of the slice.
 
 [NumPy · Indexing](https://numpy.org/doc/2.4/user/basics.indexing.html)
 · [NumPy · Copies and views](https://numpy.org/doc/2.4/user/basics.copies.html)

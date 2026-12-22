@@ -134,7 +134,7 @@ refer to the very same list.
 Keep the flag on. Change line 2 to `alias = readings.copy()`. Now
 `alias` keeps `[4, 9, 6]` and the identity test gives `False`.
 The copy has its own slots. If each slot held a list, a shallow copy
-would still share those inner lists, as in [Lesson 4](lesson04.ipynb).
+would still share those inner lists, as in {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
 
 ## Filtering and transforming
 
@@ -155,6 +155,15 @@ argument `sep` places `" / "` between the three values. Each method
 returns a string and leaves `station` unchanged. Try `"Pine  Ridge"`
 with two spaces. Changing case preserves both spaces.
 
+Try `station = "  Pine  Ridge  "`. The label has two spaces before
+Pine, two between the words and two after Ridge. Recall
+{ref}`Lesson 3 on removing whitespace <l03-remove-whitespace-or-just-the-newline>`. The call `station.strip()` trims
+the ends and leaves both spaces between the words. The call
+`station.lower()` changes the letters and leaves **all** the spaces.
+Run `print(repr(station.lower()))` to make the spaces at the ends
+visible inside the quotes.
+
+(l05-read-a-comprehension-in-execution-order)=
 ### Read a comprehension in execution order
 
 A report keeps readings of at least 10, then subtracts 2 from each
@@ -267,6 +276,7 @@ labels, all `"low"`.
 
 ## Counting and searching
 
+(l05-counting-items-and-adding-values)=
 ### Counting items and adding values
 
 Initialize `sample_count` and `total_reading` to zero before the loop.
@@ -340,6 +350,7 @@ keep the default start of 0.
 (l05-loop-else)=
 ## How a loop ends
 
+(l05-reporting-a-failed-search-once)=
 ### Reporting a failed search once
 
 A station reports the **first reading above 25**. The program should
@@ -527,6 +538,7 @@ status but gives no evidence of when it changed. To identify a change
 during this log, look for an earlier recorded status followed by a
 different one.
 
+(l05-current-and-best-values)=
 ### Current and best values
 
 When a loop tracks several results, give each variable a precise
@@ -555,6 +567,42 @@ matters. At reading 6 the current run sets a new record. If you wait for
 a break in the run before checking the best length, the report can miss
 the final record. Cover both a reset and a run that reaches the end when
 you test a loop.
+
+**Who reached the best score first?** Four athletes compete in order.
+The first athlete to reach the highest score wins a tie. You need
+both the score and its position to announce the winner. A name and
+its score share the same index in the two lists. For example,
+`athletes[2]` is Jones and `scores[2]` is 18.
+
+The lists have at least one entry. Start with the first athlete in
+the lead and compare the rest, beginning at index 1. Predict the
+winner before you run the cell.
+
+```{code-cell} python
+athletes = ["Kim", "Patel", "Jones", "Ruiz"]
+scores = [17, 21, 18, 21]
+best_score = scores[0]
+best_index = 0
+
+for index in range(1, len(scores)):
+    if scores[index] > best_score:
+        best_score = scores[index]
+        best_index = index
+
+print(best_index, athletes[best_index], best_score)
+```
+
+Expected output
+
+```text
+1 Patel 21
+```
+
+Patel takes the lead at index 1. Ruiz ties that score at index 3.
+The strict comparison leaves the earlier position in place. Predict
+which parts of the output will change if you replace `>` with `>=`,
+then try it. The result becomes `3 Ruiz 21`. A check on the score
+alone would miss the change in the winner.
 
 <p class="l01-practice"><strong>Try P5.2</strong> · In <code>practice/lesson05.md</code>, detect crossings of a threshold.</p>
 
@@ -603,6 +651,7 @@ If the position also belongs in the report, combine the tools with
 The outer pair holds an index and a second pair. The inner pair holds
 the station name and its reading.
 
+(l05-detecting-missing-or-misordered-partners)=
 ### Detecting missing or misordered partners
 
 The next report converts the duration of each activity from minutes
@@ -662,7 +711,7 @@ Both versions use `people = [23, 16, 12, 19]` and `seats = [20, 16, 15, 17]`.
 Position 0 in both lists describes A, position 1 describes B, and so on.
 In the array version, `np` is the usual alias for NumPy.
 
-In {ref}`Lesson 4 <l04-arrays>` a comparison produced a
+In {ref}`Lesson 4 on array comparisons <l04-boolean-masks-and-shared-storage>`, a comparison produced a
 **Boolean mask**. Here we use that mask as an index. The expression
 `gaps[over]` keeps each value whose matching flag is `True`, in the
 original order. The result can be shorter than the input.

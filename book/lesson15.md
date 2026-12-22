@@ -57,7 +57,9 @@ kernelspec:
 | `@register` above `def check():` | Apply `register` to the new function and bind its result to `check`. |
 | `@pytest.mark.parametrize(...)` | Supply several sets of arguments to one test. Pytest reports each case separately. |
 
-An assertion belongs in a test when you already know the expected behavior.
+Use {ref}`Lesson 7’s assertion pattern <l07-use-an-assertion-to-catch-a-wrong-answer>`
+to turn a prediction into a check. A false claim stops the current
+test with `AssertionError`.
 When the application promises to reject an invalid input, use ordinary
 validation and `raise` in the application. The test checks that promise.
 
@@ -184,7 +186,9 @@ the length example specifies exactly which exception to expect.
 
 ### Calculate the expected result independently
 
-A hand-drawn layout is one possible **test oracle**. For nine labels,
+In {ref}`Lesson 9 <l09-check-the-expected-result-independently>`, you checked a sum
+by hand. Here a hand-drawn layout is one possible **test oracle**.
+For nine labels,
 place eight on the first sheet and one on the second. You can now
 check the program’s result against a count you obtained independently.
 If you copy the program's arithmetic into the test, the same error
@@ -320,6 +324,7 @@ To repeat just the failing case, run
 now include `1 failed, 1 deselected`. The other test still exists.
 The filter leaves it out of this run.
 
+(l15-keep-the-failing-case-as-a-regression-test)=
 ### Keep the failing case as a regression test
 
 In `printing.py`, try `return labels // 8`. The filtered test now passes.
@@ -496,6 +501,7 @@ stop at the first failure, hiding the other two. Restore the repair.
 
 [pytest · Parametrizing tests](https://docs.pytest.org/en/8.4.x/how-to/parametrize.html)
 
+(l15-read-a-test-that-requests-a-fixture)=
 ### Read a test that requests a fixture
 
 Some supplied tests need a file or a way to inspect printed output.
@@ -608,8 +614,9 @@ Expected output
 length must be positive
 ```
 
-The function raises on line 3 before performing the division. Control
-passes to the handler on line 8. Only the handler prints. Change the
+The function raises on line 3 before performing the division. Follow
+{ref}`Lesson 7’s exception path <l07-choose-a-handler-and-a-success-path>` to the
+handler on line 8. Only the handler prints. Change the
 argument to `4` and the first `print` produces `0.25` instead. Try `-1`.
 It also raises `ValueError` because `-1 <= 0`. A check for zero alone
 would allow the division and return `-1.0` for an invalid length.
@@ -641,8 +648,37 @@ Change `<=` to `<` in the function. Zero now reaches the division, so
 the third row applies. Restore `<=`. A separate test for `-1` protects
 the other invalid inputs from a check that rejects only zero.
 
+**What happens to the data when a call fails?** Suppose print jobs
+41 and 42 are waiting. A customer tries to cancel job 99. The list
+method `remove` deletes the first matching value. An absent value
+raises `ValueError` and both waiting jobs should stay in order.
+Add this test to a scratch file named `test_queue.py`.
+
+```python
+import pytest
+
+
+def test_unknown_job_keeps_queue():
+    queue = [41, 42]
+    with pytest.raises(ValueError):
+        queue.remove(99)
+    assert queue == [41, 42]
+```
+
+Run `python -m pytest -q test_queue.py`. The test passes. The exception
+ends the indented block. Pytest recognizes the expected error and Python
+continues at the first line after the block. That is why the assertion
+lines up with `with`. Inside the block, an assertion after `remove`
+would never run when the call raises.
+
+Try changing only the expected queue to `[42, 41]`. The exception
+still matches, and the assertion now fails. Restore the original order.
+These two checks protect separate promises. Catching an exception
+does not undo changes a function made before it raised.
+
 [pytest · Checking exceptions](https://docs.pytest.org/en/8.4.x/how-to/assert.html#assertions-about-expected-exceptions)
 
+(l15-comparing-a-measured-value)=
 ### Comparing a measured value
 
 A sensor reports two distances, `0.1` and `0.2`. Their sum should be
@@ -682,6 +718,7 @@ Use exact equality for counts, identifiers and required text.
 
 ## Testing object state
 
+(l15-capture-the-earlier-state)=
 ### Capture the earlier state
 
 To check whether a print queue changed, you need a record of its
@@ -718,7 +755,13 @@ can still share their inner lists.
 
 [Python · Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
+(l15-check-that-each-printer-owns-its-queue)=
 ### Check that each printer owns its queue
+
+In {ref}`Lesson 12’s pen test <l12-test-both-the-result-and-the-state>`, you checked
+where the pen landed and how far it had traveled. Here a submission
+returns a count. Inspect the job IDs too. Two queues can have the same
+length and hold different jobs.
 
 Each printer should have its own queue and accept each job ID once.
 The method `submit(job)` returns the number of jobs now waiting on
@@ -776,6 +819,7 @@ A shows `[41]`, printer B shows `[]` and the identity test prints `False`.
 The second submission to A leaves its queue unchanged because the
 job ID is already present.
 
+(l15-arrange-act-and-assert)=
 ### Arrange, act and assert
 
 Use three steps from [pytest’s anatomy of a test](https://docs.pytest.org/en/stable/explanation/anatomy.html)

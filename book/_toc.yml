@@ -40,7 +40,7 @@ parts:
       - file: lesson27
       - file: lesson28
       - file: lesson29
-  - caption: Block 4 · Programming in analytical domains
+  - caption: Block 4 · Analytical applications
     chapters:
       - file: lesson30
       - file: lesson31

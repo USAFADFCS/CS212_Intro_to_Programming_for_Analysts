@@ -91,6 +91,11 @@ asks Python to check the elements in order until it finds a match.
 If the target is absent, Python checks every element before it can
 skip the branch.
 
+In {ref}`Lesson 5 on searching <l05-reporting-a-failed-search-once>`, `break`
+ended the search as soon as you had an answer. Here, each stop you
+inspect adds to the cost. Would the same stopping rule work if you
+needed every occurrence?
+
 The next cell searches the same list twice so you can see the work
 behind the short expression. Line 3 asks Python for the answer.
 The loop repeats the search and counts the stops it inspects.
@@ -191,6 +196,7 @@ visiting all four entries. The set alone cannot recover the second Oak.
 
 [Python tutorial §5.4 · Sets](https://docs.python.org/3.11/tutorial/datastructures.html#sets)
 
+(l14-building-and-using-an-index)=
 ## Building and using an index
 
 ### Distinguish a valid zero from a missing key
@@ -406,11 +412,14 @@ Oak’s count goes from 0 to 1 to 2. The program prints
 individual positions. Before the first Elm visit, `counts.get("Elm", 0)`
 returns `0`. Here zero is an appropriate default because an unseen stop
 really has zero visits so far. If you only need the final counts,
-the `Counter` from Lesson 11 does this counting for you.
+the `Counter` from
+{ref}`Lesson 11 on counting by key <l11-count-in-one-order-and-report-in-another>`
+does this counting for you.
 
 [Python · Dictionaries](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Defaults with `dict.get`](https://docs.python.org/3.11/library/stdtypes.html#dict.get)
 
+(l14-read-a-nested-dictionary-one-key-at-a-time)=
 ### Read a nested dictionary one key at a time
 
 Extend the timetable to cover the two routes from the transfer map.
@@ -459,6 +468,7 @@ The useful collection here is the set of **earlier** stops.
 (l14-review-selection)=
 ## Selecting one record or ordering them all
 
+(l14-keep-a-candidate-and-its-score-together)=
 ### Keep a candidate and its score together
 
 Knowing that a bus serves a stop tells you little about travel time.
@@ -472,6 +482,11 @@ transfers for a nonempty route is `len(rides) - 1`. First compute
 the total for one route, then compare it with the best complete trip
 seen so far.
 
+Think back to {ref}`Lesson 5 on tracking a best value <l05-current-and-best-values>`
+and the tied notices in {ref}`Lesson 11 <l11-reuse-settings-for-multiple-calls>`.
+A rider needs the route name as well as the winning time. If two
+trips take the same time, keep the one offered first.
+
 | Route | Rides | On board | Transfers | Total minutes | Best so far |
 |---|---|---:|---:|---:|---|
 | Cedar | 7, 6, 4 | 17 | 2 | 23 | Cedar |
@@ -481,6 +496,12 @@ seen so far.
 Cedar has the fewest minutes on board, yet Pine wins after transfers.
 Keep the route name attached to its score in a tuple such as
 `(23, "Cedar")` so that replacing the candidate updates both values.
+
+Follow the loops as in
+{ref}`Lesson 13 on nested loops <l13-visit-a-board-one-row-at-a-time>`.
+One route takes the place of one row. Each ride contributes to that
+route’s total. Which value should start over for each route?
+Which value must survive the switch from Cedar to Pine?
 
 Before the first valid trip, `best` is `None`. How can the program
 safely read `best[0]`? In `best is None or minutes < best[0]`, Python
@@ -542,6 +563,7 @@ the times first and uses the names to break a tie.
 To preserve the original order of equally fast trips, supply a **sort
 key** that returns just the minutes.
 
+Recall {ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`.
 Read `key=duration` as “give `sorted` the function to call on each
 trip.” Python calls it once per record. For `(19, "Cedar")`, it uses
 `19` for comparisons and keeps the complete tuple in the result.
@@ -587,6 +609,24 @@ For example, `sorted(["cedar", "Pine", "Birch"])` gives
 `["Birch", "Pine", "cedar"]`. If one name is a prefix of another,
 the shorter name comes first, so `"Oak"` precedes `"Oakland"`.
 
+**What if the two fields go in different directions?** A bus display
+lists routes by number of open seats, largest first. When two buses
+have the same number of seats, list their route names alphabetically.
+Predict the order for `routes = [(4, "Pine"), (7, "Elm"), (7, "Ash")]`.
+
+| Rule | First | Second | Third |
+|---|---|---|---|
+| Ascending by both fields | Pine | Ash | Elm |
+| Reverse that entire list | Elm | Ash | Pine |
+| Seats descending, name ascending | Ash | Elm | Pine |
+
+With the original pairs, `sorted(routes, reverse=True)` sorts both
+fields in descending order. That puts Elm ahead of Ash. To change just the
+numeric comparison, use the negative seat count as the first part
+of the key. The keys `(-7, "Ash")` and `(-7, "Elm")` both come before
+`(-4, "Pine")` because `-7 < -4`. The names still compare alphabetically.
+The display still shows the original counts.
+
 ### Read a lambda as a short function
 
 The keyword `lambda` creates a function from one expression.
@@ -630,6 +670,7 @@ Restore the original example. Replace `key=duration` with
 the trips Cedar, Birch, Pine. The expression to the right of the
 colon supplies the value the function returns.
 
+(l14-keep-the-original-order-or-sort-in-place)=
 ### Keep the original order or sort in place
 
 The rider may want to switch back to the original order. Add these
@@ -655,6 +696,7 @@ that same list sees the new order.
 
 <p class="l01-practice"><strong>Try P14.2</strong> · In <code>practice/lesson14.md</code>, rank race finishers and use the stated rule to resolve ties.</p>
 
+(l14-when-an-early-choice-closes-off-a-later-one)=
 ### When an early choice closes off a later one
 
 A lab can use **six minutes** of a shared instrument. A run must finish
@@ -719,6 +761,7 @@ trip, a single pass over the scored trips avoids sorting them all.
 
 [Problem Solving with Algorithms and Data Structures §2.3 · Big O notation](https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/BigONotation.html)
 
+(l14-count-the-total-work-across-nested-loops)=
 ### Count the total work across nested loops
 
 In the trip example, the inner loop visits each ride in its own route.
@@ -763,6 +806,7 @@ as many queries as stops, it becomes `n²`. Building the set once
 uses extra memory and takes one pass. Each subsequent lookup takes
 constant time on average, for `O(n + q)` total time on average.
 
+(l14-keep-a-decision-for-every-query-or-keep-only-the-matches)=
 ### Keep a decision for every query or keep only the matches
 
 To test longer routes without typing every name, give each stop

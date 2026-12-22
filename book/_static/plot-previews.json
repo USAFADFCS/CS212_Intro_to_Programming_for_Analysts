@@ -4,9 +4,9 @@
       {
         "hovertemplate": "<b>%{hovertext}</b><br><br>Wind (km/h)=%{x}<br>Particles per litre=%{y}<extra></extra>",
         "hovertext": [
-          "Park",
+          "Gate",
           "Hill",
-          "Mall"
+          "Ramp"
         ],
         "legendgroup": "",
         "marker": {
@@ -59,6 +59,149 @@
       }
     }
   },
+  "wind-summary": {
+    "data": [
+      {
+        "hovertemplate": "Wind (km/h)=%{x}<br>Particles per litre=%{y}<br>site=%{text}<extra></extra>",
+        "legendgroup": "",
+        "marker": {
+          "color": "#636efa",
+          "symbol": [
+            "circle",
+            "diamond",
+            "circle"
+          ]
+        },
+        "mode": "markers+text",
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "text": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "x": {
+          "dtype": "i1",
+          "bdata": "BgsI"
+        },
+        "xaxis": "x",
+        "y": {
+          "dtype": "i1",
+          "bdata": "FxMV"
+        },
+        "yaxis": "y",
+        "type": "scatter",
+        "textposition": "top center"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          4,
+          13
+        ]
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "title": {
+        "text": "Hill had the fastest wind"
+      }
+    }
+  },
+  "airfield-bins": {
+    "data": [
+      {
+        "bingroup": "x",
+        "hovertemplate": "Particles per litre=%{x}<br>count=%{y}<extra></extra>",
+        "legendgroup": "",
+        "marker": {
+          "color": "#636efa",
+          "pattern": {
+            "shape": ""
+          }
+        },
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "x": {
+          "dtype": "i1",
+          "bdata": "FxMV"
+        },
+        "xaxis": "x",
+        "yaxis": "y",
+        "type": "histogram",
+        "xbins": {
+          "end": 23.5,
+          "size": 3,
+          "start": 17.5
+        }
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17.5,
+          23.5
+        ],
+        "tick0": 17.5,
+        "dtick": 3
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Number of samples"
+        },
+        "range": [
+          0,
+          3.4
+        ],
+        "dtick": 1
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "margin": {
+        "t": 60
+      },
+      "barmode": "relative"
+    }
+  },
   "sites": {
     "data": [
       {
@@ -75,9 +218,9 @@
         "showlegend": false,
         "textposition": "auto",
         "x": [
-          "Park",
+          "Gate",
           "Hill",
-          "Mall"
+          "Ramp"
         ],
         "xaxis": "x",
         "y": {
@@ -135,18 +278,18 @@
           }
         },
         "name": "AM",
-        "offsetgroup": "AM",
         "orientation": "v",
         "showlegend": true,
         "textposition": "auto",
         "x": [
-          "Alpha",
-          "Beta"
+          "Gate",
+          "Hill",
+          "Ramp"
         ],
         "xaxis": "x",
         "y": {
           "dtype": "i1",
-          "bdata": "BAk="
+          "bdata": "EhUY"
         },
         "yaxis": "y",
         "type": "bar"
@@ -162,18 +305,18 @@
           }
         },
         "name": "PM",
-        "offsetgroup": "PM",
         "orientation": "v",
         "showlegend": true,
         "textposition": "auto",
         "x": [
-          "Alpha",
-          "Beta"
+          "Gate",
+          "Hill",
+          "Ramp"
         ],
         "xaxis": "x",
         "y": {
           "dtype": "i1",
-          "bdata": "Bgc="
+          "bdata": "FxMV"
         },
         "yaxis": "y",
         "type": "bar"
@@ -210,6 +353,65 @@
         "t": 60
       },
       "barmode": "group"
+    }
+  },
+  "rooftop": {
+    "data": [
+      {
+        "hovertemplate": "Hour=%{x}<br>Particles per litre=%{y}<extra></extra>",
+        "legendgroup": "",
+        "line": {
+          "color": "#636efa",
+          "dash": "solid"
+        },
+        "marker": {
+          "symbol": "circle"
+        },
+        "mode": "lines+markers",
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "x": {
+          "dtype": "i1",
+          "bdata": "CAkK"
+        },
+        "xaxis": "x",
+        "y": {
+          "dtype": "i1",
+          "bdata": "DRQS"
+        },
+        "yaxis": "y",
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Hour"
+        },
+        "dtick": 1
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        }
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "title": {
+        "text": "Morning samples"
+      }
     }
   },
   "trend": {
@@ -289,6 +491,1619 @@
       },
       "title": {
         "text": "Morning samples"
+      }
+    }
+  },
+  "rooftop-peak": {
+    "data": [
+      {
+        "hovertemplate": "Hour=%{x}<br>Particles per litre=%{y}<extra></extra>",
+        "legendgroup": "",
+        "line": {
+          "color": "#636efa",
+          "dash": "solid"
+        },
+        "marker": {
+          "symbol": "circle"
+        },
+        "mode": "lines+markers",
+        "name": "Rooftop",
+        "orientation": "v",
+        "showlegend": true,
+        "x": {
+          "dtype": "i1",
+          "bdata": "CAkK"
+        },
+        "xaxis": "x",
+        "y": {
+          "dtype": "i1",
+          "bdata": "DRQS"
+        },
+        "yaxis": "y",
+        "type": "scatter"
+      },
+      {
+        "line": {
+          "dash": "dash"
+        },
+        "marker": {
+          "symbol": "diamond"
+        },
+        "mode": "lines+markers",
+        "name": "Previous morning",
+        "x": [
+          8,
+          9,
+          10
+        ],
+        "y": [
+          16,
+          14,
+          17
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Hour"
+        },
+        "dtick": 1
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        }
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "title": {
+        "text": "Morning samples"
+      },
+      "annotations": [
+        {
+          "showarrow": true,
+          "text": "Peak",
+          "x": 9,
+          "y": 20
+        }
+      ]
+    }
+  },
+  "survey-am": {
+    "data": [
+      {
+        "text": [
+          "18",
+          "21",
+          "24"
+        ],
+        "textposition": "outside",
+        "x": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "y": [
+          18,
+          21,
+          24
+        ],
+        "type": "bar"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Site"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          0,
+          30
+        ]
+      }
+    }
+  },
+  "survey-pm": {
+    "data": [
+      {
+        "mode": "markers+text",
+        "text": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "textposition": "top center",
+        "x": [
+          6,
+          11,
+          8
+        ],
+        "y": [
+          23,
+          19,
+          21
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          4,
+          13
+        ]
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      }
+    }
+  },
+  "hill-x": {
+    "data": [
+      {
+        "marker": {
+          "symbol": [
+            "circle",
+            "diamond",
+            "circle"
+          ]
+        },
+        "mode": "markers+text",
+        "text": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "textposition": "top center",
+        "x": [
+          6,
+          11,
+          8
+        ],
+        "y": [
+          23,
+          19,
+          21
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          4,
+          13
+        ]
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      }
+    }
+  },
+  "hill-y": {
+    "data": [
+      {
+        "marker": {
+          "symbol": [
+            "circle",
+            "diamond",
+            "circle"
+          ]
+        },
+        "mode": "markers+text",
+        "text": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "textposition": "top center",
+        "x": [
+          23,
+          19,
+          21
+        ],
+        "y": [
+          6,
+          11,
+          8
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      },
+      "yaxis": {
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          4,
+          14
+        ]
+      }
+    }
+  },
+  "wind-file": {
+    "data": [
+      {
+        "mode": "lines+markers+text",
+        "text": [
+          "1 · Gate",
+          "2 · Hill",
+          "3 · Ramp"
+        ],
+        "textposition": [
+          "top center",
+          "bottom center",
+          "top right"
+        ],
+        "x": [
+          6,
+          11,
+          8
+        ],
+        "y": [
+          23,
+          19,
+          21
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          3.5,
+          13.5
+        ],
+        "dtick": 1
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      }
+    }
+  },
+  "wind-sort": {
+    "data": [
+      {
+        "mode": "lines+markers+text",
+        "text": [
+          "1 · Gate",
+          "2 · Ramp",
+          "3 · Hill"
+        ],
+        "textposition": [
+          "top center",
+          "top right",
+          "bottom center"
+        ],
+        "x": [
+          6,
+          8,
+          11
+        ],
+        "y": [
+          23,
+          21,
+          19
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Wind (km/h)"
+        },
+        "range": [
+          3.5,
+          13.5
+        ],
+        "dtick": 1
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          17,
+          25
+        ]
+      }
+    }
+  },
+  "bins-wide": {
+    "data": [
+      {
+        "bingroup": "x",
+        "hovertemplate": "Particles per litre=%{x}<br>count=%{y}<extra></extra>",
+        "legendgroup": "",
+        "marker": {
+          "color": "#636efa",
+          "pattern": {
+            "shape": ""
+          }
+        },
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "x": {
+          "dtype": "i1",
+          "bdata": "FxMV"
+        },
+        "xaxis": "x",
+        "xbins": {
+          "end": 23.5,
+          "size": 6,
+          "start": 17.5
+        },
+        "yaxis": "y",
+        "type": "histogram"
+      }
+    ],
+    "layout": {
+      "barmode": "relative",
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "margin": {
+        "t": 60
+      },
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "dtick": 3,
+        "range": [
+          17.5,
+          23.5
+        ],
+        "tick0": 17.5,
+        "title": {
+          "text": "Particles per litre"
+        }
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "dtick": 1,
+        "range": [
+          0,
+          3.4
+        ],
+        "title": {
+          "text": "Number of samples"
+        }
+      },
+      "template": {
+        "data": {
+          "histogram2dcontour": [
+            {
+              "type": "histogram2dcontour",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              },
+              "colorscale": [
+                [
+                  0.0,
+                  "#0d0887"
+                ],
+                [
+                  0.1111111111111111,
+                  "#46039f"
+                ],
+                [
+                  0.2222222222222222,
+                  "#7201a8"
+                ],
+                [
+                  0.3333333333333333,
+                  "#9c179e"
+                ],
+                [
+                  0.4444444444444444,
+                  "#bd3786"
+                ],
+                [
+                  0.5555555555555556,
+                  "#d8576b"
+                ],
+                [
+                  0.6666666666666666,
+                  "#ed7953"
+                ],
+                [
+                  0.7777777777777778,
+                  "#fb9f3a"
+                ],
+                [
+                  0.8888888888888888,
+                  "#fdca26"
+                ],
+                [
+                  1.0,
+                  "#f0f921"
+                ]
+              ]
+            }
+          ],
+          "choropleth": [
+            {
+              "type": "choropleth",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              }
+            }
+          ],
+          "histogram2d": [
+            {
+              "type": "histogram2d",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              },
+              "colorscale": [
+                [
+                  0.0,
+                  "#0d0887"
+                ],
+                [
+                  0.1111111111111111,
+                  "#46039f"
+                ],
+                [
+                  0.2222222222222222,
+                  "#7201a8"
+                ],
+                [
+                  0.3333333333333333,
+                  "#9c179e"
+                ],
+                [
+                  0.4444444444444444,
+                  "#bd3786"
+                ],
+                [
+                  0.5555555555555556,
+                  "#d8576b"
+                ],
+                [
+                  0.6666666666666666,
+                  "#ed7953"
+                ],
+                [
+                  0.7777777777777778,
+                  "#fb9f3a"
+                ],
+                [
+                  0.8888888888888888,
+                  "#fdca26"
+                ],
+                [
+                  1.0,
+                  "#f0f921"
+                ]
+              ]
+            }
+          ],
+          "heatmap": [
+            {
+              "type": "heatmap",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              },
+              "colorscale": [
+                [
+                  0.0,
+                  "#0d0887"
+                ],
+                [
+                  0.1111111111111111,
+                  "#46039f"
+                ],
+                [
+                  0.2222222222222222,
+                  "#7201a8"
+                ],
+                [
+                  0.3333333333333333,
+                  "#9c179e"
+                ],
+                [
+                  0.4444444444444444,
+                  "#bd3786"
+                ],
+                [
+                  0.5555555555555556,
+                  "#d8576b"
+                ],
+                [
+                  0.6666666666666666,
+                  "#ed7953"
+                ],
+                [
+                  0.7777777777777778,
+                  "#fb9f3a"
+                ],
+                [
+                  0.8888888888888888,
+                  "#fdca26"
+                ],
+                [
+                  1.0,
+                  "#f0f921"
+                ]
+              ]
+            }
+          ],
+          "contourcarpet": [
+            {
+              "type": "contourcarpet",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              }
+            }
+          ],
+          "contour": [
+            {
+              "type": "contour",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              },
+              "colorscale": [
+                [
+                  0.0,
+                  "#0d0887"
+                ],
+                [
+                  0.1111111111111111,
+                  "#46039f"
+                ],
+                [
+                  0.2222222222222222,
+                  "#7201a8"
+                ],
+                [
+                  0.3333333333333333,
+                  "#9c179e"
+                ],
+                [
+                  0.4444444444444444,
+                  "#bd3786"
+                ],
+                [
+                  0.5555555555555556,
+                  "#d8576b"
+                ],
+                [
+                  0.6666666666666666,
+                  "#ed7953"
+                ],
+                [
+                  0.7777777777777778,
+                  "#fb9f3a"
+                ],
+                [
+                  0.8888888888888888,
+                  "#fdca26"
+                ],
+                [
+                  1.0,
+                  "#f0f921"
+                ]
+              ]
+            }
+          ],
+          "surface": [
+            {
+              "type": "surface",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              },
+              "colorscale": [
+                [
+                  0.0,
+                  "#0d0887"
+                ],
+                [
+                  0.1111111111111111,
+                  "#46039f"
+                ],
+                [
+                  0.2222222222222222,
+                  "#7201a8"
+                ],
+                [
+                  0.3333333333333333,
+                  "#9c179e"
+                ],
+                [
+                  0.4444444444444444,
+                  "#bd3786"
+                ],
+                [
+                  0.5555555555555556,
+                  "#d8576b"
+                ],
+                [
+                  0.6666666666666666,
+                  "#ed7953"
+                ],
+                [
+                  0.7777777777777778,
+                  "#fb9f3a"
+                ],
+                [
+                  0.8888888888888888,
+                  "#fdca26"
+                ],
+                [
+                  1.0,
+                  "#f0f921"
+                ]
+              ]
+            }
+          ],
+          "mesh3d": [
+            {
+              "type": "mesh3d",
+              "colorbar": {
+                "outlinewidth": 0,
+                "ticks": ""
+              }
+            }
+          ],
+          "scatter": [
+            {
+              "fillpattern": {
+                "fillmode": "overlay",
+                "size": 10,
+                "solidity": 0.2
+              },
+              "type": "scatter"
+            }
+          ],
+          "parcoords": [
+            {
+              "type": "parcoords",
+              "line": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scatterpolargl": [
+            {
+              "type": "scatterpolargl",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "bar": [
+            {
+              "error_x": {
+                "color": "#2a3f5f"
+              },
+              "error_y": {
+                "color": "#2a3f5f"
+              },
+              "marker": {
+                "line": {
+                  "color": "#E5ECF6",
+                  "width": 0.5
+                },
+                "pattern": {
+                  "fillmode": "overlay",
+                  "size": 10,
+                  "solidity": 0.2
+                }
+              },
+              "type": "bar"
+            }
+          ],
+          "scattergeo": [
+            {
+              "type": "scattergeo",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scatterpolar": [
+            {
+              "type": "scatterpolar",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "histogram": [
+            {
+              "marker": {
+                "pattern": {
+                  "fillmode": "overlay",
+                  "size": 10,
+                  "solidity": 0.2
+                }
+              },
+              "type": "histogram"
+            }
+          ],
+          "scattergl": [
+            {
+              "type": "scattergl",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scatter3d": [
+            {
+              "type": "scatter3d",
+              "line": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              },
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scattermap": [
+            {
+              "type": "scattermap",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scatterternary": [
+            {
+              "type": "scatterternary",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "scattercarpet": [
+            {
+              "type": "scattercarpet",
+              "marker": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              }
+            }
+          ],
+          "carpet": [
+            {
+              "aaxis": {
+                "endlinecolor": "#2a3f5f",
+                "gridcolor": "white",
+                "linecolor": "white",
+                "minorgridcolor": "white",
+                "startlinecolor": "#2a3f5f"
+              },
+              "baxis": {
+                "endlinecolor": "#2a3f5f",
+                "gridcolor": "white",
+                "linecolor": "white",
+                "minorgridcolor": "white",
+                "startlinecolor": "#2a3f5f"
+              },
+              "type": "carpet"
+            }
+          ],
+          "table": [
+            {
+              "cells": {
+                "fill": {
+                  "color": "#EBF0F8"
+                },
+                "line": {
+                  "color": "white"
+                }
+              },
+              "header": {
+                "fill": {
+                  "color": "#C8D4E3"
+                },
+                "line": {
+                  "color": "white"
+                }
+              },
+              "type": "table"
+            }
+          ],
+          "barpolar": [
+            {
+              "marker": {
+                "line": {
+                  "color": "#E5ECF6",
+                  "width": 0.5
+                },
+                "pattern": {
+                  "fillmode": "overlay",
+                  "size": 10,
+                  "solidity": 0.2
+                }
+              },
+              "type": "barpolar"
+            }
+          ],
+          "pie": [
+            {
+              "automargin": true,
+              "type": "pie"
+            }
+          ]
+        },
+        "layout": {
+          "autotypenumbers": "strict",
+          "colorway": [
+            "#636efa",
+            "#EF553B",
+            "#00cc96",
+            "#ab63fa",
+            "#FFA15A",
+            "#19d3f3",
+            "#FF6692",
+            "#B6E880",
+            "#FF97FF",
+            "#FECB52"
+          ],
+          "font": {
+            "color": "#2a3f5f"
+          },
+          "hovermode": "closest",
+          "hoverlabel": {
+            "align": "left"
+          },
+          "paper_bgcolor": "white",
+          "plot_bgcolor": "#E5ECF6",
+          "polar": {
+            "bgcolor": "#E5ECF6",
+            "angularaxis": {
+              "gridcolor": "white",
+              "linecolor": "white",
+              "ticks": ""
+            },
+            "radialaxis": {
+              "gridcolor": "white",
+              "linecolor": "white",
+              "ticks": ""
+            }
+          },
+          "ternary": {
+            "bgcolor": "#E5ECF6",
+            "aaxis": {
+              "gridcolor": "white",
+              "linecolor": "white",
+              "ticks": ""
+            },
+            "baxis": {
+              "gridcolor": "white",
+              "linecolor": "white",
+              "ticks": ""
+            },
+            "caxis": {
+              "gridcolor": "white",
+              "linecolor": "white",
+              "ticks": ""
+            }
+          },
+          "coloraxis": {
+            "colorbar": {
+              "outlinewidth": 0,
+              "ticks": ""
+            }
+          },
+          "colorscale": {
+            "sequential": [
+              [
+                0.0,
+                "#0d0887"
+              ],
+              [
+                0.1111111111111111,
+                "#46039f"
+              ],
+              [
+                0.2222222222222222,
+                "#7201a8"
+              ],
+              [
+                0.3333333333333333,
+                "#9c179e"
+              ],
+              [
+                0.4444444444444444,
+                "#bd3786"
+              ],
+              [
+                0.5555555555555556,
+                "#d8576b"
+              ],
+              [
+                0.6666666666666666,
+                "#ed7953"
+              ],
+              [
+                0.7777777777777778,
+                "#fb9f3a"
+              ],
+              [
+                0.8888888888888888,
+                "#fdca26"
+              ],
+              [
+                1.0,
+                "#f0f921"
+              ]
+            ],
+            "sequentialminus": [
+              [
+                0.0,
+                "#0d0887"
+              ],
+              [
+                0.1111111111111111,
+                "#46039f"
+              ],
+              [
+                0.2222222222222222,
+                "#7201a8"
+              ],
+              [
+                0.3333333333333333,
+                "#9c179e"
+              ],
+              [
+                0.4444444444444444,
+                "#bd3786"
+              ],
+              [
+                0.5555555555555556,
+                "#d8576b"
+              ],
+              [
+                0.6666666666666666,
+                "#ed7953"
+              ],
+              [
+                0.7777777777777778,
+                "#fb9f3a"
+              ],
+              [
+                0.8888888888888888,
+                "#fdca26"
+              ],
+              [
+                1.0,
+                "#f0f921"
+              ]
+            ],
+            "diverging": [
+              [
+                0,
+                "#8e0152"
+              ],
+              [
+                0.1,
+                "#c51b7d"
+              ],
+              [
+                0.2,
+                "#de77ae"
+              ],
+              [
+                0.3,
+                "#f1b6da"
+              ],
+              [
+                0.4,
+                "#fde0ef"
+              ],
+              [
+                0.5,
+                "#f7f7f7"
+              ],
+              [
+                0.6,
+                "#e6f5d0"
+              ],
+              [
+                0.7,
+                "#b8e186"
+              ],
+              [
+                0.8,
+                "#7fbc41"
+              ],
+              [
+                0.9,
+                "#4d9221"
+              ],
+              [
+                1,
+                "#276419"
+              ]
+            ]
+          },
+          "xaxis": {
+            "gridcolor": "white",
+            "linecolor": "white",
+            "ticks": "",
+            "title": {
+              "standoff": 15
+            },
+            "zerolinecolor": "white",
+            "automargin": true,
+            "zerolinewidth": 2
+          },
+          "yaxis": {
+            "gridcolor": "white",
+            "linecolor": "white",
+            "ticks": "",
+            "title": {
+              "standoff": 15
+            },
+            "zerolinecolor": "white",
+            "automargin": true,
+            "zerolinewidth": 2
+          },
+          "scene": {
+            "xaxis": {
+              "backgroundcolor": "#E5ECF6",
+              "gridcolor": "white",
+              "linecolor": "white",
+              "showbackground": true,
+              "ticks": "",
+              "zerolinecolor": "white",
+              "gridwidth": 2
+            },
+            "yaxis": {
+              "backgroundcolor": "#E5ECF6",
+              "gridcolor": "white",
+              "linecolor": "white",
+              "showbackground": true,
+              "ticks": "",
+              "zerolinecolor": "white",
+              "gridwidth": 2
+            },
+            "zaxis": {
+              "backgroundcolor": "#E5ECF6",
+              "gridcolor": "white",
+              "linecolor": "white",
+              "showbackground": true,
+              "ticks": "",
+              "zerolinecolor": "white",
+              "gridwidth": 2
+            }
+          },
+          "shapedefaults": {
+            "line": {
+              "color": "#2a3f5f"
+            }
+          },
+          "annotationdefaults": {
+            "arrowcolor": "#2a3f5f",
+            "arrowhead": 0,
+            "arrowwidth": 1
+          },
+          "geo": {
+            "bgcolor": "white",
+            "landcolor": "#E5ECF6",
+            "subunitcolor": "white",
+            "showland": true,
+            "showlakes": true,
+            "lakecolor": "white"
+          },
+          "title": {
+            "x": 0.05
+          }
+        }
+      }
+    }
+  },
+  "site-sum": {
+    "data": [
+      {
+        "text": [
+          "18",
+          "40",
+          "24"
+        ],
+        "textposition": "outside",
+        "x": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "y": [
+          18,
+          40,
+          24
+        ],
+        "type": "bar"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Site"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Sum of readings"
+        },
+        "range": [
+          0,
+          48
+        ]
+      }
+    }
+  },
+  "site-mean": {
+    "data": [
+      {
+        "text": [
+          "18.0",
+          "20.0",
+          "24.0"
+        ],
+        "textposition": "outside",
+        "x": [
+          "Gate",
+          "Hill",
+          "Ramp"
+        ],
+        "y": [
+          18.0,
+          20.0,
+          24.0
+        ],
+        "type": "bar"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Site"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Mean particles per litre"
+        },
+        "range": [
+          0,
+          48
+        ]
+      }
+    }
+  },
+  "roof-upload": {
+    "data": [
+      {
+        "mode": "lines+markers+text",
+        "text": [
+          "13",
+          "18",
+          "20"
+        ],
+        "textposition": "top center",
+        "x": [
+          8,
+          10,
+          9
+        ],
+        "y": [
+          13,
+          18,
+          20
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Hour"
+        },
+        "range": [
+          7.7,
+          10.3
+        ],
+        "dtick": 1
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          10,
+          23
+        ]
+      }
+    }
+  },
+  "roof-time": {
+    "data": [
+      {
+        "mode": "lines+markers+text",
+        "text": [
+          "13",
+          "20",
+          "18"
+        ],
+        "textposition": "top center",
+        "x": [
+          8,
+          9,
+          10
+        ],
+        "y": [
+          13,
+          20,
+          18
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Hour"
+        },
+        "range": [
+          7.7,
+          10.3
+        ],
+        "dtick": 1
+      },
+      "yaxis": {
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          10,
+          23
+        ]
+      }
+    }
+  },
+  "desk-volume": {
+    "data": [
+      {
+        "text": [
+          "4 of 20",
+          "2 of 4"
+        ],
+        "textposition": "outside",
+        "x": [
+          "07:00",
+          "09:00"
+        ],
+        "y": [
+          4,
+          2
+        ],
+        "type": "bar"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Support hour"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Affected events"
+        },
+        "range": [
+          0,
+          5.5
+        ],
+        "dtick": 1
+      }
+    }
+  },
+  "desk-share": {
+    "data": [
+      {
+        "text": [
+          "20%<br>4 of 20",
+          "50%<br>2 of 4"
+        ],
+        "textposition": "outside",
+        "x": [
+          "07:00",
+          "09:00"
+        ],
+        "y": [
+          20.0,
+          50.0
+        ],
+        "type": "bar"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Support hour"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Affected (%)"
+        },
+        "range": [
+          0,
+          70
+        ],
+        "dtick": 20
+      }
+    }
+  },
+  "desk-pairs": {
+    "data": [
+      {
+        "mode": "markers+text",
+        "text": [
+          "07:00",
+          "09:00"
+        ],
+        "textposition": "top center",
+        "x": [
+          20,
+          4
+        ],
+        "y": [
+          4,
+          2
+        ],
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "title": {
+          "text": "Scheduled events"
+        },
+        "range": [
+          0,
+          24
+        ]
+      },
+      "yaxis": {
+        "title": {
+          "text": "Affected events"
+        },
+        "range": [
+          0,
+          5
+        ],
+        "dtick": 1
+      }
+    }
+  },
+  "today-line": {
+    "data": [
+      {
+        "hovertemplate": "Hour=%{x}<br>Particles per litre=%{y}<extra></extra>",
+        "legendgroup": "",
+        "line": {
+          "color": "#636efa",
+          "dash": "solid"
+        },
+        "marker": {
+          "symbol": "circle"
+        },
+        "mode": "lines+markers",
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "x": {
+          "dtype": "i1",
+          "bdata": "CAkK"
+        },
+        "xaxis": "x",
+        "y": {
+          "dtype": "i1",
+          "bdata": "DRQS"
+        },
+        "yaxis": "y",
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Hour"
+        },
+        "dtick": 1
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          0,
+          25
+        ]
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "title": {
+        "text": "This morning"
+      }
+    }
+  },
+  "prior-points": {
+    "data": [
+      {
+        "hovertemplate": "Hour=%{x}<br>Particles per litre=%{y}<extra></extra>",
+        "legendgroup": "",
+        "line": {
+          "color": "#636efa",
+          "dash": "solid"
+        },
+        "marker": {
+          "symbol": "circle"
+        },
+        "mode": "markers",
+        "name": "",
+        "orientation": "v",
+        "showlegend": false,
+        "x": {
+          "dtype": "i1",
+          "bdata": "CAkK"
+        },
+        "xaxis": "x",
+        "y": {
+          "dtype": "i1",
+          "bdata": "EA4R"
+        },
+        "yaxis": "y",
+        "type": "scatter"
+      }
+    ],
+    "layout": {
+      "xaxis": {
+        "anchor": "y",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Hour"
+        },
+        "dtick": 1
+      },
+      "yaxis": {
+        "anchor": "x",
+        "domain": [
+          0.0,
+          1.0
+        ],
+        "title": {
+          "text": "Particles per litre"
+        },
+        "range": [
+          0,
+          25
+        ]
+      },
+      "legend": {
+        "tracegroupgap": 0
+      },
+      "title": {
+        "text": "Previous morning"
       }
     }
   },
