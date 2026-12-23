@@ -74,16 +74,14 @@ string tests the case where neither position exists.
 | `"x"` | `"x"` | One character is available. |
 | `""` | `""` | An empty string still satisfies the input guarantee. |
 
-A **normal case** checks everyday behavior. A **boundary case** tests
-a value at or beside a rule change. An **edge case** challenges an
-assumption about the input, such as the existence of a first item.
-A single input can belong to several categories.
+- **Normal case** · `"tool"` checks everyday behavior.
+- **Boundary case** · `"AB"` sits at the cutoff. Also test beside it.
+- **Edge case** · `""` challenges the assumption that a first character exists.
 
-An empty string is still a valid string. Passing the integer `7` instead
-would be an **invalid input**. If the caller guarantees a string, the
-function has no specified behavior for `7`. If the requirement says
-to raise `TypeError` for any non-string input, then a test should
-check for that exception.
+One input can belong to several categories. **An empty string is valid.**
+The integer `7` is an **invalid input** here. If the caller guarantees
+a string, behavior for `7` is unspecified. If the contract requires a
+`TypeError` for non-strings, test for that exception.
 
 ### Separate the expected and actual results
 
@@ -134,19 +132,20 @@ assert type(actual) is int
 | `1` from `len(items)` | `True` | `True` | `True` |
 | `True` from `bool(items)` | `True` | `True` | `False` |
 
-With `return bool(items)`, the `-> int` hint leaves the result
-unchanged. The value check on line 6 passes because `True == 1`.
-Line 7 raises `AssertionError` because the type of `True` is `bool`.
-Replace the last line with `assert isinstance(actual, int)` and run
-again. Both checks now pass, even though the function returns a
-Boolean. Restore the exact check for this count.
+**Keep `return bool(items)` for these three runs.** The `-> int`
+hint leaves the returned Boolean unchanged.
 
-Let the requirement guide the test. If either `1` or `1.0` is a valid
-answer, requiring exactly `int` would reject a correct result.
+1. **One item** · Line 6 passes because `True == 1`. Line 7 raises
+   `AssertionError` because `True` has type `bool`.
+2. **Change the type check** · Replace the last line with
+   `assert isinstance(actual, int)`. Both checks now pass, even with
+   the Boolean result. Restore the exact check for this count.
+3. **Two items** · Try `["blue", "red"]` and change the expected count
+   to `2`. Line 6 now fails first because `True` does not equal `2`.
+   Python stops before the type check.
 
-Keep `return bool(items)` and try `["blue", "red"]` with an expected
-count of `2`. Now line 6 fails first because `True` does not equal `2`.
-Python stops at that assertion before it can check the type.
+**Let the requirement guide the test.** If either `1` or `1.0` is valid,
+requiring exactly `int` would reject a correct result.
 
 [Python · `isinstance`](https://docs.python.org/3.11/library/functions.html#isinstance)
 · [Boolean values](https://docs.python.org/3.11/library/functions.html#bool)
@@ -397,14 +396,16 @@ it
 ```
 
 The first slice takes positions 1, 2 and 3. The second starts two
-positions from the end. The last starts at the string length, past
-the last character, so it returns an empty string. `repr` makes the
-empty string visible as `''`. Without `repr`, `print` shows only a blank line.
+positions from the end. `repr` makes the empty string visible as `''`.
+Printing that string directly shows only a blank line.
 
-Change `word[5:8]` to `word[4:8]`. The final character now appears
-once because the stop position extends past the available characters.
-Try `word[5]` by itself. The same starting position that produced an
-empty slice raises `IndexError` when used as an index.
+**Compare the end of `"orbit"` with the position just beyond it.**
+
+| Expression to try | Result | Why |
+|---|---|---|
+| `word[4:8]` | `"t"` | The slice starts on the final character. It stops when the string runs out. |
+| `word[5:8]` | `""` | The slice starts at the string length. No characters remain. |
+| `word[5]` | `IndexError` | A single index must identify an existing character. |
 
 ### Odd and even lengths
 
@@ -473,17 +474,19 @@ the last pass and 8 afterward. Skipping the last item would leave 6.
 
 ### Count transitions separately from observations
 
-Consider the trace `9 → 4 → 7 → 2 → 1`. The target is 1. The state
-rises from 4 to 7, so it does not decrease at every step. There are
-five observed states but only **four transitions**. The highest
-observation is the initial 9. Starting at the target would require
-zero transitions.
+<figure class="lesson-flow">
+<figcaption>Five observed states, four transitions. The target is 1.</figcaption>
+<ol>
+<li><strong><code>9 → 4</code></strong><span>Start at 9, the highest observation. Count one move.</span></li>
+<li><strong><code>4 → 7</code></strong><span>The state rises. Stopping here would miss the target.</span></li>
+<li><strong><code>7 → 2</code></strong><span>The third move lowers the state again.</span></li>
+<li><strong><code>2 → 1</code></strong><span>Stop after four moves. Starting at 1 would take zero moves.</span></li>
+</ol>
+</figure>
 
-A loop that stops at the first increase would stop at 7 and miss
-the target. Here it should continue until the state reaches 1. A successful trace demonstrates
-one input. To justify termination for every permitted input, use a
-stated guarantee or identify a quantity that must make progress
-toward a bound.
+**Does the loop always finish?** This trace demonstrates one input.
+To justify termination for every permitted input, use a stated guarantee
+or identify a quantity that must make progress toward a bound.
 
 (l09-exit-paths)=
 ### Trace `continue`, `break` and loop `else`
@@ -517,11 +520,13 @@ print("Inspected", inspected)
 | `[12]` | `Too large`, `Inspected 1` | A `break` on the last file still bypasses `else`. |
 | `[]` | `Finished batch`, `Inspected 0` | The condition is false on the first test. |
 
-**Trace on paper.** Moving the count update on line 5 past the empty-file
-check would leave the index at 0 on the first `continue`. The loop would
-read the same zero forever. A `break` skips the loop’s `else` and reaches
-the final count message. Inside a function, a `return` in its place would
-exit the function immediately and skip that message too.
+**Trace these changes on paper.**
+
+- **`continue`** · Move the count update on line 5 past the empty-file check.
+  The first `continue` leaves the index at 0. The loop would read zero forever.
+- **`break`** · The oversized file skips the loop’s `else`. The final count still prints.
+- **`return` inside a function** · Replacing `break` with `return` exits
+  the function immediately. The count message would be skipped too.
 
 **Try the same inputs with `for size in sizes:`.** Remove the indexed
 lookup and keep the count update. The messages should agree on every
@@ -634,3 +639,57 @@ git diff -- practice/lesson09.py
 **provided Python quick reference**. Close this book before the
 assessment. **USAFA GenAI Level 0** means no AI use. Complete the work
 without collaboration or outside assistance.
+
+(l09-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-09">
+<summary><strong>Can you test every possible vote?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+A warning light should come on when at least two of three sensors
+report a fault. Each sensor returns `False` or `True`. Three independent
+choices give 2 × 2 × 2 = 8 input combinations.
+
+`itertools.product` generates every ordered selection from the supplied
+choices. `repeat=3` uses the same choices for three positions.
+`sum` counts the positive votes because Python uses 1 for `True`
+and 0 for `False` in arithmetic.
+
+```{code-cell} python
+from itertools import product
+
+for votes in product([False, True], repeat=3):
+    if sum(votes) >= 2:
+        print(votes)
+```
+
+Expected output
+
+```text
+(False, True, True)
+(True, False, True)
+(True, True, False)
+(True, True, True)
+```
+
+Check the list independently. Any one sensor can be the sole
+`False` vote, and all three can vote `True`. That gives three pairs
+and one unanimous vote. Checking just the count could miss a program
+that lights up for the wrong four inputs.
+
+**Try it.** Change `>= 2` to `== 2`. Which combination detects the defect?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+Only `(True, True, True)` disappears. A test using exactly two
+positive votes would miss the problem. Exhaustive testing works well
+for small inputs. With 30 sensors there would be over a billion
+combinations, so {ref}`choosing cases <l09-choose-cases-that-distinguish-behaviors>`
+becomes important.
+
+</details>
+
+[Python · itertools.product](https://docs.python.org/3.11/library/itertools.html#itertools.product)
+
+</details>

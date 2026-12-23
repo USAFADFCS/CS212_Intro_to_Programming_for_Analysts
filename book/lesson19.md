@@ -41,20 +41,27 @@ before the timer starts. **PA2 excludes pandas.**
 
 ## Work and submission
 
-The **90 minutes include submission**. Edit only **`pa2.py`, `helpers.py`
-and `test_pa2.py`**. Keep the supplied interfaces. Return results from
-your functions. Do not prompt for input or print answers.
+**The 90 minutes include submission.**
 
-1. **Check one task.** Save your work and run `python check.py --task N`,
-   replacing `N` with the task number.
-2. **Write tests first where required.** Write the Task 2 tests before
-   implementing the class in Task 3. In Task 6, run your regression tests
-   against the supplied caller before repairing it. Use the task’s pytest
-   command in the README to isolate those tests. Rerun them after each
-   change. A passing test only tells you that the code and your expectation
-   agree on that input. Check the expectation against the requirement.
-3. **Check the complete submission.** Run these commands from the PA2
-   repository root.
+- **Edit only** `pa2.py`, `helpers.py` and `test_pa2.py`.
+- **Keep the supplied interfaces.** Return results from your functions.
+  Do not prompt for input or print answers.
+- **Check one task.** Save your work and run `python check.py --task N`,
+  replacing `N` with the task number.
+
+**Write tests first where required.** Use the task’s pytest command
+in the README to isolate its tests. Rerun them after each change.
+
+| Before starting this work | Complete this step |
+|---|---|
+| Implement the class in Task 3 | Write the Task 2 tests. |
+| Repair the caller in Task 6 | Run your regression tests against the supplied caller. |
+
+A passing test shows agreement with your expectation on that input.
+Check the expectation against the requirement.
+
+**Check the complete submission.** Run these commands from the PA2
+repository root.
 
 ```sh
 python -m pytest -q test_pa2.py
@@ -63,11 +70,17 @@ python -m ruff check pa2.py helpers.py test_pa2.py
 python -m ruff format --check pa2.py helpers.py test_pa2.py
 ```
 
-**Submit all three files.** Commit and push your work. Before the
-deadline, open the submitted branch of your assigned GitHub repository.
-Verify that the remote commit matches your intended version and check
-the contents of all three files. Changes saved only on your computer
-will be missing from the submitted version.
+**Submit all three files before the deadline.** Changes saved only on
+your computer will be missing from the submission.
+
+<figure class="lesson-flow">
+<figcaption>Confirm the submitted version</figcaption>
+<ol>
+<li><strong>Commit and push</strong><span>Include all three files.</span></li>
+<li><strong>Open GitHub</strong><span>Find the submitted branch of your assigned repository.</span></li>
+<li><strong>Verify</strong><span>Confirm the intended commit and inspect the contents of all three files.</span></li>
+</ol>
+</figure>
 
 ## After PA2
 
@@ -81,10 +94,13 @@ catalog tests before editing.
 
 **Which crew has the item at 09:00?** The interval exercise in HW2
 counted both endpoints. A PEX2 reservation includes the start and
-excludes the end. Draw one booking from 08:00 to 09:00 and a second
-from 09:00 to 10:00. Mark 08:59, 09:00 and 09:01 on the line. Which
-booking contains each minute? Then move the second start one minute
-earlier. Review {ref}`Lesson 2 on boundaries <l02-inclusive-and-exclusive-endpoints>` if the two cases look the same.
+excludes the end.
+
+1. Draw one booking from 08:00 to 09:00 and a second from 09:00 to 10:00.
+2. Mark 08:59, 09:00 and 09:01. Which booking contains each minute?
+3. Move the second start one minute earlier. Review
+   {ref}`Lesson 2 on boundaries <l02-inclusive-and-exclusive-endpoints>`
+   if the two cases look the same.
 
 | Before the Lesson 21 checkpoint | Question to answer with your own example |
 |---|---|
@@ -110,3 +126,117 @@ Predict the IDs you expect to see before running the selection.
 | 25 | Controlled code review |
 
 **Next lesson** · [Transforming and aggregating data with pandas](lesson20.ipynb).
+
+(l19-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-19">
+<summary><strong>Where does the lake end?</strong><span>Optional · Ungraded · 5 min · After PA2 closes</span></summary>
+
+**Explore after PA2 closes.** A simulated satellite map shows two basins
+that touch at one corner. Should they count as one lake? A **flood fill**
+starts at one pixel and colors every water pixel it can reach by following
+a rule for which pixels are neighbors.
+
+- **4 neighbors** · Move up, down, left or right.
+- **8 neighbors** · Allow the four diagonal moves too.
+
+**Predict, then play.** Start at the ring in the left basin. Choose **Play**
+and watch where the gold stops. Switch to **8 neighbors** and play again.
+Will the little pond at the top right turn gold?
+
+**Change the start.** Click a water pixel or use **Start** to choose a
+`(row, column)` pair. Count from zero at the upper left. Switching rules
+keeps your starting pixel. **Reset** restores the original map settings.
+
+<div class="algorithm-trace" data-trace="region" role="group" aria-label="Flood fill on a simulated lake map">
+<p>From (3, 3), four neighbors reach the left basin. Eight neighbors also reach the right basin across the corner between (5, 10) and (6, 11). Land separates the small pond from both. Use the Python map below to try each rule.</p>
+</div>
+
+**How does the color spread?** This fill uses **breadth-first search**.
+It checks pixels in order of the fewest moves from the start. Choose
+**Reset**, then **Next** to follow one pass through the loop.
+
+1. Take the oldest pixel from the front of the queue with `popleft()`.
+2. Check its neighbors. Skip land, positions outside the map and pixels already in `seen`.
+3. Color each new water pixel gold, record it in `seen` and `append` it to the back of the queue.
+
+A gold pixel counts as soon as you **find** it. A dot means it is still
+**waiting** for its turn to check neighbors. Recording a pixel immediately
+keeps two neighbors from adding it twice. Use an unbounded `deque` here.
+The {ref}`limited history in Lesson 8 <l08-beyond>` discarded old entries.
+Here that could lose a path to part of the lake.
+
+**Try the same map in Python.** Copy this into a fresh VS Code file.
+Each string is one row. `"1"` means water and `"0"` means land. The pair
+`(dr, dc)` gives the change in row and column. For example, `(-1, 0)`
+moves up one row in the same column.
+
+```python
+from collections import deque
+
+image = [
+    "000000000000000000",
+    "000110000000001100",
+    "001111100000001000",
+    "011111111000000000",
+    "001101111100011000",
+    "001111111110111100",
+    "000111110001111110",
+    "000011100000111100",
+    "001111000000011000",
+    "000110000000000000",
+    "000000000000000000",
+]
+start = (3, 3)
+moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+# Uncomment the next line for eight neighbors.
+# moves += [(-1, -1), (-1, 1), (1, -1), (1, 1)]
+
+pending = deque([start])
+seen = {start}
+
+while pending:
+    row, col = pending.popleft()
+    for dr, dc in moves:
+        r, c = row + dr, col + dc
+        if 0 <= r < len(image) and 0 <= c < len(image[0]):
+            if image[r][c] == "1" and (r, c) not in seen:
+                seen.add((r, c))
+                pending.append((r, c))
+
+print(len(seen))
+```
+
+Expected output with four neighbors
+
+```text
+45
+```
+
+The bounds check matters because an index of `-1` would wrap around to the
+opposite edge. The code assumes a rectangular map and a start on water.
+When the queue empties, every pixel in `seen` has had a turn.
+
+**Try it.** Uncomment the line that adds diagonal moves. Compare the
+count with **Finish** for the same rule and starting pixel. Then try
+`start = (1, 14)` in the small pond. Does the rule still matter?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+| Start | 4 neighbors | 8 neighbors |
+|---|---:|---:|
+| Left basin `(3, 3)` | 45 | 63 |
+| Right basin `(6, 13)` | 18 | 63 |
+| Small pond `(1, 14)` | 3 | 3 |
+
+The diagonal step from `(5, 10)` to `(6, 11)` connects the two basins.
+The pond has a gap of land even along the diagonals. The map stayed the
+same. Only the definition of a neighbor changed.
+
+</details>
+
+[Python · Using a queue](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-queues)
+
+</details>

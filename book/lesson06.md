@@ -68,19 +68,19 @@ def travel_seconds(minutes: int, seconds: int) -> int:
 
 <div class="syntax-strip" role="group" aria-label="Function interface: name, parameter bindings, returned result."><code>def <span class="syntax-result">travel_seconds</span>(<span class="syntax-iterate">minutes, seconds</span>):<br>&nbsp;&nbsp;&nbsp;&nbsp;return <span class="syntax-select">minutes * 60 + seconds</span></code><div class="syntax-key"><span class="syntax-result">one responsibility</span><span class="syntax-iterate">inputs available inside this call</span><span class="syntax-select">value passed back to the caller</span></div></div>
 
-The call converts two minutes to 120 seconds, adds 17 seconds and
-returns `137`. To use this function, a caller needs the units, the
-order of the arguments and the meaning of the return value. You can
-change the calculation inside the function as long as it still meets
-that contract.
+The caller needs a **contract** that specifies units, argument order
+and the meaning of the result. The calculation can change as long as
+the contract holds. Suppose minutes must be nonnegative and seconds
+must be between 0 and 59.
 
-Suppose the input rules guarantee that `minutes` is nonnegative and
-`seconds` is between 0 and 59. Both `travel_seconds(2, 17)` and
-`travel_seconds(17, 2)` meet those rules. The second call returns
-`1022` because Python treats 17 as minutes. The `int` hints cannot
-detect swapped units or enforce a range. Writing
-`travel_seconds(minutes=2, seconds=17)` makes the units visible at
-the call site.
+| Call | Calculation in seconds | Result |
+|---|---|---|
+| `travel_seconds(2, 17)` | `120 + 17` | `137` |
+| `travel_seconds(17, 2)` | `1020 + 2` | `1022` |
+
+Both calls satisfy the input rules. The `int` hints cannot detect swapped
+units or enforce a range. Make the units visible at the call site with
+`travel_seconds(minutes=2, seconds=17)`.
 
 ### Printing a value and returning it
 
@@ -153,17 +153,17 @@ print(scale(3, rate=2))
 print(rate)
 ```
 
-The local `rate` holds 2, so the body multiplies 3 by 2 and returns
-`6`. The last line looks up the global `rate`, which still holds `7`.
+**Try one call at a time.** The global `rate` starts at 7 in every run.
 
-Change the call to `scale(3, rate=rate)`. On the right of `=` the caller
-looks up its own `rate` and finds 7. On the left, `rate` identifies
-the parameter that will receive it. The two lines now display `21`
-and `7`.
+| Call | Local `rate` | What you see |
+|---|---|---|
+| `scale(3, rate=2)` | `2` | `6` from the call, then `7` from the global name |
+| `scale(3, rate=rate)` | `7` | `21` from the call, then `7` again |
+| `scale(3)` | Missing | `TypeError` before the body runs |
 
-Calling `scale(3)` raises `TypeError` before the body runs. The function
-requires a second argument. Python never fills in a missing argument
-by searching for a global name with the same spelling.
+Read `rate=rate` from right to left. The caller looks up its own `rate`
+on the right. The name on the left identifies the parameter that receives it.
+Python never fills in a missing argument just because a global name matches.
 
 ### Rebinding a name or mutating an object
 
@@ -209,18 +209,14 @@ returned count: 2
 caller labels: ['draft', 'checked']
 ```
 
-**Line 5 changes the local name.** The caller’s `width` and the parameter
-`width` both start out referring to the integer `8`. Integers are immutable. The expression
-`width + 2` gives a different integer, `10`, and the assignment makes
-only the function’s `width` refer to it. Line 12 prints the returned
-`10`. It never assigns that result to the caller’s `width`, so line 13
-still prints `8`.
+**Separate the returned value from the caller’s state.**
 
-**Line 9 changes the shared list.** Python passes a reference to the
-caller’s list into `attach_label`. The call to `append` adds `"checked"`
-to that list in place. By the time line 10 counts the labels, the
-caller’s list already contains both strings. The function returns the
-integer `2`, and the caller sees the updated list on line 15.
+| Follow the call | `widen(width)` | `attach_label(labels)` |
+|---|---|---|
+| At entry | Both names refer to the integer `8`. | Both names refer to the list `["draft"]`. |
+| Inside | Line 5 rebinds the local name to `10`. Integers are immutable. | Line 9 appends `"checked"` to the shared list in place. |
+| Return | Line 12 prints the returned `10`. | Line 10 counts both labels and returns `2`. |
+| Afterward | Line 13 prints `8`. The caller never assigned the returned result to its own `width`. | Line 15 shows the caller’s list already contains both strings. |
 
 ### Change one line and compare what the caller sees
 
@@ -437,20 +433,25 @@ a decimal integer, `2` sets a minimum width of two characters and
     return f"{minutes}:{seconds:02d}"
 ```
 
-The report now prints `2:17` and `1:00`. The second duration has zero
-seconds, so the formatter displays `00`.
-The scoreboard still receives `(2, 17)` and `(1, 0)` from `elapsed_parts`.
+**What changed for each caller?**
 
-For a boundary check, try `elapsed_parts(60, 60)`. No time elapsed,
-so the pair is `(0, 0)`. For any valid input, the minutes and seconds
-must reconstruct `end - start` and the seconds must be between 0 and
-59. Both `(2, 17)` and `(1, 77)` add up to 137 seconds, but only the
-first pair satisfies both rules.
+| Elapsed time | Report text | Scoreboard still receives |
+|---|---|---|
+| 137 seconds | `2:17` | `(2, 17)` |
+| 60 seconds | `1:00` | `(1, 0)` |
 
-The first extraction removed duplication. The second gave two
-callers access to the same calculation. If the report were the only
-caller and it always needed text, the one-function version might be
-enough.
+The formatter displays zero seconds as `00`. At the boundary,
+`elapsed_parts(60, 60)` returns `(0, 0)` because no time elapsed.
+
+**Check two rules for any valid input.**
+
+1. The pair must reconstruct `end - start`. Both `(2, 17)` and `(1, 77)`
+   add up to 137 seconds.
+2. Seconds must be between 0 and 59. Only `(2, 17)` passes this check.
+
+The first extraction removed duplication. The second let two callers
+share a calculation. A single function might suffice if the report were
+the only caller and always needed text.
 
 [SWEBook · Refactoring in small steps](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#153-refactoring-under-green-tests)
 · [SWEBook · Coupling and cohesion](https://www.swebook.org/chapters/06-design-and-architecture/index.html#622-coupling-and-cohesion)
@@ -521,15 +522,18 @@ ends that path.
 
 ### Search every branch until a match
 
-When `contains_file` calls itself, Python pauses the current call
-and starts a new one. Each call has its own **frame** with its own
-local names. When the search of `root` pauses to search `flight`,
-the name `node` refers to `root` in the waiting frame and `flight`
-in the new frame.
+A **frame** holds the local names for one function call. When
+`contains_file` calls itself, Python pauses the current call and
+starts a new one. The two calls can use the same name for different objects.
 
-Read `if contains_file(child, target):` in two steps. Wait for the
-child call to return a Boolean, then use that Boolean as the condition
-in the waiting call.
+<figure class="lesson-flow">
+<figcaption>Follow <code>if contains_file(child, target):</code></figcaption>
+<ol>
+<li><strong>Parent waits</strong><span>In the waiting call, <code>node</code> still refers to <code>root</code>.</span></li>
+<li><strong>Child searches</strong><span>In the new call, <code>node</code> refers to <code>flight</code>. This call returns a Boolean.</span></li>
+<li><strong>Parent resumes</strong><span>The waiting call uses the returned Boolean as its <code>if</code> condition.</span></li>
+</ol>
+</figure>
 
 :::{admonition} Browser experiment C · Find a file in a later branch
 :class: experiment
@@ -630,22 +634,20 @@ exit on a miss. Restore the original loop for the trace.
 (l06-call-stack)=
 ### Trace the calls and returns
 
-A **stack** is a standard data structure with a **last in, first out**
-rule. Adding an item to the top is a *push*. Removing the top item
-is a *pop*. The most recently added item comes off first.
+A **stack** follows a **last in, first out** rule. Python uses a **call stack**
+to remember unfinished work. Even recursive calls to the same function
+have their own local variables and their own places in the loop.
 
-Python uses a **call stack** to remember unfinished work. Each call
-pushes a **frame** containing its local variables and the place where
-execution can resume. When the call returns, Python pops its frame
-and resumes the caller immediately below it. Recursive calls to the
-same function each have their own frame and their own place in the loop.
+- **Push** · Calling a function adds a frame on top. It records local variables
+  and where execution can resume.
+- **Pop** · Returning removes that frame and resumes the caller below it.
 
-Read the call stack from left to right. The rightmost frame is on top.
-Choose `brief.txt` and advance to step 3. The stack shows the search
-of `root` waiting for `flight`, which is waiting for `"map.pdf"`.
-At step 4 the file comparison returns `False`. Its frame leaves the
-stack, so `flight` can continue with `archive`. The tree keeps the
-result of each completed call visible.
+**Choose `brief.txt`.** Read the stack from left to right with the top on the right.
+
+1. **Step 3** · `root` waits for `flight`, which waits for `"map.pdf"`.
+2. **Step 4** · The file comparison returns `False`. Its frame leaves the
+   stack, so `flight` can continue with `archive`. The tree still shows
+   the result of the completed call.
 
 <div class="l04-map file-search" data-file-search role="group" aria-label="Step through a recursive file search">
 <div class="l04-controls" hidden>
@@ -747,23 +749,18 @@ file exists.
 
 ### Choose a way to keep track of the search
 
-For a flat list of filenames, a simple loop is enough. For nested
-folders, some readers find recursion intuitive because searching a
-folder means doing the same search on its children. Others find it
-easier to follow one loop and inspect `pending` than to keep track of
-several calls that are paused at the same line.
+| Folder structure | Where unfinished work lives | What to consider |
+|---|---|---|
+| Flat list | A loop over the names | Each item is a file. |
+| Nested folders, recursive search | One frame per active call | Each folder asks its children the same question. Very deep chains can reach Python’s recursion limit even with correct base cases. |
+| Nested folders, iterative search | An explicit `pending` stack | One loop can inspect pending entries without making a call for each level. |
 
-An explicit stack also lets the loop search a very deep folder chain
-without making a new Python call for each level. The recursive version
-can hit Python’s recursion limit even with correct base cases. Both
-approaches need memory for unfinished work.
+Both approaches to nested folders need memory for unfinished work.
 
-The search can stop at the first match. A calculation that needs
-information from every branch must finish checking the remaining
-children before returning its answer.
-
-Trace three questions through the same `root` folder. Follow the
-children in order, starting with `flight`, then `empty`, then `"brief.txt"`.
+**When may the search stop?** One match proves presence. A result that
+depends on every branch needs the remaining children too. Trace each
+question through `root` in order, starting with `flight`, then `empty`,
+then `"brief.txt"`.
 
 | Question | What the waiting call learns | Result for `root` |
 |---|---|---|
@@ -771,17 +768,17 @@ children in order, starting with `flight`, then `empty`, then `"brief.txt"`.
 | How many files are there? | `flight` contains two files, `empty` contains zero and `"brief.txt"` adds one. | 3 files |
 | What is the longest path to a file? | The path to `"log.csv"` goes through `root`, `flight` and `archive`. The path to `"brief.txt"` goes through `root` alone. | 3 folders |
 
-Each call returns one answer to the folder that asked. For the file
-count, `root` combines the answers as `2 + 0 + 1`. For the longest
-path, `flight` reports two folders on its deepest path to a file.
-The waiting call adds one for `root` itself. The empty folder has
-no path to a file.
+**Two answers of 3, with different units.** Each child returns one
+answer to its parent.
 
-Both calculations give 3. Imagine adding a file directly inside
-`root`. Only the file count increases. As in
-{ref}`Lesson 5 on accumulating a total <l05-counting-items-and-adding-values>`, each branch can contribute to
-the count. For a longest path, revisit {ref}`Lesson 5 on keeping the best value <l05-current-and-best-values>`
-and ask which result survives when a shorter path comes next.
+- **File count** · `root` adds `2 + 0 + 1`. Each branch can contribute,
+  as in {ref}`Lesson 5 on accumulating a total <l05-counting-items-and-adding-values>`.
+- **Longest path** · `flight` reports two folders and `root` adds one
+  for itself. The empty folder has no path to a file. Revisit
+  {ref}`Lesson 5 on keeping the best value <l05-current-and-best-values>`
+  and ask which result survives when a shorter path comes next.
+
+Imagine adding a file directly inside `root`. Only the file count increases.
 
 [Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
 · [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
@@ -811,3 +808,60 @@ and ask which result survives when a shorter path comes next.
 **Next lesson** · [Debugging and explicit error policies](lesson07.ipynb)
 begins with **Check 2** on material through Lesson 6. Bring the
 provided Python quick reference.
+
+(l06-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-06">
+<summary><strong>How does a function accept a changing number of arguments?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+A station can send two readings now and five later. It might also
+label the batch with a site or a shift. Read each star in context. A definition
+collects values and a call can unpack them.
+
+| Syntax | In a function definition | In a call |
+|---|---|---|
+| `*args` | Collect extra positional arguments into a tuple. | Pass each item as a positional argument. |
+| `**kwargs` | Collect extra keyword arguments into a dictionary. | Pass each key and value as a named argument. |
+
+`args` and `kwargs` are conventional names. The stars do the work,
+so you can choose names that describe the data. Here `*readings`
+and `**labels` take those roles. For another example of unpacking
+in a call, see {ref}`Lesson 5’s station records <l05-beyond>`.
+
+```{code-cell} python
+def record(*readings, **labels):
+    print(readings, labels)
+
+record(12, 9, site="Mesa")
+values = [12, 9]
+tags = {"site": "Mesa"}
+record(*values, **tags)
+```
+
+Expected output
+
+```text
+(12, 9) {'site': 'Mesa'}
+(12, 9) {'site': 'Mesa'}
+```
+
+Both calls deliver two numbers and a keyword. In the last call
+`**tags` supplies `site="Mesa"`. The keys must be strings.
+
+**Try it.** Remove just the star from `*values` in the last call. How many positional arguments reach `record`?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+One. The last line becomes `([12, 9],) {'site': 'Mesa'}`.
+The list travels as a single argument inside a one-item tuple.
+Use this flexibility for genuinely variable inputs. If every call
+requires `site`, name it explicitly in the definition so Python can
+catch a typo such as `siet=`.
+
+</details>
+
+[Python · Arbitrary argument lists](https://docs.python.org/3.11/tutorial/controlflow.html#arbitrary-argument-lists)
+
+</details>

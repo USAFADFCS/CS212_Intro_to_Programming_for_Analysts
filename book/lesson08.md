@@ -68,15 +68,14 @@ A training facility records a badge ID whenever someone enters or leaves
 through a gate. At the end of a shift, staff want to know **how many
 minutes each badge holder spent inside** and which scans need review.
 
-The request leaves one decision open. When someone enters but never scans
-out, the log gives no end time. Counting through the end of the shift
-would add time that the log cannot confirm. The staff decide to total only
-completed visits and list each **open visit** with its entry time.
+**Open decision** · If someone never scans out, counting through the
+end of the shift would add time the log cannot confirm. Staff want
+completed minutes and a separate list of **open visits** with entry times.
 
-A visit begins with an `IN` and ends with the next valid `OUT` for
-the same ID. Everyone starts outside. Times are whole minutes since
-the log began. Process scans in chronological order. When two scans
-have the same minute, use their order in the file.
+- **Starting state** · Everyone starts outside.
+- **One visit** · Match an `IN` with the next valid `OUT` for the same ID.
+- **Time** · Use whole minutes since the log began. Process scans in
+  chronological order, keeping file order when the times tie.
 
 | State before the scan | `IN` | `OUT` |
 |---|---|---|
@@ -148,14 +147,15 @@ exit, calculate the total for both of `A17`'s visits.
 
 ## 3. Design the solution
 
-The hand calculation needed two entry times at once. A single start
-time would lose the earlier one. A set of IDs could tell us who is
-inside, but the calculation also needs **when** each person entered.
-Use a dictionary with badge IDs as keys and entry minutes as values.
+The hand calculation needed two entry times at once. One start time
+would lose the first entry. A set of IDs would tell us who is inside
+but leave out **when** each person entered.
 
-Keep completed minutes in a second dictionary. A badge can have a
-completed visit and an open visit at the same time. Use a list for
-flagged scans so repeated problems with one badge stay in file order.
+| What must survive the next scan? | Storage | Why |
+|---|---|---|
+| Current entry times | Dictionary keyed by badge ID | Find the right start minute even when scans interleave. |
+| Completed minutes | Separate dictionary keyed by badge ID | A badge can have completed time and an open visit. |
+| Flagged scans | List | Keep repeated problems in file order. |
 
 ### Give each function one responsibility
 
@@ -173,16 +173,17 @@ ordered sequence of events with numeric times.
 | `summarize(scans)` | The list of scans | A totals dictionary, an entry-time dictionary and a list of flagged scans |
 | `write_totals(path, totals)` | A different filename and the completed totals | A CSV report with one row per badge that completed a visit |
 
-Write down a check for `summarize` before writing its body. Use the
-three scans from step 2. Badge `A17` has 15 completed minutes, `B04`
-is still inside and no scans need review.
+**Write a check before the function body.** Use the three scans
+from step 2. The expected tuple has three parts, in order.
 
-The expected result is a tuple containing two dictionaries and a
-list. Python compares the tuple entries in order. Two dictionaries
-are equal when they have the same keys and corresponding values,
-regardless of insertion order. Two lists must match item for item
-in sequence. Here the empty list means no flags. In a test with several
-flags, the same comparison would also check their order.
+1. **Totals** · `A17` completed 15 minutes.
+2. **Entry times** · `B04` entered at minute 5 and is still inside.
+3. **Flags** · `[]` means no scans need review.
+
+Python compares tuple entries in order. Dictionaries with the same keys
+and corresponding values compare equal regardless of insertion order.
+Lists must match item by item, so a test with several flags checks their
+order too.
 
 ```python
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
@@ -241,18 +242,18 @@ for minute, badge, event in reader:
 print(scans)
 ```
 
-The CSV reader supplies `"0"` as text. `int(minute)` converts it to
-the integer `0`, so the result is `[(0, 'A17', 'IN')]`. Keeping the
-badge as text also preserves leading zeros in IDs such as `"007"`.
+The reader supplies `"0"` as text. `int(minute)` converts it to `0`.
+Keeping the badge as text preserves leading zeros in IDs like `"007"`.
 
-With only the header, the loop runs zero times and the result is `[]`.
-Now set `lines = []`. The call to `next(reader, None)` returns `None`,
-so the header check raises `ValueError`. The two inputs have the same
-number of data rows and require different outcomes.
+| Try these lines | Result | Why |
+|---|---|---|
+| Header and one scan | `[(0, 'A17', 'IN')]` | The reader found three fields. |
+| Header only | `[]` | The header matches and the loop runs zero times. |
+| `lines = []` | `ValueError` | `next(reader, None)` returns `None`, so the header check fails. |
 
-The loop above assumes the three fields contain valid data. The
-complete reader below also checks their values. It can detect an
-unknown event like `"EXIT"` without knowing any earlier scans.
+The last two inputs have zero data rows. **Only one has a valid header.**
+This loop assumes valid field values. The complete reader below can also
+reject an unknown event like `"EXIT"` without any earlier scans.
 
 [Python · CSV readers](https://docs.python.org/3.11/library/csv.html#csv.reader)
 
@@ -354,9 +355,14 @@ Open: {'C12': 30}
 Completed: {'A17': 35, 'B04': 20}
 ```
 
-Line 6 removes only `A17` and returns its start time, 20. Line 7
-computes the duration, `40 - 20 = 20`. Line 8 adds that duration to
-15. Assigning just `duration` loses the earlier visit and reports 20.
+<figure class="lesson-flow">
+<figcaption>Trace the second visit for <code>A17</code></figcaption>
+<ol>
+<li><strong>Line 6 · Remove</strong><span><code>entered.pop(badge)</code> removes only <code>A17</code> and returns 20.</span></li>
+<li><strong>Line 7 · Subtract</strong><span><code>40 - 20</code> gives 20 minutes for this visit.</span></li>
+<li><strong>Line 8 · Accumulate</strong><span>Add 20 to the earlier 15 to get 35. Assigning just <code>duration</code> loses the first visit.</span></li>
+</ol>
+</figure>
 
 Restore line 8. Change `badge` to `"C12"` and `minute` to `30`.
 There is no earlier total for `"C12"`, so `totals.get(badge, 0)`
@@ -427,12 +433,12 @@ A17,35
 B04,20
 ```
 
-`csv.writer(output)` creates a writer for the open file. Each call to
-`writer.writerow` takes a list of fields and writes one record. The writer supplies delimiters, quotes and the line ending.
-`newline=""` lets the CSV writer manage the line endings. The final
-`source.read()` retrieves the whole report as one string. The file
-already supplies its line endings, so `end=""` prevents `print` from
-adding another.
+1. **Open** · `newline=""` lets the CSV writer manage line endings.
+   `csv.writer(output)` creates a writer for the open file.
+2. **Write** · Each `writer.writerow` takes a list of fields and writes
+   one record. The writer supplies delimiters, quotes and the line ending.
+3. **Read back** · `source.read()` retrieves one string. The file already
+   supplies line endings, so `end=""` prevents `print` from adding another.
 
 The header is outside the loop, so an empty dictionary still produces
 `badge,minutes`. To see quoting in action, try `totals = {"A,17": 35}`.
@@ -443,19 +449,24 @@ the first field.
 
 ### Decide when to open the destination
 
-Recall {ref}`Lesson 3 on file modes <l03-choose-the-mode-before-opening-the-file>`. Opening a file with `"w"` clears
-its previous contents immediately.
-Finish reading, validating and calculating **before** opening the
-destination. If the header is wrong, the previous report survives.
-A failure during writing can still leave a partial report.
+Recall {ref}`Lesson 3 on file modes <l03-choose-the-mode-before-opening-the-file>`.
+Opening a file with `"w"` clears its previous contents immediately.
 
-A second problem arises when a report belongs in a folder that does
-not exist yet. A `Path` object represents a location on disk. With a
-`Path` on the left, the `/` operator joins path components, so
-`Path("art_show") / "labels"` describes a folder named `labels` inside
-`art_show`. Building the path leaves the disk unchanged. The call to
-`mkdir` creates the directory and `is_dir()` checks whether the path
-now refers to a directory.
+<figure class="lesson-flow">
+<figcaption>When is it safe to replace the old report?</figcaption>
+<ol>
+<li><strong>Read and validate</strong><span>An invalid header stops the program here. The old report survives.</span></li>
+<li><strong>Calculate</strong><span>Finish matching visits and adding minutes while the old report is intact.</span></li>
+<li><strong>Open and write</strong><span>Only now open the destination. A failure during writing can still leave a partial file.</span></li>
+</ol>
+</figure>
+
+**If the output folder is missing**, use a `Path` object to represent
+its location. With a `Path` on the left, `/` joins path components.
+
+- `Path("art_show") / "labels"` describes a folder named `labels` inside
+  `art_show`. Building the path leaves the disk unchanged.
+- `mkdir` creates the directory. `is_dir()` checks whether it exists as a directory.
 
 Run this in a scratch directory, then run it again.
 
@@ -467,11 +478,14 @@ folder.mkdir(parents=True, exist_ok=True)
 print(folder.is_dir())
 ```
 
-Both runs print `True`. On the first run, `parents=True` lets Python
-create a missing `art_show`. On the second, `exist_ok=True` allows reuse
-of the directory. A regular file named `labels` would still block that
-path. Decide when creating a new folder is appropriate and when a
-missing folder signals a mistake in the request.
+Both runs print `True`. Each setting handles a different case.
+
+- **First run** · `parents=True` lets Python create a missing `art_show`.
+- **Second run** · `exist_ok=True` allows reuse of the directory.
+- **Blocked path** · A regular file named `labels` would still prevent creation.
+
+Before creating a missing folder, decide whether the request could contain
+a mistaken path.
 
 [Python · Creating a directory](https://docs.python.org/3.11/library/pathlib.html#pathlib.Path.mkdir)
 
@@ -712,3 +726,55 @@ problem you are solving.
 
 **Next lesson** · [Testing fundamentals and PA1 preparation](lesson09.ipynb).
 Keep your HW2 clone for local practice. PA1 follows at Lesson 10.
+
+(l08-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-08">
+<summary><strong>Which scans came just before the alert?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+A gate operator needs the three most recent scans **before** an
+alert. The full log may contain thousands of entries. Imagine a
+display with three slots. Once all three are full, a new scan on
+the right pushes the oldest scan off the left.
+
+A `deque` (pronounced “deck”) is a **double-ended queue**. You can
+add and remove items at either end. Import the class from Python’s
+`collections` module and set `maxlen=3` to limit the history.
+
+```{code-cell} python
+from collections import deque
+
+recent = deque(maxlen=3)
+for scan in ["A IN", "B IN", "A OUT", "C IN", "ALERT"]:
+    if scan == "ALERT":
+        break
+    recent.append(scan)
+print(list(recent))
+```
+
+Expected output
+
+```text
+['B IN', 'A OUT', 'C IN']
+```
+
+`"C IN"` displaced `"A IN"`. The loop stops before appending the
+alert, so the history contains three actual scans. A bounded queue
+is useful when older entries can safely drop out. Keep a separate log
+if you must reconstruct the whole shift.
+
+**Try it.** Move `recent.append(scan)` above the `if`. Which scan disappears?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The result becomes `['A OUT', 'C IN', 'ALERT']`. Adding the alert
+evicts `'B IN'` before the loop stops. You have changed the meaning of
+the history by moving just one line.
+
+</details>
+
+[Python · deque](https://docs.python.org/3.11/library/collections.html#collections.deque)
+
+</details>

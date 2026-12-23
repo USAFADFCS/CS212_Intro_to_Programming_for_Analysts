@@ -156,10 +156,10 @@ Use {ref}`Lesson 1’s debugger steps <l01-following-a-call-into-a-helper>` to f
 Before stepping into the helper, predict the argument it will receive.
 If it receives the right text, which positions exist in that text?
 
-Copy experiment A into `ticket.py` with `def third_character(code):`
-on line 1. Set `ticket = "AB"` on line 7 and save the file. Click
-the margin beside line 5 to set a **breakpoint**. Press **F5** and
-select **Python File** if prompted. The highlighted line runs **next**.
+1. Copy experiment A into `ticket.py` with `def third_character(code):` on line 1.
+2. Set `ticket = "AB"` on line 7 and save the file.
+3. Click the margin beside line 5 to set a **breakpoint**.
+4. Press **F5** and select **Python File** if prompted. The highlighted line runs **next**.
 
 | Action | What to inspect |
 |---|---|
@@ -265,18 +265,21 @@ AB needs review
 C42 section 2
 ```
 
-For `"A17"`, line 6 assigns `"7"` to `section` and the `else` block
-prints the label. For `"AB"`, the helper raises `IndexError` before
-line 6 can assign a new value. The handler prints `AB needs review`
-and skips the `else` block. The loop then processes `"C42"`.
+<figure class="lesson-flow">
+<figcaption>Watch the value of <code>section</code> across three passes</figcaption>
+<ol>
+<li><strong><code>"A17"</code> · Success</strong><span>Line 6 stores <code>"7"</code>. The <code>else</code> block prints the label.</span></li>
+<li><strong><code>"AB"</code> · Handled error</strong><span><code>IndexError</code> interrupts the assignment. The handler prints <code>AB needs review</code>. Python skips <code>else</code>.</span></li>
+<li><strong><code>"C42"</code> · Success</strong><span>The loop continues. Line 6 stores <code>"2"</code> for the new ticket.</span></li>
+</ol>
+</figure>
 
-The placement of line 10 matters. After the failed lookup, `section`
-still holds `"7"` from the first ticket. Printing it unconditionally
-after the handler would incorrectly display `AB section 7`.
+**Why keep line 10 in `else`?** After the failed lookup, `section` still
+holds `"7"`. Printing it unconditionally would display `AB section 7`.
 
-Replace `"AB"` with `None`. The same lookup raises `TypeError` because
-`None` cannot be indexed. This handler only covers `IndexError`, so the
-new exception reaches the caller and the loop stops before `"C42"`.
+**Change `"AB"` to `None`.** Indexing `None` raises `TypeError`.
+This handler covers only `IndexError`, so the new exception reaches
+the caller and the loop stops before `"C42"`.
 
 (l07-match-a-response-to-the-contract)=
 ### Match a response to the contract
@@ -341,28 +344,26 @@ A missing optional setting gets the default. Bad stored text still raises `Value
 :::
 ::::
 
-With `{"delay": "slow"}`, the lookup succeeds but `int("slow")`
-raises `ValueError`. The first handler catches that exception and
-returns 10. The caller cannot distinguish a damaged setting from an
-absent one.
+**Trace `{"delay": "slow"}` through both versions.** The lookup succeeds.
+Converting the value with `int("slow")` raises `ValueError`.
 
-The second version puts only the lookup inside `try`. For a missing
-key, the handler catches `KeyError` and returns 10 immediately.
-For a present key, conversion takes place outside `try`, so a
-`ValueError` travels back to the caller. A
-membership test such as `"delay" in settings` could also check for
-the key before attempting the lookup.
+- **First version** · The broad handler returns 10. The caller cannot tell
+  a damaged setting from an absent one.
+- **Second version** · Only the lookup is inside `try`. A missing key
+  raises `KeyError` and returns the default through the handler.
+  Conversion happens outside `try`, so `ValueError` reaches the caller.
 
-For a fixed default, the {ref}`dictionary lookup from Lesson 4 <l04-get>`
-gives the same behavior for these inputs. You can write
-`return int(settings.get("delay", "10"))`. A missing key supplies
-`"10"`. An existing value of `"slow"` still reaches `int` and raises
-`ValueError`. Use the longer handler when recovery takes several steps.
+**Which form fits the recovery?**
 
-An `except` clause can give the exception a local name. In
-`except ValueError as error:`, the name `error` refers to the
-exception inside that handler. Printing it shows Python's explanation
-of the conversion failure.
+| Need | Approach |
+|---|---|
+| Check for a key before lookup | Test `"delay" in settings`. |
+| Supply a fixed default | Use the {ref}`dictionary lookup from Lesson 4 <l04-get>`. With `return int(settings.get("delay", "10"))`, an absent key supplies `"10"`. A stored `"slow"` still raises `ValueError`. |
+| Recover in several steps | Keep the longer `except KeyError` handler. |
+
+**Read the next experiment.** In `except ValueError as error:`, `error`
+is a local name for the exception inside the handler. Printing it shows
+Python’s explanation of the failed conversion.
 
 :::{admonition} Browser experiment C · Trace a failure from helper to caller
 :class: experiment
@@ -456,13 +457,16 @@ for mark in ["3", "+3", "٣", "03"]:
     print(repr(mark), len(mark), int(mark))
 ```
 
-All four convert. Only the first matches the scanner's format. The
-plus sign and the leading zero each take an extra position. The third
-character is an Arabic-Indic digit. It occupies one position and has the
-same numeric value as `3`, but a different character code. After conversion
-all three distinctions are lost. Check a rule about spelling while you
-still have the original text. Check the number against its allowed range
-after conversion.
+| Original `mark` | Length | `int(mark)` | Meets the scanner rule? |
+|---|---|---|---|
+| `"3"` | 1 | 3 | Yes |
+| `"+3"` | 2 | 3 | No. The sign takes a position. |
+| `"٣"` | 1 | 3 | No. This Arabic-Indic digit has a different character code. |
+| `"03"` | 2 | 3 | No. The leading zero takes a position. |
+
+**Before conversion**, check spelling while you have the original text.
+**After conversion**, check the allowed numeric range. All four values
+are now the same integer, so the original distinctions are gone.
 
 [Python · Integer conversion](https://docs.python.org/3.11/library/functions.html#int)
 
@@ -494,17 +498,21 @@ assert third_character("A17") == "7", "Expected section 7 for A17"
 print("Both checks passed")
 ```
 
-The original prints `Both checks passed`. With index 1, line 4 still
-passes because the second and third characters in `"A77"` are both
-`"7"`. Line 5 compares `"1"` with `"7"` and stops the run with
-`AssertionError: Expected section 7 for A17`. The traceback points
-directly to the expectation that failed.
+The original prints `Both checks passed`. After the edit, compare
+the character the function returns with the one it should return.
 
-**Use explicit validation for required input rules.** Python can skip
-assertions when run with the `-O` optimization flag. The device must
-still reject unsupported delays in that mode. Use `assert` in development and
-tests to check the program's behavior. Leave a failed assertion visible
-so the test runner can report it.
+| Ticket | Index 1 | Index 2 | Assertion |
+|---|---|---|---|
+| `"A77"` | `"7"` | `"7"` | Line 4 passes despite the wrong index. |
+| `"A17"` | `"1"` | `"7"` | Line 5 stops the run. |
+
+The traceback points to the failed expectation with
+`AssertionError: Expected section 7 for A17`.
+
+- **Input rules** · Validate required inputs explicitly. Python can skip
+  assertions under `-O`. The device must still reject unsupported delays.
+- **Development and tests** · Use `assert` to check behavior. Leave a
+  failed assertion visible so the test runner can report it.
 
 [Python · The assert statement](https://docs.python.org/3.11/reference/simple_stmts.html#the-assert-statement)
 · [Lesson 9 · Writing tests from requirements](lesson09.ipynb)
@@ -535,3 +543,59 @@ after your edit.
 
 **Next lesson** · [Programming problem-solving studio](lesson08.ipynb)
 combines the skills from this block. **HW2 is due before class at Lesson 9**.
+
+(l07-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-07">
+<summary><strong>How can an error report point to the right row?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+A conversion can tell you that `"late"` is invalid as an integer.
+The person fixing the file also needs a row number. **Exception
+chaining** lets you add that context and keep the original failure.
+
+`except ValueError as cause` gives the caught error a local name.
+`raise ... from cause` connects a new error to that earlier one.
+The outer handler below prints both messages so you can inspect the
+chain without stopping the example.
+
+```{code-cell} python
+def read_delay(row, text):
+    try:
+        return int(text)
+    except ValueError as cause:
+        raise ValueError(f"Check delay on row {row}") from cause
+
+try:
+    print(read_delay(7, "late"))
+except ValueError as error:
+    print(error)
+    print(error.__cause__)
+```
+
+Expected output
+
+```text
+Check delay on row 7
+invalid literal for int() with base 10: 'late'
+```
+
+`error.__cause__` is the exception supplied after `from`. Without
+the outer handler, Python displays both failures in its traceback.
+Add context where you know the record. Catch only failures you can
+explain or handle.
+
+**Try it.** Replace `"late"` with `"0"`. Does the outer handler run?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+No. The function returns the integer `0` and the first `print`
+displays it. Converting successfully and deciding whether zero is
+allowed are {ref}`separate checks <l07-what-does-a-successful-conversion-prove>`.
+
+</details>
+
+[Python · Exception chaining](https://docs.python.org/3.11/tutorial/errors.html#exception-chaining)
+
+</details>

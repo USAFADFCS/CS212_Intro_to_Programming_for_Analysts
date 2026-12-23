@@ -122,19 +122,19 @@ print("readings:", readings)
 print("alias:", alias, "same list:", alias is readings)
 ```
 
-Line 6 changes what `reading` refers to. On the next pass the loop
-assigns the next item to `reading`, so the previous calculation is lost
-unless you saved it. Line 8 saves it by replacing the list item.
+**Line 6 reassigns `reading`.** The next pass replaces that name with
+the next item. **Line 8 saves the result** by writing it into the list.
 
-With `replace_slots = False`, both names still show `[4, 9, 6]` after the
-loop. With `True`, both show `[14, 19, 16]`. The identity test
-`alias is readings` gives `True` in both runs because the two names
-refer to the very same list.
+| Setup | Final `readings` | Final `alias` | `alias is readings` |
+|---|---|---|---|
+| Flag off | `[4, 9, 6]` | `[4, 9, 6]` | `True` |
+| Flag on | `[14, 19, 16]` | `[14, 19, 16]` | `True` |
+| Flag on, copy on line 2 | `[14, 19, 16]` | `[4, 9, 6]` | `False` |
 
-Keep the flag on. Change line 2 to `alias = readings.copy()`. Now
-`alias` keeps `[4, 9, 6]` and the identity test gives `False`.
-The copy has its own slots. If each slot held a list, a shallow copy
-would still share those inner lists, as in {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
+Try the third row by changing line 2 to `alias = readings.copy()`.
+The first two runs have two names for one list. The copy has its own
+slots. If each slot held a list, the inner lists would still be shared,
+as in {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
 
 ## Filtering and transforming
 
@@ -151,17 +151,17 @@ print(station, display, index_key, sep=" / ")
 ```
 
 The output is `Pine Ridge / PINE RIDGE / pine ridge`. The keyword
-argument `sep` places `" / "` between the three values. Each method
-returns a string and leaves `station` unchanged. Try `"Pine  Ridge"`
-with two spaces. Changing case preserves both spaces.
+argument `sep` puts `" / "` between values. Each method returns a string
+and leaves `station` unchanged. Try `"Pine  Ridge"` with two spaces.
+Changing case preserves both.
 
-Try `station = "  Pine  Ridge  "`. The label has two spaces before
-Pine, two between the words and two after Ridge. Recall
-{ref}`Lesson 3 on removing whitespace <l03-remove-whitespace-or-just-the-newline>`. The call `station.strip()` trims
-the ends and leaves both spaces between the words. The call
-`station.lower()` changes the letters and leaves **all** the spaces.
-Run `print(repr(station.lower()))` to make the spaces at the ends
-visible inside the quotes.
+**Which spaces survive?** Set `station = "  Pine  Ridge  "`. There are
+two spaces before, between and after the words. Recall
+{ref}`Lesson 3 on removing whitespace <l03-remove-whitespace-or-just-the-newline>`.
+
+- `station.strip()` trims the ends and keeps both spaces between words.
+- `station.lower()` changes the letters and keeps **all** the spaces.
+  Run `print(repr(station.lower()))` to see the spaces inside the quotes.
 
 (l05-read-a-comprehension-in-execution-order)=
 ### Read a comprehension in execution order
@@ -236,13 +236,14 @@ The original version prints these two lines.
 [14, 3, 10, 8]
 ```
 
-The input list stays intact because the comprehension builds a
-new list. The 8 in the result comes from the original 10, which
-passed the threshold before subtraction. The original 8 failed.
+The comprehension creates a new list. The input stays intact.
+**Where does the 8 in the result come from?** Follow the input 10
+through both conditions. The original 8 fails both.
 
-Change only the condition to `if reading - 2 >= 10`. Now the test
-applies to the adjusted reading. The input 10 gives 8, which falls
-below 10. Only the input 14 qualifies, so the answer becomes `[12]`.
+| Condition to try | What happens to 10? | Result |
+|---|---|---|
+| `if reading >= 10` | 10 passes, then subtracting 2 gives 8. | `[12, 8]` |
+| `if reading - 2 >= 10` | The adjusted value 8 fails. Only 14 qualifies. | `[12]` |
 
 A comprehension works well for one selection rule and one calculation.
 An explicit loop gives each step its own line when you need intermediate
@@ -287,19 +288,25 @@ sample_count += 1         # one more record
 total_reading += reading  # this record's contribution
 ```
 
-For `[4, 9, 6]` the count grows by one each time, reaching 3. The total
-grows by the value of each reading, reaching 19. To summarize only
-the readings above 5, put **both** updates under the same condition.
-The qualifying readings are 9 and 6. Their sum is 15 and their count
-is 2, so their mean is `15 / 2`, or 7.5. Dividing by 3 would include
-a reading in the count that you excluded from the total. If no readings
-qualify, handle that case before dividing by the count.
+<figure class="lesson-flow">
+<figcaption>To average readings above 5, count exactly what you add</figcaption>
+<ol>
+<li><strong>All readings</strong><span><code>[4, 9, 6]</code> has count 3 and total 19.</span></li>
+<li><strong>Apply one rule</strong><span>Only 9 and 6 pass. Put both updates under the same condition.</span></li>
+<li><strong>Divide</strong><span>Use their sum and count. <code>15 / 2</code> gives a mean of <code>7.5</code>.</span></li>
+</ol>
+</figure>
 
-Zero works as a starting sum. It can fail as a starting maximum.
-For `[-4, -9, -6]` the greatest reading is −4. A maximum that starts at
-zero would keep zero, a value the sensor never reported. When the input
-is guaranteed nonempty, start with an actual reading. Otherwise, first
-decide what the function should return for an empty input.
+Dividing by 3 counts a reading you excluded from the total.
+**If none qualify**, handle that case before dividing.
+
+**Choose a starting value for the operation.**
+
+- **Sum** · Start at zero.
+- **Maximum** · Start with an actual reading when the input is nonempty.
+  For `[-4, -9, -6]`, starting at zero would keep a value the sensor never
+  reported. The greatest reading is −4. Decide separately what an empty
+  input should return.
 
 ### Summarizing an existing list
 
@@ -432,11 +439,14 @@ else:
 print("Search complete")
 ```
 
-On the first pass, `continue` skips the comparison with `None`,
-which would raise `TypeError`. On the second pass, 25 equals the limit
-and fails the strict `>` test. On the third pass, the program prints
-`High: 29`. The `break` jumps to line 10, which prints `Search complete`.
-Python never reaches 31.
+<figure class="lesson-flow">
+<figcaption>Why does the search never reach 31?</figcaption>
+<ol>
+<li><strong><code>None</code> · Skip</strong><span><code>continue</code> avoids a comparison that would raise <code>TypeError</code>.</span></li>
+<li><strong><code>25</code> · Compare</strong><span>Equality fails the strict <code>&gt;</code> test.</span></li>
+<li><strong><code>29</code> · Stop</strong><span>Print <code>High: 29</code>. Then <code>break</code> jumps to line 10, which prints <code>Search complete</code>.</span></li>
+</ol>
+</figure>
 
 | Try these readings | How the loop ends | Runs the loop's `else` |
 |---|---|---|
@@ -562,21 +572,24 @@ reading, compare the new length with the previous best.
 | Current length | 1 | 2 | 0 | 1 | 2 | 3 |
 | Best length | 1 | 2 | 2 | 2 | 2 | 3 |
 
-At reading 3 the current run ends, but the earlier run of length 2 still
-matters. At reading 6 the current run sets a new record. If you wait for
-a break in the run before checking the best length, the report can miss
-the final record. Cover both a reset and a run that reaches the end when
-you test a loop.
+**Test both ends of a run.**
+
+- **Reading 3** · The current length resets to zero. The best stays at 2.
+- **Reading 6** · The current length reaches 3 just as the input ends.
+  Waiting for a break before updating the best would miss this record.
 
 **Who reached the best score first?** Four athletes compete in order.
 The first athlete to reach the highest score wins a tie. You need
-both the score and its position to announce the winner. A name and
-its score share the same index in the two lists. For example,
-`athletes[2]` is Jones and `scores[2]` is 18.
+the score **and its position**.
 
-The lists have at least one entry. Start with the first athlete in
-the lead and compare the rest, beginning at index 1. Predict the
-winner before you run the cell.
+| Index | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| `athletes` | Kim | Patel | Jones | Ruiz |
+| `scores` | 17 | 21 | 18 | 21 |
+
+Each column pairs a name with its score. `athletes[2]` is Jones and
+`scores[2]` is 18. The lists have at least one entry. Start with the first
+athlete in the lead, then compare from index 1. Predict the winner.
 
 ```{code-cell} python
 athletes = ["Kim", "Patel", "Jones", "Ruiz"]
@@ -670,20 +683,18 @@ warmup 120
 sample 300
 ```
 
-Both `"sample"` and 5 occupy index 1. The second pass converts
-5 minutes to `5 * 60`, or 300 seconds.
+Both `"sample"` and 5 occupy index 1. The second pass converts 5 minutes
+to `5 * 60`, or 300 seconds. Now try two ways to break the pairing. Compare
+the original call with `zip(activities, minutes, strict=True)`.
 
-Change `minutes` to `[2]`. The second line disappears because `zip`
-stops as soon as one input ends. The indexed loop above would raise
-`IndexError` if its second list ran out first.
+| `minutes` | Original call | With `strict=True` |
+|---|---|---|
+| `[2]` | Prints `warmup 120` and stops when one list ends. | Prints the first pair, then raises `ValueError`. |
+| `[5, 2]` | Prints `warmup 300` and `sample 120`. | Prints the same two lines. The lengths match. |
 
-If each activity must have a duration, try
-`zip(activities, minutes, strict=True)` with the shortened list.
-The loop prints the first pair, then raises `ValueError` when it
-discovers the mismatch. Set `minutes` to `[5, 2]`. Even with
-`strict=True`, the loop now prints `warmup 300` and `sample 120`.
-Checking the lengths cannot detect that the durations have traded
-places.
+The earlier indexed loop would raise `IndexError` if its second list
+ran out first. **Check order as well as length.** Equal lengths can
+hide the fact that two durations traded places.
 
 [Python · zip](https://docs.python.org/3.11/library/functions.html#zip)
 
@@ -703,18 +714,25 @@ bring in. An empty seat in room C cannot help anyone in room A.
 | People minus seats | 3 | 0 | −3 | 2 |
 | Needs more seats | True | False | False | True |
 
-Room A needs three seats and D needs two. Adding **all** four
-differences gives 2 because the three spare seats in C cancel A’s
-shortage. To get the required **5**, add only positive differences.
+Adding **all** four differences gives 2 because C’s spare seats
+cancel A’s shortage. Only rooms with positive gaps need extra seats.
 
-Both versions use `people = [23, 16, 12, 19]` and `seats = [20, 16, 15, 17]`.
-Position 0 in both lists describes A, position 1 describes B, and so on.
+Both versions pair `people = [23, 16, 12, 19]` with `seats = [20, 16, 15, 17]`.
+Position 0 describes A, position 1 describes B, and so on.
 In the array version, `np` is the usual alias for NumPy.
 
-In {ref}`Lesson 4 on array comparisons <l04-boolean-masks-and-shared-storage>`, a comparison produced a
-**Boolean mask**. Here we use that mask as an index. The expression
-`gaps[over]` keeps each value whose matching flag is `True`, in the
-original order. The result can be shorter than the input.
+<figure class="lesson-flow">
+<figcaption>Follow the rooms in order</figcaption>
+<ol>
+<li><strong>Subtract</strong><span>People minus seats gives <code>[3, 0, -3, 2]</code>.</span></li>
+<li><strong>Select</strong><span>Keep positive gaps. A needs 3 and D needs 2.</span></li>
+<li><strong>Total</strong><span><code>3 + 2</code> gives 5 extra seats.</span></li>
+</ol>
+</figure>
+
+Recall {ref}`Lesson 4 on array comparisons <l04-boolean-masks-and-shared-storage>`.
+Use the **Boolean mask** as an index. `gaps[over]` keeps each value whose
+flag is `True`, in the original order. The result can be shorter than the input.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -796,21 +814,22 @@ Selected gaps: [3, 2]
 Totals: 5 5
 ```
 
-With `>= 0`, room B also qualifies. The mask becomes
-`[True, True, False, True]` and the selected gaps become `[3, 0, 2]`.
-Both totals still equal 5 because the extra zero adds nothing.
-Checking only the total would miss a mistake in the rule for flagging rooms.
+**Check more than the total.** With `>= 0`, room B also qualifies.
+Then restore `> 0` and change `people` to `[20, 16, 12, 17]`.
 
-Restore `> 0` and change `people` to `[20, 16, 12, 17]`. No room is
-over capacity. All four flags are `False`, the selection is empty and
-both totals are zero. The loop keeps its initial value and NumPy
-returns zero for the sum of an empty selection.
+| Run | Mask | Selected gaps | Both totals |
+|---|---|---|---|
+| Original | `[True, False, False, True]` | `[3, 2]` | 5 |
+| Include equality | `[True, True, False, True]` | `[3, 0, 2]` | 5 |
+| New counts, strict test | `[False, False, False, False]` | `[]` | 0 |
 
-Use a loop when the next decision depends on an earlier result or
-when the search can stop early. Here each room can be checked
-independently, so the array version lets you inspect all the differences
-and decisions together. Both versions require the two inputs to describe
-the same rooms in the same order.
+The extra zero hides a change in the room list. With no rooms over capacity,
+the loop keeps its starting value and NumPy sums the empty selection to zero.
+
+- **Loop** · Use when a decision depends on earlier results or the search can stop early.
+- **Array** · Use when each room is independent and you want to inspect the differences together.
+
+Both versions require the two inputs to describe the same rooms in the same order.
 
 ### Magnitude and direction
 
@@ -859,3 +878,56 @@ updates and result you can explain most easily.
 
 **Next lesson** · [Function design, decomposition and recursion](lesson06.ipynb).
 **Check 2 is at Lesson 7.**
+
+(l05-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-05">
+<summary><strong>How can zip turn a list of records into columns?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+The station report now arrives as pairs. You need the names for
+labels and the readings for a calculation. Turning rows into columns
+is called **transposing**. {ref}`Lesson 4’s optional example <l04-beyond>`
+uses a NumPy array. Here you have ordinary Python tuples.
+
+In a call, `*observations` **unpacks** the list. The call
+`zip(*observations)` passes the three tuples as separate arguments,
+just as if you had typed `zip(("north", 12), ("south", 9), ("east", 15))`.
+Then `zip` groups the first items together, the second items together
+and so on. `list` collects those groups so you can inspect them.
+
+```{code-cell} python
+observations = [("north", 12), ("south", 9), ("east", 15)]
+columns = list(zip(*observations))
+print(columns)
+```
+
+Expected output
+
+```text
+[('north', 'south', 'east'), (12, 9, 15)]
+```
+
+Follow `"south"` and `9`. They occupied one row and now both sit
+in the second position of their respective columns. With exactly two
+columns, `stations, readings = columns` gives each column a useful name.
+You can also write `stations, readings = zip(*observations)` to unpack
+the two columns directly. Now `max(readings)` returns `15`.
+
+**Try it.** Replace `("south", 9)` with `("south",)`. The comma makes a one-item tuple. How many columns will survive?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+Only one. The output is `[('north', 'south', 'east')]`.
+The shortest row has just one item, so `zip` ends before it can form
+a column of measurements. To catch a missing field, try
+`list(zip(*observations, strict=True))`. As `list` requests the
+next group, Python raises `ValueError` for unequal lengths. See
+{ref}`checking paired inputs <l05-detecting-missing-or-misordered-partners>`.
+
+</details>
+
+[Python · Pairing and unpairing with zip](https://docs.python.org/3.11/library/functions.html#zip)
+
+</details>

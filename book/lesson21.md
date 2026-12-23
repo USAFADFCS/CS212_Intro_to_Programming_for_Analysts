@@ -11,8 +11,9 @@ kernelspec:
 
 # Lesson 21 · Combining data
 
-**Complete the {ref}`PEX2 checkpoint <l21-checkpoint>` first.**
-Then switch to HW5 and start a fresh notebook kernel.
+**PEX2 checkpoint** · Show where `matching` uses the catalog index.
+Run the {ref}`Tasks 1–2 checks <l21-checkpoint>` and use `test_resource`
+to demonstrate an overlap and an exact handoff. Then switch to HW5.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -24,6 +25,7 @@ Then switch to HW5 and start a fresh notebook kernel.
 5. Select and justify an appropriate data-combination strategy.
 :::
 
+(l21-start)=
 ## Vocabulary and pandas syntax
 
 | Term | Meaning | Example |
@@ -42,16 +44,19 @@ Then switch to HW5 and start a fresh notebook kernel.
 
 ### Keywords, functions and methods
 
-Read `pd` as the name assigned by `import pandas as pd`. Here `runs`
-and `roster` are DataFrames. The Series `stations = runs["station"]`
-holds one station name per contact. The keyword argument `on="station"`
-tells pandas which column to match.
+Use `import pandas as pd`. The DataFrames `first` and `second` hold
+two batches of runs. The combined log is `runs`. A separate DataFrame,
+`roster`, lists the antenna assigned to each station.
+
+- `stations = runs["station"]` gives one station name per run.
+- `lookup` is a dictionary from station name to antenna ID.
+- `on="station"` tells pandas which column to match.
 
 | Expression | What the caller receives |
 |---|---|
 | `pd.concat([first, second], ignore_index=True)` | Rows from both batches with fresh integer row labels. |
 | `runs.merge(roster, on="station")` | By default, one row per matching pair. |
-| `roster.set_index("station")` | A DataFrame with station names as row labels. Call this table `keyed`. |
+| `keyed = roster.set_index("station")` | Save a DataFrame with station names as row labels. |
 | `runs.join(keyed, on="station")` | By default, every run with any matches from the right table's index. |
 | `stations.isin(roster["station"])` | One membership flag per entry in `stations`. |
 | `stations.map(lookup)` | One value per entry, retrieved from a dictionary using the entry as its key. |
@@ -59,23 +64,26 @@ tells pandas which column to match.
 | `stations.duplicated(keep=False)` | A flag on every occurrence of a repeated name. |
 | `stations.is_unique` | One Boolean for the entire Series. This attribute needs no parentheses. |
 
+**In VS Code** · Open `practice/lesson21.ipynb` in HW5. Restart the
+{ref}`kernel you selected in Lesson 20 <setup-20>`.
+Use `practice/lesson21.md` for the tasks. Save each edited function
+before checking it in the terminal.
+
 ## Choose a way to combine tables
 
-Choose the operation by asking what a row represents. If two
-tables describe the same kind of observation using the same fields,
-stack the rows with `pd.concat`. To add details from a second table,
-use `merge` with a key that identifies the right match.
+**What does the next file add?**
 
-A **run** is one period of contact with the satellite in
-{ref}`Lesson 20’s simulated exercise <l20-contact-log>`. The shift log
-records runs. A separate roster lists the receiving antenna assigned
-to each ground station for that shift.
+| If it adds… | Use | Check |
+| --- | --- | --- |
+| More observations with the same fields | `pd.concat` | Do the rows stack under the right headers? |
+| Details about an existing observation | `merge` | Which key identifies the match? |
 
-The next shift needs to know which antenna received each run and
-how many usable packets arrived in all. A **packet** is one message
-from the satellite. Two exports contain the runs. A third file lists
-antenna assignments. Which file adds **observations** and which adds
-**information about existing observations**?
+In {ref}`Lesson 20’s simulated exercise <l20-contact-log>`, a **run**
+is one period of contact with the satellite. A **packet** is one message.
+
+Two files list runs. A third lists the antenna assigned to each station
+for that shift. To report the antenna for each run and the total usable
+packets, which files should you stack first?
 
 | Batch | `run` | `station` | `usable` packets |
 |---|---|---|---:|
@@ -142,18 +150,17 @@ look below it for the printed result.
 <div class="df-lesson">Trace run r6. The columns change position, but Mesa still belongs under Station.</div>
 </figure>
 
-Run `r6` moves from row label 0 to 2 and still accounts for nine
-packets. Remove `ignore_index=True`. The labels become `[0, 1, 0]`
-because pandas preserves the input labels by default. The packet
-total stays at 103. Appending the second batch twice would repeat
-`r6` and raise the total to 112 even with fresh row labels. Check
-`runs["run"].is_unique` when the report promises one row per run.
+Run `r6` moves from row label 0 to 2. It still contributes nine packets.
 
-If one file spells the column `Station` and another spells it
-`station`, stacking gives **two columns** with gaps where a name was
-absent. Inspect the headers first. Using `axis=1` would place columns
-side by side using row labels. Here the two zeroes refer to different
-contacts, so aligning the batches that way would pair unrelated runs.
+| Try or inspect | What changes? |
+| --- | --- |
+| Remove `ignore_index=True` | Original labels `[0, 1, 0]` return. The total stays **103**. |
+| Append the second batch twice | `r6` repeats. The total reaches **112** even with fresh labels. |
+| Spell one header `Station` and one `station` | Two columns appear with gaps. Inspect the headers first. |
+| Use `axis=1` | Columns align by row label. The two zeroes belong to different runs. |
+
+**Check the real identifier.** Use `runs["run"].is_unique` when the
+report promises one row per run.
 
 [pandas · concat](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.concat.html)
 
@@ -411,29 +418,31 @@ For a second example, see groups and joins on page 2 of the
 | `right` | Every roster entry, with runs when available | 2 | 0 | 1 | 3 |
 | `outer` | All runs and all roster entries | 2 | 1 | 1 | 4 |
 
-Both a left join and a right join give three rows. The left join
-keeps `r6` from Mesa. The right join drops that run and adds an unused
-roster entry for Ridge. A length check alone would miss the substitution.
+**Same length, different stations.** Restore the original roster in
+experiment A. Change only `how` and check the station names because
+the row order can change.
 
-In experiment A, restore the original roster and change only `how`.
-With `how="right"`, Ridge has a missing run ID and packet count.
-The sum drops to 94 because it skips the gap and Mesa’s nine packets
-are gone. With `how="outer"`, both Ridge and Mesa appear and the sum
-returns to 103. Check each row by station because different join types
-can put the rows in different orders.
+| `how` | What happens to Mesa and Ridge? | Packet total |
+| --- | --- | --- |
+| `"left"` | Keep Mesa’s `r6`. Three rows. | 103 |
+| `"right"` | Replace `r6` with unused Ridge. Still three rows. | 94 |
+| `"outer"` | Keep both Mesa and Ridge. | 103 |
+
+Ridge has no run ID or packet count. The sum skips that gap. Losing Mesa costs nine packets.
 
 ### Distinguish a missing field from a missing record
 
-Suppose the roster has a row for Summit but its antenna ID is
-unknown. Filtering for a missing antenna will collect both Summit
-and Mesa. The two cases call for different repairs.
+Summit has a roster row with an unknown antenna. Mesa has no roster
+row. Filtering for a missing antenna collects both. Use `indicator=True`
+to add a `_merge` column that tells you **why** the field is blank.
 
-Use `indicator=True` to have pandas create a column named `_merge`.
-Read `both` as evidence that the key matched, even if a field is
-missing. `left_only` and `right_only` tell you which table supplied
-an unmatched row. Use {ref}`Lesson 17’s selection rule <l17-read-row-and-column-selectors-from-left-to-right>` with `.loc`.
-The first selector picks rows by their `_merge` value and the second
-names the column to inspect.
+| `_merge` | What matched? |
+| --- | --- |
+| `both` | The key matched. A field can still be missing. |
+| `left_only` | Only the run supplied the key. |
+| `right_only` | Only the roster supplied the key. |
+
+Apply {ref}`Lesson 17’s selection rule <l17-read-row-and-column-selectors-from-left-to-right>`. In `.loc`, choose rows by `_merge` first, then the column to inspect.
 
 :::{admonition} Browser experiment B · Look for a partner
 :class: experiment
@@ -470,14 +479,18 @@ Expected output
 | Mesa | `left_only` | Run without a roster entry | Check the spelling and locate the missing assignment. |
 | Ridge | `right_only` | Assignment without a run | Check whether the shift log is complete. |
 
-Only Mesa has `left_only` in `_merge`. An inner join discards unmatched
-rows before the filter runs. Only Summit remains and the filter returns
-`[]`. Mesa still needs investigation. Audit a left or outer join when
-you need to identify missing roster entries.
+<figure class="lesson-flow">
+<figcaption>Why can an empty result hide a missing station?</figcaption>
+<ol>
+<li><strong>Left join</strong><span>Mesa appears as <code>left_only</code>.</span></li>
+<li><strong>Switch to inner</strong><span>Only Summit matches. Mesa drops out.</span></li>
+<li><strong>Filter <code>left_only</code></strong><span>The result is <code>[]</code>. Mesa still needs investigation.</span></li>
+</ol>
+</figure>
 
-If the report needs a common display label for unknown antennas,
-`audit["antenna"].fillna("Unknown")` returns a Series with those
-gaps filled. Keep `_merge` until you finish diagnosing their causes.
+Audit a left or outer join before displaying `audit["antenna"].fillna("Unknown")`.
+That call returns a Series with a common label for the gaps. Keep `_merge`
+until you know the cause of each gap.
 
 **Predict the effect of a roster change.** Keep the log fixed at
 two Summit runs and one Mesa run. Return to the original antenna
@@ -555,18 +568,26 @@ Summit key raises `MergeError` even though every run has a partner.
 
 ### Retrieve a field or ask about membership
 
-If each run needs an antenna and both tables use ordinary columns,
-use `merge`. If the roster already uses station names as row labels,
-`join` can use its index directly. If you only need to know which
-stations appear, `isin` produces one Boolean per run. For a single
-translation from a dictionary, `map` keeps the run row labels as in
-{ref}`Lesson 20 on deriving labels <l20-map>`.
+| Question | Tool | What it uses |
+| --- | --- | --- |
+| Which antenna received this run? | `merge` | Ordinary columns on both sides |
+| Is the roster already indexed by station? | `join` | A run column and the roster index |
+| Does this station appear? | `isin` | A collection of names, returning one Boolean per run |
+| What label goes with this key? | `map` | A dictionary, keeping the original row labels |
 
-`roster.set_index("station")` returns a new table with Summit and
-Ridge as its row labels. In `runs.join(keyed, on="station")`, `on`
-names the **left column** whose values pandas looks up in the
-**right index**. Omitting `on` would match the indexes of both
-tables. The row numbers of the runs cannot match station names.
+Recall {ref}`Lesson 20 on deriving labels <l20-map>`. Here
+`roster.set_index("station")` returns a new table indexed by Summit and Ridge.
+
+<figure class="lesson-flow">
+<figcaption>Follow <code>runs.join(keyed, on="station")</code></figcaption>
+<ol>
+<li><strong>Left column</strong><span>Read the name in <code>runs["station"]</code>.</span></li>
+<li><strong>Right index</strong><span>Find the same name among the row labels of <code>keyed</code>.</span></li>
+<li><strong>New column</strong><span>Attach that row’s antenna to the run.</span></li>
+</ol>
+</figure>
+
+Without `on`, pandas compares the two indexes. Run numbers cannot match station names.
 
 Predict what each of the last three calls returns for `r6`. The first
 looks for an antenna, the second checks whether a station exists and
@@ -595,17 +616,17 @@ Expected output
 ['A1', 'A1', nan]
 ```
 
-The default `join` keeps all left rows, including `r6`. A default
-`merge` would keep only matched pairs. The missing value, printed
-as `nan`, marks the unknown antenna. The dictionary also lacks Mesa.
-Change Ridge to Mesa in the roster. Both antenna lists now end with A2
-and all three membership flags are true.
+By default, `join` keeps every left row. A default `merge` keeps matched
+pairs. Here Mesa’s unknown antenna prints as `nan` and the dictionary
+also lacks Mesa.
 
-Now change Ridge to Summit in the original roster. Validation rejects
-the repeated station before the dictionary is built. A dictionary
-holds one answer per key, so converting an ambiguous lookup directly
-to a dictionary would hide the disagreement. Membership alone would
-still be true for both Summit runs.
+| Change Ridge in the original roster to… | Prediction to check |
+| --- | --- |
+| Mesa | Both antenna lists end in A2. All three membership flags are true. |
+| Summit | Validation rejects the repeated station before the dictionary is built. |
+
+Membership still says both Summit runs have a match. A dictionary holds
+only one answer per key, so building one too early can hide conflicting answers.
 
 [pandas · DataFrame.join](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.join.html)
 
@@ -742,13 +763,15 @@ Only `r7` matches A1. Only `r8` matches A2. The shift and station must both agre
 :::
 ::::
 
-Inspect `.dtypes` and sample values on both sides before matching.
-Suppose one table uses text `"07"` while another stores the integer
-`7`. A merge can reject those types, and converting `7` to text gives
-`"7"`. The string `"07"` may represent a distinct code from `"7"`. Parsing
-both as numbers destroys that distinction. Check whether case and
-spaces matter before **normalizing** text, which means giving
-equivalent spellings a common form.
+**Inspect `.dtypes` and sample values on both sides.** Normalizing means
+giving equivalent spellings a common form. First ask whether zeros,
+case and spaces carry meaning.
+
+| Inputs | Possible consequence |
+| --- | --- |
+| Text `"07"` and integer `7` | The merge can reject incompatible types. |
+| Convert `7` to text | `"7"` still differs from `"07"`. |
+| Convert both to numbers | Both become `7`. Distinct codes could collapse into one. |
 
 ### Inspect a match on missing keys
 
@@ -772,16 +795,12 @@ Python output
 1  r6    None      A2   both
 ```
 
-Run `r6` appears to use A2 solely because both station names were
-missing. Even a uniqueness check would pass. Each roster key appears
-once. The primary key still fails its requirement for a known value.
+**Unique can still be unknown.** Each roster key appears once.
+Run `r6` gets A2 solely because both station names are missing.
 
-If only a known station can supply an antenna, replace the right
-table in the call with `roster.loc[roster["station"].notna()]`.
-Here `.notna()` returns one flag per row, true when the key is present.
-The `.loc` selection keeps just those roster rows. Keep the left join.
-Run `r6` stays in the report with a missing antenna and `"left_only"`.
-Keep the excluded roster entry for investigation.
+1. Use `roster["station"].notna()` to flag known keys.
+2. Use `roster.loc[roster["station"].notna()]` as the right table. Save the excluded entry for investigation.
+3. Keep the left join. Check that `r6` remains with a missing antenna and `"left_only"`.
 
 (l21-check-uniqueness-after-cleaning)=
 ### Check uniqueness after cleaning
@@ -850,17 +869,16 @@ Trimming turns both 2025 codes into `"K"`, leaving two distinct keys
 among three rows. Changing the second year to 2024 gives three distinct
 keys even though all three codes are the same.
 
-Inspect the marked records before deleting any. The export could
-contain a transmission error, two conflicting descriptions or two
-legitimate records requiring a third key field.
+**Inspect before deleting.** The rows might reflect a transmission
+error, conflicting descriptions or a key that needs a third field.
+In both calls `subset=key` names the columns to compare.
 
-Compare `sites.duplicated(subset=key, keep=False)` with
-`sites.drop_duplicates(subset=key, keep="first")` on the original
-trimmed example. The first call returns three flags. The second
-returns a table with rows 0 and 2. The `subset` gives the columns
-to compare. Keeping the first occurrence discards row 1, even if the
-two records disagree in another column. Use this only when there
-is a reason to keep that particular row.
+| On the original trimmed example | Result |
+| --- | --- |
+| `sites.duplicated(subset=key, keep=False)` | Three flags. Both copies of the repeated key are marked. |
+| `sites.drop_duplicates(subset=key, keep="first")` | Rows 0 and 2. Row 1 disappears even if another field disagrees. |
+
+Keep the first occurrence only when the requirement tells you why that row wins.
 
 [pandas · Working with text data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/text.html)
 · [pandas · Detecting duplicate rows](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.duplicated.html)
@@ -913,42 +931,41 @@ lists the distinct guarantees of `validate` and `indicator`.
 
 ## Which airport supplies the state?
 
-**Apply the lookup to HW5.** In the contact log, each run named a station
-and the antenna roster supplied its assignment. At the travel desk,
-each flight event names an airport at the other end of the trip and
-the airport directory supplies its state. In both reports, the lookup
-should preserve the original number of observations.
+**Apply the lookup to HW5.** The roster supplied an antenna ID only
+when the station matched. Mesa stayed in the log without one. Now the
+airport directory supplies a state for each matching event. Keep every
+event, including one whose airport is missing from the directory.
 
-The Colorado Springs (COS) desk needs to identify trips involving Texas. For a departure
-to Dallas, Texas is the destination. For an arrival from Dallas, Texas
-is the origin. Looking only at the destination would lose the inbound
-part of the trip. Looking up COS would give Colorado for every row.
+The Colorado Springs (COS) desk wants trips involving Texas. Looking
+up COS always gives Colorado. Looking up only the destination misses
+inbound trips. Which airport matters in both directions?
 
 | Local airport | Direction | Route | Airport to look up |
 |---|---|---|---|
 | COS | Departure | COS → Dallas | Dallas |
 | COS | Arrival | Dallas → COS | Dallas |
 
-The prepared `OtherAirportID` always identifies the far end. In HW5,
-`data/airports.csv` is a **lookup**, a table that translates a key into
-attributes. Many events may refer to the same airport. Each airport ID
-should identify just one lookup row. This is a **many-to-one** relationship.
+In HW5, `data/airports.csv` is a **lookup** that translates keys into
+attributes. Many events can share an airport, but an airport ID should
+identify just one directory row. That is a **many-to-one** relationship.
 
-In {ref}`Lesson 20 on grouping <l20-review-aggregation>`, several events
-contributed to one hourly total. Two flights in the same hour can
-serve different states. Match each event to the directory while you
-still have its `OtherAirportID`. The total alone cannot tell you
-how many trips involved Texas.
+| Field | Question | What can repeat? |
+| --- | --- | --- |
+| `row_id` | Which event am I tracking? | Each arrival or departure needs its own ID. |
+| `OtherAirportID` | Which airport is at the far end? | Ten events may share an airport ID. Repeating it in the directory makes the label ambiguous. |
 
-An event has two identifiers with different jobs. `row_id` tells you
-which arrival or departure you are following. `OtherAirportID` tells
-you where to look for a label. If the same airport appears in ten
-events, ten rows can legitimately carry that airport ID. Repeating
-the same ID in the directory would make the label ambiguous.
+<figure class="lesson-flow">
+<figcaption>Follow a Dallas arrival at COS</figcaption>
+<ol>
+<li><strong>Event</strong><span>The far end is the origin, Dallas.</span></li>
+<li><strong>Lookup</strong><span>The directory supplies Texas.</span></li>
+<li><strong>Hourly report</strong><span>This event can now count toward Texas trips.</span></li>
+</ol>
+</figure>
 
-Open `practice/lesson21.ipynb` in HW5 with the {ref}`kernel you selected in Lesson 20 <setup-20>`.
-Use `practice/lesson21.md` for the tasks. Save each edited function
-before checking it in the terminal.
+**Why look up the state first?** In {ref}`Lesson 20 on grouping <l20-review-aggregation>`,
+one hourly total combined several events. Two flights in that hour can
+serve different states. The total alone loses that distinction.
 
 ### Count matches before combining tables
 
@@ -976,17 +993,15 @@ Expected output
 ['both', 'both', 'both', 'both', 'left_only']
 ```
 
-A gets two candidate states. B gets the same two. C contributes one row.
-With `indicator=True`, pandas marks matched pairs `both` and unmatched
-board rows `left_only`. The repeated IDs reveal exactly which events
-would be counted twice in a summary.
+**Change only the lookup keys** from `["1", "1"]` to `["1", "2"]`.
+Predict the new length before rerunning.
 
-Change the lookup keys from `["1", "1"]` to `["1", "2"]` and
-predict the new length. A and B now have just one match each.
-C still has none. The left join returns `['A', 'B', 'C']` with
-`['both', 'both', 'left_only']` in `_merge`. That is **two matched
-pairs** and **three output rows**. The row retained for C explains
-the difference.
+| Key list | Matched pairs (`both`) | Unmatched (`left_only`) | Output IDs |
+| --- | --- | --- | --- |
+| `["1", "1"]` | A twice, B twice | C | A, A, B, B, C |
+| `["1", "2"]` | A once, B once | C | A, B, C |
+
+The second left join has **two matches and three rows**. The third row preserves C.
 
 <p class="l01-practice"><strong>Try P21.1</strong> · In <code>practice/lesson21.md</code>, predict how many pairs a repeated key will make.</p>
 
@@ -1011,16 +1026,20 @@ alone would give all three events the same diagnosis.
 
 ### Decide when to stop
 
-Restore the original airport board and the two lookup rows for
-key `"1"`. Change `how="left"` to `how="inner"`. The two matches
-each for A and B remain. C disappears, leaving `['A', 'A', 'B', 'B']`.
-The total alone cannot tell you which operation changed the result.
+Restore the original board and the two lookup rows for `"1"`.
+Change `how="left"` to `how="inner"`. C disappears. The result is
+`['A', 'A', 'B', 'B']`.
 
-A second test can expose an error that a total would hide. Give
-A, B and C the keys `"1"`, `"2"` and `"9"`. Suppose the directory lists
-`"1"` twice and `"2"` once. A matches twice, B once and C never. The inner join gives `['A', 'A', 'B']`. Its length is
-exactly three, yet the report would count A twice and omit C. Check
-each event ID against the input as well as comparing row counts.
+<figure class="lesson-flow">
+<figcaption>Can three input rows and three output rows hide an error?</figcaption>
+<ol>
+<li><strong>Board keys</strong><span>A → 1, B → 2, C → 9. These keys are strings.</span></li>
+<li><strong>Directory matches</strong><span>Two for 1, one for 2, none for 9.</span></li>
+<li><strong>Inner join</strong><span>A, A, B. The extra A hides the missing C.</span></li>
+</ol>
+</figure>
+
+Compare each event ID with the input as well as checking the length.
 
 For the original board with keys `"1"` and `"9"`, suppose a corrected
 directory now contains one row for each key. When a replacement
@@ -1071,7 +1090,10 @@ python check.py --student-tests --task 2
 Explain how `test_resource` distinguishes an overlap from an exact
 handoff. The scheduler can still be unfinished.
 
-### HW5 after the checkpoint
+**After the checkpoint** · Switch to HW5 and {ref}`start the lesson <l21-start>`.
+
+(hw5-after-the-checkpoint)=
+### HW5 after practice
 
 Restart the practice kernel, run all cells and save. For
 graded work, open `lesson21.md` beside `lesson21.py`. Check for
@@ -1089,13 +1111,87 @@ Commit and push the graded changes. Record outside help in `DOCUMENTATION.md`.
 
 ### Before the next lesson
 
-In PEX2, aim to finish both parts
-of Task 3 by [Lesson 22](lesson22.ipynb). Once Task 3B works and you
-have designed your own priority test, you can run `python replay.py`
-from the PEX2 root. Send-offs and pickups create camera requests.
-Compare the outcome for a single request across the two policies. A
-gain for one team can offset a loss for another in the total. This
-replay is optional and adds no submission.
+**PEX2 target** · Aim to finish both parts of Task 3 by Lesson 22.
+
+**Optional replay** · Once Task 3B works and you have designed your own
+priority test, run `python replay.py` from the PEX2 root. No submission is added.
+
+Send-offs and pickups create camera requests. Compare **one request**
+across the two policies. The total can hide a gain for one team and a
+loss for another.
 
 **HW5 and PEX2 are due in separate repositories before class at
 Lesson 23**, which begins with Check 5.
+
+**Next lesson** · [Data quality and validation](lesson22.ipynb) asks which values you can
+correct, which you should flag and which should stop the report.
+
+(l21-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-21">
+<summary><strong>Which calibration was in effect?</strong><span>Optional · Ungraded · 4 min</span></summary>
+
+Summit checks its antenna three times. Each check produces a new
+**calibration**, a setting that corrects the measurements. A contact
+starts at minute 7. The check at minute 8 is closer than the one at
+minute 2. Could the station have used it yet?
+
+| Minutes since the shift began | 2 | 8 | 18 |
+|---|---:|---:|---:|
+| Calibration issued | A | B | C |
+
+An exact join would miss minute 7. A **backward time join** looks for
+the latest check **at or before** the contact. A **tolerance** sets
+the maximum age you will accept. Here a setting exactly five minutes
+old still counts.
+
+**Move the contact** from 7 to 8. Then leave it at 8 and reduce the
+maximum age to zero. Which setting still qualifies? The blue point
+marks the contact. A filled circle on the lower line marks a match.
+The time window extends **back** from the contact.
+
+<div class="algorithm-trace" data-trace="calibration" role="group" aria-label="Match a contact to an earlier antenna calibration">
+<p>At minute 7, A is five minutes old. B is still in the future. At minute 8, B is exactly on time and works even with a maximum age of zero.</p>
+</div>
+
+**Try the same rule in pandas.** Sort both tables by the time column
+increasing from top to bottom. Here the rows are already in order.
+`direction="backward"` rules out future checks. `tolerance=5` uses
+the same units as `minute`. The result keeps every contact.
+
+```{code-cell} python
+import pandas as pd
+
+contacts = pd.DataFrame({"minute": [7, 8, 24]})
+checks = pd.DataFrame({"minute": [2, 8, 18], "setting": ["A", "B", "C"]})
+matched = pd.merge_asof(
+    contacts, checks, on="minute", direction="backward", tolerance=5
+)
+print(matched["setting"].fillna("no match").tolist())
+```
+
+Expected output
+
+```text
+['A', 'B', 'no match']
+```
+
+At minute 24, C is six minutes old. The row survives with a missing
+setting. `fillna` supplies a label for the display.
+
+**Try it.** Change `tolerance` to `0` in the cell. Predict all three
+results, then check each minute in the diagram.
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+`['no match', 'B', 'no match']`. Only minute 8 coincides with a check.
+A zero tolerance requires an exact time match. With a tolerance of 6,
+the last contact would receive C.
+
+</details>
+
+[pandas · merge_asof](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.merge_asof.html)
+
+</details>

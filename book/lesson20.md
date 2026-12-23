@@ -83,13 +83,15 @@ determines what pandas calculates.
 (setup-20)=
 ## Install ipykernel
 
-Accept the Classroom50 invitation, clone HW5 and open its folder
-in VS Code. Install Microsoft’s **Jupyter** extension if it is missing.
-The extension displays the notebook. The Python package `ipykernel`
-lets your selected environment run the code. With the extension in
-place, you can run notebooks in VS Code without installing the full
-`jupyter` package. Choose the same environment for the terminal and
-notebook so both can import the packages you install.
+Accept the Classroom50 invitation, clone HW5 and open its folder in VS Code.
+You need two pieces to run a notebook.
+
+| Where | What to check |
+| --- | --- |
+| VS Code | Microsoft’s **Jupyter extension** displays the notebook. Install it if missing. |
+| Python environment | **ipykernel** runs the code. Select the same environment in the terminal and notebook. |
+
+With these two pieces in place you can skip the full `jupyter` package.
 
 Use your {ref}`Lesson 17 environment with pandas <setup-17>`. If you created a fresh environment for
 HW5, run `python -m pip install numpy==2.4.6 pandas==2.2.3` there first.
@@ -110,12 +112,12 @@ if the environment is missing from the list. The browser's
 (l20-notebook-cells-and-the-state-of-a-program)=
 ## Notebook cells and the state of a program
 
-A notebook saves cells in page order. The kernel stores the values
-created by the cells you actually run, in **execution order**. Running
-a cell near the bottom first can leave it without the inputs defined
-above it. **Shift+Enter** runs the current cell and selects the next
-one. A final expression displays its value, so putting a DataFrame on
-the last line displays a table.
+**Page order** is how the notebook saves cells. **Execution order** is how
+the kernel builds the values in memory. Running a lower cell first can
+leave it without the inputs defined above it.
+
+- **Shift+Enter** runs the current cell and selects the next one.
+- **Last expression** displays its value. End a cell with a DataFrame to see the table.
 
 Use a scratch notebook to track a single subtraction. Enter these
 two cells, then run the first and the second in that order.
@@ -161,19 +163,24 @@ in the table **in order**. Before each action, predict the value of
 | Run only the first cell | 5 | 18 |
 | Run the second cell again | 5 | 15 |
 
-Saving changes the text on disk. Running the first cell assigns the
-new value to `excluded`, but `remaining` still holds the earlier result, 18.
-The second cell has to run again to subtract 5 from 20. The same rule
-applies to functions. After editing a function, run the cell that
-defines it and then the cells that call it.
+<figure class="lesson-flow">
+<figcaption>Why can a saved notebook still show 18?</figcaption>
+<ol>
+<li><strong>Save the edit</strong><span>The file says <code>excluded = 5</code>. Memory still holds 2.</span></li>
+<li><strong>Run the first cell</strong><span>Memory now holds 5. The old result is still 18.</span></li>
+<li><strong>Run the second cell</strong><span>Python recalculates <code>20 - 5</code> and displays 15.</span></li>
+</ol>
+</figure>
 
-**Restart the kernel** to clear the old names. Run only the second
-cell. It now raises `NameError` at `total` because a fresh kernel has
-never executed the first assignment. Select **Run All** to recreate
-the names in page order. The second cell displays `15`. A saved
-output can still show a result from an earlier run, so check the
-notebook this way before relying on it. The HW5 checker also runs
-the saved code in a fresh process.
+The same rule applies to functions. Rerun the definition, then its callers.
+
+**Check a fresh start**
+
+1. **Restart the kernel** to clear the old names.
+2. Run only the second cell. Expect `NameError` at `total` because the first cell has never run in this kernel.
+3. Select **Run All**. The notebook recreates the names in page order and displays `15`.
+
+Use this check before trusting saved output. The HW5 checker also starts a fresh process.
 
 [VS Code · Jupyter notebooks](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
 
@@ -213,18 +220,18 @@ b     A      5     6
 c     B      8     9
 ```
 
-Row `"b"` has value 5, so its new entry is 6. Two rows share group
-`"A"`, but their index labels `"a"` and `"b"` identify different
-observations. The calculation still gives one answer per row.
-If the first import in Live Code shows a PyArrow warning, look below
-it for the result.
+**Trace row `"b"`.** Its value of 5 becomes 6. Both `"a"` and `"b"`
+belong to group `"A"`, yet each index label identifies a separate
+observation. If Live Code prints a PyArrow warning, look below it for the result.
 
-{ref}`Lesson 17 on reading a CSV <l17-read-a-table-from-csv>` showed
-another way to create a DataFrame. In `pd.read_csv("data.csv", index_col="id")`,
-the header supplies the column names. The **keyword argument**
-`index_col="id"` tells pandas to use the `id` field for row labels.
-The remaining fields become data columns. Use the filename and ID
-field from the file you are reading.
+Compare {ref}`Lesson 17 on reading a CSV <l17-read-a-table-from-csv>`.
+In `pd.read_csv("data.csv", index_col="id")` look for three things.
+
+- **Header** · Supplies the column names.
+- **Index** · The keyword argument `index_col="id"` chooses the field for row labels.
+- **Data** · All remaining fields become columns.
+
+Choose the filename and ID field that match your source.
 
 (l20-contact-log)=
 ### Read the satellite contact log
@@ -241,14 +248,18 @@ one period of contact between the satellite and a station.
 | r5 | Summit | 80 | 4 |
 | r6 | Mesa | 10 | 1 |
 
-Each row records one run. The station checks every packet, so
-`received` **includes** the packets in `rejected`. The next shift
-needs a total of usable packets for each station and a flag on any
+**One row is one run.** The `received` count includes rejected packets.
+The next shift needs the usable total by station and a flag for each
 run with more than two rejections.
 
-Start with `r5`. Summit received 80 packets and rejected 4. That
-leaves 76 usable packets, and the run needs review. Use those two
-facts to check your code as you build the report.
+<figure class="lesson-flow">
+<figcaption>Check run r5 by hand</figcaption>
+<ol>
+<li><strong>Received</strong><span>80 packets at Summit</span></li>
+<li><strong>Rejected</strong><span>4 rejected. The review limit is 2.</span></li>
+<li><strong>Report</strong><span><code>80 - 4 = 76</code> usable. Flag this run.</span></li>
+</ol>
+</figure>
 
 {ref}`Live Code <browser-live>` already has `lesson20_runs.csv`. For
 VS Code, open the file preview below and download the CSV into the
@@ -267,12 +278,19 @@ each line. Predict `runs.shape` after `index_col="run"` turns the
 run IDs into row labels. The first number counts rows and the second
 counts data columns.
 
-`head(n)` and `tail(n)` return up to `n` rows from either end.
-`sample(n)` draws `n` random rows without replacement by default.
-Set `random_state` to an integer to repeat the draw on the same input
-in the same environment. In a chain such as `runs.tail(1).index.tolist()`,
-`tail(1)` selects the last row, `.index` gets its label and `.tolist()`
-returns the labels as a Python list.
+| To see… | Use on `runs` |
+| --- | --- |
+| Up to `n` rows from either end | `.head(n)` or `.tail(n)` |
+| A random sample without replacement | `.sample(n)`. Set `random_state` to an integer to repeat it on the same input and environment. |
+
+<figure class="lesson-flow">
+<figcaption>Read <code>runs.tail(1).index.tolist()</code> from left to right</figcaption>
+<ol>
+<li><strong><code>runs.tail(1)</code></strong><span>Keep the last row.</span></li>
+<li><strong><code>.index</code></strong><span>Take its row label.</span></li>
+<li><strong><code>.tolist()</code></strong><span>Return the labels as a Python list.</span></li>
+</ol>
+</figure>
 
 ```{code-cell} python
 import pandas as pd
@@ -296,15 +314,15 @@ Last row ['r6']
 Sample ['r4', 'r6']
 ```
 
-The header supplies the column names. The `run` field supplies
-the index. That leaves **three rows and three data columns**.
-The first two rows both belong to Summit. The last row, `r6`,
-reveals Mesa. The sample happens to include one row from each
-station. All three methods leave the original table in place.
+**Where did the fourth field go?** The header names the columns.
+With `index_col="run"` the IDs label the three rows, leaving three
+data columns. Remove that argument to get `(3, 4)` and index `0, 1, 2`.
 
-Remove `index_col="run"` and rerun the cell. The shape becomes
-`(3, 4)`. The run IDs now occupy a fourth data column, and the
-index is `0, 1, 2`. The file still describes the same three contacts.
+- **First two rows** · Both belong to Summit.
+- **Last row** · `r6` reveals Mesa.
+- **Sample** · This draw happens to include both stations.
+
+All three methods leave the original table in place.
 
 ### Check column types and missing values
 
@@ -375,14 +393,13 @@ min    10.000000  1.000000
 max    80.000000  4.000000
 ```
 
-Read down the `received` column. The `count` is 3. Sorting the
-three counts gives 10, 20, 80, so the median (`50%`) is 20.
-The maximum (`max`) is 80. The summary omits the run IDs. To find
-which contact recorded 80, look back at the input table.
+**Read down `received`.** The three values in order are 10, 20 and 80.
 
-`mean` is the arithmetic average and `std` is the sample standard
-deviation, a measure of spread. The `25%` and `75%` rows mark the
-lower and upper quartiles. They can fall between observed values.
+| Summary row | How to read it |
+| --- | --- |
+| `count` · `max` | Three measurements. The largest is 80. Look back at the input to find its run ID. |
+| `50%` · `25%` · `75%` | The median is 20. The lower and upper quartiles can fall between observed values. |
+| `mean` · `std` | The arithmetic average and the sample standard deviation, a measure of spread. |
 
 **Which labels occur most often?** Select the text column before
 calling `describe()` to summarize categories. For the count of
@@ -433,17 +450,16 @@ the table's structure, `describe()` to summarize a column and
 (l20-map)=
 ### Calculate a column or look up a label
 
-In the scratch notebook, `total - excluded` subtracted two numbers.
-Pandas can subtract two columns in one expression. With a DataFrame
-named `runs`, `runs["received"] - runs["rejected"]` returns a Series
-with one difference per run ID. Assign that Series to a new column
-to keep the result alongside the inputs.
+The scratch notebook subtracted two numbers. Here each calculation
+returns a **Series** with one result per run ID.
 
-To derive a label instead, use `Series.map`. A dictionary supplies a
-replacement for each input value. Both calculations return new Series.
-Writing to a column changes its DataFrame, so start with `runs.copy()`
-to preserve the input. Read `report[["usable", "code"]]` as selecting
-a list of two columns from that copy.
+| Goal | Expression | What happens to each row |
+| --- | --- | --- |
+| Calculate a count | `runs["received"] - runs["rejected"]` | Subtract the matching rejection count. |
+| Look up a label | `runs["station"].map(codes)` | Replace the station name using a dictionary. |
+
+Assign the Series to a new column on `runs.copy()` to preserve the
+original data. `report[["usable", "code"]]` selects two columns by name.
 
 Predict the row labeled `r5`. Summit received 80 packets and rejected
 4. What usable count and station code should appear together?
@@ -491,16 +507,18 @@ Compare the expected values with the result after reversing just one Series.
 | r5 | Summit | 80 | 4 | 76 |
 | r6 | Mesa | 10 | 1 | 9 |
 
-In {ref}`Lesson 17 on mask alignment <swe-l17>`, a flag stayed with its
-row label when rows moved. Measurements follow the same rule.
-When two Series have unique indexes, pandas pairs values by their
-**index labels** during subtraction. Assigning that Series to a column
-also aligns it with the target frame. A missing partner can introduce
-a missing value even when both original columns contain numbers.
+In {ref}`Lesson 17 on mask alignment <swe-l17>`, a flag stayed with
+its row label. A Series with a unique index uses the same rule for
+subtraction and assignment. A missing partner can introduce a missing
+result even if both columns contain numbers.
 
-The slice `[::-1]` takes all the entries with a step of −1, starting
-at the end. A reversed Series carries its labels along. Calling
-`.tolist()` keeps the values in that order and discards the labels.
+<figure class="lesson-fork">
+<figcaption>Reverse the order with <code>[::-1]</code>. What travels with the values?</figcaption>
+<div>
+<div><strong>Keep the Series</strong><span>The step of −1 starts at the end. Each run ID moves with its count.</span></div>
+<div><strong>Call <code>.tolist()</code></strong><span>The reversed values stay in order, but the run IDs disappear.</span></div>
+</div>
+</figure>
 
 :::{admonition} Browser experiment A · Reverse one Series
 :class: experiment
@@ -530,15 +548,14 @@ r5        80         4      76
 r6        10         1       9
 ```
 
-Reversing the Series moves 1 to the front, still labeled `r6`.
-Line 6 pairs the 20 packets received on `r4` with the 2 rejected on
-`r4` wherever that 2 appears in the Series. Removing `[::-1]` leaves
-all three answers unchanged.
+| What travels with the values? | What happens on `r4`? | Result |
+| --- | --- | --- |
+| Series with run IDs | Even after reversal, `r4` finds its own 2 rejections. | 20 − 2 = **18** |
+| List `[1, 4, 2]` | Position 0 now holds the 1 rejection from `r6`. | 20 − 1 = **19** |
 
-The list `[1, 4, 2]` has no run IDs. Pandas now subtracts by position,
-so the first row gets the rejection count from `r6`. The total stays 103
-because the same three rejection counts are subtracted exactly once.
-Checking only the total would miss the two incorrect rows.
+**Why does the total stay 103?** Both versions subtract every rejection
+count exactly once. Checking the total misses two incorrect rows. Remove
+`[::-1]` and rerun. All three Series answers stay the same.
 
 | Run | By label | By position after reversal |
 |---|---:|---:|
@@ -549,16 +566,12 @@ Checking only the total would miss the two incorrect rows.
 
 ### Change selected rows in one assignment
 
-For this exercise, the shift lead asks you to flag any run with
-**more than two rejected packets** for a log review. The rejection
-counts are 2 for `r4`, 4 for `r5` and 1 for `r6`. Which run qualifies?
-Keep the original log in `runs` and put the flags in a copy called
-`report`.
+**Which runs need review?** Flag runs with **more than two rejected
+packets**. The counts are `r4 → 2`, `r5 → 4` and `r6 → 1`.
 
-Recall {ref}`Lesson 17 on row and column selectors <l17-read-row-and-column-selectors-from-left-to-right>`.
-In `.loc[rows, column]`, a Boolean Series selects the rows to change.
-Start every flag at `False` and set just the selected flags to `True`.
-Use `.to_dict()` to show each run ID beside its flag.
+1. Keep `runs` unchanged. Start every flag at `False` on a copy called `report`.
+2. In `.loc[rows, column]`, a Boolean Series selects which flags to set to `True`. Recall {ref}`Lesson 17 on row and column selectors <l17-read-row-and-column-selectors-from-left-to-right>`.
+3. Inspect each ID and flag together with `.to_dict()`.
 
 ```{code-cell} python
 import pandas as pd
@@ -579,36 +592,40 @@ Expected output
 ['rejected']
 ```
 
-`needs_check` is a Boolean Series with one decision per run. The
-expression `report.loc[needs_check, "recheck"]` selects the rows where
-that decision is true and the column to update. Only `r5` qualifies.
-The original table still has just one column, `rejected`.
+`needs_check` gives one Boolean per run. `report.loc[needs_check, "recheck"]`
+selects the matching rows and one column. Only `r5` qualifies. The
+original still has just `rejected`.
 
-Change `> 2` to `>= 2`. Now `r4` also qualifies because exactly two
-packets were rejected. Restore `> 2` and replace `report = runs.copy()`
-with `report = runs`. The flags stay the same, but the second print
-becomes `['rejected', 'recheck']`. Both names now refer to the same table.
+| Try one change at a time | Watch for | Why |
+| --- | --- | --- |
+| Use `>= 2` | `r4` also qualifies. | Two rejections now meet the cutoff. |
+| Restore `> 2` and use `report = runs` | The second print shows `['rejected', 'recheck']`. | Both names refer to the same table. |
 
-For a fresh report, `report["recheck"] = needs_check` would set every
-flag at once. If the shift lead has already marked some runs, use
-`report.loc[needs_check, "recheck"] = True` on the existing report
-to preserve those decisions. Writing `report[needs_check]["recheck"] = True`
-can update a temporary table and leave the report unchanged.
+**Decide what to keep.**
+
+- **Fresh flags** · `report["recheck"] = needs_check` sets every flag.
+- **Existing decisions** · `report.loc[needs_check, "recheck"] = True` sets only the qualifying flags.
+
+Avoid `report[needs_check]["recheck"] = True`. It can change a temporary table and leave the report untouched.
 
 [pandas · Selecting and assigning values](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
 
 ### Extract a number from each text label
 
-Recall {ref}`Lesson 4 on text slices <l04-read-a-code-without-losing-leading-zeros>`.
-On one string, `"08S"[:2]` keeps the first two characters. On a
-Series named `tags`, `tags.iloc[:2]` would take the first two **rows**.
-Use `tags.str[:2]` to take the first two **characters of each string**.
+Each tag starts with a two-digit hour and ends in a station code.
+`"08S"` means Summit during the 08:00 hour. Revisit
+{ref}`Lesson 4 on text slices <l04-read-a-code-without-losing-leading-zeros>`.
+For one string, `"08S"[:2]` gives `"08"`.
 
-Suppose the team labels each contact with a two-digit start hour followed by a station
-code. For example, `"08S"` means the contact at Summit began during
-the 08:00 hour. The `.str` **accessor** applies a string operation to
-each tag. The call `.astype(int)` then converts the hours to integers
-for arithmetic.
+<figure class="lesson-fork">
+<figcaption>What does <code>[:2]</code> select from a Series?</figcaption>
+<div>
+<div><strong><code>tags.iloc[:2]</code></strong><span>The first two rows, with complete tags.</span></div>
+<div><strong><code>tags.str[:2]</code></strong><span>The first two characters of every tag.</span></div>
+</div>
+</figure>
+
+The `.str` **accessor** applies the slice to each string. Use `.astype(int)` to convert the hour text for arithmetic.
 
 ```{code-cell} python
 import pandas as pd
@@ -798,20 +815,25 @@ Restore `transform("max")` to get the run labels back.
 (l20-named-report)=
 ### Build a named aggregation
 
-The next shift wants a table with one row per ground station. How
-many packets passed the check? How many runs contributed to that
-total? Summit logged 18 and 76 usable packets in two runs. Mesa
-logged 9 in one run.
+The next shift needs **one row per station**. Summit has two runs
+with 18 and 76 usable packets. Mesa has one with 9.
 
-A **named aggregation** specifies an output column, its input and
-the operation in one keyword argument to `.agg()`. Setting
-`as_index=False` in `groupby` keeps the group key in an ordinary
-column. That makes the station name easy to include in a report.
+A **named aggregation** describes one output column in a keyword
+argument to `.agg()`. Read `accepted=("usable", "sum")` as a label
+and a pair of instructions.
 
-Read `accepted=("usable", "sum")` as an instruction to create a
-column called `accepted`. The tuple gives the source column first
-and the operation second. For `n_runs`, use `"size"` to count rows.
-Both calculations use the same groups.
+<figure class="lesson-flow">
+<figcaption>Build one result for Summit</figcaption>
+<ol>
+<li><strong>Select <code>"usable"</code></strong><span>Read 18 and 76 from the two Summit runs.</span></li>
+<li><strong>Apply <code>"sum"</code></strong><span>Add 18 + 76.</span></li>
+<li><strong>Name it <code>accepted</code></strong><span>Store 94 on the Summit row.</span></li>
+</ol>
+</figure>
+
+The tuple gives the input first and operation second. On the same groups,
+use `"size"` to count rows for `n_runs`. Set `as_index=False` in
+`groupby` to keep the station name in an ordinary column.
 
 <div class="syntax-strip" role="group" aria-label="Group by station, calculate the sum of usable values, name the result accepted.">
 <code>runs.groupby(<span class="syntax-iterate">"station"</span>, as_index=False).agg(<span class="syntax-result">accepted</span>=(<span class="syntax-select">"usable"</span>, "sum"))</code>
@@ -993,16 +1015,15 @@ is unknown. Choose `.get("Ridge", None)` to preserve that distinction.
 
 ### Make a tie rule explicit
 
-A report can be correct and still change its row order when two
-groups tie. Use `sort_values` with two column names to make the
-tie rule explicit. The first column decides the primary order. The
-second breaks ties. Each item in `ascending` controls the column
-in the same position. Sorting keeps each row’s original label.
-Use `reset_index(drop=True)` to number the rows again from zero.
+Two stations each logged seven runs. Which appears first? Make the
+tie rule explicit by pairing each column in `sort_values` with the
+`ascending` setting in the same position.
 
-In this separate test, two stations logged seven runs. Sort the
-counts from largest to smallest, then the tied station names from
-A to Z. Predict which tied station appears first.
+1. **`"runs"` · `False`** ranks counts from largest to smallest.
+2. **`"station"` · `True`** orders tied station names from A to Z.
+
+Sorting keeps original row labels. Use `reset_index(drop=True)` to
+number rows again from zero.
 
 ```{code-cell} python
 import pandas as pd
@@ -1045,17 +1066,15 @@ argument `drop=True` discards the previous labels.
 
 ### Compare run averages with the overall pass rate
 
-For **Summit alone**, 18 of 20 received packets passed the quality
-check on `r4` and 76 of 80 passed on `r5`. The **pass rate** here is
-the fraction of received packets that were usable.
+For **Summit**, the pass rate is the fraction of received packets
+that were usable. Run `r4` had 18 of 20 usable and `r5` had 76 of 80.
+Dividing two Series pairs the counts by labels 0 and 1.
 
-Dividing two Series pairs the numbers by label, just as subtraction
-did. Both Series below use row labels 0 and 1. The method `.mean()`
-adds the recorded rates and divides by their count.
+- **One vote per run** · `.mean()` adds the recorded rates and divides by their count.
+- **One vote per packet** · Divide all usable packets by all received packets.
 
-The shift lead asks what fraction of Summit’s packets the team can use.
-Should each **run** get one vote, or should each **packet** get one
-vote? Predict which answer will be closer to the larger run's 95%.
+Which answers the shift lead’s question about usable packets?
+Predict which result is closer to the larger run’s 95%.
 
 ```{code-cell} python
 import pandas as pd
@@ -1081,25 +1100,24 @@ Expected output
 | What was the mean of the two run rates? | `rates.mean()` gives each run half the weight. | (90% + 95%) ÷ 2 = **92.5%** |
 | What fraction of Summit’s received packets passed? | `usable.sum() / received.sum()` counts every received packet once. | 94 ÷ 100 = **94%** |
 
-For the handover, report **94 usable packets out of 100 received at
-Summit**. The log does not say how many packets the satellite sent,
-so it cannot tell us what fraction reached the station.
+**Handover** · Summit received 100 packets and can use **94**.
+The log cannot tell you how many were sent or what fraction reached Summit.
 
-**Why flag the better run?** Summit rejected 4 packets on `r5` and 2
-on `r4`. The review rule flags `r5` because 4 exceeds the limit of 2.
-Yet `r5` also had the higher pass rate. Rejecting 4 of 80 leaves 95%
-usable, while rejecting 2 of 20 leaves 90%. The review rule uses a
-count. The rate also accounts for how many packets arrived.
+| Run | Review by count | Pass rate |
+| --- | --- | --- |
+| `r4` | 2 rejected · no flag | 18 of 20 = **90%** |
+| `r5` | 4 rejected · flag | 76 of 80 = **95%** |
 
-The second run accounts for 80 of the 100 packets, so the pooled
-result is closer to 95%. Change the second entry of `usable` to 19
-and the second entry of `received` to 20. The two run rates stay at
-90% and 95%. The pooled rate becomes 37 ÷ 40 = 92.5%. The two
-answers now agree because the runs have the same size.
+**Why flag the better run?** Four rejections exceed the limit of two.
+The rate also accounts for the 80 packets received. That larger run
+supplies 80% of all packets and pulls the pooled rate toward 95%.
 
-If a station receives no packets, the denominator is zero. Leave the
-rate missing or flag it for review. A rate of 0% would mean the station
-received some packets and rejected every one.
+**Make the runs equal.** Change the second `usable` value to 19 and
+the second `received` value to 20. The rates stay at 90% and 95%,
+but 37 ÷ 40 = **92.5%**. Equal sizes give the runs equal weight.
+
+**Guard against zero.** With no packets received, leave the rate
+missing or flag it. A 0% rate means some packets arrived and all failed.
 
 ### Reuse a calculation for different keys
 
@@ -1107,11 +1125,16 @@ If the shift lead asks for the same usable fraction by station and by
 shift, put the calculation in one function. The argument `key`
 selects the column that determines the groups.
 
-Read `frame.groupby(key)[["received", "usable"]].sum()` in three
-steps. Form the groups, select **both** count columns, then add
-each column separately. The inner brackets make a list of column
-names. The outer brackets select them from the grouped table.
-Dividing the resulting totals gives each packet equal weight.
+<figure class="lesson-flow">
+<figcaption>Read <code>frame.groupby(key)[["received", "usable"]].sum()</code></figcaption>
+<ol>
+<li><strong><code>groupby(key)</code></strong><span>Form one group per distinct key.</span></li>
+<li><strong><code>[["received", "usable"]]</code></strong><span>Select both count columns. The inner brackets make a list.</span></li>
+<li><strong><code>.sum()</code></strong><span>Total each column separately within its group.</span></li>
+</ol>
+</figure>
+
+Divide the paired totals to give each packet equal weight.
 
 :::{admonition} Browser experiment C · Change the group key
 :class: experiment
@@ -1228,13 +1251,16 @@ meet both at 07:15?
 | Departure | 07:15 | 06:15, one hour before departure | 6 |
 | Arrival | 07:15 | 07:30, 15 minutes after arrival | 7 |
 
-One row in your file represents **one scheduled arrival or departure at
-one local airport**. We call that an event. A flight from COS to Denver
-(`DEN`) creates a departure at COS and an arrival at DEN. Each desk has
-a separate job. A flight from Dallas to COS contributes only an arrival
-because the file covers just the two Colorado airports. In the 07:15
-example, a driver arriving at 07:15 would already be an hour late for
-the departure and fifteen minutes early for the pickup.
+A driver arriving at 07:15 is an hour late for the departure and
+15 minutes early for the pickup.
+
+**One row is one event** — one scheduled arrival or departure at a
+covered airport. Only COS and Denver (`DEN`) are covered.
+
+| Flight | Departure in this file | Arrival in this file | Rows |
+| --- | --- | --- | --- |
+| COS → DEN | COS | DEN | 2 |
+| Dallas → COS | Outside coverage | COS | 1 |
 
 The [Bureau of Transportation Statistics](https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FGJ)
 supplied the March 2025 records. The office, timing rules and measure of
@@ -1346,25 +1372,25 @@ Expected output
 {7: 2, 8: 1}
 ```
 
-The first dictionary counts **all cards**. The second counts only
-**marked cards** because each marked card contributes 1 and every other
-card contributes 0. The 07:00 tray contains four cards, two marked.
+`size` counts every card. `sum` counts the dots because each contributes
+1 and an unmarked card contributes 0.
 
-Change the last hour from 8 to 7. The only tray now holds five cards
-and three dots. Change the last dot from 1 to 0 as well. The card
-still occupies a place, so the tray holds five cards and two dots.
-There is no 08:00 entry because no card belongs there.
+| Change the same sample in order | 07:00 cards | 07:00 dots | 08:00 tray |
+| --- | --- | --- | --- |
+| Start | 4 | 2 | 1 card |
+| Move the last hour from 8 to 7 | 5 | 3 | No entry |
+| Also change its dot from 1 to 0 | 5 | 2 | No entry |
 
-If the desk needs separate counts by airport and direction, a label
-of `7` alone mixes several groups. A tray marked **COS, Arrival, 7**
-holds pickups, while **COS, Departure, 7** holds departures needing
-support during that same hour.
-A report for all directions combined would use a different key.
+Removing a dot leaves the card in place. A group disappears only when it has no cards.
 
-At the COS desk, a departure to Denver and an arrival from Denver
-supply two event records. Both name the same airport at the other end.
-Counting distinct airports answers a different question from counting
-events. For either count, first identify the records in the group.
+**Choose the tray label.** Hour `7` alone mixes several groups.
+
+- **COS, Arrival, 7** keeps pickups separate from **COS, Departure, 7**.
+- **COS, 7** combines the directions.
+
+**Choose what to count.** At COS a departure to Denver and an arrival
+from Denver count as two events, yet only one distinct airport appears
+at the other end. Identify the records in the group first.
 
 <p class="l01-practice"><strong>Try P20.2</strong> · In <code>practice/lesson20.md</code>, compare the number of events with the number of different airports at the other end.</p>
 
@@ -1376,20 +1402,19 @@ original five cards before comparing these rates. Four belong to the 07:00 suppo
 those are affected. The single card at 08:00 is affected. The desk
 can ask two questions about these same events.
 
-| Support hour | Scheduled events | Affected events | Fraction affected |
-|---|---:|---:|---:|
-| 07:00 | 4 | 2 | 2/4 = 50% |
-| 08:00 | 1 | 1 | 1/1 = 100% |
+<figure class="lesson-dots">
+<figcaption>Each circle is one scheduled event. Filled circles need support under the exercise rule.</figcaption>
+<div><strong>07:00</strong><span aria-hidden="true"><i class="marked"></i><i></i><i class="marked"></i><i></i></span><b>2 of 4 · 50%</b></div>
+<div><strong>08:00</strong><span aria-hidden="true"><i class="marked"></i></span><b>1 of 1 · 100%</b></div>
+</figure>
 
-**Which hour had more affected events?** At 07:00, two events were
-affected, twice as many as at 08:00. **Which had the higher rate?**
-At 08:00, every event was affected. That conclusion rests on one event.
+**More affected events?** 07:00 has twice as many. **Higher rate?**
+08:00 has 100%, based on a single event.
 
-For an event picked at random from all five cards, each card has equal
-weight. Three of five cards have dots, so the pooled rate is **60%**.
-Averaging 50% and 100% gives **75%** because each hour receives equal
-weight. That calculation gives the single 08:00 card as much influence
-as all four cards from 07:00 combined.
+| Give one vote to each… | Calculation | What gets equal weight? |
+| --- | --- | --- |
+| Event | 3 dots ÷ 5 cards = **60%** | All five cards |
+| Hour | (50% + 100%) ÷ 2 = **75%** | One 08:00 card carries as much weight as four 07:00 cards. |
 
 <p class="l01-practice"><strong>Try P20.3</strong> · In <code>practice/lesson20.md</code>, compare two ways to summarize the share of COS events involving Denver in either direction.</p>
 
@@ -1418,7 +1443,65 @@ the supplied report. Save your files and run the checks from the HW5 root.
 
 Commit and push your graded work. Record outside help in `DOCUMENTATION.md`.
 
-For the **PEX2 checkpoint** in [Lesson 21](lesson21.ipynb), switch to the
-PEX2 repository. Push Tasks 1–2 and be ready to show the catalog index
-and tests for overlapping and back-to-back reservations. HW5 and PEX2
-are due in separate repositories **before class at Lesson 23**.
+**HW5 and PEX2** are due in separate repositories **before class at Lesson 23**.
+
+**Next lesson** · [Combining data](lesson21.ipynb) begins with the **PEX2 checkpoint**.
+Push Tasks 1–2 and their tests in PEX2. Be ready to show the catalog
+index and distinguish an overlap from an exact handoff.
+
+(l20-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-20">
+<summary><strong>When did a station reach 90 usable packets?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+The {ref}`station report <l20-result-shape>` gives Summit 94 usable
+packets for the whole shift. Could the team have sent a message
+saying “target reached” after the **first** run?
+
+A **cumulative sum** is a running total. Each row adds its count to
+the total so far. Grouping by station gives Summit and Mesa separate
+totals. `cumsum()` follows the current row order, so put the runs
+in time order first. Here they already are. The example uses the
+three usable counts from the contact log, with run IDs as row labels.
+
+```{code-cell} python
+import pandas as pd
+
+runs = pd.DataFrame({
+    "station": ["Summit", "Summit", "Mesa"],
+    "usable": [18, 76, 9],
+}, index=["r4", "r5", "r6"])
+
+by_station = runs.groupby("station")["usable"]
+print(by_station.transform("sum").to_dict())
+print(by_station.cumsum().to_dict())
+```
+
+Expected output
+
+```text
+{'r4': 94, 'r5': 94, 'r6': 9}
+{'r4': 18, 'r5': 94, 'r6': 9}
+```
+
+Both lines keep the run IDs. The first repeats the **final** total.
+The second shows what the team knew **at the end of each run**.
+Summit had 18 packets after `r4`. It first reached the target at `r5`
+when another 76 brought the total to 94.
+
+**Try it.** Replace `by_station.cumsum()` with `runs["usable"].cumsum()`.
+What number appears beside Mesa’s first run, `r6`?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The last value becomes `103`. The new expression keeps one running
+total for the entire log, so Mesa’s 9 packets are added to Summit’s 94.
+Reading that number as Mesa’s own count would trigger a false alert.
+
+</details>
+
+[pandas · Running totals within groups](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.core.groupby.SeriesGroupBy.cumsum.html)
+
+</details>

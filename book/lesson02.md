@@ -228,12 +228,14 @@ print(divmod(value, divisor))
 print((value // divisor) * divisor + value % divisor)
 ```
 
-Line 3 prints `(-3, 3)`. Line 4 uses the quotient and remainder
-to reconstruct the original number. It prints `-9` because
-`(-3) * 4 + 3` equals `-9`.
+Try all three inputs. Line 3 gives the quotient and remainder.
+Line 4 uses them to reconstruct the original number.
 
-Try `value = 9`, then `value = 8`. The pairs are `(2, 1)` and `(2, 0)`.
-A remainder of zero means the division is exact.
+| `value` | `divmod(value, 4)` | Quotient times divisor plus remainder |
+|---|---|---|
+| `-9` | `(-3, 3)` | `(-3) * 4 + 3` gives `-9`. |
+| `9` | `(2, 1)` | `2 * 4 + 1` gives `9`. |
+| `8` | `(2, 0)` | `2 * 4 + 0` gives `8`. The zero remainder means exact division. |
 
 The operators `*`, `/`, `//` and `%` share a precedence level.
 `18 // 4 * 2` groups as `(18 // 4) * 2` and gives `8`. Moving the
@@ -298,12 +300,11 @@ the types the caller should supply and the type the function should return.
 | `-> float` | The function should return a floating-point number. |
 | `int \| float` | Either an integer or a floating-point number is acceptable. |
 
-The first call returns `0.0` on line 3. The second skips line 3 and
-returns `6.0` on line 4. Only the second call reaches the subtraction.
-
-Try `20.0` as the first argument. When the two values are equal,
-`<=` is true and line 3 returns `0.0`. A breakpoint there confirms which
-branch ran, even though subtraction would give the same result.
+- **Below** · `18.0` triggers the guard on line 3 and returns `0.0`.
+- **Above** · `26.0` reaches the subtraction on line 4 and returns `6.0`.
+- **Exactly equal** · Try `20.0` as the first argument. The `<=` test
+  succeeds. Set a breakpoint on line 3 to confirm that the guard runs.
+  Subtraction would give the same answer here.
 
 **Python does not enforce type hints when the function runs.** A
 mismatch alone raises no error. The hints do not convert an argument
@@ -327,10 +328,13 @@ or if its **mean temperature is at least 20°C**. Otherwise it files the
 report automatically. The station records the sum of the temperatures
 as `total` and the number of readings as `count`.
 
-For two conditions joined by `or` or `and`, Python tests the left
-condition first. If it settles the result, Python skips the second
-condition entirely. This is **short-circuit evaluation**. A true first
-condition settles `or`. A false first condition settles `and`.
+**Short-circuit evaluation** means Python tests the left condition first
+and skips the right one when the result is already settled.
+
+| Expression | Skip the right condition when… | Why |
+|---|---|---|
+| `left or right` | `left` is true | One true condition is enough. |
+| `left and right` | `left` is false | Both conditions must be true. |
 
 With no readings, `total / count` would divide by zero. Trace line 3
 from left to right to see whether Python reaches the division.
@@ -466,19 +470,19 @@ assignments ran. Read the sequence under each program from left to right.
 <div role="status">At 30°C both comparisons are true. The second independent test overwrites “hot” with “warm”. The chain stops at “hot”.</div>
 </div>
 
-At 22°C both programs assign `"warm"` because only the lower threshold
-is met. At 30°C the left program assigns `"hot"` on line 3. It then reaches
-a second, independent `if` on line 4. That test also succeeds, so line 5
-overwrites the label with `"warm"`. On the right, line 1 succeeds.
-Python runs line 2 and skips the rest of the chain.
+At 22°C only the lower threshold is met. Both programs assign `"warm"`.
+**At 30°C both comparisons are true.** Follow the difference.
 
-Try **19.9**, **20** and **29.9**. The programs agree at all three
-temperatures. An example at the upper boundary exposes a mistake that
-these three cases miss.
+- **Separate decisions** · Line 3 assigns `"hot"`. The second `if` on line 4
+  runs too, so line 5 overwrites the label with `"warm"`.
+- **One chain** · Line 1 succeeds. Python runs line 2 and skips the rest.
 
-Use a chain when the report needs one category. Use separate `if`
-statements when both actions should be possible. For example, a station
-can issue a heat alert **and** request a battery change in the same report.
+Try **19.9**, **20** and **29.9**. The programs agree at all three temperatures.
+Only testing below the upper boundary would miss this error.
+
+Use a chain for one category. Choose separate `if` statements when two
+actions can both apply, such as issuing a heat alert and requesting a
+battery change in the same report.
 
 <p class="l01-practice"><strong>Try P2.2</strong> · In <code>practice/lesson02.md</code>, classify the endpoints of a band.</p>
 
@@ -566,20 +570,30 @@ print(temperature_change(18, 23))
 print(temperature_change(18, 12))
 ```
 
-Each call gets its own local names. The first binds `initial` to 18
-and `final` to 23, so the difference is `5`. The next call starts again
-with 18 and 12, giving `-6`. Reverse the arguments in the first call.
-Now the calculation is `18 - 23`, so the result changes from `5` to `-5`
-even though both arguments still satisfy the type hints.
+Each call gets its own local names. With **positional arguments**, the
+first value becomes `initial` and the second becomes `final`. Reverse the
+arguments in the first call and compare the signs.
 
-The sign records the direction of the change. When only its size
-matters, `abs(-5)` and `abs(5)` both give `5`. Taking the absolute
-value loses the information about warming or cooling.
+| Arguments | `final - initial` | Change |
+|---|---|---|
+| `18, 23` | `23 - 18` | `5` · warmer |
+| `18, 12` | `12 - 18` | `-6` · cooler |
+| `23, 18` | `18 - 23` | `-5` · cooler |
 
-Try `temperature_change(initial=18, final=23)`. These **keyword arguments**
-name the parameters explicitly. Writing `temperature_change(final=23, initial=18)`
-still gives `5`. This is useful when two numbers have different roles
-but the same type.
+Both orders satisfy the type hints. `abs(-5)` and `abs(5)` both give `5`.
+Use the absolute value only if you can discard the direction of change.
+
+**Keyword arguments** assign values by parameter name. Try both orders
+when two numbers have different roles but the same type.
+
+<figure class="lesson-flow">
+<figcaption>Why do both calls give 5?</figcaption>
+<ol>
+<li><strong>Name the inputs</strong><span><code>temperature_change(initial=18, final=23)</code></span></li>
+<li><strong>Swap the order</strong><span><code>temperature_change(final=23, initial=18)</code></span></li>
+<li><strong>Check the result</strong><span>Both calls subtract <code>18</code> from <code>23</code>.</span></li>
+</ol>
+</figure>
 
 ### A displayed value and a returned value
 
@@ -624,11 +638,10 @@ Like `divmod`, the function returns a single tuple. The hint
 `tuple[float, str]` says the first value is a floating-point number and
 the second is text.
 
-In `return mean, label`, the comma **packs** the two values into a
-tuple. The caller can **unpack** that tuple by placing two names on the
-left of `=`. Python matches each name to a value by position. For example,
-`quotient, remainder = divmod(9, 4)` assigns `2` to `quotient` and `1`
-to `remainder`.
+- **Pack** · In `return mean, label`, the comma combines the two values into a tuple.
+- **Unpack** · Place two names on the left of `=`. Python matches them to the
+  two values by position. For example, `quotient, remainder = divmod(9, 4)`
+  assigns `2` to `quotient` and `1` to `remainder`.
 
 Before running the example, predict the label for readings of 18°C
 and 26°C. Trace the value assigned to `mean` before following the branches.
@@ -649,16 +662,24 @@ temperature, category = report(18, 26)
 print(temperature, category)
 ```
 
-The function classifies the mean, `22.0`. Line 9 returns a single tuple,
-`(22.0, "warm")`. Line 12 **unpacks** the pair, assigning the first
-value to `temperature` and the second to `category`. Line 13 prints
-`22.0 warm`. To see the tuple itself, try `print(report(18, 26))`.
+<figure class="lesson-flow">
+<figcaption>Follow <code>report(18, 26)</code></figcaption>
+<ol>
+<li><strong>Classify</strong><span>The mean is <code>22.0</code>, so the label is <code>"warm"</code>.</span></li>
+<li><strong>Pack · line 9</strong><span>Return one tuple, <code>(22.0, "warm")</code>.</span></li>
+<li><strong>Unpack · line 12</strong><span><code>temperature</code> gets <code>22.0</code>. <code>category</code> gets <code>"warm"</code>.</span></li>
+</ol>
+</figure>
 
-Try `report(28, 32)`. The mean is exactly 30.0, so the first branch
-selects `"hot"`. Change `>=` to `>` on line 3 and run the same call.
-The strict comparison rejects 30, so the `elif` selects `"warm"`.
-The tuple changes from `(30.0, "hot")` to `(30.0, "warm")`. A test
-that checks only the mean misses this classification error.
+Line 13 prints `22.0 warm`. Try `print(report(18, 26))` to see the tuple itself.
+
+**Test the boundary with `report(28, 32)`.** The mean is exactly 30.0.
+Change `>=` to `>` on line 3 and run the same call.
+
+- `>=` accepts 30. The first branch gives `(30.0, "hot")`.
+- `>` rejects 30. The `elif` gives `(30.0, "warm")`.
+
+A test that checks only the mean misses this classification error.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Tuples and unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
@@ -691,3 +712,51 @@ explain the discrepancy. Inspect the values and their types.
 **Next lesson** · [Iteration, file I/O and functions](lesson03.ipynb).
 **HW1 is due before class at Lesson 4**,
 when you take Check 1.
+
+(l02-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-02">
+<summary><strong>How do you turn through north?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+An aircraft heading increases clockwise from north. Use whole degrees
+from 0 through 359, with 0 for north. A right turn adds degrees and
+a left turn subtracts them. From 359°, a 4° right turn takes you past north.
+
+The remainder operator `%` gives you a way to **wrap around** a circle.
+With a positive divisor of 360, the remainder stays between 0 and 359
+for any integer angle, even a negative one.
+
+```{code-cell} python
+def turn(heading, change):
+    return (heading + change) % 360
+
+print(turn(359, 4))
+print(turn(2, -7))
+```
+
+Expected output in degrees
+
+```text
+3
+355
+```
+
+The first sum is 363, one full turn plus 3°. The second is −5,
+which lands at the same point on the compass as 355°. Think of a
+clock face with 360 marks. The hand can cross north in either direction.
+
+**Try it.** Change the first call to `turn(359, 721)`. Where does the aircraft point?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+It points north. The extra 721° is two full turns plus one degree.
+The sum is 1,080 and the remainder is `0`. Subtracting 360 just once
+would leave a heading outside the required range.
+
+</details>
+
+[Python · Remainders](https://docs.python.org/3.11/reference/expressions.html#binary-arithmetic-operations)
+
+</details>

@@ -54,18 +54,16 @@ HW4 folder. Leave the submitted version on GitHub unchanged.
 
 ### Start with the behavior the caller needs
 
-A planner has two displays. One lists rooms in walking order. The other
-highlights the smallest room number. Both receive the same sequence
-from `available()`. The route must stay `32, 16, 20` even after the
-second display selects `16`.
+A teammate proposes changing the result of `available()` from a list
+to a tuple. Two displays use that same sequence. **Check both callers.**
 
-A teammate proposes returning the route as a tuple instead of a list.
-Review the change by tracing how each display uses that sequence.
+| Display | What must still work? |
+|---|---|
+| Walking route | Keep the rooms in order `32, 16, 20`, even after the highlight is calculated. |
+| Highlight | Select `16`, the smallest room number. |
 
-A **diff** shows how the file changed. In the example below, `-` marks
-a removed line and `+` marks an added line. The unchanged function
-header gives you context. The new file contains just one return
-statement, the one that returns a tuple.
+A **diff** shows the change. Read `-` as a removed line and `+` as an
+added line. The new file has just one `return`, the one with the tuple.
 
 ```diff
  def available():
@@ -280,23 +278,30 @@ assert highlight([]) == "No rooms"
 print(route, highlight(route), highlight([]))
 ```
 
-The final line prints `[32, 16, 20] Room 16 No rooms`. The assertions
-stay silent when they pass. The copy on line 11 preserves the original
-order even if `first_room` changes the list. With `before = route`, both
-names would refer to the same list and the order check would miss a sort.
+The assertions stay silent when they pass. The final line prints
+`[32, 16, 20] Room 16 No rooms`. Match each part of the output to a promise.
 
-Change line 2 to `return min(rooms)`. The list and tuple checks still
-pass. The first empty input now raises `ValueError` before the display
-can choose its message. Restore `default=None` and rerun the whole cell.
-Use {ref}`Lesson 15’s regression testing strategy <l15-keep-the-failing-case-as-a-regression-test>`.
-Keep the empty route case to catch a future edit that drops the default even if every
-nonempty route still works.
+| Result | What protects it? |
+|---|---|
+| `[32, 16, 20]` | The copy on line 11 preserves the old order. With `before = route`, both names would follow the same sort. |
+| `Room 16` | The helper selects the minimum. The display adds the word `Room`. Check the tuple caller too. |
+| `No rooms` | An empty input returns `None` and the display chooses a message. |
 
-Close the review with evidence. An author could reply, “The helper now
-uses `min`. The tuple test returns 16, the list keeps its original order,
-and the empty route displays `No rooms`. I kept the existing function
-name so the other callers still work.” A reviewer can check each claim
-by reading the new diff and rerunning the tests.
+1. **Drop the default.** Change line 2 to `return min(rooms)`. The
+   nonempty list and tuple checks pass. The first empty input raises
+   `ValueError` before the display can choose its message.
+2. **Restore `default=None` and rerun the whole cell.** Use
+   {ref}`Lesson 15’s regression testing strategy <l15-keep-the-failing-case-as-a-regression-test>`.
+   Keep the empty case to catch an edit that drops the default.
+
+**Close the review with evidence.** Here is one possible reply.
+
+> The helper now uses `min`. For the tuple it returns 16. The list keeps its
+> original order, and the empty route displays `No rooms`. I kept the
+> existing function name so the other callers still work.
+
+A reviewer can verify each claim by reading the new diff and rerunning
+the tests.
 
 <p class="l01-practice"><strong>Try P18.1</strong> · In <code>practice/lesson18.md</code>, review the changed interface and run a regression test before editing the caller.</p>
 
@@ -379,16 +384,21 @@ both versions.
 (l18-read-a-supplied-record-class)=
 ### Read a supplied record class
 
-**Optional reading.** Some interfaces return a record with named
-fields. A **data class** can save the author from writing a repetitive
-initializer. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
-also applies to a class. Python passes the newly defined class to the
-decorator, which adds methods such as `__init__`.
+**Optional reading.** A **data class** represents a record with named
+fields. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
+also works on a class. Here `@dataclass(frozen=True)` supplies
+a decorator that takes the newly defined class and adds common methods.
 
-Read `stop: str` and `minute: int` as field declarations. The generated
-initializer accepts the values in that order. The decorator also adds
-`__eq__`, the dunder method Python calls for `==`. For two `StopTime`
-objects it compares the corresponding fields. Recall
+<figure class="lesson-flow">
+<figcaption>From field declarations to a comparison</figcaption>
+<ol>
+<li><strong>Declare fields</strong><span><code>stop: str</code> comes first, then <code>minute: int</code>.</span></li>
+<li><strong>Create a record</strong><span>The generated <code>__init__</code> accepts a stop name followed by a minute.</span></li>
+<li><strong>Compare records</strong><span>For two <code>StopTime</code> objects, <code>__eq__</code> compares the corresponding fields.</span></li>
+</ol>
+</figure>
+
+Python calls the dunder method `__eq__` for `==`. Recall
 {ref}`Lesson 12’s identity check <l12-distinguish-equal-attributes-from-object-identity>`.
 Can two separate records with matching values pass `==`? What about `is`?
 
@@ -405,21 +415,24 @@ print(arrival.stop, arrival.minute)
 print(arrival == StopTime("Oak", 12))
 ```
 
-The generated `__init__` takes the fields in declaration order. The
-first line of output is `Oak 12`. The second is `True` because the two
-records have the same class and equal field values. Replacing `==` with
-`is` gives `False` because the two calls created separate objects.
+| What you check | Result | Why |
+|---|---|---|
+| Print the two fields | `Oak 12` | The initializer took the values in declaration order. |
+| Compare with `==` | `True` | The two records share a class and have equal field values. |
+| Replace `==` with `is` | `False` | The two calls created separate objects. |
 
-The `frozen=True` option prevents assignment to a field after construction.
-Trying `arrival.minute = 15` raises `FrozenInstanceError`. To represent
-a later arrival, create a new record. If a field holds a list, freezing
-the record still allows changes to the contents of that list.
+**What does `frozen=True` protect?** After construction,
+`arrival.minute = 15` raises `FrozenInstanceError`. To record a later
+arrival, create a new record such as `StopTime("Oak", 15)`. If a field
+contains a list, its contents can still change.
 
-You may also see `from __future__ import annotations` at the start of
-a Python 3.11 file. It postpones evaluation of the type hints. A method
-can mention `list[StopTime]` in a hint even when the file defines
-`StopTime` farther down. A call to `StopTime("Oak", 12)` still requires
-the class to exist when the call runs.
+**What can wait until later?** In a Python 3.11 file beginning with
+`from __future__ import annotations`, Python postpones evaluation of type hints.
+
+- A **hint** such as `list[StopTime]` can mention a class defined
+  farther down the file.
+- A **call** such as `StopTime("Oak", 12)` needs that class to exist
+  when the call runs.
 
 [Python · Data classes](https://docs.python.org/3.11/library/dataclasses.html) · [Postponed annotations](https://docs.python.org/3.11/library/__future__.html)
 
@@ -530,21 +543,29 @@ comparison from {ref}`Lesson 15’s measurement example <l15-comparing-a-measure
 
 ### Diagnose a dependency conflict
 
-Suppose a teammate gets `KeyError: 'start_ms'` before any arithmetic
-runs. Inspect the record at the call site. A record with keys `"start"`
-and `"finish"` describes a different interface. Compare the versions
-of the files that produce and consume it. If they belong to different
-revisions, use the matching versions and rerun the same input. If both
-formats must remain supported, document how to identify each format
-and translate it in one place. Guessing a missing start time of zero
-would silently report `4.00 s` for the second lap.
+**The record arrives, then `KeyError: 'start_ms'` stops the calculation.**
+A record with `"start"` and `"finish"` follows a different interface.
 
-A missing import occurs earlier. For example, if the terminal can import
-pytest but the VS Code test runner cannot, run
-`python -c "import sys; print(sys.executable)"` in the terminal.
-Compare the printed interpreter path with the one selected in VS Code.
-After selecting the intended environment, open a new terminal there
-and run `python -m pytest --version` to check the dependency.
+<figure class="lesson-flow">
+<figcaption>Find where the record changed</figcaption>
+<ol>
+<li><strong>Inspect the caller</strong><span>Which keys arrived at the point of the failed lookup?</span></li>
+<li><strong>Compare revisions</strong><span>Check the files that produced and consumed the record.</span></li>
+<li><strong>Retest the same lap</strong><span>Use matching versions and check the same input again.</span></li>
+</ol>
+</figure>
+
+If both formats must work, document how to recognize each and
+translate in one place. Guessing a missing start time of zero would
+silently report `4.00 s` for the second lap.
+
+**The import fails before any record arrives.** If the terminal can
+import pytest and the VS Code test runner cannot, check the interpreter.
+
+1. Run `python -c "import sys; print(sys.executable)"` in the terminal.
+2. Compare the printed path with the interpreter selected in VS Code.
+3. Select the intended environment, open a new terminal there and
+   run `python -m pytest --version`.
 
 <p class="l01-practice"><strong>Try P18.2</strong> · In <code>practice/lesson18.md</code>, adapt the caller, document its contract and rerun the test from P18.1.</p>
 
@@ -552,16 +573,20 @@ and run `python -m pytest --version` to check the dependency.
 
 ### Reset state at the start of each group
 
-A music building keeps a list of instrument names for each room. Two
-oboes in one room count as one kind of instrument. An oboe in another
-room counts toward that room’s total too. A set removes duplicate names,
-but where you create it determines which rooms share the count.
+A music building keeps a list of instrument names for each room.
+Two oboes in one room count as one kind of instrument. An oboe in a
+second room counts toward that room’s total too. **Where should you
+create the set that removes duplicates?**
 
-In {ref}`Lesson 14’s nested loops <l14-count-the-total-work-across-nested-loops>`, the
-outer loop chose a route and the inner loop visited its rides. Here
-the outer loop chooses a room and the inner loop visits its instruments.
-An empty room still gets an outer pass. Which steps should run even
-when there are no instruments to visit?
+Compare {ref}`Lesson 14’s nested loops <l14-count-the-total-work-across-nested-loops>`
+with this report.
+
+| Loop | Trip planner | Music building |
+|---|---|---|
+| Outer | Choose a route. | Choose a room, even an empty one. |
+| Inner | Visit the rides on this route. | Visit the instruments in this room. |
+
+Which steps should run even when there are no instruments to visit?
 
 :::{admonition} Browser experiment C · Compare a shared set with a set per room
 :class: experiment
@@ -730,3 +755,67 @@ both the failing test and the full set. Inspect the diff for unrelated edits.
 [Lesson 19](lesson19.md) covers the assessment scope and logistics.
 **PA2 excludes pandas.** The 90 minutes include committing, pushing
 and verifying the submitted version. PEX2 opens after PA2.
+
+(l18-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-18">
+<summary><strong>Can a docstring tell you when its example is wrong?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+A teammate reviewing lap times needs to know whether a helper returns
+whole seconds or fractional seconds. Give the reader an example that
+would distinguish those two contracts.
+
+Python’s `doctest` module can run examples inside a **docstring**.
+In the string below, `>>>` marks the expression to try. The next
+line is the expected display. `run_docstring_examples` checks just
+the named function. `globals()` supplies the names in this session
+so the example can call `seconds`. `verbose=True` shows the comparison.
+
+```{code-cell} python
+import doctest
+
+def seconds(ms):
+    """Convert a lap time from milliseconds to seconds.
+
+    >>> seconds(2750)
+    2.75
+    """
+    return ms / 1000
+
+doctest.run_docstring_examples(
+    seconds, globals(), name="seconds", verbose=True
+)
+```
+
+Expected output
+
+```text
+Finding tests in seconds
+Trying:
+    seconds(2750)
+Expecting:
+    2.75
+ok
+```
+
+The final `ok` means the example agrees with the implementation.
+A code review must still check the stated units and the requirement.
+Use short, repeatable examples here. Keep a larger collection of
+boundary cases in your test suite.
+
+**Try it.** Change only the division operator from `/` to `//`. What difference will the reviewer see?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The check expects `2.75` and gets `2`. Floor division discarded
+the fractional part. Choosing 2,750 ms lets the reviewer see lost
+time. At 3,000 ms the numerical values would agree even though the
+display would change from `3.0` to `3`. Doctest compares text too.
+
+</details>
+
+[Python · Testing examples with doctest](https://docs.python.org/3.11/library/doctest.html#doctest.run_docstring_examples)
+
+</details>

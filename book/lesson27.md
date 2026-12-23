@@ -44,6 +44,11 @@ kernelspec:
 input and checks what happened. Write the expected answer before you
 call the function. Then compare the result with that answer.
 
+In these examples, `labels` and `values` are two lists. The sets
+`observed` and `allowed` describe the categories you saw and the ones
+the data rules permit. Use `import pytest` for exception tests and
+`import pandas as pd` for comparing tables.
+
 | Expression | How to read it |
 |---|---|
 | `assert actual == expected` | For two numbers or lists, continue if they match. Otherwise raise `AssertionError`. |
@@ -97,32 +102,35 @@ of input determines which defects you can see.
 (setup-27)=
 ## Check pytest
 
-Open the HW6 folder in VS Code. Use the same course environment you
-used for pandas. Keep the practice file `practice/lesson27.py` separate
-from the graded file `lesson27.py` in the HW6 root.
+Open HW6 in VS Code with the same environment you used for pandas.
 
-Run `python -m pytest --version` in the HW6 terminal. If pytest is missing
-from this environment, run `python -m pip install pytest==8.4.2` before
-running `test_lesson27.py`.
+1. **Check the terminal.** Run `python -m pytest --version` in HW6.
+2. **If pytest is missing**, run `python -m pip install pytest==8.4.2` before running `test_lesson27.py`.
+3. **Check the path.** Use `practice/lesson27.py` for practice and `lesson27.py` in the HW6 root for graded work.
 
-For a reminder about discovering a test, reading a failed assertion and
-protecting a repair, revisit {ref}`Lesson 15 <l15-review-tests>`.
+For test discovery, failed assertions and regression tests, revisit
+{ref}`Lesson 15 <l15-review-tests>`.
 
-**In class**, review a proposed report, test the terminal display,
-then {ref}`trace a missing inspection <l27-follow-an-identifier-through-the-pipeline>`.
-For all three, make a prediction from the source records and find
-the first place the program disagrees. Then
+**In class**, review a proposed report, test a terminal display and
+{ref}`trace a missing inspection <l27-follow-an-identifier-through-the-pipeline>`.
+Predict each result from the records and locate the first disagreement.
+Use the intervening examples to choose or debug a test. Then
 {ref}`apply those checks to the travel desk in VS Code <l27-practice>`.
-Use the intervening examples when you need to choose or debug a test.
 
 (l27-review-supplied-code)=
 ## Judge a proposed solution before you trust it
 
-A passing test establishes only the behavior it checks on the inputs
-it uses. For a proposed solution from a colleague or an AI assistant,
-first find a case where the stated requirement and a plausible mistake
-predict different results. One counterexample is enough to reject the
-proposal. You can do this review on paper.
+A passing test establishes only what it checks on the inputs it uses.
+Try this review on paper for a proposal from a colleague or an AI assistant.
+
+<figure class="lesson-flow">
+<figcaption>Can one example disprove the claim?</figcaption>
+<ol>
+<li><strong>Choose an input</strong><span>Find a case where a plausible mistake changes the answer.</span></li>
+<li><strong>Predict by hand</strong><span>Use the requirement to write the expected result.</span></li>
+<li><strong>Compare</strong><span>A single valid counterexample is enough to reject the proposal.</span></li>
+</ol>
+</figure>
 
 In a simulated Air Force airlift exercise, cadets are packing sensor
 kits for a field team. Each parcel holds one kit. A **lot** is a group
@@ -144,18 +152,18 @@ to the correct lot.
 
 ### Predict from the requirement
 
-With B holding one inspected kit that passed and A holding four,
-only A can fill the request for three. Write the expected rows before
-reading the code. A goes first and takes its four passes with it.
-B still owns one. Think of each row as a card with a code on the front
-and a count on the back. Moving the whole card protects that pair.
+**Write the expected rows first.** Only A can supply three kits.
+Think of each row as a card with the lot on the front and the count
+on the back. When A moves ahead of B, its four passes move with it.
+B keeps its one pass.
 
-Read `sorted(rows["lot"])` as “take the lot column and return a new
-ordered list.” The resulting list no longer has the original index.
-Here `pd.DataFrame` builds a new row from the values at position zero in
-each list, then from position one. The call `to_dict("records")`
-returns a list of row dictionaries in display order, omitting the index.
-Predict the dictionary in position zero.
+| Read the proposal | What happens to the row? |
+|---|---|
+| `sorted(rows["lot"])` | Produces an ordered list of codes. The original index is gone. |
+| `pd.DataFrame(...)` | Pairs the two items at position 0, then the two at position 1. |
+| `.to_dict("records")` | Returns the rows as dictionaries in display order, omitting the index. |
+
+**Predict** the dictionary at position zero.
 
 ```{code-cell} python
 import pandas as pd
@@ -207,16 +215,12 @@ second row. Track A across the three tables.
 
 ### Separate a defect from a weak test
 
-**Verdict · Reject this implementation.** The code sorts the measurements
-independently of the lot codes. The total is 5 in either order. The
-check measures the total correctly, yet it cannot establish which lot
-owns each count. Two rows are enough to disprove the claim. A one-row
-table could never reveal this swap.
+**Verdict · Reject this implementation.** Two rows disprove the claim.
+A one-row table could never reveal a swap.
 
-Change only `[1, 4]` to `[4, 1]` in the source. Now A really has one
-pass, so both the total and the displayed pairs are correct by chance.
-If this had been the only example, the evidence would be insufficient
-to accept the function.
+- **Code defect.** Sorting each column independently separates a count from its lot.
+- **Weak test.** The total is 5 in either order, so the check passes even with the wrong pairs.
+- **Accidental success.** Change only `[1, 4]` to `[4, 1]` in the source. Now A really has one pass. The displayed pairs happen to be correct, so this input alone would miss the defect.
 
 | Evidence | Judgment | Next move |
 |---|---|---|
@@ -254,18 +258,24 @@ Expected output
 [1, 0] [4, 1]
 ```
 
-Row 1 moved to the front with A's count of four. The expected pairs came from the requirement, independently of
-the sorting code. To check the test itself, replace the body of
-`lot_report` with the three lines from `proposed_report`. The first
-assertion should now fail. Restore the repair and rerun the test.
+**Read the output.** Row 1 moved to the front with A’s four passes.
+The expected pairs came from the requirement, independently of the sort.
 
-**Why accept this repair for the stated inputs?** Sorting reorders
-complete rows by the unique lot code. Every input row contributes
-exactly one unchanged pair. The method returns a new table, and the
-function never writes to its argument. This reasoning explains why
-the repair should work beyond the specific test. A useful review states
-both the evidence and its limit. For example, this review says nothing
-about how to reconcile two entries for the same lot.
+<figure class="lesson-flow">
+<figcaption>Can the test detect the original defect?</figcaption>
+<ol>
+<li><strong>Reintroduce it</strong><span>Replace the body of <code>lot_report</code> with the three lines from <code>proposed_report</code>.</span></li>
+<li><strong>Run the test</strong><span>The first assertion should fail on the lot and count pairs.</span></li>
+<li><strong>Restore the repair</strong><span>Rerun the same test. Both assertions should pass.</span></li>
+</ol>
+</figure>
+
+**Why accept the repair?** Sorting whole rows by the unique lot code
+preserves every pair exactly once. The method returns a new table
+and the function never writes to its argument.
+
+**Limit of this review.** The contract assumes one row per lot.
+How to reconcile two entries for one lot remains open.
 
 ## The bars change, but the title stays behind
 
@@ -317,26 +327,26 @@ West 1 False
 East 2 True
 ```
 
-The middle line catches the stale title. The expression `title == selected`
-compares `"East"` with `"West"`. Looking only at the restored East view
-would miss the failure.
+<figure class="lesson-flow">
+<figcaption>Where does the display first disagree with the request?</figcaption>
+<ol>
+<li><strong>East · 2 bars</strong><span>E1 and E2 total 11 seats. The title says East.</span></li>
+<li><strong>West · 1 bar</strong><span>W1 has 6 seats. The title still says East, so <code>title == selected</code> is false.</span></li>
+<li><strong>East again · 2 bars</strong><span>The title matches again. A check of just this visit misses the defect.</span></li>
+</ol>
+</figure>
 
-Try changing `"W1"` to `"E1"`. The output stays the same. The gate
-count is still one and the code never reads the gate name. Even if
-you fix the title to say West, the wrong gate can remain on screen.
-An independent prediction for West must include both the heading
-and the expected list of gate names.
+**Try a different defect.** Replace `"W1"` with `"E1"`. The output stays
+the same because the loop counts gates without checking their names.
+Even with a repaired title, West could still show the wrong gate.
 
-**Count the disagreements.** For East, the two gates have 4 and 7
-seats, so expect 2 bars totaling 11. For West, expect 1 bar totaling
-6. Record three observations in the order East, West, East. Keep
-the hand predictions in `expected` and the display readings in
-`observed`. The row labels distinguish the two visits to East.
+**Count the disagreements.**
 
-For two tables with the same labels in the same order, `!=` compares
-each pair of cells. The result is a table of Booleans. Summing down
-each column counts how many observations disagree with the prediction.
-Predict which column has a nonzero count.
+1. Record your hand predictions in `expected` and the readings in `observed`. Label the two East visits separately.
+2. Compare the tables with `!=`. With matching labels in the same order, each pair of cells gives one Boolean.
+3. Sum each column to count the disagreements. Which column should have a nonzero count?
+
+A complete check of West also needs the expected gate name.
 
 ```{code-cell} python
 import pandas as pd
@@ -479,16 +489,15 @@ Compare these candidate inputs before writing the assertion.
 | pass, pending | 1 | 1/1 | 1/2 | Yes |
 | pending, pending | 0 | `None` | 0/2 | Yes |
 
-The second row has the wrong denominator, yet both calculations produce
-zero. Including a pass and a pending inspection makes the fractions
-differ. An all-pending input checks a separate rule. The absence of a
-completed inspection must produce `None`, even though the pass count is zero.
+**Which test exposes which mistake?** In row two, both fractions
+equal zero even with the wrong divisor. A pass paired with a pending
+inspection exposes the divisor error. Two pending parcels test the
+separate rule for `None`.
 
-Read the Boolean mask in two ways. When you **count**, `.sum()` adds
-one for each `True` and zero for each `False`. When you **decide**
-whether division is safe, `.any()` asks if there is at least one `True`.
-Python checks the condition in `a if condition else b` first and
-evaluates only the selected expression.
+Read the Boolean mask in two ways.
+
+- **Count completed inspections.** `.sum()` adds one for each `True` and zero for each `False`.
+- **Decide whether division is safe.** `.any()` checks for at least one `True`. In `a if condition else b`, Python checks the condition first and evaluates only the chosen expression.
 
 :::{admonition} Browser experiment A · Vary the number of completed inspections
 :class: experiment
@@ -515,18 +524,18 @@ all rows 2 completed 2
 fraction 0.5
 ```
 
-The first run uses the states of parcels 4 and 8. One of the two
-completed inspections passed. Line 4 uses `.isin` to mark each completed
-inspection. With `"fail"` changed to `"pending"`, the mask becomes
-`[True, False]`. Line 5 counts one pass, and line 6
-reports two rows but only one completed inspection. The fraction is 1.0.
+Line 4 marks completed inspections with `.isin`. Line 5 counts passes.
+Follow parcels 4 and 8 as you edit line 3. Line 6 always counts two rows.
 
-Python evaluates the condition on line 7 first. With two pending parcels,
-`completed.any()` is false. Python selects `None` and skips the division.
-A display can then distinguish “no results yet” from “every inspection
-failed.”
+| States | Completed mask | Line 7 |
+|---|---|---|
+| pass, fail | `[True, True]` | 1/2 gives `0.5`. |
+| pass, pending | `[True, False]` | 1/1 gives `1.0`. |
+| pending, pending | `[False, False]` | `completed.any()` is false. Python selects `None` and skips division. |
 
-Try step 4 with `["pass", "pending"]` on line 3. Replace the final
+A display can now distinguish “no results yet” from “every inspection failed.”
+
+**Try step 4** with `["pass", "pending"]` on line 3. Replace the final
 line with these two lines.
 
 ```python
@@ -565,16 +574,12 @@ Expected output
 Reading retained
 ```
 
-Line 2 checks whether the **list** has any elements. The list `[5, 0]`
-has two. Its last value is zero, which is a valid result. Line 5 compares
-that value with a prediction made independently of the function.
+Line 2 tests whether the **list** contains any readings. `[5, 0]`
+has two. Line 5 checks the last reading against an independent prediction.
 
-To introduce the defect, replace `if values` on line 2 with
-`if values and values[-1]`. The new condition treats a final zero as
-false. Line 5 raises `AssertionError`, and the last print never runs.
-Restore the correct condition. Add `assert take_last([]) is None`
-to the test. The empty list makes the condition false, so Python
-returns `None` without trying to access a missing last item.
+1. **Break the rule.** Replace `if values` with `if values and values[-1]`. A final zero now makes the condition false. Line 5 raises `AssertionError` before the print.
+2. **Restore the list check.** Confirm that the final zero survives.
+3. **Check the empty case.** Add `assert take_last([]) is None` to the test. An empty list makes the condition false, so Python returns `None` without accessing a missing item.
 
 ### Move a browser check into pytest
 
@@ -587,18 +592,16 @@ by its file and function names.
 python -m pytest -q test_readings.py::test_zero_is_a_reading
 ```
 
-The double colon selects one test in the file. If a starter test
-calls `pytest.skip(...)`, pytest stops that test and marks it
-skipped. Replace the skip call with the test you want to run.
-An assertion written below an unconditional skip never runs.
+The double colon selects one test in the file. Read the summary before
+deciding whether the test provides evidence.
 
-The restored function gives a summary of `1 passed`. If you see
-`1 skipped`, the test has supplied no evidence about the function.
-To see pytest's failure report, repeat
-the change to `if values and values[-1]`. Pytest now shows that the
-function returned `None` where the test expected `0`. Restore the list
-check and rerun the test. Run the rest of the suite as well to check
-that the empty list still gives `None`.
+| Summary | What happened | Next move |
+|---|---|---|
+| `1 passed` | The restored function kept the zero. | Try the defective condition `if values and values[-1]`. |
+| `1 failed` | With that defect, the function returned `None` where the test expected `0`. | Restore the list check and rerun. |
+| `1 skipped` | `pytest.skip(...)` stopped the test. An assertion below an unconditional skip never ran. | Replace the skip call with your test. |
+
+Run the rest of the suite too. Check that the empty list still gives `None`.
 
 [pytest · Assertions and failure reports](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
 
@@ -632,15 +635,14 @@ which height belongs to which gate reveals the swap.
 
 ### Check the rows behind a total
 
-Use the **original lot report** to check the same problem in a table.
-Lot A had four kits that passed inspection and B had one. The team
-asked for the lots in alphabetical order. A correct test must detect
-both a change in order and a change in which lot owns each count.
+Return to the **original lot report**. The team needs A with four
+passes followed by B with one. A test must catch both a change in
+order and a count attached to the wrong lot.
 
-Read `.iloc[::-1]` in two parts. {ref}`Lesson 17’s position selector <l17-read-row-and-column-selectors-from-left-to-right>`
-`.iloc` reads the row positions. In the slice `[::-1]`, the step
-of `-1` walks through those positions backward. The old row labels
-travel with the rows until `reset_index` replaces them.
+Read `.iloc[::-1]` in two parts.
+
+- `.iloc` selects row positions. Revisit {ref}`Lesson 17’s position selector <l17-read-row-and-column-selectors-from-left-to-right>`.
+- `[::-1]` walks through those positions backward with a step of `-1`. The labels travel with the rows until `reset_index` replaces them.
 
 | Operation | Index labels | Lot order | Counts |
 |---|---|---|---|
@@ -692,21 +694,21 @@ expected table and the actual table, both can contain the same mistake.
 
 ### Inspect a failure field by field
 
-In the Python shell, try `help(pd.testing.assert_frame_equal)` after
-`import pandas as pd`. Find `check_dtype`, `check_like` and `check_exact`.
-`check_dtype` controls whether column types must match. `check_like=True`
-permits a different row or column order as long as each label stays with
-its data. `check_exact` controls exact numeric comparison. Choose settings
-from the result the caller needs. If a report promises ranked rows, a test
-must check that order.
+In the Python shell, run `import pandas as pd` and try
+`help(pd.testing.assert_frame_equal)`. Match the settings to the
+caller’s requirements.
 
-`assert` needs one truth value. With matching labels, comparing two
-DataFrames with `==` produces a table of answers, one per cell. Asking
-Python to treat that table as one decision raises an error.
-`actual.equals(expected)` gives one Boolean. To locate a mismatch,
-call `pd.testing.assert_frame_equal` directly. It raises an assertion
-error on a mismatch and returns `None` on success, so putting `assert`
-in front of it would fail even on matching frames.
+| Setting | What to check |
+|---|---|
+| `check_dtype` | Must each column have the expected type? |
+| `check_like=True` | Allows a different row or column order if labels stay with their data. Keep order checks for a ranked report. |
+| `check_exact` | Must numeric values match exactly? |
+
+**Choose the kind of answer you need.**
+
+- **One answer per cell.** With matching labels, `actual == expected` produces a table. Using that table as one decision in `assert` raises an error.
+- **One Boolean.** `actual.equals(expected)` gives a single result for the whole table.
+- **A failure report.** Call `pd.testing.assert_frame_equal` directly. It raises `AssertionError` on a mismatch and returns `None` on success. A leading `assert` would reject that successful return.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -752,17 +754,18 @@ DataFrame.iloc[:, 0] (column name="lot") values are different (100.0 %)
 [right]: [A, B]
 ```
 
-Read `left` as the first argument, `actual`, and `right` as the second,
-`expected`. Both rows differ in the `lot` column. At index 0 the
-report lists B where the expected frame lists A. A matching row index
-alone would miss this error.
+**Read the mismatch.** `left` means `actual`, the first argument.
+`right` means `expected`. Both `lot` values differ. The labels match,
+yet index 0 holds B where the report requires A.
 
-Now use `actual = expected.copy()` and set `actual["passed"] = [4.0, 1.0]`.
-The values are equal but the new count column contains floats.
-`actual.equals(expected)` gives `False`. The table check above succeeds
-because it allows different column types. Removing `check_dtype=False`
-restores the type check and exposes the difference. Keep the default
-when the caller requires integer counts.
+**Change just the type.** Set `actual = expected.copy()`, then
+`actual["passed"] = [4.0, 1.0]`. The counts now use floats.
+
+| Check | Result |
+|---|---|
+| `actual.equals(expected)` | `False` because the types differ. |
+| Table check with `check_dtype=False` | Passes because the numeric values match. |
+| Table check with its default type check | Fails. Keep this check when the caller requires integers. |
 
 [pandas · Comparing DataFrames in tests](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.testing.assert_frame_equal.html)
 
@@ -787,31 +790,26 @@ Expected output
 (0, 2)
 ```
 
-The pair on line 6 gives the row count first and the column count
-second. An empty Series is still available under the name `passed`.
+Read the pair on line 6 as **(rows, columns)**. Try these versions
+of line 3 one at a time.
 
-Change line 3 to `empty = pd.DataFrame()`. Line 4 still passes. A frame
-with zero rows and zero columns is also empty. The assertion on line 5
-catches the missing fields before a caller encounters a `KeyError`.
+| Table | Shape | First problem |
+|---|---|---|
+| Original empty report | `(0, 2)` | Both checks pass. `empty["passed"]` gives an empty Series. |
+| `empty = pd.DataFrame()` | `(0, 0)` | Line 4 passes. Line 5 catches the missing columns before a caller gets a `KeyError`. |
+| `empty = pd.DataFrame({"lot": ["A"], "passed": [None]})` | `(1, 2)` | Line 4 fails. Lot A has a row with an unknown count. |
 
-Now try `empty = pd.DataFrame({"lot": ["A"], "passed": [None]})`.
-The shape is `(1, 2)`. Line 4 fails because lot A has a row.
-`empty["passed"].isna()` identifies the missing count. A row with a
-missing count differs from an absent lot and from a lot with zero
-passing kits.
+Use `empty["passed"].isna()` to find the missing count. Keep three
+cases distinct — absent lot, unknown count and zero passes.
 
 ### Decide how close is close enough
 
-The kit count must agree exactly with the inspection log. What about
-the time spent testing each sensor? A scanner records two steps
-lasting 0.1 and 0.2 seconds. A separate timer reports 0.3 seconds
-for the whole test. Predict whether strict equality will work here.
+**Predict the timer comparison.** A scanner records two steps lasting
+0.1 and 0.2 seconds. A separate timer reports 0.3 seconds for the whole
+test. Kit counts must match exactly. Will strict equality work for time?
 
-A decimal like `0.1` repeats when written in binary, much as one third
-repeats in decimal. Python stores a nearby value in a `float`. The
-rounding in a sum can differ slightly from the rounding in the value
-you compare it with. `math.isclose` checks whether the difference lies
-within an allowed tolerance.
+- **Representation.** Just as one third repeats in decimal, `0.1` repeats in binary. A `float` stores a nearby value.
+- **Comparison.** Rounding the sum can differ slightly from rounding the value you compare it with. `math.isclose` checks whether the difference stays within a tolerance.
 
 ```{code-cell} python
 from math import isclose
@@ -827,18 +825,20 @@ False
 True
 ```
 
-Print `repr(0.1 + 0.2)`. The stored result is `0.30000000000000004`.
-The small difference is consistent with binary floating-point rounding.
-Line 4 compares the size of the difference with a tolerance.
+Print `repr(0.1 + 0.2)`. The value `0.30000000000000004` shows
+the small effect of binary rounding. Line 4 checks the difference
+against a tolerance.
 
-`isclose(1e-10, 0.0)` returns `False`. The default relative tolerance
-scales with the larger magnitude, so the allowed difference is only
-`1e-19`. With `abs_tol=1e-9`, the call returns `True` because `1e-10`
-is smaller than the allowed absolute difference. Choose that tolerance
-in the units of the measurement, using the instrument’s precision.
+**What changes near zero?**
 
-Use exact comparisons for parcel IDs and kit counts. A missing kit
-would matter even in a shipment of thousands.
+| Call | Allowed difference | Result |
+|---|---|---|
+| `isclose(1e-10, 0.0)` | The default relative tolerance scales with the larger magnitude, giving `1e-19`. | `False` |
+| `isclose(1e-10, 0.0, abs_tol=1e-9)` | The absolute allowance of `1e-9` covers the difference of `1e-10`. | `True` |
+
+Choose the tolerance in measurement units using the instrument’s
+precision. Use exact comparisons for IDs and kit counts. Even one
+missing kit matters in a shipment of thousands.
 
 [Python · `math.isclose`](https://docs.python.org/3.11/library/math.html#math.isclose)
 
@@ -920,15 +920,14 @@ one pass out of two. The extra print with `how="left"` shows both rows.
 1   8  fail   NaN
 ```
 
-The missing `owner` for parcel 8 appears as `NaN`. The team can flag
-that missing name while retaining the failed inspection.
+The `NaN` in `owner` lets the team flag the missing name while
+retaining the failed inspection.
 
-Try changing `"pending"` in the **input** to `"unknown"`. The filter on
-line 5 now counts parcel 9 as completed. Experiment A used an explicit
-set of completed states. To implement that rule, select rows with
-`d["state"].isin(["pass", "fail"])`. The selection now contains only
-IDs 4 and 8. Flag `"unknown"` separately for investigation. A test of the
-selected IDs would catch the extra row even if a later join dropped it.
+**Test the filter separately.**
+
+1. Change `"pending"` to `"unknown"` in the input. Line 5 now counts parcel 9 as completed.
+2. Use experiment A’s rule, `d["state"].isin(["pass", "fail"])`. Only IDs 4 and 8 qualify. Flag `"unknown"` separately.
+3. Check the IDs immediately after selection. A later join could hide an extra row.
 
 (l27-repair)=
 ### Repair the first incorrect result
@@ -941,22 +940,19 @@ violates its contract, then replay the original input.
 (l27-protect-the-repair)=
 ### Protect the repair
 
-A join can lose a parcel even if the filter is correct. In
-{ref}`Lesson 21’s join comparison <l21-four-joins-on-the-same-inputs>`, an inner join kept only
-matching keys. A left join kept every left record. Either can still
-repeat a record if it matches two rows on the right.
+In {ref}`Lesson 21’s join comparison <l21-four-joins-on-the-same-inputs>`,
+an inner join kept matching keys and a left join retained every left
+record. Both can duplicate a parcel if two inspectors match it.
 
-The parcel report may allow a missing inspector, but assigning two inspectors to
-one parcel would duplicate the observation. Use a small function with a
-clear policy. When the keys violate the declared relationship,
-pandas raises `MergeError`. The name `pd.errors.MergeError` identifies
-that exception class inside the pandas `errors` module. In a scratch
-file called `test_inspectors.py`, try the following example.
+| Inspector roster | Required result | Evidence of success |
+|---|---|---|
+| No name for parcel 8 | Retain the failed inspection. | Inspect the returned table for ID 8 and its missing owner. |
+| Two names for parcel 4 | Reject the ambiguous match. | Expect `pd.errors.MergeError`. Returning a table would fail this test. |
 
-The tests expect two kinds of success. In the first, the function
-returns a table you can inspect. In the second, `with pytest.raises(...)`
-asks pytest to watch the indented call for a specific exception.
-Returning a table from that call would fail the test.
+**Try both cases** in a scratch file named `test_inspectors.py`.
+`pd.errors.MergeError` names the exception in the pandas `errors`
+module. `with pytest.raises(...)` watches the indented call for that
+specific exception.
 
 ```python
 import pandas as pd
@@ -1048,17 +1044,14 @@ False
 | 8 | Depot | False | Row omitted | Review |
 | 9 | East | True | East | East |
 
-The first print gives `False`. The call `set(dest)` collects the
-distinct destinations, including `"Depot"`, which is absent from `allowed`.
-That single Boolean cannot tell you which row failed. The next two
-prints use the same mask. Selection drops ID 8. Replacement keeps
-the ID and changes only its destination in the returned Series.
-The original `dest` still contains `"Depot"`.
+- **Flag the load.** `set(dest)` includes `"Depot"`, so the subset check returns `False`. One Boolean cannot identify the row.
+- **Filter the load.** Selection drops ID 8.
+- **Keep every ID.** Replacement uses the same mask, changing only ID 8’s destination in the result. The original `dest` still contains `"Depot"`.
 
-Change `"Depot"` to `"East"`. The subset check now gives `True`,
-even though no parcel goes west. Both printed dictionaries contain all three
-IDs. An empty set is also a subset of `allowed`, so a requirement
-for at least one parcel needs its own check.
+**Try** changing `"Depot"` to `"East"`. Both dictionaries keep all three
+IDs. The subset check passes even without a westbound parcel.
+An empty set would pass too, so check separately for at least one parcel
+if the requirement calls for it.
 
 [pandas · Conditional replacement with Series.where](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
 
@@ -1127,15 +1120,11 @@ id,state,owner
 8,fail,
 ```
 
-After each list of IDs, the next three lines show the saved CSV.
-Both passes print `[4, 8]`. Check the header and both outcomes too.
-The comma after `fail` leaves the owner field empty. With `how="inner"`,
-both passes print `[4]`. A repeatable result can still be wrong.
+After each list of IDs, read the three CSV lines. Check the header and
+both outcomes. The comma after `fail` leaves the owner field empty.
 
-Restore `how="left"`. To reproduce a growing report, add
-`mode="a" if run == 2 else "w", header=(run == 1)` to `to_csv`.
-The first pass starts a new file. The second appends both records to it.
-Look at the IDs read from disk, even if `report` still has two rows.
+1. **Lose a record.** Change to `how="inner"`. Both passes print `[4]`. A repeatable result can still be wrong.
+2. **Grow the file.** Restore `how="left"`. Add `mode="a" if run == 2 else "w", header=(run == 1)` to `to_csv`. The first pass starts a new file, then the second appends both records. Compare the saved IDs with the two rows in `report`.
 
 | First run | Second run | Diagnosis |
 |---|---|---|
@@ -1167,18 +1156,24 @@ correct. Flag that ID and compare it with the scale record.
 (l27-practice)=
 ## Apply the review to a flight display
 
-Switch from the airlift exercise to the **HW6 travel desk**. An hour
-now labels each bar. The scheduled count determines which hours qualify.
-The affected count determines each bar’s height. Which facts could a
-correct total still hide?
+Switch to the **HW6 travel desk**. Which facts could a correct total
+still hide?
 
-Read the requirement in `practice/lesson27.md`. Treat the
-existing function as a proposal. Keep it unchanged until you can show
-how its behavior compares with an independent prediction. Work in
-`practice/lesson27.py` for the next three steps.
+<figure class="lesson-flow">
+<figcaption>Read one bar from the report</figcaption>
+<ol>
+<li><strong>Hour</strong><span>The hour labels the bar.</span></li>
+<li><strong>Scheduled events</strong><span>The count determines whether that hour qualifies.</span></li>
+<li><strong>Affected events</strong><span>The count sets the bar’s height.</span></li>
+</ol>
+</figure>
+
+Read the requirement in `practice/lesson27.md`. Work in
+`practice/lesson27.py`. Leave the proposed function unchanged
+until you can compare its behavior with an independent prediction.
 
 **Choose an input.** Revisit {ref}`the six-seat boundary <l27-boundary>`.
-Find the case that will separate two plausible readings of the flight
+Find the case that separates two plausible readings of the flight
 requirement. Predict the hour labels you expect to keep.
 
 <p class="l01-practice"><strong>Try P27.1</strong> · In <code>practice/lesson27.md</code>, build a boundary case that can distinguish two filters.</p>
@@ -1198,37 +1193,43 @@ and explain how your example exposes the difference.
 
 <p class="l01-practice"><strong>Try P27.3</strong> · In <code>practice/lesson27.md</code>, reproduce the filter defect, repair it and rerun the case.</p>
 
-Before leaving practice, give a short verdict. Identify the rule, one
-input that distinguishes it from a plausible mistake, the observed result
-and one question your test still leaves open. Replay the original case
-after the repair. Use the same reasoning when you inspect the homework
-ticket, which has a different defect.
+**Give a short verdict** before leaving practice. State the rule, an
+input that exposes a plausible mistake, the observed result and one
+question still open. Replay the case after the repair. The homework
+ticket has a different defect, so use the same reasoning on fresh data.
 
-**When can the same total be correct?** Start with every hour at
-one airport and a minimum of one event. A user switches from all
-events to arrivals alone and the number of affected events stays at
-three. That can be correct if all three affected events were arrivals.
-If even one of those three was a departure, the total must fall.
-Use a case in which you know which affected events should disappear.
-This principle also applies when the user changes the minimum number
-of scheduled events per hour.
+**Can the affected total stay at three?** Start with all hours at one
+airport and a minimum of one scheduled event. Switch from all events
+to arrivals alone.
+
+| Original three affected events | Expected total after the switch |
+|---|---|
+| All three were arrivals. | Still three. |
+| At least one was a departure. | Fewer than three. |
+
+Choose data where you know exactly which events should disappear.
+Apply the same principle when the user changes the minimum number of
+scheduled events per hour.
+
+## Troubleshooting
+
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| Pytest reports a skip. | The test may still have its starter marker. | Run `python -m pytest -rs test_lesson27.py` from the HW6 root and read the skip reason. |
+| The count is right, but the wrong hour appears. | Two different selections can have the same size. | Compare the expected and actual IDs before grouping. Then check the plotted hour labels. |
+| A test passes on both versions. | The chosen input may give the same answer under both rules. | Work through a boundary value by hand. Predict where the two results should first differ. |
+| The terminal and notebook disagree. | The kernel may still hold an earlier version of the function. | Save the module, restart the kernel and run all cells with the same input. |
 
 ## Assignments and submission
 
-Open `lesson27.md` in the HW6 root. The maintenance ticket starts
-with a supplied function, so you can work on it even if your Lesson 26
-interface is unfinished. The input already reflects the direction choice.
-The problem appears when the user changes the minimum and some bars
-disappear without a change to the affected total.
+**HW6 maintenance ticket** · Open `lesson27.md` at the repository root.
+The supplied function works independently of your Lesson 26 interface.
+Changing the minimum can remove bars while the affected total stays
+the same. Use the ticket to decide when that behavior is wrong.
 
-1. **Reproduce the problem.** In `test_lesson27.py`, replace the skip
-   with your own test. Run it before editing `lesson27.py`. Check the
-   first failing assertion against a hand calculation.
-2. **Repair and retest.** Trace the supplied function on that input.
-   Make the correction, then run the same test again. Check the original
-   request as well as the changed one.
-3. **Check the panel.** Compare the totals and the plotted data separately
-   against the selected rows. Read the ticket for the required return value.
+1. Replace the skip in `test_lesson27.py` with your test. Run it **before** editing `lesson27.py`. Compare the failure with your hand calculation.
+2. Trace the supplied function, make the repair and rerun the same test.
+3. Check both the original and changed requests. Compare the returned totals and plotted data separately with the selected rows.
 
 | Work in HW6 | Files | Check from the repository root |
 |---|---|---|
@@ -1246,4 +1247,77 @@ the suggestion with a specific input.
 **Submit HW6 before class at Lesson 28.** Save, commit and push
 `lesson23.py` through `lesson27.py`, `test_lesson27.py` and
 `DOCUMENTATION.md`. Verify the files in your assigned GitHub repository.
-Keep the HW6 folder for the [ungraded studio and PA3 review](lesson28.ipynb).
+
+**Next lesson** · [Data programming studio and PA3 review](lesson28.ipynb) uses your local HW6 folder.
+Keep the clone for ungraded practice.
+
+(l27-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-27">
+<summary><strong>How can you test a missing inspection log?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+Four kits in lot A passed inspection. If the log disappears, the
+field team needs to see **Log unavailable**. Reporting zero would
+claim the team knows how many kits passed.
+
+Use a tiny stand-in for the log. The pytest
+{ref}`fixture <l15-read-a-test-that-requests-a-fixture>` called
+`monkeypatch` can replace one method for the duration of a test.
+`setattr` takes the object, the attribute name and its temporary
+replacement. Pytest restores the original method after the test.
+
+**In VS Code** · Save this as `test_log.py` in a fresh scratch folder.
+Predict what `status()` returns in each test. No file needs to disappear.
+
+```python
+class InspectionLog:
+    def passed(self):
+        return 4
+
+log = InspectionLog()
+
+def status():
+    try:
+        return f"{log.passed()} passed"
+    except FileNotFoundError:
+        return "Log unavailable"
+
+def missing():
+    raise FileNotFoundError("Inspection log")
+
+def test_missing(monkeypatch):
+    monkeypatch.setattr(log, "passed", missing)
+    assert status() == "Log unavailable"
+
+def test_available():
+    assert status() == "4 passed"
+```
+
+Run `python -m pytest -q test_log.py` from that folder. Expect
+**2 passed**.
+
+| Test | What happens at `log.passed()` | Status |
+|---|---|---|
+| `test_missing` | The replacement raises `FileNotFoundError`. | `Log unavailable` |
+| `test_available` | The original method returns `4`. | `4 passed` |
+
+Pass `missing` itself to `setattr`. Writing `missing()` would raise
+the exception while setting up the test, before `status` could handle it.
+
+**Try it.** Replace the `raise` line in `missing` with `return 0`.
+Leave both assertions unchanged. Which test should fail?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+Only `test_missing` fails. Returning zero makes `status()` produce
+`"0 passed"` because the log supplied a count. The failure shows that
+the test distinguishes a measured zero from unavailable evidence.
+The second test still gets the original method.
+
+</details>
+
+[pytest · Replacing a dependency with monkeypatch](https://docs.pytest.org/en/8.4.x/how-to/monkeypatch.html)
+
+</details>

@@ -85,23 +85,26 @@ input and result without installing pytest in the browser.
 ### Test discovery and selection
 
 In Lesson 12 a failed assertion stopped the pen script. A test runner
-lets you check several behaviors independently. During **collection**,
-pytest looks for files named `test_*.py` or `*_test.py` by default.
-Inside those files, name each test function `test_` followed by the
-behavior you want to protect. Give each function a different name.
-If you reuse a name, the second definition replaces the first during
-import and pytest sees only the second.
+checks several behaviors independently. **Pytest is the caller.**
+It finds the tests during a step called **collection**.
 
-You will see a test function with no call to it at the bottom of the
-file. **Pytest is the caller.** Importing the file defines the test.
-When pytest runs the test, it calls that function and reports whether
-its assertions pass. Running the file directly with Python would
-only define the functions in this example.
+<figure class="lesson-flow">
+<figcaption>How pytest finds and runs tests</figcaption>
+<ol>
+<li><strong>Find the files</strong><span>By default, look for <code>test_*.py</code> or <code>*_test.py</code>.</span></li>
+<li><strong>Collect the tests</strong><span>Import the files. Find test functions whose names start with <code>test_</code>.</span></li>
+<li><strong>Run and report</strong><span>Call each collected test. Report whether its assertions pass.</span></li>
+</ol>
+</figure>
 
-A print shop fits eight labels on each sheet. A job with eight labels
-needs one sheet. A job with nine needs two. Try this pair of files in
-a scratch folder. The sheet calculation has a defect. Predict whether
-the test will catch it.
+**Give each test a distinct name.** Use `test_`
+followed by the behavior you want to protect. If two definitions share
+a name, the second replaces the first during import. Pytest sees only
+the second test.
+
+**Try these files in a scratch folder.** A print shop fits eight labels
+per sheet. Eight labels need one sheet and nine need two. The sheet
+calculation has a defect. Predict whether the test will catch it.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -139,16 +142,15 @@ Run this command **in the scratch folder**.
 python -m pytest -q test_printing.py
 ```
 
-The `-m` option asks the selected Python interpreter to run pytest.
-The `-q` option shortens the report. The dot in the report represents
-a passing test. The summary reads `1 passed` followed by the elapsed
-time. Nine labels really do require two sheets. The calculation gives
-that answer because `9 // 8` is 1 and the function adds one more.
-This test never exercises a job that fills a sheet exactly.
+- **`python -m pytest`** runs pytest with the selected interpreter.
+  The `-q` option shortens the report. A dot marks a passing test.
+  Expect `1 passed` and the elapsed time.
+- **`python test_printing.py`** imports `sheets` and defines the test.
+  Running the file directly leaves the test uncalled.
 
-Running `python test_printing.py` directly imports `sheets` and defines
-the test function. Nothing in that file calls the test. Pytest supplies
-the call and reports whether the assertion succeeded.
+**What did the passing test prove?** Nine labels need two sheets.
+`9 // 8` gives 1 and the function adds one. The test never exercises a
+job that fills a sheet exactly.
 
 | Goal | Command from the folder containing the test file |
 |---|---|
@@ -355,15 +357,16 @@ def sheets(labels):
     return full
 ```
 
-For eight labels, `divmod(8, 8)` returns `(1, 0)`. The zero remainder
-skips the `if` body and the last line returns 1. For nine, `(1, 1)`
-gives a nonzero remainder, so the function returns 2. Rerun the
-full-sheet test, then the entire file. Both tests should pass.
+| Input | `divmod(labels, 8)` | Does the `if` body run? | Sheets |
+|---|---|---|---:|
+| 8 labels | `(1, 0)` | No labels remain. | 1 |
+| 9 labels | `(1, 1)` | Yes. Add a sheet for the remaining label. | 2 |
 
-Use all five cases from experiment A, including the extra job with
-16 labels. Change only the calculation. Watch which checks fail when
-you remove the extra sheet, then select the version that uses the
-remainder.
+1. **Rerun the full-sheet test**, then the entire file. Both tests should pass.
+2. **Compare the calculations below.** Keep all five inputs from
+   experiment A, including 16 labels. Which checks fail when you
+   remove the extra sheet?
+3. **Select the version that uses the remainder.** Check all five results.
 
 <div class="l04-map b2-lab" data-sheets-demo role="group" aria-label="Test three implementations against the same expected sheet counts">
 <div class="l04-controls" hidden>
@@ -489,15 +492,17 @@ def test_sheet_count(labels, expected):
 ```
 
 Each tuple supplies two values in the order named on line 5. For
-example, the row `(9, 2)` leads to a call equivalent to
-`test_sheet_count(9, 2)`. The decorator itself never counts the sheets.
+example, `(9, 2)` leads to `test_sheet_count(9, 2)`. The decorator
+registers the cases. Only the function under test counts sheets.
 
-With `python -m pytest -q test_sheet_cases.py`, the repaired function
-passes all seven cases. Temporarily restore `return labels // 8 + 1`
-in `printing.py`. Pytest reports three failures and four passes.
-The name `test_sheet_count[8-1]` identifies the row with eight labels
-and one expected sheet. A single `for` loop containing `assert` would
-stop at the first failure, hiding the other two. Restore the repair.
+1. **Run** `python -m pytest -q test_sheet_cases.py` with the repaired
+   function. Expect seven passes.
+2. **Temporarily restore** `return labels // 8 + 1` in `printing.py`.
+   Rerun the command. Expect three failures and four passes.
+3. **Read the case name.** `test_sheet_count[8-1]` means eight labels
+   and one expected sheet. A single loop with `assert` would stop at
+   the first failure and hide the other two.
+4. **Restore the repair.**
 
 [pytest · Parametrizing tests](https://docs.pytest.org/en/8.4.x/how-to/parametrize.html)
 
@@ -509,11 +514,10 @@ A **fixture** is a resource pytest provides to a test that asks for it
 by name. In the optional example below, pytest supplies both arguments.
 There is no table of cases to write.
 
-Here `tmp_path` is a directory represented by a Python `Path` object.
-The `/` operator joins it to a filename. Building the path leaves the
-directory empty until `write_text` creates the file. The second fixture,
-`capsys`, captures text the program prints so the test can inspect it.
-Read `captured.out` as the text written to standard output.
+| Fixture | What pytest supplies | What to trace |
+|---|---|---|
+| `tmp_path` | A directory represented by a `Path` object | `/` joins the directory to a filename. Only `write_text` creates the file. |
+| `capsys` | A way to capture printed text | Read `captured.out` as the text written to standard output. |
 
 Save this as `test_notice.py` in the scratch folder and run
 `python -m pytest -q test_notice.py`.
@@ -614,12 +618,14 @@ Expected output
 length must be positive
 ```
 
-The function raises on line 3 before performing the division. Follow
-{ref}`Lesson 7’s exception path <l07-choose-a-handler-and-a-success-path>` to the
-handler on line 8. Only the handler prints. Change the
-argument to `4` and the first `print` produces `0.25` instead. Try `-1`.
-It also raises `ValueError` because `-1 <= 0`. A check for zero alone
-would allow the division and return `-1.0` for an invalid length.
+Follow {ref}`Lesson 7’s exception path <l07-choose-a-handler-and-a-success-path>`.
+Change the argument and watch which `print` runs.
+
+| Argument | Path through the function |
+|---|---|
+| `0` | Line 3 raises before division. The handler on line 8 runs the second `print`. |
+| `4` | The first `print` displays `0.25`. |
+| `-1` | The guard `-1 <= 0` raises `ValueError`. Checking only for zero would return `-1.0` for an invalid length. |
 
 In the scratch folder, copy only the `reciprocal` function into
 `test_length.py` and add this test. Like `with open(...)` in Lesson 3,
@@ -665,16 +671,22 @@ def test_unknown_job_keeps_queue():
     assert queue == [41, 42]
 ```
 
-Run `python -m pytest -q test_queue.py`. The test passes. The exception
-ends the indented block. Pytest recognizes the expected error and Python
-continues at the first line after the block. That is why the assertion
-lines up with `with`. Inside the block, an assertion after `remove`
-would never run when the call raises.
+Run `python -m pytest -q test_queue.py`. The test passes. Trace the
+indentation to see which checks actually run.
 
-Try changing only the expected queue to `[42, 41]`. The exception
-still matches, and the assertion now fails. Restore the original order.
-These two checks protect separate promises. Catching an exception
-does not undo changes a function made before it raised.
+<figure class="lesson-flow">
+<figcaption>Follow the call to <code>queue.remove(99)</code></figcaption>
+<ol>
+<li><strong>Inside <code>with</code></strong><span>The absent job raises <code>ValueError</code>. Execution leaves the indented block.</span></li>
+<li><strong>Check the error</strong><span>Pytest recognizes the expected exception and lets the test continue.</span></li>
+<li><strong>After <code>with</code></strong><span>The assertion checks that jobs 41 and 42 are still in order.</span></li>
+</ol>
+</figure>
+
+An assertion inside the block after `remove` would never run when
+the call raises. **Change only the expected queue to `[42, 41]`.**
+The exception still matches and the assertion now fails. Restore the
+original order. Catching an exception leaves any earlier changes intact.
 
 [pytest · Checking exceptions](https://docs.pytest.org/en/8.4.x/how-to/assert.html#assertions-about-expected-exceptions)
 
@@ -701,18 +713,20 @@ False
 True
 ```
 
-Add `print(repr(distance))` after line 3. The stored value displays as
-`0.30000000000000004`. The difference from `0.3` is small enough for
-`isclose` to accept. The `abs_tol` argument sets an absolute tolerance.
-The function also permits a difference relative to the larger magnitude.
+**Inspect the stored value.** Add `print(repr(distance))` after line 3.
+It displays `0.30000000000000004`. The difference from `0.3` is small
+enough for `isclose` to accept.
 
-Try `distance = 0.30001`. Both checks now fail. For a measurement
-specified to within `0.001` units, try
-`isclose(distance, 0.3, rel_tol=0, abs_tol=0.001)`. Setting `rel_tol` to
-zero makes the allowed error independent of the size of the reading.
-The third check passes because the difference, about `0.00001`, is
-smaller than `0.001`. Choose the tolerance from the measurement rule.
-Use exact equality for counts, identifiers and required text.
+1. **Try `distance = 0.30001`.** Both original checks now fail.
+2. **Use the measurement rule.** If the allowed error is `0.001` units,
+   try `isclose(distance, 0.3, rel_tol=0, abs_tol=0.001)`. The error
+   of about `0.00001` falls within the absolute tolerance, so this
+   third check passes.
+
+`abs_tol` sets the absolute limit. By default, `isclose` also allows
+a difference relative to the larger magnitude. Setting `rel_tol=0`
+keeps the allowance independent of the size of the reading. Keep
+exact equality for counts, identifiers and required text.
 
 [Python · Floating-point comparisons](https://docs.python.org/3.11/library/math.html#math.isclose)
 
@@ -797,13 +811,16 @@ print("A", a.jobs, "B", b.jobs)
 print("same list?", a.jobs is b.jobs)
 ```
 
-Both calls return 1, and A has the expected list, `[41]`. The first
-evidence of a defect is B's list, also `[41]`. The last line reports
-`True`. Two different lists could both contain 41, but the identity
-test establishes that these printers share the same list.
-The list created on line 2 belongs to the class. Each
-instance finds that same list through `self.jobs`. A test that submits
-a job only to A and inspects only A misses the shared queue.
+**Where does the defect first become visible?**
+
+- **Return values and printer A.** Both calls return 1 and A holds
+  `[41]`, as expected. Inspecting only A would miss the defect.
+- **Printer B.** Its list also contains `[41]`.
+- **Identity check.** The last line prints `True`. Two lists can have
+  equal values, so this check establishes that A and B share the same list.
+
+Line 2 creates the list on the class. Both instances find it through
+`self.jobs`.
 
 Replace line 2 with a constructor. Keep the existing `submit` method
 below it. The start of the class should now look like this.
@@ -855,12 +872,14 @@ Both tests pass. Each creates fresh objects, so you can run either test
 first. The second test uses 72 to expose a function that always stores
 41. It also checks the other printer, which never received a submission.
 
-To check the first test, indent `return len(self.jobs)` one more level
-so it runs only when `submit` adds a job. Predict which assertion fails.
-Run `python -m pytest -q test_printer.py`. The duplicate bypasses the
-`if` body. The method reaches the end and returns `None`, so
-`assert waiting == 1` fails even though `printer.jobs` still holds
-`[41]`. Restore the indentation and rerun both tests.
+**Challenge the first test.**
+
+1. Indent `return len(self.jobs)` one more level so it runs only
+   when `submit` adds a job. Predict which assertion fails.
+2. Run `python -m pytest -q test_printer.py`. The duplicate bypasses
+   the `if` body. The method reaches the end and returns `None`, so
+   `assert waiting == 1` fails even though `printer.jobs` still holds `[41]`.
+3. Restore the indentation and rerun both tests.
 
 <p class="l01-practice"><strong>Try P15.3</strong> · In <code>practice/lesson15.md</code>, test a sketch’s return value, remaining history and independence from another sketch.</p>
 
@@ -890,3 +909,66 @@ Run `python -m pytest -q test_printer.py`. The duplicate bypasses the
 **Next lesson** · [Design and refactoring](lesson16.ipynb) starts with
 **Check 4** on material through Lesson 15. Bring the provided Python
 quick reference.
+
+(l15-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-15">
+<summary><strong>How close is close enough for a whole set of readings?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+A range sensor should measure targets at 2, 5 and 8 meters. The
+specification allows **one centimeter of error per reading**.
+A small average error could hide a single bad reading.
+
+Start with the {ref}`single measurement check <l15-comparing-a-measured-value>`.
+Use `zip` to compare each measured distance to the matching target.
+`abs` gives the size of a difference regardless of its sign.
+
+```{code-cell} python
+measured = [2.003, 4.994, 8.008]
+targets = [2.0, 5.0, 8.0]
+for value, target in zip(measured, targets, strict=True):
+    print(abs(value - target) <= 0.01)
+```
+
+Expected output
+
+```text
+True
+True
+True
+```
+
+In a pytest test, `pytest.approx` can compare a **whole sequence**
+in order. Set `abs=0.01` for the limit in meters and `rel=0` so
+the allowance stays the same at each distance. Save this example in
+`test_range.py` in VS Code with the {ref}`lesson’s pytest setup <setup-15>`.
+
+```python
+import pytest
+
+def test_range_sensor():
+    measured = [2.003, 4.994, 8.008]
+    targets = [2.0, 5.0, 8.0]
+    assert measured == pytest.approx(targets, abs=0.01, rel=0)
+```
+
+Run `python -m pytest -q test_range.py` in that folder. Expect
+**1 passed**. All three comparisons belong to one test. Choose the
+tolerance from the measurement rule and keep exact comparisons for
+IDs and counts.
+
+**Try it.** Change `4.994` to `4.980` in both examples. Which comparison and which test fail?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The second comparison becomes `False` because the error is
+0.020 m, twice the limit. Pytest reports **1 failed** and identifies
+the mismatch at index 1. The first and third readings still pass.
+
+</details>
+
+[pytest · Approximate comparisons](https://docs.pytest.org/en/8.4.x/reference/reference.html#pytest.approx)
+
+</details>

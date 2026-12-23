@@ -51,16 +51,17 @@ programming assessment, use only the reference named in its instructions.
 
 ### Install the tools
 
-**Before class**, follow the instructions on pages 1–2 of the setup guide below.
-Create or sign in to your GitHub account. In **Self Service Client**, install Git, Python 3.11.4 and Visual
-Studio Code. Wait for all three installations to finish. If VS Code asks
-for administrator credentials to update, cancel the update and use the
-installed version.
+**Before class**, use pages 1–2 of the setup guide below.
 
-In the VS Code **Extensions** view, install **Python**, **GitHub Pull Requests**
-and **Ruff**. An extension adds features to the editor. The Python
-**interpreter** is the program that executes your code. Installing the
-Python extension alone leaves you without an interpreter.
+1. **GitHub** · Create an account or sign in.
+2. **Self Service Client** · Install Git, Python 3.11.4 and Visual Studio Code.
+   Wait for all three installations to finish. If VS Code asks for administrator
+   credentials to update, cancel the update and use the installed version.
+3. **VS Code → Extensions** · Install **Python**, **GitHub Pull Requests** and **Ruff**.
+
+**Why do both steps mention Python?** The Python **interpreter** runs your code.
+The Python **extension** adds editor features. You need the interpreter
+even when the extension is installed.
 
 **In class**, share your GitHub username privately with your instructor.
 Use that account for the Classroom50 invitation.
@@ -210,13 +211,13 @@ print(minutes * 3)
 <span># Output: 18</span></code></pre></div>
 </div>
 
-The `>>>` characters mark the Python prompt. Leave them out of a script.
-In a terminal, `python report.py` starts a fresh interpreter and runs the
-saved file from the top. To try the runnable examples in this book, open the rocket menu, choose
-**Live Code** and wait for the message **Python interaction ready!**
-The editable cells now have a **run** button. Other code blocks show commands or files
-you can try in VS Code. {ref}`Browser help <browser-live>`
-covers startup and running an example locally.
+- **Python prompt** · `>>>` marks where to type. Leave it out of a script.
+- **Terminal** · `python report.py` starts a fresh interpreter and runs the saved file from the top.
+- **TeachBook** · Open the rocket menu, choose **Live Code** and wait for
+  **Python interaction ready!** Editable cells now have a **run** button.
+  Other code blocks show commands or files to try in VS Code.
+
+See {ref}`Browser help <browser-live>` for startup and running an example locally.
 
 **Run a saved file.** In the simulation below, Auto Save is off. You
 edited a report’s cutoff from 8 to 10. Predict the output, then try
@@ -327,21 +328,16 @@ This same issue can leave a {ref}`notebook result <l01-books>` out of date.
 (l01-reading-a-function-call)=
 ### Reading a function call
 
-A **function** groups instructions under a name and can send a result
-back to the code that called it. In `trip_minutes(6, 3)`, the caller
-supplies the **arguments** `6` and `3`. The function receives them through
-its **parameters** `minutes` and `trips`.
+A **function** groups instructions under a name. It can send a result
+back to the code that called it. Match each piece below to the example.
 
-Read the `def` line as a definition. Python saves the indented body to
-run when you call the function. The **type hints** in `minutes: int`
-and `-> int` describe the expected input and result. A type hint leaves
-a text argument like `"6"` unchanged. Converting that string to a number
-takes an operation such as `int("6")`.
-
-Follow the call on the `duration` line. The `return` statement sends
-the result back to that line. In the last line, the `f` before the
-opening quote tells Python to insert the value of each expression in
-braces into the text. This is an **f-string**.
+| Look for | What it does |
+|---|---|
+| `def trip_minutes` | Defines the function. Python runs the indented body when you call it. |
+| `minutes: int` and `-> int` | **Type hints** describe the expected input and result. A text argument like `"6"` stays text until you convert it with an operation such as `int("6")`. |
+| `trip_minutes(6, 3)` | Passes the **arguments** `6` and `3` to the **parameters** `minutes` and `trips`, in order. |
+| `return` | Sends the result back to the call on the `duration` line. |
+| `f"..."` | Creates an **f-string**. Python inserts the value of each expression in braces into the text. |
 
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:
@@ -351,15 +347,19 @@ duration = trip_minutes(6, 3)
 print(f"Travel time: {duration} min")
 ```
 
-The call returns `18`. Python assigns it to `duration`, so `{duration}`
-contributes `18` to the displayed line `Travel time: 18 min`.
+<figure class="lesson-flow">
+<figcaption>Follow the value back to the caller</figcaption>
+<ol>
+<li><strong>Call</strong><span><code>trip_minutes(6, 3)</code> gives <code>minutes</code> the value 6 and <code>trips</code> the value 3.</span></li>
+<li><strong>Return</strong><span><code>6 * 3</code> gives <code>18</code>. The caller stores that integer in <code>duration</code>.</span></li>
+<li><strong>Display</strong><span><code>{duration}</code> becomes <code>18</code> in <code>Travel time: 18 min</code>.</span></li>
+</ol>
+</figure>
 
-Keep the **function**, the **call** and the **result** separate.
-`trip_minutes` names the function. The parentheses in `trip_minutes(6, 3)`
-tell Python to run it. After that call, `duration` names an integer.
-Check with `print(type(trip_minutes), type(duration))`. The two types
-are `<class 'function'>` and `<class 'int'>`. Even empty parentheses
-after a name ask Python to call whatever that name refers to.
+**Check the types.** Try `print(type(trip_minutes), type(duration))`.
+You get `<class 'function'>` and `<class 'int'>`. The name `trip_minutes`
+refers to the function itself. Parentheses after a name request a call,
+even when the parentheses are empty.
 
 The name `duration` tells the reader what the calculation produces.
 A comment starts with `#` and can explain a choice the numbers alone
@@ -390,17 +390,17 @@ returned = trip_minutes(6, 3)
 print(f"Caller received {shown} and {returned}")
 ```
 
-The first line, `18`, comes from `print` inside `show_minutes`. That
-function reaches the end of its body without a `return` statement, so
-Python assigns `None` to `shown`. The other function sends the integer
-`18` back to its caller. That explains the second line,
-`Caller received None and 18`.
+| Call | What the function displays | What the caller receives |
+|---|---|---|
+| `show_minutes(6, 3)` | `18` from `print` | `shown` gets `None` because the function ends without a `return` statement. |
+| `trip_minutes(6, 3)` | Nothing | `returned` gets the integer `18`. |
 
-Add `print(returned + 5)` at the bottom of the cell to include a five-minute
-stop. You should see `23`. Replacing `returned` with `shown` raises
-`TypeError` because Python cannot add `None` and `5`. A checker that
-calls the function receives the return value, even when the terminal
-already shows the number you expected.
+That explains the second line of output, `Caller received None and 18`.
+A checker that calls the function receives its **return value**.
+
+**Add a five-minute stop.** Try `print(returned + 5)` at the bottom of
+the cell. You should see `23`. Replacing `returned` with `shown` raises
+`TypeError` because Python cannot add `None` and `5`.
 
 ### Running a file versus importing it
 
@@ -597,14 +597,17 @@ to inspect the result in the caller. Restart and take **Step Over** instead.
 | **Step Out** · Shift+F11 | Finish this call and resume in the caller. |
 | **Continue** · F5 | Run to the next breakpoint or the end of the program. |
 
-In the caller, `delay` is 9 and `cutoff` is 8. At the call site, the
-arguments appear in the opposite order. Inside the helper, `delay` is
-therefore 8 and `cutoff` is 9. The comparison `8 > 9` returns `False`.
+**Trace the argument order.** The caller has `delay = 9` and `cutoff = 8`.
+Watch how the first argument becomes the helper’s `delay`.
+
+| Call | Comparison inside the helper | Result |
+|---|---|---|
+| `is_late(cutoff, delay)` | `8 > 9` | `False` |
+| `is_late(delay, cutoff)` | `9 > 8` | `True` |
 
 Change only the call to `is_late(delay, cutoff)` in the runnable example.
-Verify that the label changes to `Late`. Now try a delay of 8 with a cutoff
-of 8. Both versions give the same answer for that input. A passing example
-only tells you about the case you ran.
+Verify that the label changes to `Late`. **Try equal inputs.** At 8 and 8,
+both versions give the same answer. That case cannot reveal a swap.
 
 [VS Code · Debug controls](https://code.visualstudio.com/docs/debugtest/debugging)
 · [Python debugger](https://code.visualstudio.com/docs/python/debugging)
@@ -755,11 +758,12 @@ Your branch is ahead of 'origin/main' by 1 commit.
 nothing to commit, working tree clean
 ```
 
-**Clean** describes your local files and staging area relative to the
-current commit. **Ahead** compares your branch with Git’s last known
-state of the remote branch, `origin/main`. Here one local commit still
-needs to be pushed. On GitHub, check the branch, latest commit ID and
-contents of the file to confirm that your work arrived.
+- **Clean** · The working files and staging area agree with the current commit.
+- **Ahead** · Your branch has a commit missing from Git’s last known state
+  of the remote branch, `origin/main`.
+
+**Still to do here** · Push the local commit. On GitHub, check the branch,
+latest commit ID and file contents to confirm your work arrived.
 
 ### Common Git problems
 

@@ -56,6 +56,37 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+// Sphinx highlights a search in the article and sidebars after page load.
+// Follow the first lesson match without disclosing a prediction answer.
+document.addEventListener("DOMContentLoaded", () => {
+  const article = document.querySelector("article.bd-article");
+  if (!article || !document.querySelector("#searchbox .highlight-link") ||
+      location.hash || new URLSearchParams(location.search).has("slide")) return;
+
+  function revealMatch() {
+    for (const hit of article.querySelectorAll("span.highlighted")) {
+      if (hit.closest(".beyond-answer, .tag_thebe-remove-input-init, [hidden], [aria-hidden=true]")) continue;
+      const panel = hit.closest("details");
+      if (panel) panel.open = true;
+      if (!hit.getClientRects().length) continue;
+      hit.scrollIntoView({block: "center", inline: "nearest", behavior: "instant"});
+      break;
+    }
+  }
+
+  // Sphinx adds its marks asynchronously. Wait for the text and page layout.
+  window.addEventListener("load", () => {
+    if (article.querySelector("span.highlighted")) return revealMatch();
+    const observer = new MutationObserver(() => {
+      if (!article.querySelector("span.highlighted")) return;
+      observer.disconnect();
+      revealMatch();
+    });
+    observer.observe(article, {childList: true, subtree: true});
+    setTimeout(() => observer.disconnect(), 2000);
+  }, {once: true});
+});
+
 // The two measures use different units and share a fixed pair of observations.
 document.addEventListener("DOMContentLoaded", () => {
   for (const demo of document.querySelectorAll("[data-room-demo]")) {
@@ -1216,4 +1247,616 @@ document.addEventListener("DOMContentLoaded", () => {
     demo.append(ui);
     demo.classList.add("pc-ready");
   }
+});
+
+// Beyond the Lesson. A frame records one decision, including the data visible
+// at that point. Back and replay never change the original example.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.querySelector('.algorithm-trace:not([data-trace="region"])');
+  if (!demo) return;
+
+  function buses(ready) {
+    const times = [0, 5, 12, 12, 19, 25, 32];
+    const frames = [];
+    let low = 0, high = times.length;
+    function record(mid, message) {
+      const done = low === high;
+      const cells = times.map((time, i) => {
+        const state = i === mid ? "focus" : i === high ? "saved" :
+          i < low || i > high ? "out" : "";
+        return [time, "i = " + i, state];
+      });
+      const answer = high === times.length ? "none" : high;
+      const stats = done
+        ? `Binary search · ${frames.length} checks     Linear scan · ${Math.min(low + 1, times.length)} checks`
+        : `Left bound · ${low}     Right bound · ${high}     Best index so far · ${answer}`;
+      frames.push({cells, stats, message});
+    }
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      const time = times[mid];
+      const decision = time < ready
+        ? `${time} is too early. Move the left bound to ${mid + 1}.`
+        : `${time} is on time or later. Save index ${mid} as the right bound and keep looking left.`;
+      record(mid, `Check index ${mid}. ` + decision);
+      if (time < ready) low = mid + 1;
+      else high = mid;
+    }
+    record(-1, low === times.length
+      ? `Both bounds reach ${low}. That index is past the last bus.`
+      : `Both bounds meet at index ${low}. Catch the bus at minute ${times[low]}.`);
+    return frames;
+  }
+
+  function rover(cached) {
+    const frames = [], path = [], cache = new Map();
+    const runs = Array(6).fill(0);
+    let hits = 0;
+    function record(n, message) {
+      const cells = runs.map((count, i) => {
+        const number = cached ? cache.get(i) ?? "–" : count;
+        return [number, "n = " + i, i === n ? "focus" : cache.has(i) ? "saved" : ""];
+      });
+      const total = runs.reduce((sum, x) => sum + x, 0);
+      const stats = `Body runs · ${total}     Hits · ${hits}     Call path · ${path.join(" → ")}`;
+      frames.push({cells, stats, message});
+    }
+    function ways(n) {
+      path.push(n);
+      const call = `ways(${n})`;
+      if (cache.has(n)) {
+        hits++;
+        record(n, `Hit. ${call} returns the saved ${cache.get(n)}. Skip the function body.`);
+        path.pop();
+        return cache.get(n);
+      }
+      runs[n]++;
+      const enter = cached ? "Miss. " : "";
+      let result = 1;
+      if (n > 1) {
+        record(n, enter + `${call} needs ways(${n - 1}) and ways(${n - 2}). Follow the first move of 1 meter.`);
+        const first = ways(n - 1);
+        const second = ways(n - 2);
+        result = first + second;
+        if (cached) cache.set(n, result);
+        record(n, `${call} returns ${first} + ${second} = ${result}. ` +
+          (n === 5 ? "Eight routes reach the target." : cached ? "Save this result." : "Return to the waiting caller."));
+      } else {
+        if (cached) cache.set(n, result);
+        record(n, enter + `${call} is a base case. ` + (n ? "Take one last 1-meter move." : "The rover is already there.") +
+          (cached ? " Save and return 1." : " Return 1."));
+      }
+      path.pop();
+      return result;
+    }
+    ways(5);
+    return frames;
+  }
+
+  const traces = {
+    bus: {
+      title: "Arrival", options: ["08:12", "08:13", "08:35"],
+      run: i => buses([12, 13, 35][i]),
+      guide: () => "Minutes after 08:00 by index · Outline = checking · Underline = best so far"
+    },
+    rover: {
+      title: "Run", options: ["With cache", "Without cache"],
+      run: i => rover(i === 0),
+      guide: i => (i ? "Body runs" : "Saved routes") + " by meters left · Outline = current call"
+    }
+  };
+  const trace = traces[demo.dataset.trace];
+  if (!trace) return;
+  const ui = document.createElement("div");
+  ui.className = "trace-ui";
+  ui.innerHTML = `<div class="l04-controls"><div role="group" aria-label="${trace.title}">
+    <strong>${trace.title}</strong>
+    ${trace.options.map(name => `<button type="button">${name}</button>`).join("")}
+    </div></div>
+    <p class="trace-guide"></p>
+    <div class="trace-cells"></div>
+    <div role="status" aria-atomic="true">
+      <div class="trace-stats"></div><p class="trace-reason"></p>
+    </div>
+    <div class="l04-controls"><div class="trace-actions">
+      <button type="button">Start over</button><button type="button">Back</button>
+      <button type="button">Next</button><button type="button">Finish</button>
+      <b></b>
+    </div></div>`;
+  const choices = ui.querySelectorAll('[role="group"] button');
+  const [start, back, next, finish] = ui.querySelectorAll(".trace-actions button");
+  const grid = ui.querySelector(".trace-cells");
+  let steps, position;
+  function show(i) {
+    position = i;
+    const frame = steps[i];
+    grid.innerHTML = frame.cells.map(([value, label, state]) =>
+      `<div class="${state}"><small>${label}</small><b>${value}</b></div>`).join("");
+    const stats = frame.stats.split("     ").map(text => {
+      const item = document.createElement("span");
+      item.textContent = text;
+      return item;
+    });
+    ui.querySelector(".trace-stats").replaceChildren(...stats);
+    ui.querySelector(".trace-reason").textContent = frame.message;
+    ui.querySelector(".trace-actions b").textContent = `Step ${i + 1} of ${steps.length}`;
+    start.disabled = back.disabled = i === 0;
+    next.disabled = finish.disabled = i === steps.length - 1;
+  }
+  function select(i) {
+    choices.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    steps = trace.run(i);
+    ui.querySelector(".trace-guide").textContent = trace.guide(i);
+    show(0);
+  }
+  choices.forEach((b, i) => b.addEventListener("click", () => select(i)));
+  start.addEventListener("click", () => show(0));
+  back.addEventListener("click", () => show(position - 1));
+  next.addEventListener("click", () => show(position + 1));
+  finish.addEventListener("click", () => show(steps.length - 1));
+  select(0);
+  demo.append(ui);
+  demo.classList.add("trace-ready");
+});
+
+// Lesson 19 uses the same binary rows and neighbor order as the Python listing.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.querySelector('[data-trace="region"]');
+  if (!demo) return;
+  const image = [
+    "000000000000000000",
+    "000110000000001100",
+    "001111100000001000",
+    "011111111000000000",
+    "001101111100011000",
+    "001111111110111100",
+    "000111110001111110",
+    "000011100000111100",
+    "001111000000011000",
+    "000110000000000000",
+    "000000000000000000",
+  ];
+  const sides = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const corners = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const water = (r, c) => image[r]?.[c] === "1";
+  const pair = ([r, c]) => `(${r}, ${c})`;
+  const initial = [3, 3];
+  let start = initial;
+  let moves = sides;
+  let step, order, ends, timer;
+
+  // Discovery order is also the order of removal. After k removals the
+  // pending queue is order.slice(k, ends[k]). Rewinding needs no new search.
+  function search() {
+    order = [start];
+    ends = [1];
+    const seen = new Set([pair(start)]);
+    for (let head = 0; head < order.length; head++) {
+      const [row, col] = order[head];
+      for (const [dr, dc] of moves) {
+        const next = [row + dr, col + dc];
+        if (!water(...next) || seen.has(pair(next))) continue;
+        seen.add(pair(next));
+        order.push(next);
+      }
+      ends.push(order.length);
+    }
+  }
+
+  const ui = document.createElement("div");
+  ui.className = "trace-ui lake-ui";
+  ui.innerHTML = `<div class="l04-controls">
+      <div role="group" aria-label="Which pixels count as neighbors?">
+        <button type="button">4 neighbors</button>
+        <button type="button">8 neighbors</button>
+        <label class="lake-start">Start <select aria-label="Starting water pixel by row and column"></select></label>
+      </div>
+    </div>
+    <div class="lake-map" role="group" aria-label="Choose a water pixel. Use the arrow keys to move between water pixels and Enter to select."></div>
+    <div class="lake-key">
+      <span>Land</span><span>Water</span><span>Filled</span><span>Queued</span>
+    </div>
+    <div class="l04-controls">
+      <div class="lake-actions">
+        <button type="button">Play</button><button type="button">Back</button>
+        <button type="button">Next</button><button type="button">Finish</button>
+        <button type="button">Reset</button>
+      </div>
+    </div>
+    <div class="lake-status" role="status" aria-atomic="true">
+      <div class="lake-counts"><strong></strong><span></span></div>
+      <div class="lake-queue"></div>
+      <div class="lake-note"></div>
+    </div>`;
+  const [four, eight] = ui.querySelectorAll('[role="group"] button');
+  const [play, back, next, finish, reset] = ui.querySelectorAll(".lake-actions button");
+  const picker = ui.querySelector("select");
+  const map = ui.querySelector(".lake-map");
+  const status = ui.querySelector(".lake-status");
+  const pixels = [];
+  const arrows = {
+    ArrowUp: sides[0], ArrowDown: sides[1], ArrowLeft: sides[2], ArrowRight: sides[3]
+  };
+  map.style.gridTemplateColumns = `repeat(${image[0].length}, 1fr)`;
+  for (const [r, row] of image.entries()) {
+    pixels[r] = [];
+    for (let c = 0; c < row.length; c++) {
+      const pos = [r, c];
+      if (!water(r, c)) {
+        const land = document.createElement("span");
+        const shore = sides.some(([dr, dc]) => water(r + dr, c + dc));
+        land.className = shore ? "shore" : "forest";
+        land.title = "Land " + pair(pos);
+        map.append(land);
+        continue;
+      }
+      picker.add(new Option(pair(pos), String(pos)));
+      const pixel = document.createElement("button");
+      pixels[r][c] = pixel;
+      pixel.type = "button";
+      pixel.title = "Water " + pair(pos);
+      pixel.tabIndex = -1;
+      pixel.addEventListener("click", () => begin(pos, moves));
+      pixel.addEventListener("keydown", event => {
+        const delta = arrows[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        let y = r, x = c;
+        do {
+          y += delta[0];
+          x += delta[1];
+        } while (image[y]?.[x] === "0");
+        if (water(y, x)) pixels[y][x].focus();
+      });
+      map.append(pixel);
+    }
+  }
+
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    status.setAttribute("aria-live", "polite");
+  }
+
+  function show(k) {
+    step = k;
+    const done = step === order.length;
+    if (done) pause();
+    const queue = order.slice(step, ends[step]);
+    const added = step ? order.slice(ends[step - 1], ends[step]) : [];
+    for (const [i, [r, c]] of order.entries()) {
+      const pixel = pixels[r][c];
+      const queued = i >= step && i < ends[step];
+      pixel.classList.toggle("filled", i < ends[step]);
+      pixel.classList.toggle("queued", queued);
+      pixel.setAttribute("aria-label", pixel.title + (i === 0 ? ", start" : "") +
+        (queued ? ", queued" : i < step ? ", filled" : ""));
+    }
+    play.textContent = timer ? "Pause" : done ? "Replay" : "Play";
+    back.disabled = !step;
+    next.disabled = finish.disabled = done;
+    status.querySelector("strong").textContent = `Filled · ${ends[step]}`;
+    status.querySelector("span").textContent = `Checked · ${step}`;
+    status.querySelector(".lake-queue").textContent = `Queue (${queue.length})  ` +
+      (queue.map(pair).join(" → ").replaceAll(", ", ",\u00a0") || "empty");
+    const note = status.querySelector(".lake-note");
+    if (done) {
+      note.textContent = `The fill reached ${step} water pixels. Try a different start or neighbor rule.`;
+    } else if (!step) {
+      note.textContent = `Start at ${pair(start)}. Next checks one pixel. Play runs the whole fill.`;
+    } else {
+      note.textContent = `Checked ${pair(order[step - 1])}. ` + (added.length
+        ? `Added ${added.map(pair).join(", ")}.` : "No new water pixels.");
+    }
+  }
+
+  function begin(seed, rule) {
+    pause();
+    for (const pixel of map.querySelectorAll("button")) {
+      pixel.className = "";
+      pixel.tabIndex = -1;
+      pixel.setAttribute("aria-label", pixel.title);
+    }
+    start = seed;
+    moves = rule;
+    search();
+    const marker = pixels[start[0]][start[1]];
+    marker.className = "seed";
+    marker.tabIndex = 0;
+    picker.value = String(start);
+    four.setAttribute("aria-pressed", String(moves.length === 4));
+    eight.setAttribute("aria-pressed", String(moves.length === 8));
+    show(0);
+  }
+
+  picker.addEventListener("change", () => begin(picker.value.split(",").map(Number), moves));
+  four.addEventListener("click", () => begin(start, sides));
+  eight.addEventListener("click", () => begin(start, sides.concat(corners)));
+  reset.addEventListener("click", () => begin(initial, sides));
+  back.addEventListener("click", () => { pause(); show(step - 1); });
+  next.addEventListener("click", () => { pause(); show(step + 1); });
+  finish.addEventListener("click", () => show(order.length));
+  play.addEventListener("click", () => {
+    if (timer) {
+      pause();
+    } else {
+      status.setAttribute("aria-live", "off");
+      timer = setInterval(() => show(step + 1), 165);
+    }
+    show(step === order.length ? 0 : step);
+  });
+  function stopPlayback() {
+    if (timer) { pause(); show(step); }
+  }
+  document.addEventListener("visibilitychange", stopPlayback);
+  demo.closest("details")?.addEventListener("toggle", stopPlayback);
+  begin(initial, sides);
+  demo.append(ui);
+  demo.classList.add("trace-ready");
+});
+
+// Beyond the Lesson · synchronized views, with a non-scripted explanation in each chapter.
+document.addEventListener("DOMContentLoaded", () => {
+  const host = document.querySelector('.algorithm-trace:is([data-trace="calibration"], [data-trace="airfield"], [data-trace="routes"])');
+  if (!host) return;
+  const ui = document.createElement("div");
+  ui.className = "trace-ui field-lab";
+  const get = selector => ui.querySelector(selector);
+  const svg = (w, h, contents) =>
+    `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${contents}</svg>`;
+  const line = (x, y, x2, y2, cls = "") =>
+    `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
+  const label = (x, y, value, cls = "") =>
+    `<text x="${x}" y="${y}" class="${cls}">${value}</text>`;
+  const dot = (x, y, r, cls) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`;
+
+  function sliders(specs, render) {
+    ui.innerHTML = `<div class="lab-inputs">
+      ${specs.map(([name, min, max, value, unit]) =>
+        `<label><span>${name} <b></b></span>
+          <input type="range" aria-label="${name} (${unit})" min="${min}" max="${max}" value="${value}">
+        </label>`).join("")}
+      <div class="l04-controls"><button type="button">Reset</button></div></div>
+      <div class="lab-visual"></div>
+      <div class="lab-reading" role="status" aria-atomic="true"></div>`;
+    const inputs = Array.from(ui.querySelectorAll("input"));
+    function change() {
+      const values = inputs.map((input, i) => {
+        const text = input.value + " " + specs[i][4];
+        input.setAttribute("aria-valuetext", text);
+        input.parentElement.querySelector("b").textContent = text;
+        return input.valueAsNumber;
+      });
+      const [chart, result] = render(...values);
+      get(".lab-visual").innerHTML = chart;
+      get(".lab-reading").innerHTML = result;
+    }
+    inputs.forEach(input => input.addEventListener("input", change));
+    get("button").addEventListener("click", () => {
+      inputs.forEach(input => { input.value = input.defaultValue; });
+      change();
+    });
+    change();
+  }
+
+  function calibration(time, limit) {
+    const checks = [[2, "A"], [8, "B"], [18, "C"]];
+    const prior = checks.filter(([issued]) => issued <= time).at(-1);
+    const age = prior && time - prior[0];
+    const match = prior && age <= limit;
+    const x = minute => 30 + 15 * minute;
+    const left = x(Math.max(0, time - limit));
+    const stop = x(time);
+    let drawing = `<rect x="${left - 2}" y="32" width="${stop - left + 4}" height="87" rx="2" class="lab-band"/>`;
+    drawing += label(30, 20, "Contact", "lab-left lab-title");
+    drawing += label(390, 20, "Minutes into shift", "lab-right");
+    drawing += line(30, 44, 390, 44, "lab-axis") + line(30, 109, 390, 109, "lab-axis");
+    for (let t = 0; t <= 24; t += 4) {
+      drawing += line(x(t), 40, x(t), 48, "lab-axis") + label(x(t), 70, t);
+    }
+    drawing += line(left, 44, stop, 44, "lab-path");
+    drawing += line(stop, 44, stop, 54, "lab-cursor") + line(stop, 77, stop, 116, "lab-cursor");
+    drawing += dot(stop, 44, 8, "lab-point");
+    for (const [minute, name] of checks) {
+      const chosen = match && prior[0] === minute;
+      drawing += dot(x(minute), 109, chosen ? 9 : 6, chosen ? "lab-hit" : "lab-empty");
+      drawing += label(x(minute), 139, name + " · " + minute, chosen ? "lab-title" : "");
+    }
+    drawing += label(30, 168, "Calibrations issued", "lab-left lab-title");
+    const title = match ? "Matched " + prior[1] : "No match";
+    let why = "The first setting, A, arrives at minute 2. No check is available yet.";
+    if (prior) {
+      const [minute, name] = prior;
+      why = age === 0 ? `${name} was issued at the contact time. An exact match qualifies even at zero tolerance.`
+        : `${name} is the latest earlier check. ${time} − ${minute} = ${age} min, ${match ? "within" : "outside"} the ${limit} min limit.`;
+      if (time === 7) why += " B is still a minute away.";
+    }
+    return [svg(420, 180, drawing) + `<div class="lab-key"><i></i>Allowed times for a check</div>`,
+      `<strong>${title}</strong> ${why}`];
+  }
+
+  function airfield(limit) {
+    const samples = [18, 21, 24, 23, 19, 21];
+    const count = samples.filter(v => v <= limit).length;
+    const here = samples.filter(v => v === limit).length;
+    const share = Math.round(100 * count / samples.length);
+    const x = v => 48 + (v - 17) * 28;
+    const freq = v => samples.filter(t => t === v).length;
+    const plot = cumulative => {
+      const y = n => 146 - (cumulative ? 20 : 60) * n;
+      let chart = "";
+      for (const n of cumulative ? [0, 3, 6] : [0, 1, 2]) {
+        chart += line(48, y(n), 272, y(n), n ? "lab-grid" : "lab-axis");
+        chart += label(40, y(n) + 5, cumulative ? (n * 100 / 6) + "%" : n, "lab-right");
+      }
+      for (let v = 17; v <= 25; v += 1) {
+        chart += label(x(v), 165, v, v === limit ? "lab-title" : "");
+      }
+      chart += label(160, 190, "Particles per litre");
+      if (cumulative) {
+        let path = `M48 ${y(0)}`;
+        let sum = 0;
+        for (let v = 18; v <= 24; v++) {
+          sum += freq(v);
+          path += ` H${x(v)} V${y(sum)}`;
+        }
+        chart += `<path class="lab-curve" d="${path} H272"/>`;
+        chart += line(x(limit), 16, x(limit), 146, "lab-cursor");
+        chart += dot(x(limit), y(count), 5.5, "lab-hit");
+      } else {
+        for (let v = 18; v <= 24; v++) {
+          const top = y(freq(v));
+          chart += `<rect x="${x(v) - 12}" y="${top}" width="24" height="${146 - top}" class="${v <= limit ? "lab-hit" : "lab-unselected"}"/>`;
+        }
+        chart += line(x(limit), 16, x(limit), 146, "lab-cursor");
+      }
+      return `<div><b>${cumulative ? "ECDF · Share at or below" : "Histogram · Count at each value"}</b>${svg(294, 201, chart)}</div>`;
+    };
+    const explain = here === 2 ? "Two readings equal 21. Both count at this limit."
+      : here ? `One reading equals ${limit}. The share rises by one sixth here.`
+      : limit === 17 ? "All six readings exceed the limit."
+      : `No reading equals ${limit}. The share is the same as at ${limit - 1}.`;
+    return [`<div class="lab-pair">${plot(false)}${plot(true)}</div>`,
+      `<strong>${count} of 6 · ${share}%</strong> ${explain}`];
+  }
+
+
+  function routes() {
+    const sites = { A: [28, 88], B: [133, 30], C: [262, 30], D: [133, 146], E: [262, 146] };
+    const roads = { AB: 3, AD: 9, BC: 2, BD: 3, CE: 3, DE: 4 };
+    const letters = Object.keys(sites);
+    const edge = (a, b) => a < b ? a + b : b + a;
+    const options = letters.map(site => `<option>${site}</option>`).join("");
+    ui.innerHTML = `<div class="lab-endpoints">
+        <label>Start <select>${options}</select></label>
+        <label>Goal <select>${options}</select></label>
+        <small>Road times in minutes</small>
+      </div>
+      <div class="lab-pair lab-maps" role="status" aria-atomic="true"></div>
+      <div class="l04-controls"><div class="trace-actions">
+        <button type="button">Start over</button><button type="button">Back</button>
+        <button type="button">Next</button><button type="button">Finish</button>
+        <b></b>
+      </div></div>
+      <p class="lab-note"></p>`;
+    const description = document.createElement("span");
+    description.className = "visually-hidden";
+    description.textContent = "Two-way routes in minutes. " + Object.entries(roads)
+      .map(([pair, minutes]) => pair[0] + " to " + pair[1] + " " + minutes).join(", ") + ".";
+    ui.prepend(description);
+    const [start, goal] = ui.querySelectorAll("select");
+    goal.value = "D";
+    const [reset, back, next, finish] = ui.querySelectorAll("button");
+
+    // Store one active entry per site. Sorting these five sites exposes the
+    // pop order of the heap in the Python example without obsolete entries.
+    function search(fast) {
+      const first = { site: start.value, minutes: 0, path: start.value };
+      const queue = [first];
+      const best = new Map([[first.site, 0]]);
+      const frames = [];
+      function record(current, done, message) {
+        const pending = queue.map(q => fast ? q.site + " " + q.minutes : q.site);
+        frames.push({ ...current, done, pending, message });
+      }
+      record(first, false, "Start with " + first.site + " alone.");
+      while (queue.length) {
+        const current = queue.shift();
+        const { site, minutes, path } = current;
+        if (site === goal.value) {
+          record(current, true, fast ? "No shorter time is possible." : "No route uses fewer roads.");
+          break;
+        }
+        const changes = [];
+        for (const to of letters) {
+          const cost = roads[edge(site, to)];
+          if (!cost) continue;
+          const total = minutes + cost;
+          const before = best.get(to);
+          if (before !== undefined && (!fast || before <= total)) continue;
+          const entry = { site: to, minutes: total, path: path + to };
+          if (before === undefined) {
+            queue.push(entry);
+            changes.push("add " + to + (fast ? " at " + total : ""));
+          } else {
+            queue[queue.findIndex(q => q.site === to)] = entry;
+            changes.push(`improve ${to} from ${before} to ${total} min`);
+          }
+          best.set(to, total);
+        }
+        if (fast) queue.sort((a, b) => a.minutes - b.minutes || a.site.localeCompare(b.site));
+        record(current, false, `From ${site}, ${changes.join(", ") || "no change to the list"}.`);
+      }
+      return frames;
+    }
+
+    function network(frame) {
+      let links = "", costs = "", stops = "";
+      const path = frame.path;
+      for (const [pair, minutes] of Object.entries(roads)) {
+        const [a, b] = pair;
+        const [x, y] = sites[a], [u, v] = sites[b];
+        const onPath = path.includes(pair) || path.includes(b + a);
+        links += line(x, y, u, v, onPath ? "lab-path" : "lab-road");
+        costs += dot((x + u) / 2, (y + v) / 2, 11, "lab-cost");
+        costs += label((x + u) / 2, (y + v) / 2 + 5, minutes, onPath ? "lab-title" : "");
+      }
+      for (const [site, [x, y]] of Object.entries(sites)) {
+        if (site === goal.value) stops += dot(x, y, 22, "lab-goal");
+        stops += dot(x, y, 16, site === frame.site ? "lab-here" : path.includes(site) ? "lab-seen" : "lab-empty");
+        stops += label(x, y + 5, site, site === frame.site ? "lab-white" : "lab-site");
+      }
+      return svg(290, 176, links + costs + stops);
+    }
+
+    function panel(steps, index, fast) {
+      const frame = steps[Math.min(index, steps.length - 1)];
+      const hops = frame.path.length - 1;
+      const line = frame.pending.length ? frame.pending.join(" · ") : "empty";
+      return `<div class="lab-search" data-search="${fast ? "fast" : "bfs"}" data-path="${frame.path}" data-minutes="${frame.minutes}">
+        <b>${fast ? "Dijkstra · Least time" : "BFS · Fewest hops"}</b>
+        ${network(frame)}
+        <div class="lab-route"><strong>${frame.path.split("").join(" → ")}</strong>
+          <span>${hops} ${hops === 1 ? "hop" : "hops"} · ${frame.minutes} min</span></div>
+        <div class="lab-queue">${frame.done ? "Stopped" : fast ? "Waiting (min)" : "Waiting"} · ${frame.done ? "goal reached" : line}</div>
+        <div class="lab-message">${frame.message}</div></div>`;
+    }
+    let bfs, fastest, step, last;
+    function show(pos) {
+      step = pos;
+      get(".lab-maps").innerHTML = panel(bfs, step, false) + panel(fastest, step, true);
+      get(".trace-actions b").textContent = `Step ${step} of ${last}`;
+      reset.disabled = back.disabled = step === 0;
+      next.disabled = finish.disabled = step === last;
+      const delta = bfs.at(-1).minutes - fastest.at(-1).minutes;
+      get(".lab-note").textContent = step < last
+        ? "The ring marks the goal. The filled site is current. One step processes one site per search."
+        : delta ? `The fastest route saves ${delta} ${delta === 1 ? "minute" : "minutes"} on this trip.`
+        : start.value === goal.value ? "You are already at the goal. No road is needed."
+        : "Both searches give the same travel time on this trip.";
+    }
+    function begin() {
+      bfs = search(false);
+      fastest = search(true);
+      last = Math.max(bfs.length, fastest.length) - 1;
+      show(0);
+    }
+    start.addEventListener("change", begin);
+    goal.addEventListener("change", begin);
+    reset.addEventListener("click", () => show(0));
+    back.addEventListener("click", () => show(step - 1));
+    next.addEventListener("click", () => show(step + 1));
+    finish.addEventListener("click", () => show(last));
+    begin();
+  }
+
+  if (host.dataset.trace === "calibration") {
+    sliders([["Contact", 0, 24, 7, "min"], ["Maximum age", 0, 12, 5, "min"]], calibration);
+  } else if (host.dataset.trace === "airfield") {
+    sliders([["Limit", 17, 25, 20, "particles per litre"]], airfield);
+  } else {
+    routes();
+  }
+  host.append(ui);
+  host.classList.add("trace-ready");
 });

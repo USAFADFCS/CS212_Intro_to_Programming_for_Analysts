@@ -105,39 +105,32 @@ Terminal output from the two version checks
 5.11.1
 ```
 
-Select the same environment in your notebook and restart a running kernel.
+Plotly uses `nbformat` to display figures inside notebooks.
 
-Plotly uses `nbformat` to display figures in notebooks. After a
-restart, run the imports and the cells that build your table again.
-Review {ref}`Lesson 20 on notebook state <l20-notebook-cells-and-the-state-of-a-program>` if a variable disappears.
+1. Select the same environment in your notebook. Restart the kernel if it is running.
+2. Rerun the imports and the cells that build your table. Review {ref}`Lesson 20 on notebook state <l20-notebook-cells-and-the-state-of-a-program>` if a variable disappears.
 
-Use the charts below to check your predictions. A pair of charts shows
-two ways to draw the same measurements or how a single decision changes
-the result. You can hover over marks for details.
-To change the data, run the Plotly examples in a VS Code notebook.
-Editing a browser cell leaves the book's charts unchanged.
+**In the book** · Compare the paired charts and hover over marks for detail.
+Editing a browser cell leaves those charts unchanged.
 
-Use a separate scratch notebook for the worked examples. That keeps
-the imports, extra columns and experiments out of your practice notebook.
+**In VS Code** · Change the data in a separate scratch notebook.
+Keep experimental columns and imports out of the practice notebook.
 
 (l24-review-charts)=
 ## Choose the chart that answers the question
 
-Choose a chart by asking what the reader has to compare. A **bar**
-uses length to compare categories. A **scatterplot** uses position on
-two axes to show pairs of measurements. A **line** connects points in
-a sequence. A **histogram** groups numeric values into intervals and
-shows a count for each interval.
+**Start with the comparison.** A bar encodes length. A scatterplot
+pairs two positions. A line adds order. A histogram groups numbers
+into intervals and counts the observations in each.
 
-**Explore first.** Start with a question, check what one row measures
-and sketch a comparison. Look at the raw values behind a surprising
-point. Try another view or grouping that might change your interpretation.
-If two views disagree, check the rows, units and scales before settling
-on a claim.
-
-**Then explain.** Write a sentence your reader can check. Select the
-view that makes the supporting comparison easy to see. Label the values
-the reader needs and say what the sample leaves uncertain.
+<figure class="lesson-flow">
+<figcaption>From a question to a chart someone can check</figcaption>
+<ol>
+<li><strong>Explore</strong><span>Ask a question. Identify one row and sketch a comparison.</span></li>
+<li><strong>Challenge</strong><span>Inspect a surprising point. Try a second view. Check rows, units and scales if the views disagree.</span></li>
+<li><strong>Explain</strong><span>Write a checkable claim. Choose the clearest view, label its evidence and state what remains uncertain.</span></li>
+</ol>
+</figure>
 
 This sequence draws on [Learning Data Science §10.5, Guidelines for
 Exploration](https://learningds.org/ch/10/eda_guidelines.html)
@@ -295,16 +288,14 @@ Notebook output
 
 <div class="book-plot" data-chart="wind"><label>Draw the samples as <select><option value="markers">Points</option><option value="lines+markers">Points connected in input order</option></select></label><div class="plot-view" aria-label="Wind and particles. Gate 6 and 23, Hill 11 and 19, Ramp 8 and 21.">Gate (6, 23) · Hill (11, 19) · Ramp (8, 21)</div></div>
 
-The trace keeps the input order. Hill, the second row, lies furthest
-right because its wind speed of 11 km/h is the largest. Hover over that point to see Hill's
-name and particle count of 19 per litre.
+The trace follows file order. Hill is second in the file and farthest
+right on the chart. Hover to check 11 km/h and 19 particles per litre.
 
-To supply additional detail on demand, insert
-`samples["hour"] = [13, 14, 15]` just before calling `px.scatter`,
-then add `hover_data=["hour"]` to the call. Hill now shows hour 14
-when you point to it. Its coordinates remain `(11, 19)`. An extra
-hover field lets a reader inspect a particular sample without adding
-another axis or labeling every point.
+**Add an hour without another axis.**
+
+1. Insert `samples["hour"] = [13, 14, 15]` just before `px.scatter`.
+2. Add `hover_data=["hour"]` to the plotting call.
+3. Hover over Hill. The point stays at `(11, 19)` and now shows hour 14.
 
 [Plotly · Hover text and formatting](https://plotly.com/python/hover-text-and-formatting/)
 
@@ -329,20 +320,20 @@ only the first trace would miss two sites.
 
 ### Turn an exploratory plot into an explanation
 
-In the three afternoon samples, higher wind speeds coincide with
-lower particle counts per litre. Read the pairs in increasing wind
-order. They go from (6, 23) through (8, 21) to (11, 19). The site
-also changes every time. Three observations at different sites cannot
-tell us whether wind caused this pattern or whether it usually occurs.
+<figure class="lesson-fork">
+<figcaption>Same three afternoon samples · two different jobs</figcaption>
+<div>
+<div><strong>Explore the pattern</strong><span>As wind increases, particle count falls. Read the pairs in order — (6, 23), (8, 21), (11, 19).</span></div>
+<div><strong>Explain it on paper</strong><span>Help the crew lead find the windiest station without hovering. Put the name beside the point.</span></div>
+</div>
+</figure>
 
-The crew lead needs to identify the windiest station in a printed
-brief. Use `text="site"` for names that stay visible on paper.
-`textposition` places the names relative to the points. A list of
-`marker_symbol` values assigns one shape to each point in trace order.
+**Limit the claim.** The site changes with every reading. These three
+measurements cannot establish cause or tell us how often this happens.
 
-Use the same three afternoon rows. After loading the three rows, `px.scatter` builds a new figure. Then `update_traces` adjusts what a reader sees at each
-point, and the two axis calls leave room for labels. Predict which
-coordinates move when you add names and change the marker at Hill.
+1. Build a fresh figure with `px.scatter`. Use `text="site"` for names.
+2. In `update_traces`, set `textposition` and give `marker_symbol` one shape per point in trace order.
+3. Leave room for labels with the two axis calls. Predict which coordinates change when you emphasize Hill.
 
 ```python
 import pandas as pd
@@ -378,19 +369,18 @@ Notebook output
 
 <div class="book-plot" data-chart="wind-summary"><div class="plot-view" aria-label="Hill, marked with a diamond, recorded 11 kilometres per hour and 19 particles per litre. Gate recorded 6 and 23. Ramp recorded 8 and 21.">Hill had the fastest wind. Gate (6, 23) · Hill (11, 19) · Ramp (8, 21)</div></div>
 
-The names print in source order. Hill stays at `(11, 19)`. The
-rightmost point identifies the highest wind speed.
-`text="site"` draws each name next to its marker. The second entry of
-`marker_symbol` makes Hill a diamond. The ranges leave room for the labels.
+Hill stays at **(11, 19)**. The rightmost point has the highest wind speed.
+The axes leave room for labels. Now move Hill to the first row.
 
-This example assumes the rows stay in the displayed order. Move Hill to
-the first row and Plotly will move its text along with it, but the
-diamond will stay on the second row. To keep the emphasis attached to
-Hill, replace the three-item list with
+| Encoding | After reordering | Why |
+| --- | --- | --- |
+| `text="site"` | Hill follows its point. | Names come from the same rows as the coordinates. |
+| Fixed symbol list | The diamond stays on the second point. | The list assigns shapes by position. |
+
+**Keep the diamond on Hill.** Replace the fixed list with
 `["diamond" if name == "Hill" else "circle" for name in samples["site"]]`.
-For each name the expression picks one symbol. Now the first symbol
-will be the diamond when Hill comes first. Restore the original row
-order for the next example.
+Each name now determines its symbol. Hill comes first, so the diamond
+comes first. Restore the original order for the next example.
 
 Apply three tests before sharing a figure.
 
@@ -443,20 +433,12 @@ ranges so all three points remain visible. The first check now fails.
 <div class="book-plot" data-chart="hill-y"><strong class="plot-caption">Wind on y · Hill at (19, 11)</strong><div class="plot-view" role="img" aria-label="Hill is the highest point. Concentration is horizontal and wind is vertical.">Hill is the highest point. Concentration is horizontal and wind is vertical.</div></div>
 </div>
 
-Both plots slope downward. The slope alone cannot tell you whether
-the first coordinate is wind or concentration. Read the axis titles
-and trace Hill from its row. If you swap only the columns, the old
-axis limits can even hide every point.
+**A downward slope is ambiguous.** Trace Hill and read the titles.
+Swapping only the columns can put every point outside the old limits.
 
-Restore both columns and ranges. Now change only
-the vertical axis title to `"Particles per millilitre"`. The first
-check passes and the second fails. Restore the units before moving on.
-
-A scatter trace can store text without drawing it. Run
-`brief.update_traces(mode="markers")`. The three names disappear
-from the plot when you call `brief.show()` again, but
-`list(brief.data[0].text)` still holds all three names. Restore
-`mode="markers+text"` to draw the names again.
+1. Restore the columns and ranges. Change just the vertical title to `"Particles per millilitre"`. The coordinate check passes and the units check fails. Restore the units.
+2. Run `brief.update_traces(mode="markers")` and `brief.show()`. All names disappear.
+3. Inspect `list(brief.data[0].text)`. All three names are still stored. Restore `mode="markers+text"` to draw them again.
 
 ### Decide whether to connect points
 
@@ -496,27 +478,24 @@ Expected output
 <div class="book-plot" data-chart="wind-sort"><strong class="plot-caption">Sorted by wind · 6 → 8 → 11</strong><div class="plot-view" role="img" aria-label="Gate to Ramp to Hill. Vertex 2 is between 1 and 3.">Gate to Ramp to Hill. Vertex 2 is between 1 and 3.</div></div>
 </div>
 
-Follow the numbers **1 → 2 → 3**. The first line nearly retraces
-itself. At the same three positions, a different order draws a
-different path.
+**Follow 1 → 2 → 3.** The first line nearly retraces itself. Reordering
+the same points changes both the path and the differences.
 
-The lists have lengths three and two. The default `zip` stops at
-the shorter one, when the final point runs out of successors. Using
-`strict=True` here would raise `ValueError` after the two pairs.
-The line runs from 6 to 11 km/h, then back from 11 to 8. Sorting
-the pairs puts them
-in order by wind speed, 6 to 8 to 11. Either path connects distinct
-sites. These are observations at different locations. Even if we know the
-hour of each visit, the line cannot show how wind changed at one site.
-Points alone show the
-measured pairs without implying a path.
+| Pair order | Wind speed (km/h) | `wind.diff()` | What the numbers describe |
+| --- | --- | --- | --- |
+| File order | 6 → 11 → 8 | missing, +5, −3 | Steps forward and back across the plot |
+| Sorted by wind | 6 → 8 → 11 | missing, +2, +3 | Gaps between ordered speeds |
 
-The same ordering decision matters when computing a change.
-For `wind = pd.Series([6, 11, 8])`, `wind.diff()` gives a missing
-first entry followed by `5` and `-3`. The first entry has no previous
-value. Reordering the speeds to `[6, 8, 11]` gives a missing entry,
-`2` and `3`. The second calculation describes gaps between sorted
-speeds. Neither calculation measures a change over time at one site.
+**Why only two segments?** `zip(samples, samples[1:])` pairs three
+points with two successors. The last point has no successor. Ordinary
+`zip` stops after two pairs. `strict=True` would then raise `ValueError`.
+
+**Why is the first change missing?** For `wind = pd.Series([6, 11, 8])`,
+`wind.diff()` subtracts the previous entry. The first has no predecessor.
+
+**Which chart is defensible?** These are different locations. Even
+with visit times, neither sequence tells you how wind changed at one
+site. Use points alone to avoid implying a path.
 
 [pandas · Differences between successive values](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.diff.html)
 
@@ -674,23 +653,25 @@ Notebook output
 
 <div class="book-plot" data-chart="sites"><label>Lower end of the vertical axis <select><option value="0">0 · Full bars</option><option value="15">15 · Cropped bars</option></select></label><div class="plot-view" aria-label="Counts at Gate 18, Hill 21 and Ramp 24.">Gate 18 · Hill 21 · Ramp 24</div></div>
 
-`fig.update_yaxes` changes the range in the layout from `(0, 30)` to
-`(15, 30)`. The trace still contains `[18, 21, 24]`. To include zero and
-let Plotly choose the other end of the scale, replace the range setting
-with `fig.update_yaxes(rangemode="tozero")`.
+**Check the scale.** `fig.update_yaxes` shifts the range from `(0, 30)`
+to `(15, 30)`. The trace still holds `[18, 21, 24]`. For a zero baseline
+and an automatic upper limit, use `fig.update_yaxes(rangemode="tozero")`.
+A labeled dot plot can bring out small differences.
 
-A dot plot on a clearly labeled scale is another option
-when small differences are the point of the analysis.
+**What if Hill reported twice?** Add one reading to the three morning
+samples for this experiment only. A bar chart can stack rows that
+share a location. For a mean concentration, prepare one row per site.
 
-**What if Hill reported a second reading?** For this experiment
-only, add a fourth sample to the morning survey. The first three
-measurements have stayed the same. A bar chart can stack several
-rows at the same location. For the **mean concentration per site**,
-prepare one row per site before plotting. Use `groupby("site")` to collect
-the samples and `agg` to calculate the group size, sum and mean.
-Selecting the `"mean"` column then gives a Series indexed by site.
-For display, `.reset_index()` puts the site names in a regular column.
-The original `report` still uses those names as its index.
+<figure class="lesson-flow">
+<figcaption>One bar per site</figcaption>
+<ol>
+<li><strong>Group</strong><span><code>groupby("site")</code> collects readings at the same location.</span></li>
+<li><strong>Summarize</strong><span><code>agg</code> computes group size, sum and mean. Select <code>"mean"</code> for the heights.</span></li>
+<li><strong>Label</strong><span><code>.reset_index()</code> returns site names to a column for display.</span></li>
+</ol>
+</figure>
+
+The original `report` still uses site names as its index.
 
 | Sample | Site | Count (particles per litre) |
 |---|---|---:|
@@ -896,19 +877,18 @@ and the plotted values together.
 
 ### Build a time series with Express
 
-A **time series** records observations in time order. `px.line`
-connects observations in the order supplied. Use `markers=True` to
-show exactly when the sensor recorded each value.
+A **time series** records observations in time order. The rooftop sensor
+now stays in one place. Each row represents a new hour. `px.line`
+connects points in the order supplied. Use `markers=True` to show
+exactly when the sensor recorded a measurement.
 
-A chart function can create and **return** a figure. Its caller can
-then check the data, display the chart or save it to a file. Writing
-`return fig.show()` here would display the chart and return `None`,
-leaving the caller without a figure to test.
-
-The crew now stays at **one location**. The airfield rooftop sensor
-measures the same quantity as the site survey, but each row now
-represents a different **hour**. Connecting these points describes
-a sequence at a single sensor.
+<figure class="lesson-fork">
+<figcaption>What does the chart function give its caller?</figcaption>
+<div>
+<div><strong><code>return fig</code></strong><span>A figure. The caller can test the data, display the chart or save it.</span></div>
+<div><strong><code>return fig.show()</code></strong><span>The chart appears, but the caller receives <code>None</code> and has no figure to inspect.</span></div>
+</div>
+</figure>
 
 | Hour | 08:00 | 09:00 | 10:00 |
 |---|---:|---:|---:|
@@ -943,18 +923,11 @@ Particles per litre
 
 <div class="book-plot" data-chart="rooftop"><div class="plot-view" aria-label="Rooftop particles per litre at 08:00, 09:00 and 10:00 are 13, 20 and 18.">Rooftop particles per litre at 08:00, 09:00 and 10:00 are 13, 20 and 18.</div></div>
 
-The peak is 20 particles per litre at 09:00. The option `dtick=1`
-spaces the hour marks one hour apart. The marker at 09:00 sits
-above both adjacent readings.
+**Read the peak.** The 09:00 marker sits above both neighbors at
+20 particles per litre. `dtick=1` places ticks an hour apart.
 
-`trend` returns a fresh figure on each call. The caller checks both the
-readings and the units. To save the interactive figure, replace only
-the last line with `chart.write_html("morning.html")`. The function
-stays the same.
-
-Suppose the logger uploaded the 9 a.m. reading late. Python compares
-tuples by their first elements, then uses later elements to break
-ties. Sorting these pairs puts the three distinct hours in order.
+- **Reuse the chart.** `trend` returns a fresh figure. After checking readings and units, change only the last line to `chart.write_html("morning.html")` to save it.
+- **Handle a late upload.** If the 09:00 point arrives last, sort the pairs by hour. Python compares tuple elements from the left, using later elements to break ties.
 
 | Upload order | Hour | Particles per litre |
 |---:|---:|---:|
@@ -1014,18 +987,14 @@ usual import is `import plotly.graph_objects as go`.
 | `go.Scatter(...)` | A single trace. The `mode` option selects points, lines or both. |
 | `chart.add_trace(previous)` | Append the trace to the existing figure. |
 
-For a bar chart, `go.Bar` builds one trace. When your table has no
-rows, check how many traces Express created before trying to read
-the first one.
+`go.Bar` builds one bar trace. For an empty table, check how many
+traces Express created before trying to read the first one.
 
-Keep the figure from Express and add a second trace with its own
-drawing instructions. Set `mode="lines+markers"` for a connecting
-line with a symbol at each measurement. Use the `line` and `marker`
-dictionaries to style this trace independently.
+**For the two mornings**, keep the Express figure.
 
-First, give the original trace the name `"Rooftop"` and include it
-in the legend with `showlegend=True`. At this point the figure has
-only one trace, so `update_traces` affects only this morning’s series.
+1. Name the only existing trace `"Rooftop"` and set `showlegend=True`. At this point, `update_traces` affects just this morning.
+2. Give the second trace `mode="lines+markers"` for a connecting line with a symbol at each reading. Style it independently with `line` and `marker` dictionaries.
+3. Add that trace to the figure.
 
 | Hour | This morning (particles per litre) | Previous morning (particles per litre) |
 |---|---:|---:|
@@ -1059,22 +1028,16 @@ Notebook output
 
 <div class="book-plot" data-chart="trend"><div class="plot-view" aria-label="Rooftop readings 13, 20 and 18. Previous morning 16, 14 and 17.">Rooftop 13, 20, 18 · Previous morning 16, 14, 17</div></div>
 
-`chart.add_trace(previous)` keeps the original trace and appends
-the comparison series. The two names appear in that order. Use the legend to
-hide and restore one series. The dashed line and diamond markers
-identify the previous morning even without color.
+**At 09:00** the rooftop reading is 20 and the previous morning’s is 14,
+a difference of 6 particles per litre. The lines span times when no
+measurements were taken. Hide and restore a series using the legend.
 
-The dictionaries `line={"dash": "dash"}` and
-`marker={"symbol": "diamond"}` style only `previous`. Calling
-`chart.update_traces(name="Rooftop")` after adding it would rename
-**both** traces, leaving the legend ambiguous. To change the shared
-heading instead, insert `chart.update_layout(title="Two mornings")`
-before `chart.show()`. Inspect `chart.layout.title.text`. It now reads
-`"Two mornings"` and the two distinct trace names remain intact.
-
-At 9 a.m. the rooftop reading is 20 and the previous morning's
-reading is 14, a difference of 6 particles per litre. The lines
-connect the samples. We have no measurements between those times.
+| Change | Scope |
+| --- | --- |
+| `chart.add_trace(previous)` | Keep the original trace and append the comparison. The legend follows that order. |
+| `line={"dash": "dash"}` and `marker={"symbol": "diamond"}` on `previous` | Distinguish the earlier morning without relying on color. |
+| `chart.update_traces(name="Rooftop")` after adding the comparison | Renames **both** traces. The legend becomes ambiguous. |
+| `chart.update_layout(title="Two mornings")` before `chart.show()` | Changes the shared heading. Check `chart.layout.title.text` and both distinct trace names. |
 
 ### Attach a note to a measurement
 
@@ -1115,20 +1078,20 @@ and height, from 0 at the lower left to 1 at the upper right.
 (l24-decide-what-to-test-when-the-chart-changes)=
 ### Decide what to test when the chart changes
 
-A design change replaces blue bars with green bars. A screenshot
-comparison flags every bar, even though all measurements are intact.
-Now imagine a different edit that pairs a value with the wrong site.
-The overall range of heights can stay identical. Compare each trace's
-paired labels and values before judging the presentation. Then inspect
-the rendered chart for clipped text, an honest scale and readable units.
-The checks answer different questions.
+| Check | Catches | Can miss |
+| --- | --- | --- |
+| Compare each label and value in the trace | A height assigned to the wrong site, even when the range stays the same. | Clipped labels or a misleading axis. |
+| Inspect the rendered chart | Unreadable units, clipped labels or a misleading axis. | A color change can alter every bar in a screenshot while all values remain correct. |
 
-Before testing an empty result, read what the caller expects. Imagine
-two charts with no visible bars. For the first, `fig = go.Figure()`
-creates a figure with zero traces. Reading `fig.data[0].x` raises
-`IndexError` because there is no trace at position zero. For the
-second, add one bar trace with empty coordinates. Now `len(fig.data)`
-is one and the same expression returns an empty sequence.
+Read the caller’s requirement before testing an empty result.
+
+<figure class="lesson-fork">
+<figcaption>Both charts look empty. What does <code>fig.data[0].x</code> do?</figcaption>
+<div>
+<div><strong>No traces · <code>go.Figure()</code></strong><span>There is no index 0. The expression raises <code>IndexError</code>.</span></div>
+<div><strong>One bar trace with empty coordinates</strong><span><code>len(fig.data)</code> is 1. The expression returns an empty sequence.</span></div>
+</div>
+</figure>
 
 ## Which hour has more affected events?
 
@@ -1182,15 +1145,18 @@ number of affected events out of the number scheduled.
 <div class="book-plot" data-chart="desk-share"><strong class="plot-caption">Share · What percentage?</strong><div class="plot-view" role="img" aria-label="At 07:00, 4 of 20 is 20 percent. At 09:00, 2 of 4 is 50 percent.">At 07:00, 4 of 20 is 20 percent. At 09:00, 2 of 4 is 50 percent.</div></div>
 </div>
 
-At 07:00 the desk could reach **four** affected events, twice as many
-as at 09:00. The calculation pairs each affected count with the
-scheduled count in its own row. At 07:00, `100 * 4 / 20` gives **20%**.
-At 09:00, `100 * 2 / 4` gives **50%**. A supervisor aiming to reach the
-most affected events would pick 07:00. The higher share occurs at 09:00.
+<figure class="lesson-dots">
+<figcaption>One circle per scheduled event · filled circles are affected</figcaption>
+<div><strong>07:00</strong><span aria-hidden="true"><i class="marked"></i><i class="marked"></i><i class="marked"></i><i class="marked"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>4 of 20 · 20%</b></div>
+<div><strong>09:00</strong><span aria-hidden="true"><i class="marked"></i><i class="marked"></i><i></i><i></i></span><b>2 of 4 · 50%</b></div>
+</figure>
 
-At 09:00, one more affected event within the same four raises the rate by
-25 percentage points. At 07:00 it would move only five. Label the sample
-size wherever someone might mistake a high rate for a large workload.
+**Staff for volume** · Choose 07:00 to reach four affected events,
+twice as many as at 09:00.
+
+**Compare rates** · 09:00 has the higher share. One more affected
+event among four shifts the rate by 25 percentage points. Among 20 it
+moves just five. Keep the sample size visible.
 
 Open `practice/lesson24.ipynb` for the three practice tasks.
 
@@ -1198,15 +1164,11 @@ Open `practice/lesson24.ipynb` for the three practice tasks.
 
 ### Put the denominator beside the mark
 
-A percentage needs a **denominator**, the size of the group it describes.
-Here `n` means the number of scheduled events. If two marks both say 50%,
-`n=4` means two affected events and `n=20` means ten. A reader who sees
-only the percentages cannot recover the counts.
+The **denominator** is the group size. Here `n` counts scheduled events.
+A label of 50% could mean two affected events when `n=4` or ten when `n=20`.
 
-Use bars starting at zero to compare counts. The HW6 chart must show
-the scheduled count on each bar, such as `n=20`. A label that appears only
-on hover would disappear from a screenshot. Reserve a scatterplot for a
-question about the relationship between two numerical variables.
+- **For HW6**, use zero-based bars for counts. Show each scheduled count on the bar, such as `n=20`. Hover text disappears in a screenshot.
+- **For a relationship between two numerical variables**, use a scatterplot.
 
 A label such as “4 of 20” uses two values from the same observation.
 Review {ref}`Lesson 23 on reading named fields <l23-pass-one-record-at-a-time-to-another-function>`
@@ -1216,17 +1178,18 @@ to see how to keep them together as you visit rows in order.
 
 ### Combine arrivals and departures
 
-Zoom in on the **07:00** bar. The flight report introduced in
-{ref}`Lesson 23 on pipelines <l23-review-pipeline>`
-has one row per airport, direction and support hour. At a single
-airport, an arrival and a departure in the same hour contribute to
-two separate rows. A chart with one bar for that hour needs a
-single value.
+In the {ref}`Lesson 23 pipeline <l23-review-pipeline>`, a summary row
+covers one airport, direction and support hour. Zoom in on 07:00 at
+one airport. Two directions must now share one bar.
 
-In HW6, compare the same airport by count and by rate. The supplied
-`for_direction` helper prepares one row per airport and support hour.
-With `"All"`, the helper adds counts across directions. Use those totals
-when calculating the percentage.
+<figure class="lesson-flow">
+<figcaption>What does <code>for_direction</code> do with <code>"All"</code>?</figcaption>
+<ol>
+<li><strong>Read both rows</strong><span>Keep scheduled and affected counts together for each direction.</span></li>
+<li><strong>Combine</strong><span>The supplied helper sums each count across directions.</span></li>
+<li><strong>Compare</strong><span>Use the single row for that airport and hour to show a count or calculate a rate.</span></li>
+</ol>
+</figure>
 
 | Invented hour | Scheduled | Affected | Share |
 |---|---:|---:|---:|
@@ -1265,7 +1228,8 @@ notebook has its own imports.
 
 <p class="l01-practice"><strong>Try P24.3</strong> · In <code>practice/lesson24.md</code>, make a scatterplot that lets a reader check the comparison.</p>
 
-## Troubleshooting a chart
+(troubleshooting-a-chart)=
+## Troubleshooting
 
 | Symptom | Inspect | Next step |
 |---|---|---|
@@ -1288,12 +1252,89 @@ even if your Lesson 23 export is unfinished. In the `"All"` view,
 | Ungraded practice | `practice/lesson24.md` and `practice/lesson24.ipynb` | `python check.py --practice 24` |
 | Homework | `lesson24.md` and `lesson24.py` | `python check.py --lesson 24` |
 
-Restart the practice kernel, run all cells from the top and save before
-checking. For graded work, compare noon with 22:00 at COS in the supplied
-example. Predict the two heights for one measure, verify a point in the
-returned figure and switch measures. Compare the axis title as well as
-the heights. Record help in `DOCUMENTATION.md` or enter `None` for this
-lesson. Commit and push your graded work.
+**Practice** · Restart the kernel, run every cell from the top and save before checking.
 
-The **PEX2 code review** starts Lesson 25. Be ready to explain your
-submitted code and your tests. **HW6 is due before class at Lesson 28.**
+**Graded work** · Compare noon with 22:00 at COS in the supplied example.
+
+1. Predict the two heights for one measure. Verify a point in the returned figure.
+2. Switch measures. Check the axis title as well as both heights.
+3. Record help in `DOCUMENTATION.md` or enter `None` for this lesson. Commit and push your graded work.
+
+**HW6 is due before class at Lesson 28.**
+
+**Next lesson** · [Learning an unfamiliar API](lesson25.ipynb) begins with the **PEX2 code review**.
+Be ready to explain your submitted code and tests.
+
+(l24-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-24">
+<summary><strong>What fraction of readings meet the limit?</strong><span>Optional · Ungraded · 4 min</span></summary>
+
+The airfield team has six particle readings. A briefing asks what
+fraction are **at or below** 21 particles per litre. Count them by
+hand first. A reading exactly on the limit qualifies.
+
+| Particles per litre | Gate | Hill | Ramp |
+|---|---:|---:|---:|
+| Morning | 18 | 21 | 24 |
+| Afternoon | 23 | 19 | 21 |
+
+A **histogram** counts readings in each interval. Here each bar
+covers one whole-number reading. An **empirical cumulative distribution
+function** (ECDF) shows the share of observations up to and including
+each value. Think of walking along the bars from left to right,
+adding each count to a running total and dividing by six.
+
+**Move the limit** from 20 to 21. Which bar explains the size of
+the jump in the cumulative plot? Then try 22. The dashed line shows
+the limit on both plots. Read the dot on the step to find the share
+that qualifies.
+
+<div class="algorithm-trace" data-trace="airfield" role="group" aria-label="Compare an airfield histogram and cumulative distribution at the same limit">
+<p>The ordered readings are 18, 19, 21, 21, 23 and 24. Two of six qualify at 20. Both readings of 21 enter together, so four of six qualify at 21 and at 22.</p>
+</div>
+
+**Recreate the cumulative plot in a VS Code notebook.** Use
+`ecdfnorm="percent"` to put percentages on the vertical axis.
+`add_vline` draws a vertical guide at the chosen limit. The comparison
+`value <= limit` contributes one for each qualifying reading.
+
+```python
+import plotly.express as px
+
+readings = [18, 21, 24, 23, 19, 21]
+limit = 21
+count = sum(value <= limit for value in readings)
+print(count, "of", len(readings))
+fig = px.ecdf(x=readings, ecdfnorm="percent", labels={"x": "Particles per litre"})
+fig.update_yaxes(title="Readings at or below (%)", range=[0, 105])
+fig.add_vline(x=limit, line_dash="dot")
+fig.show()
+```
+
+Notebook output above the plot
+
+```text
+4 of 6
+```
+
+At a jump, read the **top** of the step. Both readings of 21 count,
+so the curve reaches about 67%. The vertical guide marks the question
+you asked. Moving it leaves the data and the curve unchanged.
+
+**Try it.** Keep `limit = 21`. Replace the last reading of 21 with
+22 in the notebook. Which part of the curve changes?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+At 21 the share drops to 3 of 6, or 50%. At 22 it catches up to
+4 of 6. The single large jump splits into two smaller jumps. The
+diagram above keeps the original observations for comparison.
+
+</details>
+
+[Plotly · Empirical cumulative distribution plots](https://plotly.com/python/ecdf-plots/)
+
+</details>

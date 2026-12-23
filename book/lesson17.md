@@ -166,25 +166,24 @@ as text, before pandas chooses column types.
 
 </details>
 
-{ref}`Live Code <browser-live>` can open either file directly. For VS Code,
-download both files and run your script from the folder containing them.
-If a PyArrow warning appears on the first import, look below it for the
-table and counts.
+**Choose where to run.** {ref}`Live Code <browser-live>` can open
+either file directly. In VS Code, download both files and run your script
+from their folder. If a PyArrow warning appears on the first import,
+look below it for the table and counts.
 
-Inspect a new file in three steps.
+<figure class="lesson-flow">
+<figcaption>First inspection of a CSV file</figcaption>
+<ol>
+<li><strong>Identify the rows</strong><span>Read the header. <code>index_col="id"</code> uses exhibit IDs as row labels.</span></li>
+<li><strong>Check dimensions</strong><span>Compare the preview from <code>head()</code> with <code>shape</code> for the entire table.</span></li>
+<li><strong>Inspect the data</strong><span>Read <code>dtypes</code> and count missing entries. A blank can change a column’s type.</span></li>
+</ol>
+</figure>
 
-1. **Read the labels.** Check the header and decide what identifies a row.
-   Here `index_col="id"` uses exhibit IDs as row labels.
-2. **Check the dimensions.** Compare a preview from `head()` with
-   `shape`, which describes the entire table.
-3. **Check the measurements.** Read `dtypes` and count missing entries.
-   An empty field can change how pandas stores the entire column.
-
-Read `exhibits["visitors"].isna().sum()` from left to right. The
-brackets select one column. The method `isna()` produces a flag for
-each row. The final `sum()` counts the true flags. Each step acts
-on the result of the previous step, so the sum counts missing entries
-even though the original column contains visitor numbers.
+**What does `exhibits["visitors"].isna().sum()` count?** The brackets
+select visitor counts. Then `isna()` turns each count into a missing-value
+flag. The final `sum()` counts true flags, so the result measures
+missing entries.
 
 :::{admonition} Browser experiment A · Inspect a missing observation
 :class: experiment
@@ -237,14 +236,16 @@ The length `len(counts)` stays at three, while `counts.count()` rises
 from two recorded values to three. This is the same pattern as counting
 successful searches in Lesson 14. Each `True` contributes one.
 
-For a single reading, use `pd.isna(value)`. The expression
-`pd.isna(0)` is `False`. Testing `if value:` would discard that valid
-zero. Equality also fails as a missing-value test. If `value` is
-`NaN`, even `value == value` is `False`. If a caller expects a Python
-integer for a recorded whole-number count, first rule out missing data.
-Then `int(18.0)` gives `18` and `int(0.0)` gives `0`. Converting `NaN`
-to an integer raises `ValueError`. Converting a fractional measurement
-such as `18.7` would silently discard the fraction.
+**Before converting a single reading**, test for missing data with
+`pd.isna(value)`. A truth test like `if value:` would discard a valid
+zero. Equality is unreliable too. For `NaN`, even `value == value` is
+`False`.
+
+| Reading | `pd.isna(value)` | What happens with `int(value)`? |
+|---|---|---|
+| `18.0` or `0.0` | `False` | A recorded whole-number count becomes `18` or `0`. |
+| `NaN` | `True` | Conversion raises `ValueError`. |
+| `18.7` | `False` | Conversion silently drops the fraction. Check that whole numbers make sense first. |
 
 [pandas · Reading CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.read_csv.html) · [Testing whether any flag is true](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.any.html)
 
@@ -466,20 +467,20 @@ Positions start at zero and exclude the slice stop, as in Python lists.
 :::
 ::::
 
-Read the label slice `42:17` as “start at ID 42 and continue through
-ID 17.” The index order is `[42, 17, 1]`, so those two galleries are
-adjacent. The positional slice `0:2` also selects the first two rows
-because it includes positions 0 and 1. Both slices return a Series
-with the original IDs. To keep both data columns, use `exhibits.iloc[:2]`.
+The IDs are ordered `[42, 17, 1]`. **Two paths reach the same first two rows.**
 
-The expression `exhibits.loc[order]` takes a list of row labels
-and returns all columns in the requested row order. Assigning the
-result to `report` leaves the order of `exhibits` unchanged.
+- **Labels** · `42:17` starts at ID 42 and includes ID 17. Those IDs
+  are adjacent in the table.
+- **Positions** · `0:2` takes positions 0 and 1. It stops before 2.
 
-Change the row order. Follow the **ID** and **position** markers separately.
-Find the order in which both lookups select the same gallery.
-The data columns are numbered from zero. The row labels sit outside
-those columns.
+Each example above returns a Series with the original IDs. Use
+`exhibits.iloc[:2]` to keep both data columns.
+
+**Change the order below.** `report = exhibits.loc[order]` selects all
+columns in the requested row order and leaves `exhibits` unchanged.
+Track the **ID** and **position** markers separately. Find the order in
+which both lookups select the same gallery. Data columns start at zero.
+Row labels sit outside those columns.
 
 <div class="l04-map b2-lab b2-code-buttons" data-gallery-demo role="group" aria-label="Compare selection by exhibit ID with selection by row position">
 <div class="l04-controls" hidden>
@@ -572,10 +573,12 @@ Expected output
 | 5 | One row label | A Series indexed by `floor` and `seats` |
 | 6 | A list containing one row label | A frame with one row and both columns |
 
-Try `zones.loc[["S", "N", "S"], ["seats"]]`. The row selector controls
-the order and can repeat a label. The column selector keeps one column.
-The resulting shape is `(3, 1)`. Selecting only `"seats"` as a string
-would give a Series with shape `(3,)`.
+**Try `zones.loc[["S", "N", "S"], ["seats"]]`.** The row selector
+sets the order and repeats `"S"`. Predict what changing the brackets
+around the column name will do.
+
+- **`["seats"]`** keeps a one-column DataFrame of shape `(3, 1)`.
+- **`"seats"`** returns a Series of shape `(3,)`.
 
 **Check that labels are unique.** A table can contain repeated labels.
 In the original `zones`, `zones.index.is_unique` is `True`. After the
@@ -687,13 +690,17 @@ In this numeric column pandas represents it as `NaN`. On line 9,
 `counts.notna()` rejects that row. At Maps the recorded zero passes
 both conditions.
 
-**Keep the flags or apply them.** Line 10 shows the complete decision
-for every exhibit, `{42: False, 17: True, 1: False, 26: False}`.
-The mask `keep` is a Series with shape `(4,)`, one flag per row.
-On line 11, `exhibits.loc[keep]` keeps each row whose flag is `True`.
-Only ID 17 qualifies. Its row still contains both columns, `gallery`
-and `visitors`, so the result has shape `(1, 2)`. Changing `<` to `<=`
-adds the Prints row and changes the shape to `(2, 2)`.
+**Keep the flags or apply them?** Line 10 shows all four decisions,
+`{42: False, 17: True, 1: False, 26: False}`.
+
+<figure class="lesson-flow">
+<figcaption>Track the shape through the selection</figcaption>
+<ol>
+<li><strong><code>keep</code></strong><span>Shape <code>(4,)</code>. One flag for each exhibit.</span></li>
+<li><strong><code>exhibits.loc[keep]</code></strong><span>Shape <code>(1, 2)</code>. ID 17 keeps both <code>gallery</code> and <code>visitors</code>.</span></li>
+<li><strong>Change <code>&lt;</code> to <code>&lt;=</code></strong><span>Shape <code>(2, 2)</code>. The Prints row joins Maps.</span></li>
+</ol>
+</figure>
 
 | Policy | Selected IDs | Reason |
 |---|---|---|
@@ -705,30 +712,37 @@ The third policy uses `|`, so either condition can admit a row. Textiles
 qualifies through `isna()` and Maps qualifies through `< 10`. Restoring
 the strict comparison excludes Prints. The visitor counts stay intact.
 
-To ask whether each value belongs to a collection, use `.isin()`. Try
-`print(exhibits["gallery"].isin(["Glass", "Maps"]))` at the end of experiment C.
-Glass and Maps receive `True`. Adding `"Prints"` to the list of names
-makes ID 26 a match too. Each row gets a single flag even if you list
-a name twice. For a Series, Python's `in` checks its index labels.
-For example, `"Glass" in exhibits["gallery"]` is `False` because the
-index contains exhibit IDs.
+**Are you checking the values or the index?**
+
+- **Values.** Try `print(exhibits["gallery"].isin(["Glass", "Maps"]))`
+  at the end of experiment C. Glass and Maps each get `True`. Adding
+  `"Prints"` includes ID 26 too. Repeating a name still gives each row
+  only one flag.
+- **Index.** Python’s `in` checks a Series’ index labels.
+  `"Glass" in exhibits["gallery"]` is `False` because the index holds
+  exhibit IDs.
 
 <p class="l01-practice"><strong>Try P17.3</strong> · In <code>practice/lesson17.md</code>, keep a review decision for every photo, including those that need no action.</p>
 
 (swe-l17)=
 ### Keep a mask aligned when rows move
 
-The museum also checks admission fees. It sends the IDs of exhibits
-with fees below 7 to a reviewer. A display can reorder the rows after
-you build the mask. The **same IDs** must still qualify in the new
-display order. A test that only counts the selected rows could miss
-a swap.
+The museum sends exhibits with fees below 7 to a reviewer.
+**Reordering the display must preserve which IDs qualify.**
+Counting the selected rows could miss a swap.
 
-Read the three fees first. B and C qualify. Predict the order of those
-IDs after the reversal. In `fees.iloc[::-1]`, the slice takes every
-row with a step of `-1`, starting at the end. Each value travels with
-its ID. The first selection keeps the labels on the mask. The second
-calls `to_numpy()` to get just the flags in their original order.
+<figure class="lesson-flow">
+<figcaption>Trace the labels before running the selection</figcaption>
+<ol>
+<li><strong>Read the fees</strong><span>A costs 8, B costs 4 and C costs 6. B and C qualify.</span></li>
+<li><strong>Mark fees below 7</strong><span>A gets <code>False</code>. B and C each get <code>True</code>.</span></li>
+<li><strong>Reverse the rows</strong><span><code>fees.iloc[::-1]</code> steps backward by one. Each fee travels with its ID.</span></li>
+</ol>
+</figure>
+
+Predict the new order of the qualifying IDs. The first selection keeps
+the labels on the mask. The second uses `to_numpy()` to keep only the
+flags in their original order.
 
 ```{code-cell} python
 import pandas as pd
@@ -779,15 +793,17 @@ describes testing a property that should survive a change to the input.
 Here, reordering rows may change the order of the result while preserving
 which exhibits qualify.
 
-Now change line 5 to `reordered = fees.iloc[[1, 2, 0]]`. The new order is
-B, C, A. The labeled mask selects B and C. The old positional mask
-`[False, True, True]` instead selects C and A. The first assertion
-still passes. Update the second to expect `["B", "C"]` because the
-order of the qualifying exhibits changed.
+**Try a different order.** Change line 5 to
+`reordered = fees.iloc[[1, 2, 0]]`. The display now reads B, C, A.
 
-Add `low = reordered < 7` just after line 5. This rebuilds the flags
-as `[True, True, False]` in the new order. Both selections now return
-B and C because the positions and labels describe the same rows again.
+| Step | Labeled mask | Positional flags | Selected by position |
+|---|---|---|---|
+| Keep the original mask | B, C | `[False, True, True]` | C, A |
+| Add `low = reordered < 7` just after line 5 | B, C | `[True, True, False]` | B, C |
+
+The first assertion still passes. Change the second to expect
+`["B", "C"]` to reflect the new display order. Rebuilding the flags
+after moving the rows brings positions and labels back into agreement.
 
 [pandas · Selecting with a labeled mask](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.loc.html) · [Indexing and selection](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
 
@@ -821,3 +837,63 @@ rows were checked and none qualified.
 [Lesson 18](lesson18.ipynb) covers code review, integration and PA2
 preparation. **PA2 excludes pandas.** In [Lesson 20](lesson20.ipynb),
 you will use label alignment again to calculate new columns.
+
+(l17-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-17">
+<summary><strong>Where did the exhibit ID go?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+A label printer expects a dictionary for each gallery with two
+keys, `"id"` and `"gallery"`. Start with two rows from the
+{ref}`exhibit table <l17-read-a-table-from-csv>`. The ID labels
+each row so you can look it up easily.
+
+If Live Code displays a PyArrow warning on the first import, the
+example still runs. Look below the warning for the dictionaries.
+
+`.to_dict("records")` creates a list with one dictionary per row.
+**Column names** become keys. An index label lives outside those
+columns. `.reset_index()` moves the index into a column in a new
+table and supplies a fresh row index.
+
+```{code-cell} python
+import pandas as pd
+
+exhibits = pd.DataFrame({
+    "id": [42, 17],
+    "gallery": ["Glass", "Maps"]
+}).set_index("id")
+
+plain = exhibits.to_dict("records")
+labels = exhibits.reset_index().to_dict("records")
+print(plain[1])
+print(labels[1])
+```
+
+Expected output
+
+```text
+{'gallery': 'Maps'}
+{'id': 17, 'gallery': 'Maps'}
+```
+
+`labels[1]` means the second dictionary in a Python list.
+The value `17` inside that dictionary is the permanent exhibit ID.
+Use records when passing rows to code that expects dictionaries.
+Keep the DataFrame when you still need to select or compare columns.
+
+**Try it.** Change `reset_index()` to `reset_index(drop=True)`. Will the printer receive ID 17?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+No. The second line now matches the first. `drop=True` discards
+the old index when it creates the new one. The original `exhibits`
+still has its index, so you can repeat the export without dropping it.
+
+</details>
+
+[pandas · DataFrame.to_dict](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_dict.html)
+
+</details>

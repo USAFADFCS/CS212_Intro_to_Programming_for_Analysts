@@ -160,16 +160,16 @@ itself to text.
 ::::
 
 Both programs print `6`. A second stroke of `2` brings either total to
-`8`. Both designs put the arithmetic in one place. A dictionary and a
-function work well when the program already has records to process.
-A class becomes useful when the program repeatedly creates independent
-objects that must start in a valid state and follow the same rules as
-they change.
+`8`. Both designs keep the arithmetic in one place.
+
+- **Dictionary and function** · A good fit for processing existing records.
+- **Class** · Useful when you repeatedly create independent objects
+  that need a valid starting state and shared rules for updates.
 
 **Encapsulation** gives the pen responsibility for updating its state.
 The caller supplies the signed movement. The pen decides how to count
-it. A caller can still bypass that rule by writing `red.distance = -20`.
-Python allows the assignment even though a negative total is invalid.
+it. Python still allows `red.distance = -20`. This direct assignment
+bypasses the rule and creates an invalid total.
 
 (l12-design)=
 ### Design a class from its responsibilities
@@ -269,14 +269,16 @@ These are two ways to make **one** call. In the first form Python
 supplies the receiver as the first argument. In the second you supply
 it explicitly. Running both lines draws twice.
 
-In this version, `draw` changes the pen and reaches the end of the
-method. If you assign `result = red.draw(6)` on a fresh pen,
-`red.distance` becomes `6` and `result` is `None`. Checking only
-the returned value would miss the change to the object.
+**Trace `result = red.draw(6)` on a fresh pen.** The distance-only
+method reaches the end of its body. Check both effects.
 
-The expression `red.draw` without parentheses gives a **bound method**.
-It remembers the receiver. If you save `stroke = red.draw` and later
-call `stroke(-4)`, the stroke still goes to the red pen.
+- **On the pen**, `red.distance` becomes `6`.
+- **In the caller**, `result` is `None`. This value alone hides the
+  change to the pen.
+
+**Without parentheses**, `red.draw` gives a **bound method** that
+remembers the receiver. Save `stroke = red.draw` and call `stroke(-4)`
+later. The stroke still goes to the red pen.
 
 [Python tutorial §9.3.4 · Method objects](https://docs.python.org/3.11/tutorial/classes.html#method-objects)
 
@@ -286,19 +288,17 @@ call `stroke(-4)`, the stroke still goes to the red pen.
 (l12-distinguish-equal-attributes-from-object-identity)=
 ### Distinguish equal attributes from object identity
 
-Each call to `Pen("red")` creates a new object. If you create two red
-pens, both start with distance zero and the same color. A stroke on
-one leaves the other at zero.
-
 Recall {ref}`Lesson 4 on aliases <l04-which-list-does-the-assignment-change>`.
-The assignment `selected = red` gives an existing pen another name.
-It calls no initializer. To predict what a stroke changes, count
-the objects you created and trace each name to its object.
+**Count the objects before tracing the names.**
 
-Step through the six statements. Read the **names** on each pen to
-see which object a call will change. The bars show total distance
-drawn. Watch what happens to both totals when the last line changes
-the selection.
+| What happens | How many pens? | Which distance changes? |
+|---|---|---|
+| Call `Pen("red")` twice | Two pens, both red and starting at zero | A stroke on one leaves the other at zero. |
+| Create `red`, then assign `selected = red` | One pen with two names. Assignment calls no initializer. | A stroke through either name changes the same pen. |
+
+Step through the six statements below. Read the **names** on each pen,
+then check the distance bars. Watch both totals when the last line
+changes the selection.
 
 <div class="l04-map pen-demo" data-pen-trace role="group" aria-label="Step through assignments and strokes on two pens">
 <div class="pen-trace-grid">
@@ -574,21 +574,27 @@ True Brush 5 px
 False Brush 5 px
 ```
 
-`brush = Brush()` implicitly calls `__init__` to set the width to 3.
-The first `print(brush)` implicitly calls `__str__`, which returns
-`"Brush 3 px"`. In the loop, you call `resize` explicitly and
-`str(brush)` uses `__str__` to read the updated width.
+`Brush()` calls `__init__` implicitly. You call `resize` explicitly.
+Both `print(brush)` and `str(brush)` use `__str__` to report the stored
+width. Follow that width through the two requests.
 
-The first request stores 5. The second returns `False` **before**
-the assignment, so the brush still reports 5. Change the second request
-from 0 to 1 and the last line becomes `True Brush 1 px`. One pixel is the
-smallest valid width.
+<figure class="lesson-flow">
+<figcaption>Why does the last line still say <code>Brush 5 px</code>?</figcaption>
+<ol>
+<li><strong>Create</strong><span><code>__init__</code> stores 3. The first display reads <code>Brush 3 px</code>.</span></li>
+<li><strong><code>resize(5)</code></strong><span>The request succeeds. Store 5 and return <code>True</code>.</span></li>
+<li><strong><code>resize(0)</code></strong><span>Return <code>False</code> before assignment. The stored 5 survives.</span></li>
+</ol>
+</figure>
 
-The two controls need only `resize` and `str`. Keeping the choice of
-how to store the width inside `Brush` is **information hiding**. The
-leading underscore in `_width` signals that callers should leave it
-alone. Python still permits direct access. A shortcut that writes
-`brush._width = 0` skips the check and the next display says `Brush 0 px`.
+**Change the second request from 0 to 1.** One pixel is the smallest
+valid width. The last line becomes `True Brush 1 px`.
+
+**Information hiding** lets both controls use `resize` and `str` while
+`Brush` decides how to store the width. The underscore in `_width`
+signals that callers should leave it alone. Python permits direct access,
+so `brush._width = 0` skips the check and produces `Brush 0 px`.
+
 See [SWEBook §6.2.1 · The modularity principle](https://www.swebook.org/chapters/06-design-and-architecture/index.html#621-the-modularity-principle).
 
 [Python · The `__str__` method](https://docs.python.org/3.11/reference/datamodel.html#object.__str__)
@@ -615,14 +621,17 @@ left and adds four to the distance.
 | `pen.draw(-4)` | 6 | −4 | 2 | 10 |
 | `pen.draw(0)` | 2 | 0 | 2 | 10 |
 
-Two rules help check the design. First, total distance can never
-decrease from one call to the next. Second, a pen starting at zero
-must travel at least as far as the absolute value of its position.
-That second rule is an **invariant** you can check using just the
-current state. The two quantities are
-equal until the pen reverses direction. Here the first six units take
-the pen to position 6. Retracing four units leaves the pen at 2 while
-bringing the distance to 10.
+**Check the pen two ways.**
+
+- **Across calls**, total distance can only stay the same or increase.
+  Check the last column from top to bottom.
+- **Within one row**, a pen starting at zero must satisfy
+  `distance >= abs(position)`. This **invariant** uses only the current
+  state.
+
+Distance equals the magnitude of position until the pen reverses.
+On the second stroke, retracing four units leaves the pen at 2 after
+traveling 10 units in all.
 
 :::{admonition} Browser experiment C · Return a value and retain state
 :class: experiment
@@ -833,3 +842,60 @@ of HW3 uses composition, which you’ll learn after the check.
 **Next lesson** · [Composition and interfaces](lesson13.ipynb).
 **Check 3** opens Lesson 13 and covers material through Lesson 12.
 Have the **provided Python quick reference** ready.
+
+(l12-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-12">
+<summary><strong>What should len(pad) mean?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+You have a `Pad` with a list of notes. Other code should be able
+to ask how full the pad is without depending on the name of
+that list. Decide what one item means first. Here, one note counts
+as one item regardless of how many characters it contains.
+
+The {ref}`dunder method <l12-how-python-calls-dunder-methods>`
+[`__len__`](https://docs.python.org/3.11/reference/datamodel.html#object.__len__)
+gives `len` its meaning for your class. It must return
+a nonnegative integer. When a class has no `__bool__` method,
+Python also uses its length to decide whether an instance is truthy.
+
+```{code-cell} python
+class Pad:
+    def __init__(self):
+        self.notes = []
+
+    def __len__(self):
+        return len(self.notes)
+
+pad = Pad()
+print(len(pad), bool(pad))
+pad.notes.append("outline")
+print(len(pad), bool(pad))
+```
+
+Expected output
+
+```text
+0 False
+1 True
+```
+
+The same object first reports zero notes and then one. The test
+`if pad:` would now ask whether the pad contains any notes.
+
+**Try it.** Replace `"outline"` with the empty string `""`. What will `len(pad)` and `bool(pad)` return now?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The second line remains `1 True`. The stored note happens
+to be empty, but the **list** still has one item. If you need to check
+whether a pad was supplied at all, use `pad is not None` so an empty
+pad passes that check.
+
+</details>
+
+[Python 3.11 · Special method names (dunder methods)](https://docs.python.org/3.11/reference/datamodel.html#special-method-names)
+
+</details>

@@ -70,20 +70,19 @@ so a name from an earlier import cannot hide a mistake. The calls to
 | `help(tw.shorten)` | Documentation for the function, including its parameters. |
 | `if __name__ == "__main__":` | Run the indented code when this file starts the program. Skip it when another file imports the module. |
 
-A function is a value you can pass to another function. In
-`help(tw.shorten)`, the dot finds the function and `help` inspects it.
-Adding parentheses after `shorten` would run it first.
+**Try `import textwrap as tw` in a Python terminal.** A function is a
+value you can pass to another function. Look at the inner parentheses.
 
-Try `help(tw.shorten)` after `import textwrap as tw` in a Python terminal.
-The first two parameters are `text` and `width`. In the definition,
-the two stars in `**kwargs` tell Python to collect extra keyword
-arguments into a dictionary. The author chose `kwargs` as its name.
-For example, passing `placeholder="..."` gives the function the entry
-`{"placeholder": "..."}` in that dictionary. At the call site, use the
-option’s name directly.
+| Expression | What reaches `help`? | What does `help` inspect? |
+|---|---|---|
+| `help(tw.shorten)` | The dot finds the function itself. | The function’s documentation. |
+| `help(tw.shorten("Hi", width=10))` | Python calls the function first and passes `"Hi"`. | A topic named `Hi`. |
 
-In `help(tw.shorten("Hi", width=10))`, Python passes the result,
-`"Hi"`, to `help`. Now `help` searches for a topic named `Hi`.
+**Run `help(tw.shorten)`.** The first two parameters are `text` and
+`width`. The two stars in `**kwargs` collect extra keyword arguments
+into a dictionary. The author chose the name `kwargs`. At the call site,
+use the option’s name directly. For example, `placeholder="..."` adds
+`{"placeholder": "..."}` to that dictionary.
 
 (l11-review-imports)=
 ## Names created by imports
@@ -111,12 +110,17 @@ Expected output
 4
 ```
 
-Lines 1–2 bind the two module names. Line 5 looks up `fsum` on `math`
-and passes it the list. It returns a floating-point sum. Line 6 looks
-up `mean` on `statistics`. For these integers, `statistics.mean` returns
-the integer `4` because the mean is a whole number. The expression
-`12 / 3` would return the float `4.0`. Change `6` to `7`. The sum becomes
-`13.0` and the mean becomes approximately `4.33`.
+Lines 1–2 bind the two module names. **Change `6` to `7`** and
+compare which operation each module supplies.
+
+| Line | Call | Original | After the edit |
+|---|---|---|---|
+| 5 | `math.fsum(values)` | `12.0` | `13.0` |
+| 6 | `statistics.mean(values)` | `4` | About `4.33` |
+
+`fsum` returns a floating-point sum. For these integers, `mean` returns
+an integer when the average is a whole number.
+The expression `12 / 3` returns the float `4.0`.
 
 In a fresh script with these imports, `mean(values)` raises `NameError`.
 The name `statistics` is available in the script. The name `mean` belongs
@@ -193,14 +197,18 @@ Expected output
 upper 8
 ```
 
-Line 1 binds the function to `round_down`. Line 3 binds `floor` to a
-string. Change `8.9` to `-8.9`. The result is `-9` because the mathematical
-floor is the largest integer no greater than the input. Dropping the
-fraction would give `-8`, which is greater than `-8.9`.
+Line 1 binds the function to `round_down`. Line 3 assigns `"upper"`
+to `floor` for the location. **Change `8.9` to `-8.9`.** Which integer
+fits the mathematical definition of floor?
 
-If two modules export functions with the same name, two direct imports
-under that name leave only the last binding available. Use module prefixes
-when the source matters, or distinct aliases when the roles matter.
+| Operation | Result | Why |
+|---|---:|---|
+| Drop the fraction | `-8` | This is greater than `-8.9`. |
+| Take the floor | `-9` | The largest integer no greater than `-8.9` is `-9`. |
+
+**Two imports, one name.** If both modules export a function under the
+same name, the last direct import wins. Use module prefixes when the
+source matters, or distinct aliases when the roles matter.
 
 :::{admonition} Browser experiment A · Separate an attribute from a local name
 :class: experiment
@@ -384,17 +392,15 @@ strings returned by `summary` separately from the location the loop adds.
 | `"Gate closes at noon"` | 19 | `"Gate closes at…"` |
 | `"West gate closed today"` | 22 | `"West gate closed…"` |
 
-Restore the original loop. Save these **characterization tests** in
-`check_notices.py` beside `signboard.py`. As in
-{ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`,
-`check_summary(summary)` passes the function itself. Each assertion
-calls that function through the parameter `summarize`.
+**Set up the checks.** Restore the original loop, then save these
+**characterization tests** in `check_notices.py` beside `signboard.py`.
 
-When Python first imports a file, it runs the **top-level statements**.
-In `signboard.py`, the `def` statement defines `summary` and the loop
-below it runs immediately. Even `from signboard import summary` runs
-that loop. The import names just one function for the checking script
-to use, but Python still loads the whole module.
+- **On import**, Python runs the file’s **top-level statements**.
+  Even `from signboard import summary` loads the whole module. The
+  `def` defines `summary` and the loop below it runs immediately.
+- **On the call**, `check_summary(summary)` passes the function itself,
+  as in {ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`.
+  Each assertion calls it through the parameter `summarize`.
 
 In {ref}`Live Code <browser-live>`, run the checks directly. Predict
 what the original `signboard.py` will print on the first import.
@@ -414,18 +420,28 @@ check_summary(summary)
 print("Four checks passed")
 ```
 
-Run `python check_notices.py`. Importing `signboard` runs its top-level
-loop, so the two `Hall A` lines appear first. The final line,
-`Four checks passed`, appears only if every assertion succeeds.
-Run the cell again in the same browser session. Python reuses the
-imported module, so only the last line repeats. A new terminal run
-starts a new interpreter and prints all three lines again.
+<figure class="lesson-flow">
+<figcaption>First run of <code>python check_notices.py</code></figcaption>
+<ol>
+<li><strong>Import <code>signboard</code></strong><span>The top-level loop prints two <code>Hall A</code> lines.</span></li>
+<li><strong>Check <code>summary</code></strong><span>Each assertion calls the imported function with one message.</span></li>
+<li><strong>Report success</strong><span>Only after all four assertions pass do you see <code>Four checks passed</code>.</span></li>
+</ol>
+</figure>
 
-**Why keep the two middle cases?** Temporarily change `width=18` to
-`width=17` in `signboard.py`. The two original notices still look
-right, but the 18-character notice now loses `six`. At `width=19`,
-the 19-character notice keeps `noon`. Each mistake fails a different
-assertion. Restore 18 and rerun the checks before continuing.
+**Repeat in Live Code.** Only the last line repeats. The same browser
+session reuses the imported module. Each new terminal run starts a
+fresh interpreter and prints all three lines.
+
+**Why keep the two middle cases?** Change `width=18` in `signboard.py`
+and rerun the checks from the terminal for each width.
+
+| Width | What the original notices hide |
+|---|---|
+| `17` | Both original notices still look right. The 18-character notice loses `six`. |
+| `19` | The 19-character notice now keeps `noon`. A different assertion fails. |
+
+**Restore `width=18` and rerun the checks** before continuing.
 
 [SWEBook §15.2 · Characterization Tests](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#152-characterization-tests)
 explains why recording what a program does is useful even when the
@@ -586,13 +602,21 @@ Predict which words still fit, then rerun both commands.
 | Signboard, long notice | `Hall A · West gate closed…` | `Hall A · West gate [...]` |
 | Email digest | `* West gate closed…` | `* West gate [...]` |
 
-The new mark takes six characters, including the leading space. That
-leaves 12 for the words. `West gate` fits, but `West gate closed` needs
-16. The short notice still prints as `Hall A · Open`.
+**Check what fits.** The short notice still prints as `Hall A · Open`.
+For the longer message, work backward from the width limit.
 
-**Check the meaning as well as the length.** Both displays just lost
-the word `closed`. If the status is essential, the 17-character notice
-`"Closed: West gate"` fits without losing any words.
+<figure class="lesson-flow">
+<figcaption>Where did the word <code>closed</code> go?</figcaption>
+<ol>
+<li><strong>18 characters</strong><span>The signboard allows 18 characters in the notice.</span></li>
+<li><strong>Reserve 6</strong><span>The new mark <code>" [...]"</code> takes six, counting the leading space.</span></li>
+<li><strong>12 left</strong><span><code>West gate</code> fits. <code>West gate closed</code> needs 16.</span></li>
+</ol>
+</figure>
+
+**Check the meaning too.** Both displays lost the word `closed`.
+When status matters, `"Closed: West gate"` saves the whole message
+in 17 characters.
 
 This is **information hiding**. Both callers depend on the same
 interface, `summary(message)`, which returns a string that fits.
@@ -634,11 +658,18 @@ The `Counter` class creates a specialized dictionary that counts how
 often each distinct item occurs in an iterable. Each item becomes a
 key, so it must be hashable. Its count becomes the value.
 
-For example, `Counter("9A29")` counts the characters in a string.
-The resulting keys and values are `{"9": 2, "A": 1, "2": 1}`.
-
 The `string` module provides the constant `digits`, the string
-`"0123456789"`. Iterating over `digits` gives the report its order.
+`"0123456789"`. Follow the difference between what gets counted and
+what gets printed.
+
+<figure class="lesson-flow">
+<figcaption>One string, two orders</figcaption>
+<ol>
+<li><strong>Count <code>"9A29"</code></strong><span><code>Counter("9A29")</code> gives <code>{"9": 2, "A": 1, "2": 1}</code>.</span></li>
+<li><strong>Visit <code>digits</code></strong><span>Check <code>"0"</code>, <code>"1"</code>, <code>"2"</code> and so on in ascending order.</span></li>
+<li><strong>Report matches</strong><span><code>"2"</code> comes first. The letter <code>"A"</code> is never visited.</span></li>
+</ol>
+</figure>
 
 ```{code-cell} python
 from collections import Counter
@@ -657,9 +688,8 @@ Expected output
 9 2
 ```
 
-Line 4 counts every character, including `"A"`. Line 5 visits `"0"`,
-`"1"`, then `"2"`, the first digit with a count. The loop never visits
-`"A"` because `digits` contains only digits.
+Line 4 includes `"A"` in the counts. **Line 5 sets the report order**
+because the loop visits only the characters in `digits`.
 
 A `Counter` has a useful rule for a missing key. Reading `counts["0"]`
 returns `0` without adding a key, so `"0" in counts` is still `False`.
@@ -713,26 +743,37 @@ closed
 today
 ```
 
-Changing `narrow.width` affects only `narrow`. Both calls to `wrap` now
-produce the same two lines because `wide` already had width 16.
-The call to `fill` now returns `"West gate closed\ntoday"`.
-A caller that needs to group lines into pages can use the list directly.
-A caller that wants a block of text can print the string.
+**After the width change**, only `narrow` has a new setting.
+`wide` was already 16 characters wide.
 
-Suppose notices A, B and C take 4, 2 and 2 lines in that order.
-Which notice uses the fewest lines? A tie goes to the earlier notice.
-In {ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, the highest score won. Here the
-fewest lines win. The comparison changes, but the tie rule stays the
-same. B replaces A when the length drops to 2. C ties B, so B keeps
-its place. Could a test that checks only the length detect a different
-winner?
+| What the caller needs | Method | Result at width 16 |
+|---|---|---|
+| Lines to group into pages | `wrap` | `['West gate closed', 'today']` |
+| A block of text to print | `fill` | `"West gate closed\ntoday"` |
 
-For the next task, read `list[list[str]]` from the outside in, as in
-{ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`. The outer list holds pages.
-Each page is a list of lines. Each line is a string. In {ref}`Lesson 9 on complete windows <l09-complete-windows>`,
-a short final slice could be unusable. Here a partially filled page
-still belongs on the screen. How many pages do five lines need
-when the screen holds two lines?
+**Which notice uses the fewest lines?** In
+{ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, the
+highest score won. Here the fewest lines win. Ties still go to the
+earlier entry.
+
+<figure class="lesson-flow">
+<figcaption>Track the winning notice as well as its length</figcaption>
+<ol>
+<li><strong>A · 4 lines</strong><span>Start with A.</span></li>
+<li><strong>B · 2 lines</strong><span>B uses fewer lines. Replace A.</span></li>
+<li><strong>C · 2 lines</strong><span>C ties B. Keep B.</span></li>
+</ol>
+</figure>
+
+Could a test that checks only the length detect a different winner?
+
+**Read `list[list[str]]` from the outside in**, as in
+{ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`.
+The outer list holds pages. Each page holds lines. Each line is a string.
+
+In {ref}`Lesson 9 on complete windows <l09-complete-windows>`, a short
+final slice could be unusable. Here a partially filled page still belongs
+on the screen. How many pages do five lines need when a screen holds two?
 
 <p class="l01-practice"><strong>Try P11.2</strong> · In <code>practice/lesson11.md</code>, group wrapped lines into pages.</p>
 
@@ -741,21 +782,19 @@ when the screen holds two lines?
 (l11-top-level-statements-and-the-main-guard)=
 ### Top-level statements and the main guard
 
-When Python first imports a module, it executes its top-level statements.
-In `notices.py` that includes importing `shorten`, assigning the width
-and defining `summary`. Executing a `def` creates a function. The body
-of that function waits for a call.
+**What runs on the first import of `notices.py`?** Python executes
+the top-level statements. Look at where each operation lives.
 
-A top-level `print`, `input` or file write also runs during import.
-If a checker imports the module to call just one function, an unexpected
-prompt can stop it before it reaches that call. Keep a standalone
-demonstration behind a **main guard**.
+| Location | When it runs |
+|---|---|
+| Top-level import, width assignment and `def` | Immediately. The `def` creates `summary`. |
+| Body of `summary` | When a caller uses the function. |
+| Top-level `print`, `input` or file write | Immediately. A prompt can stop a checker before it reaches `summary`. |
 
-Python supplies a special variable called `__name__` in each module.
-Read it as “dunder name,” with a double underscore on each side.
-When you run `python notices.py`, its value is `"__main__"`.
-When another file imports `notices`, its value is `"notices"`.
-The guard uses that difference to decide whether to run the demonstration.
+Keep a standalone demonstration behind a **main guard**. Python sets
+`__name__` (“dunder name,” with two underscores at each end) in each
+module. The guard checks whether Python is running the file directly
+(`"__main__"`) or importing it (`"notices"`).
 
 Append these lines after the definitions in `notices.py`.
 
@@ -881,7 +920,58 @@ function. In PEX1, the checker supplies `api` to your test.
 
 **HW3 covers Lessons 11–13 and is due before class at Lesson 14.**
 
-**Next lesson** · [Objects and classes](lesson12.ipynb). For the **PEX1
-checkpoint**, be ready to demonstrate count validation and show one accepted
-record and one rejected record. Bring one completed test pair. You should
-be able to show which condition changed and what you checked in both calls.
+**Next lesson** · [Objects and classes](lesson12.ipynb).
+
+**For the PEX1 checkpoint**
+
+- Demonstrate count validation and show one accepted and one rejected record.
+- Bring a completed test pair. Show which condition changed and what
+  you checked in both calls.
+
+(l11-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-11">
+<summary><strong>Which diagnostic codes appear most often?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+A telemetry log records one character per event. Earlier you counted
+digits in `"9A29"`. Now the engineer needs the **two most frequent
+codes**, including letters. If two codes tie, report the one first
+seen in the log.
+
+`Counter` stores each distinct code and its count. Its
+`.most_common(2)` method returns up to two `(code, count)` pairs,
+highest count first. Equal counts stay in order of first appearance.
+
+```{code-cell} python
+from collections import Counter
+
+log = "9A29"
+counts = Counter(log)
+print(counts.most_common(2))
+```
+
+Expected output
+
+```text
+[('9', 2), ('A', 1)]
+```
+
+Both `"A"` and `"2"` occur once. Only one place remains after
+`"9"`, and `"A"` arrived first. A frequency report with this tie
+rule can depend on the order of the input.
+
+**Try it.** Change the log to `"92A9"`. Which part of the report changes even though all the counts stay the same?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The second pair becomes `('2', 1)`. If the engineer needs **all**
+codes tied for second place, stopping after two pairs could hide a
+relevant code. Call `counts.most_common()` to inspect the full ranking.
+
+</details>
+
+[Python · Counter.most_common](https://docs.python.org/3.11/library/collections.html#collections.Counter.most_common)
+
+</details>

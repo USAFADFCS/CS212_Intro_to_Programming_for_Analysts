@@ -301,13 +301,15 @@ print(floors)
 print(building[1] is floors)
 ```
 
-Line 3 retrieves the list and calls its `append` method. The same list
-now contains `[2, 3, 4]`, so the tuple displays as `('B', [2, 3, 4])`.
-The final `True` confirms that `building[1]` still refers to `floors`.
+**Which object changes?** Try the second version in place of line 3.
 
-Replace line 3 with `building[1] = [2, 3, 4]`. This asks Python to
-replace the reference **in the tuple**. The tuple forbids that
-assignment and Python raises `TypeError`.
+| Line 3 | Target of the change | Result |
+|---|---|---|
+| `building[1].append(4)` | Add a floor to the existing list. | The tuple displays as `('B', [2, 3, 4])`. |
+| `building[1] = [2, 3, 4]` | Replace the reference stored in the tuple. | Python raises `TypeError`. A tuple keeps its references fixed. |
+
+In the first run the final `True` confirms that `building[1]` and `floors`
+still refer to the same list.
 
 [Python tutorial · Tuples and sequences](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
@@ -567,14 +569,16 @@ print(message[::-1])
 ```
 
 The first line displays `D T`. Index `0` counts from the beginning
-and `-1` counts back from the end. The next line displays `DATA SET`.
-The first slice ends before the space at position 4 and the second
-starts at position 5. The space you see comes from `print` separating
-its two arguments. Try `print(message[:4] + message[5:])`. Joining
-the two slices produces `DATASET` because both slices skip position 4.
+and `-1` counts back from the end.
 
-The final line displays `TES ATAD`. The reverse slice includes
-position 4, so this time the space comes from the string itself.
+**Follow the space.** In `"DATA SET"`, the space is at index 4.
+Try the middle line below alongside the two original operations.
+
+| Operation | Output | Where did the space come from? |
+|---|---|---|
+| `print(message[:4], message[5:])` | `DATA SET` | Both slices skip index 4. `print` inserts a separator. |
+| `print(message[:4] + message[5:])` | `DATASET` | Joining the slices adds no separator. |
+| `print(message[::-1])` | `TES ATAD` | The reverse slice includes the original space. |
 
 (l04-read-a-code-without-losing-leading-zeros)=
 ### Read a code without losing leading zeros
@@ -600,19 +604,25 @@ print("positions 2 through 4:", code[2:5])
 print("every other character:", code[::2])
 ```
 
-The first and last characters are `B` and `2`. The prefix `BIO`
-uses positions 0 through 2. The suffix `0042` keeps its two leading
-zeros because it remains text. Converting it to an integer would
-give `42`.
+<figure class="lesson-flow">
+<figcaption>Trace the parts of <code>"BIO-0042"</code> from left to right</figcaption>
+<ol>
+<li><strong>Prefix · <code>code[:3]</code></strong><span>Positions 0 through 2 give <code>"BIO"</code>. The first character is <code>"B"</code>.</span></li>
+<li><strong>Separator · <code>code[3]</code></strong><span>The hyphen sits between the two slices.</span></li>
+<li><strong>Suffix · <code>code[4:]</code></strong><span><code>"0042"</code> ends in <code>"2"</code>. Keeping text preserves the leading zeros. Converting to an integer gives <code>42</code>.</span></li>
+</ol>
+</figure>
 
-Only `code[2:5]` includes the hyphen. Its three characters are
-`"O-0"`. The step in `code[::2]` selects positions 0, 2, 4 and 6,
-giving `"BO04"`.
+**Which selections include the hyphen?**
 
-The extra slice starts at `len(code)`, which is 8. The final character
-is at index 7, so there are no characters left. The result is the empty
-string, displayed as `''` by `repr`. A single index such as `code[8]`
-requests a character that doesn't exist and raises `IndexError`.
+- `code[2:5]` takes positions 2, 3 and 4, giving `"O-0"`. Only this
+  slice in the cell includes the hyphen.
+- `code[::2]` takes positions 0, 2, 4 and 6, giving `"BO04"`.
+
+**What happens at index 8?** The last valid position is 7. The extra slice
+`code[len(code):]` starts at 8 and returns an empty string, displayed
+as `''` by `repr`. A single index such as `code[8]` requests a missing
+character and raises `IndexError`.
 
 [Python tutorial · Text](https://docs.python.org/3.11/tutorial/introduction.html#text)
 
@@ -692,12 +702,13 @@ print(matrix[:, 0].tolist())
 print((matrix + 10).tolist())
 ```
 
-The second row has index 1, and the third column has index 2.
-Their intersection, `matrix[1, 2]`, contains `5`. The selection
-`matrix[:, 0]` takes column 0 from each row and gives a
-one-dimensional array containing 2 and 1. Adding 10 to the matrix
-gives `[[12, 14, 16], [11, 13, 15]]`. The original `matrix` keeps
-its values.
+Match each printed line to its selection or calculation.
+
+| Output | Source |
+|---|---|
+| `5` | Row 1 and column 2 meet at one value. |
+| `[2, 1]` | `matrix[:, 0]` reads down column 0 into a one-dimensional array. |
+| `[[12, 14, 16], [11, 13, 15]]` | Adding 10 produces a new array. The original keeps its values. |
 
 Compare these selections by printing their `.shape` attributes. A
 single integer index removes that axis. A slice preserves it, even
@@ -794,28 +805,39 @@ column[0] = 99
 print("grid after column edit:", grid)
 ```
 
-The grid has shape `(2, 3)`. The column has shape `(2,)`, and the
-mask has shape `(2, 3)`. Its first row is `[False, True, True]`
-and its second is `[False, False, True]`. The value **4** passes
-because the comparison includes equality.
+**Before the edit**, the grid and its mask both have shape `(2, 3)`.
+The selected column has shape `(2,)`.
 
-Line 5 uses the {ref}`conditional expression <l04-conditional>` from
-the waitlist example. Start with `copy_column` in the middle. When it
-is `False`, Python takes the view on the right and skips the copy.
-When it is `True`, Python makes the copy on the left.
-Add `print(column[0], grid[0, 1])` after line 8 to see the difference.
+| Row | Original values | `grid >= 4` |
+|---|---|---|
+| 0 | `[2, 4, 6]` | `[False, True, True]` |
+| 1 | `[1, 3, 5]` | `[False, False, True]` |
+
+The **4** passes because the comparison includes equality.
+
+**After the edit**, add `print(column[0], grid[0, 1])` after line 8.
+Read the {ref}`conditional expression <l04-conditional>` on line 5
+from the middle. `copy_column` selects the left side for `True` and
+the right side for `False`. Python evaluates only the selected side.
 
 | Setting | What line 5 selects | After `column[0] = 99` |
 |---|---|---|
 | `False` | The view `grid[:, 1]` shares the grid's data. | The print shows `99 99` because both positions refer to the same storage. |
 | `True` | The call `.copy()` gives the column its own storage. | The print shows `99 4` because the grid keeps its original value. |
 
-The same storage rule applies to a **one-dimensional array**. Suppose
-`values = np.array([8, 2, 6, 4, 9])`. The slice `sample = values[1::2]`
-starts at index 1 and steps by 2 to the end, selecting 2 and 4.
-Which original position does `sample[0]` refer to? Setting `sample[0] = 7`
-changes `values[1]` to 7. With a fresh array, try the same edit after
-taking a copy of the slice.
+For a **one-dimensional array**, try `values = np.array([8, 2, 6, 4, 9])`.
+
+<figure class="lesson-flow">
+<figcaption>Which position does <code>sample[0]</code> refer to?</figcaption>
+<ol>
+<li><strong>Slice</strong><span><code>sample = values[1::2]</code> starts at 1 and steps by 2, selecting 2 and 4.</span></li>
+<li><strong>Edit the view</strong><span><code>sample[0] = 7</code> changes the first item in that view.</span></li>
+<li><strong>Inspect the array</strong><span><code>values[1]</code> now holds <code>7</code>.</span></li>
+</ol>
+</figure>
+
+With a fresh array, try the same edit after copying the slice. The
+copy has its own storage, so `values[1]` stays at `2`.
 
 [NumPy · Indexing](https://numpy.org/doc/2.4/user/basics.indexing.html)
 · [NumPy · Copies and views](https://numpy.org/doc/2.4/user/basics.copies.html)
@@ -842,3 +864,58 @@ taking a copy of the slice.
 **HW2 is due before class at Lesson 9.**
 
 **Next lesson** · [Iteration and data-processing patterns](lesson05.ipynb).
+
+(l04-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-04">
+<summary><strong>What changes when you turn rows into columns?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+Two sensors take a reading at each of three times. Each row below
+belongs to one sensor. To compare both sensors at the same instant,
+it would be useful to have one row **per time**.
+
+For a two-dimensional NumPy array, `.T` swaps the row and column
+positions. This is called a **transpose**. Read `readings.T` as an
+attribute. There are no parentheses.
+
+```{code-cell} python
+import numpy as np
+
+readings = np.array([[2, 4, 6], [1, 3, 5]])
+by_time = readings.T
+print(readings.shape, by_time.shape)
+print(by_time)
+by_time[1, 0] = 40
+print(readings[0, 1])
+```
+
+Expected output
+
+```text
+(2, 3) (3, 2)
+[[2 1]
+ [4 3]
+ [6 5]]
+40
+```
+
+The middle row pairs 4 and 3 from the second observation time.
+Why did the original 4 change? The transpose is a **view**. Two
+index pairs now refer to the same stored value. Revisit
+{ref}`shared array storage <l04-boolean-masks-and-shared-storage>`.
+
+**Try it.** Use `by_time = readings.T.copy()`. Which line of output changes?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+Only the last line changes, from `40` to `4`. The copy starts
+with the same measurements in the same transposed order and owns
+its own data. Use a copy if you plan to edit the values independently.
+
+</details>
+
+[NumPy · Transposing an array](https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.T.html)
+
+</details>

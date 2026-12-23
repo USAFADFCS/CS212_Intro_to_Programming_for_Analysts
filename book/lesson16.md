@@ -237,10 +237,21 @@ move the calculation.
 
 ### Preserve a public interface
 
-The archive still needs `duration(row)`. A stopwatch needs the same
-arithmetic but already has seconds. Add `minute_parts` above the
-original function and rerun the test. Then change only the last
-line of `duration` to call the helper.
+The archive needs `duration(row)`. A stopwatch needs the same arithmetic
+and already has seconds. Keep the archive’s public call intact while
+moving the calculation into a shared helper.
+
+<figure class="lesson-flow">
+<figcaption>Follow the archive’s example record</figcaption>
+<ol>
+<li><strong><code>duration(row)</code></strong><span>Read <code>row["clip"]["sec"]</code> to get 143 seconds.</span></li>
+<li><strong><code>minute_parts(143)</code></strong><span>Split 143 into whole minutes and leftover seconds.</span></li>
+<li><strong>Return <code>(2, 23)</code></strong><span>The archive caller still receives the same pair.</span></li>
+</ol>
+</figure>
+
+1. Add `minute_parts` above the original function. Rerun the test.
+2. Change only the last line of `duration` to call the helper.
 
 Read `seconds: int` as the input the helper expects and
 `-> tuple[int, int]` as its promise to return a pair of integers.
@@ -261,19 +272,21 @@ This is [refactoring under green tests](https://www.swebook.org/chapters/15-main
 If a test fails, undo the most recent edit, confirm the earlier
 version passes and try a smaller change.
 
-The original function now acts as a **wrapper**. It translates the
-archive's input into the helper's input. The stopwatch can call
-`minute_parts(65)` directly and get `(1, 5)`. A change to the field
-name affects only the wrapper. The functions still share a decision
-about units. A supplier reporting milliseconds would need a conversion
-before calling the helper.
+The original function is now a **wrapper**. It translates the archive's
+input into the helper's input. The stopwatch calls `minute_parts(65)`
+directly and gets `(1, 5)`.
 
-Try replacing `row["clip"]["sec"]` in the wrapper with
-`row["clip"].pop("sec")`. The helper still receives `143`, so the
-first assertion passes. The second fails because the caller now
-holds `{"clip": {}}`. The last edit changed the input record even
-though the arithmetic stayed correct. Restore the lookup and check
-that the test passes again.
+- **Field name changes.** Edit the wrapper where it reads the field.
+- **Units change.** Both callers expect seconds. A supplier reporting
+  milliseconds must convert them before calling the helper.
+
+**Try an edit that leaves the arithmetic alone.** Replace
+`row["clip"]["sec"]` in the wrapper with `row["clip"].pop("sec")`.
+
+- **First assertion passes.** The helper still receives `143`.
+- **Second assertion fails.** The caller now holds `{"clip": {}}`.
+
+Restore the lookup and check that the test passes again.
 
 ### Keep the shape of the result
 
@@ -296,15 +309,16 @@ False
 True
 ```
 
-The list and tuple differ even though they contain the same strings
-in the same order. Converting the tuple on line 4 constructs a list
-for that comparison. The value held by `b` is still a tuple.
+**Same strings, different operations.** Line 4 constructs a list
+for one comparison. The value of `b` stays a tuple.
 
-Add `a.append("tenor")` and print both variables. The list gains a
-third entry and the tuple stays the same. Calling `b.append("tenor")`
-raises `AttributeError` because tuples have no `append` method. A caller
-that appends a name needs a list. Converting every result to a list
-before comparing it in a test would hide this change in the interface.
+| Try in the cell | What to look for |
+|---|---|
+| Add `a.append("tenor")` and print both variables. | Only the list gains a third entry. |
+| Then try `b.append("tenor")`. | Tuples have no `append` method. Python raises `AttributeError`. |
+
+A caller that appends names needs a list. Converting every result to a
+list before comparing it in a test would hide that change in the interface.
 
 Read the length as part of the contract too. A duration has exactly
 two fields, while a playlist can have any number of names.
@@ -318,14 +332,15 @@ The three dots in the hint mean the item type can repeat. In a value,
 the comma in `("alto",)` makes a one-item tuple. `("alto")` is just a
 string. [Python · Annotating tuples](https://docs.python.org/3.11/library/typing.html#annotating-tuples)
 
-Order and duplicates also matter. Converting `["alto", "bass", "alto"]`
-to a set loses both the original order and the second occurrence.
-Use an expected sequence when a sequence is part of the promise.
+**Check both sides of the call.**
 
-Check the caller’s list separately. As in {ref}`Lesson 15’s queue example <l15-capture-the-earlier-state>`,
-save its contents before the call. A second name for the same list
-would show the new order too. A shallow copy preserves the original
-order, but it still shares the items inside.
+- **Returned sequence.** Converting `["alto", "bass", "alto"]` to a set
+  loses order and the second `"alto"`. Compare with an expected sequence
+  when the caller needs both.
+- **Original list.** Save its contents first, as in
+  {ref}`Lesson 15’s queue example <l15-capture-the-earlier-state>`.
+  An alias follows later edits. A shallow copy preserves the old order
+  while sharing the items inside.
 
 <p class="l01-practice"><strong>Try P16.1</strong> · In <code>practice/lesson16.md</code>, record the running order and check that the original entries survive the call unchanged.</p>
 
@@ -340,14 +355,15 @@ The archive checks a record with `has_caption`. An editor previews
 plain text and shows a placeholder for unusable captions. A usable
 caption should appear exactly as typed, including any surrounding spaces.
 
-The same truth test appears in two forms below. `strip()` returns
-a string with surrounding whitespace removed. `bool(...)` turns that
-result into `True` or `False`. An `if` statement tests the string
-directly, using the same rule that an empty string is false.
+Both callers use `strip()`, which returns a string with surrounding
+whitespace removed. An empty string is false.
+
+- **Archive.** `bool(...)` converts the stripped text to `True` or `False`.
+- **Editor.** The `if` tests the stripped text directly.
 
 Start a scratch file named `test_captions.py` with the two working
-functions. Trace the input `" Wind "` through both. Which string
-does the editor actually return?
+functions. Trace `" Wind "` through both. Which string does the editor
+actually return?
 
 ```python
 def has_caption(row):
@@ -359,11 +375,13 @@ def preview(text):
     return "No caption"
 ```
 
-The archive returns `True`. The editor returns `" Wind "` with its
-spaces intact. Both use `strip` to decide whether the caption counts.
-That duplicated decision is the **code smell**. Changing only the
-archive's rule could leave the editor showing a caption that the
-archive rejects.
+| Caller | Value tested after `strip()` | Value returned |
+|---|---|---|
+| `has_caption` | `"Wind"` | `True` |
+| `preview` | `"Wind"` | `" Wind "` with its spaces intact |
+
+**The duplicated decision is the code smell.** If only the archive’s
+rule changes, the editor could still display a caption the archive rejects.
 
 (l16-protect-both-callers-before-extracting-a-predicate)=
 ### Protect both callers before extracting a predicate
@@ -513,12 +531,14 @@ list. If the input already begins in sorted order, comparing its
 contents before and after reveals no difference. Use a deliberately
 unsorted example to make the effect visible.
 
-Restore the original input order. After the last line, try
-`result = revision(b)` followed by `result.append("Encore")`.
-Printing `b` now shows `["Chorus", "Intro", "Solo", "Encore"]`
-because both names refer to one list. With `result = display(a)`,
-appending `"Encore"` to `result` leaves `a` in its original order
-with only the first three tracks.
+**Restore the original input order.** After the last line, try each
+call followed by `result.append("Encore")`.
+
+- **`result = revision(b)`**. Print `b`. It holds
+  `["Chorus", "Intro", "Solo", "Encore"]` because both names refer
+  to one list.
+- **`result = display(a)`**. Print `a`. It keeps the original order
+  and only the first three tracks.
 
 [Python · sorted](https://docs.python.org/3.11/library/functions.html#sorted)
 · [Python tutorial §5.1 · List methods](https://docs.python.org/3.11/tutorial/datastructures.html#more-on-lists)
@@ -532,10 +552,13 @@ A clip list shows a duration beside every title and a total at the
 bottom. Keep durations numeric while you calculate the total. Apply
 the same formatting rule at each place that needs a display string.
 
-In `f"{minutes}:{part:02d}"`, the first colon sits **outside** the braces.
-It appears in the string. The second colon introduces the **format specifier**
-for `part`. The `0` requests leading zeros, `2` sets the minimum field
-width and `d` selects a decimal integer.
+Read `f"{minutes}:{part:02d}"` one field at a time.
+
+| Part | What it does |
+|---|---|
+| `{minutes}` | Insert the number of whole minutes. |
+| `:` outside the braces | Print a literal colon between the numbers. |
+| `{part:02d}` | The inner colon introduces the **format specifier**. `0` requests leading zeros, `2` sets the minimum width and `d` selects a decimal integer. |
 
 :::{admonition} Browser experiment C · A shared display rule
 :class: experiment
@@ -566,11 +589,13 @@ Line 6 formats each clip separately. Line 7 adds the original values
 to get `133`, then formats that number once. All four labels use line 3,
 so changing the separator produces `1-01`, `1-04`, `0-08` and `2-13`.
 
-Try `stamp(68)` with and without `:02d`. The same duration displays as
-`"1:08"` or `"1:8"`. Padding only the seconds is a display convention.
-If the archive requires two digits for minutes as well, edit the minutes
-field in the formatter to `{minutes:02d}`. With the original separator,
-68 seconds now displays as `"01:08"`. The addition on line 7 stays the same.
+**Try `stamp(68)` with the original separator.** The addition on line 7
+stays the same through all three edits.
+
+- Without `:02d`, the duration reads `"1:8"`.
+- Pad just the seconds with `:02d` to get `"1:08"`.
+- To require two digits for minutes too, use `{minutes:02d}`. The
+  duration now reads `"01:08"`.
 
 [Python · Format specifications](https://docs.python.org/3.11/library/string.html#format-specification-mini-language)
 
@@ -595,15 +620,19 @@ Expected output
 mic × 2 | stand × 1
 ```
 
-Each call to `line` returns a string. The list holds `["mic × 2", "stand × 1"]`.
-On line 5, `join` places the separator between those strings. Only the last
-line decides to print the result.
+<figure class="lesson-flow">
+<figcaption>How the equipment report reaches the screen</figcaption>
+<ol>
+<li><strong><code>line</code></strong><span>Return one string per item. The list holds <code>["mic × 2", "stand × 1"]</code>.</span></li>
+<li><strong><code>join</code></strong><span>Place the separator between the strings on line 5.</span></li>
+<li><strong><code>print</code></strong><span>The caller chooses where the full report goes.</span></li>
+</ol>
+</figure>
 
-Replace the helper's `return` with a call to `print`. Each item appears
-on screen as the list is built, but the helper now returns `None`.
-The final `join` raises `TypeError` because the list contains two
-`None` values. A helper that returns text gives its caller the option
-to print it, save it or compare it with an expected string.
+**Replace the helper’s `return` with a call to `print`.** Both items
+appear while Python builds the list. Each call now returns `None`, so
+`join` receives two `None` values and raises `TypeError`. Returning
+text lets the caller print it, save it or compare it with an expected string.
 
 ### Choose a function, class or module for the responsibility
 
@@ -645,17 +674,20 @@ caller or guard them with `if __name__ == "__main__":`.
 
 ## Justifying a refactor
 
-State the problem, the decision, the remaining cost and the evidence.
-For example, “The clip list and total need the same time format.
-Both now call `stamp`. The formatter adds one function to follow, but a
-padding change needs one edit. The shortest clip still displays as
-`0:08` and the total of 133 seconds still displays as `2:13`.”
+| What to explain | Evidence from the clip report |
+|---|---|
+| Problem | The clip list and the total need the same time format. |
+| Decision | Both call `stamp`. |
+| Remaining cost | There is one more function to follow. A padding change now takes one edit. |
+| Evidence | The shortest clip still shows `0:08` and 133 seconds still shows `2:13`. |
 
-When working in a Git repository, use `git diff` before staging your
-edits. Check that every intended caller uses the helper and that the
-old implementation is gone. For staged edits use `git diff --staged`.
-Run the original tests again. The diff shows where the rule lives.
-The tests show what each caller still does for the cases you selected.
+**Verify the structure and behavior separately.**
+
+1. **Inspect the diff.** Use `git diff` before staging and
+   `git diff --staged` for staged edits. Check that every intended caller
+   uses the helper and the old implementation is gone.
+2. **Rerun the original tests.** Check each caller’s behavior on the
+   cases you selected.
 
 <p class="l01-practice"><strong>Try P16.3</strong> · In <code>practice/lesson16.md</code>, reconnect the running order, rerun its tests and explain which decisions remain in the caller.</p>
 
@@ -686,3 +718,82 @@ capture the original behavior.
 the **PEX1 code review**. Revisit your submitted code before class.
 Be ready to trace intermediate values, explain a rejected input and
 describe how a changed requirement could affect a caller.
+
+(l16-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-16">
+<summary><strong>How much repeated work can a rover avoid?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+A rover can move exactly 1 or 2 meters per command. How many ordered
+command sequences cover 5 meters? For 3 meters, the three possibilities
+are `1 + 1 + 1`, `1 + 2` and `2 + 1`. Order matters.
+
+Group the paths by their **first** move. With `n` meters left,
+a one-meter move leaves `n - 1` and a two-meter move leaves `n - 2`.
+Add the two counts. At 1 meter there is just one move. At 0 meters
+there is exactly one way to finish — stop. These are the base cases
+for {ref}`the recursive calls <l06-call-stack>`. Use nonnegative
+whole numbers for `n`.
+
+The branches overlap. Both `ways(4)` and `ways(3)` need `ways(2)`.
+**Memoization** means remembering a result for reuse. The
+{ref}`decorator <l15-decorators>` `@lru_cache(maxsize=8)` wraps the
+function with storage for up to eight recent inputs and their answers.
+A **miss** runs the body. A **hit** returns a saved answer. When the
+cache fills, the least recently used entry makes room for the next one.
+
+```{code-cell} python
+from functools import lru_cache
+
+@lru_cache(maxsize=8)
+def ways(n):
+    if n <= 1:
+        return 1
+    return ways(n - 1) + ways(n - 2)
+
+print("Routes", ways(5))
+info = ways.cache_info()
+print("Runs", info.misses, "Hits", info.hits)
+```
+
+Expected output
+
+```text
+Routes 8
+Runs 6 Hits 3
+```
+
+**Follow one repeated call.** Start with an empty cache.
+Step until `ways(2)` returns its first answer. When another branch
+asks for `ways(2)`, will that call need to visit 1 and 0 again?
+Compare both versions at the same distance. Each run starts fresh.
+The call path shows the distances still waiting for an answer, with
+the current call on the right. The diagram always starts at 5 meters,
+even if you edit the cell.
+
+<div class="algorithm-trace" data-trace="rover" role="group" aria-label="Rover calls and saved route counts">
+<p>The first calculation of ways(2) adds 1 + 1 to get 2. A cache hit reuses 2 without more calls. At 5 meters both versions find eight routes. The function body runs 15 times without caching and six times with caching.</p>
+</div>
+
+Keep caching when the answer depends only on the inputs and the
+function repeats enough work to justify storing results. Cache keys
+must be {ref}`hashable <l04-hashable-dictionary-keys-and-set-members>`.
+A function reading a live sensor could return an old measurement
+on a cache hit.
+
+**Try it.** Insert a second `print("Routes", ways(5))` before `info = ways.cache_info()`. Which counter changes?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The second call prints `Routes 8` again. The last line becomes
+`Runs 6 Hits 4`. The answer for 5 is already saved, so even the
+first split into 4 and 3 is unnecessary. Rerunning the whole cell
+defines a new function and starts with an empty cache.
+
+</details>
+
+[Python · lru_cache](https://docs.python.org/3.11/library/functools.html#functools.lru_cache)
+
+</details>

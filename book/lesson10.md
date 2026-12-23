@@ -62,10 +62,15 @@ python -m ruff check pa1.py
 python -m ruff format --check pa1.py
 ```
 
-**Submit both files.** Commit and push your changes. Before the
-deadline, open your assigned repository on GitHub and check the contents
-of both `pa1.py` and `cases.csv` on the submitted branch. The latest
-commit may show changes to only one file.
+<figure class="lesson-flow">
+<figcaption>Submit both files within the 90 minutes</figcaption>
+<ol>
+<li><strong>Commit and push</strong><span>Include <code>pa1.py</code> and <code>cases.csv</code>.</span></li>
+<li><strong>Verify on GitHub</strong><span>Before the deadline, open your assigned repository and inspect both files on the submitted branch.</span></li>
+</ol>
+</figure>
+
+The latest commit may show changes to only one file.
 
 ## After PA1
 
@@ -99,3 +104,51 @@ ordering tied records just before the submission deadline.
 | 17 | Controlled code review |
 
 **Next lesson** · [Modules and software reuse](lesson11.ipynb).
+
+(l10-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-10">
+<summary><strong>Did every check pass, or did no checks run?</strong><span>Optional · Ungraded · 3 min · After PA1 closes</span></summary>
+
+**Explore after PA1 closes.** Try this in a fresh VS Code file.
+Each preflight check records `True` for a pass and `False` for a
+failure. The monitor can also receive an empty list if it loses
+contact with the aircraft.
+
+`any(results)` asks whether at least one value is true.
+`all(results)` asks whether every value is true. Think about
+what evidence would make each one stop looking.
+
+```python
+for results in [[True, True], [True, False], []]:
+    print(results, any(results), all(results))
+```
+
+Expected output
+
+```text
+[True, True] True True
+[True, False] True False
+[] False True
+```
+
+For an empty list, `any` finds no pass and `all` finds no failure.
+The last `True` by itself cannot tell you whether the monitor
+received any results.
+
+**Try it.** Add `[False, False]` as a fourth case. Which answer distinguishes it from the empty list?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The new line is `[False, False] False False`. Only `all` changes.
+To require at least one result and no failures, use
+`len(results) > 0 and all(results)`. If a specific set of checks
+is mandatory, also verify that each required check reported.
+
+</details>
+
+[Python · all and any](https://docs.python.org/3.11/library/functions.html#all)
+
+</details>

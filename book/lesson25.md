@@ -45,6 +45,10 @@ from `import pandas as pd`. Recall the special method `__init__` from
 `pd.__name__` and `pd.__version__` are module attributes containing
 strings. Read them without parentheses.
 
+Here `obj` is the object you want to inspect, `codes` is a Series of
+text labels and `result` is the value returned by a call. For example,
+`result = codes.str.contains("X")` checks each label for the letter X.
+
 | Inspection target | Tool | What the result tells you |
 |---|---|---|
 | Import and alias | `import pandas as pd` | The keywords `import` and `as` load a module and give it a local name. |
@@ -114,18 +118,23 @@ checks that your interpretation holds for the data you have.
 
 ### Locate the feature
 
-Start with the behavior and the object in front of you. For a Series of
-text, search the pandas documentation for “Series contains string”.
-Read the first sentence of each candidate. `str.startswith` tests the
-beginning of a string. `str.contains` can match a mark farther in.
-One word in the requirement, **anywhere**, rules out the first method.
+**Search by object and behavior.** For a text Series, search the pandas
+documentation for “Series contains string”. Compare the first sentence
+of each candidate.
 
-In the same VS Code kernel you will use for the experiment, run
-`import pandas as pd` and `print(pd.__version__)`. For this course,
-choose **2.2.3** in the documentation. If a search takes you to a
-different release, use the version selector or check `help` locally.
-A browser example can have its own environment. Check your notebook
-before changing any installed package.
+<figure class="lesson-fork">
+<figcaption>The requirement says “anywhere”. Can a mark appear in the middle?</figcaption>
+<div>
+<div><strong><code>str.startswith</code></strong><span>Checks the beginning only. A prefix before the mark would hide it.</span></div>
+<div><strong><code>str.contains</code></strong><span>Can find the mark farther into the description. Check its defaults next.</span></div>
+</div>
+</figure>
+
+**Match the documentation to the kernel.** Run `import pandas as pd`
+and `print(pd.__version__)` in the notebook you will use. Choose
+**2.2.3** for the course. If a search opens another release, switch
+versions or use local `help`. Live Code may use a different environment.
+Check your VS Code notebook before changing packages.
 
 ```{code-cell} python
 import pandas as pd
@@ -144,14 +153,10 @@ True
 If Live Code shows a PyArrow warning on the first pandas import,
 look below it for the printed result.
 
-`pd` is a local alias. The module's `__name__` remains `"pandas"`.
-The second line of output confirms that `pd.Series` provides `.str`,
-a way to apply string operations to each value. Replacing `pd.Series`
-with `pd.DataFrame` gives `False`. For a table named `pods`, select
-a single text column such as `pods["description"]` before using `.str`.
+- **Module** · `pd` is a local alias. The module’s `__name__` stays `"pandas"`.
+- **Object** · A Series provides `.str` for string operations on each value. Replace `pd.Series` with `pd.DataFrame` to see `False`. For `pods`, first select a text column such as `pods["description"]`.
 
-Neither check establishes whether a dot in the search text has a
-special meaning. That depends on the method's parameters.
+The method’s parameters determine how a search treats the dot.
 
 (l25-read-a-signature-alongside-its-documentation)=
 ### Read a signature alongside its documentation
@@ -178,20 +183,21 @@ contains(pat, case: 'bool' = True, flags: 'int' = 0,
          na=None, regex: 'bool' = True)
 ```
 
-Read `case: 'bool' = True` as a parameter named `case`, a hint to pass
-a Boolean and the value used when you omit it. In your call, write
-`case=False` to override that default. Leave out the type hint.
+In `case: 'bool' = True`, `case` is the parameter, `'bool'` hints at
+the type and `True` is the default. To override it, write `case=False`
+in the call. Leave out the type hint.
 
 Open [Series.str.contains for pandas 2.2.3](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.str.contains.html).
-Scan **Parameters** for the settings that affect matching, **Returns** for the object
-your caller receives and **Examples** for a case with punctuation.
-Check the examples against your own requirement.
+Scan the page in this order.
 
-The method `contains` searches each entry and returns a Series with
-one result per input label. Its signature lists the required search
-argument, `pat`, and optional parameters. Two options matter even
-for this short list. The `regex` setting controls whether the dot has
-a special meaning, and `na` sets the result for a missing entry.
+<figure class="lesson-flow">
+<figcaption>Which parts of the documentation settle the question?</figcaption>
+<ol>
+<li><strong>Parameters</strong><span>Find the required pattern <code>pat</code>. Check what <code>regex</code> does with punctuation and <code>na</code> does with gaps.</span></li>
+<li><strong>Returns</strong><span>Expect a Series with one result per input label.</span></li>
+<li><strong>Examples</strong><span>Find punctuation. Would that example distinguish <code>"A.1"</code> from <code>"AB1"</code>?</span></li>
+</ol>
+</figure>
 
 <div class="syntax-strip" role="group" aria-label="The pandas 2.2.3 contains method requires pat. The other four parameters have defaults."><code><span class="syntax-iterate">codes.str</span>.contains(<span class="syntax-select">pat</span>, case=True, flags=0, na=None, <span class="syntax-result">regex=True</span>)</code><div class="syntax-key"><span class="syntax-iterate">receiver</span><span class="syntax-select">required pattern</span><span class="syntax-result">default interpretation</span></div></div>
 
@@ -202,16 +208,15 @@ a special meaning, and `na` sets the result for a missing entry.
 | `na` | Flag to use for missing entries | `None` |
 | `regex` | Interpret the search as a pattern when true | `"AB1"` |
 
-The strip shows the parameters in pandas 2.2.3. A parameter followed
-by `=` has a default, so you can omit it. Leave `flags` at zero to
-use the standard pattern settings. With `na=None`, the default
-missing result depends on the input dtype. The technician needs one
-Boolean decision per row. Setting `na=False` makes that rule explicit.
+In the pandas 2.2.3 signature, `=` indicates a default. Leave `flags`
+at zero for standard pattern settings. With `na=None`, the missing
+result depends on the input dtype. Set `na=False` for one Boolean
+decision per pod.
 
-Python passes the same three characters in `"A.1"` on every call.
-The search method decides how to interpret them. With `regex=True`,
-the dot in the pattern matches any one character except a newline
-by default. With `regex=False`, it matches only a printed dot.
+| Same pattern `"A.1"` | Meaning of the dot | Does `"AB1"` match? |
+| --- | --- | --- |
+| `regex=True` | Any single character except a newline by default. | Yes |
+| `regex=False` | A printed dot. | No |
 
 :::{admonition} Browser experiment A · Probe the default
 :class: experiment
@@ -330,14 +335,18 @@ description search to build the list of IDs.
 
 ### Watch for a change in shape
 
-Each pod has a site and channel label in addition to its description.
-For example, `Hill:IR` means the infrared channel at Hill and
-`Gate:RF` means the radio channel at Gate. A technician wants to
-display site and channel separately. The string method
-`partition(":")` splits the text at the first
-colon and keeps the separator. By default it produces three columns.
-With `expand=False` each row holds one tuple. Use `.shape` to inspect
-the dimensions and `.iloc[0]` to read the first result by position.
+`Hill:IR` names the infrared channel at Hill. `Gate:RF` names the radio
+channel at Gate. The technician needs site and channel separately.
+`partition(":")` splits at the first colon and keeps the separator.
+
+<figure class="lesson-fork">
+<figcaption>Where do the three parts go?</figcaption>
+<div>
+<div><strong>Default</strong><span>Three columns in a DataFrame. Check <code>.shape</code>.</span></div>
+<div><strong><code>expand=False</code></strong><span>One tuple per row of a Series. Read the first with <code>.iloc[0]</code>.</span></div>
+</div>
+</figure>
+
 Predict both lines for these two labels.
 
 ```{code-cell} python
@@ -485,20 +494,26 @@ Expected output
 For a second example, see labels and masks on page 1 of the
 {download}`CS 212 pandas reference <downloads/pandas-cheat-sheet.pdf>`.
 
-Positions 0 and 2 match. The first print shows the IDs at those
-positions, `[53, 27]`. Changing the index gives `[700, 500]`.
-The second print still shows `["A.1", "AB1", "A.1"]`.
+**Positions 0 and 2 match. What should travel back to the technician?**
 
-If line 5 used `codes[hit].tolist()`, the technician would receive
-`["A.1", "A.1"]`. Those values describe the same mark on two pods.
-The IDs tell the technician which physical pods to pull.
+| Return | Before relabeling | After relabeling |
+| --- | --- | --- |
+| Pod IDs | `[53, 27]` | `[700, 500]` |
+| Matching values with `codes[hit].tolist()` | `["A.1", "A.1"]` | Same marks, no IDs |
 
-Keep the adapter narrow. Require a text Series indexed by pod ID,
-accept a literal marker and return matching labels in source order.
-Test the adapter directly with a short Series, without reading a file
-or displaying a report. If two matching rows carry the same ID, the
-current function returns that ID twice. Document that behavior so a
-caller knows whether to expect repeats.
+The second print still shows `["A.1", "AB1", "A.1"]`. Two pods can
+carry the same mark. Only their IDs tell the technician which to pull.
+
+<figure class="lesson-flow">
+<figcaption>Test the adapter without a file or display</figcaption>
+<ol>
+<li><strong>Input</strong><span>A literal marker and a text Series indexed by pod ID.</span></li>
+<li><strong>Select</strong><span>Find matches in source order.</span></li>
+<li><strong>Return</strong><span>Give the caller the matching labels. A repeated matching ID appears twice.</span></li>
+</ol>
+</figure>
+
+Document whether the caller should expect those repeats.
 
 ### Check how a parser represents failure
 
@@ -628,18 +643,18 @@ every other caller.
 (l25-preview-standardscaler)=
 ## Read the documentation for a new package
 
-**Instructor demonstration · No installation for this lesson.** The
-technician has found the right pods and checked their timestamps.
-How unusual are the readings? This is a chance to practice the same
-documentation checks on a new package. You will use the technique
-again in {ref}`Lesson 31 <setup-31>` when you compare vehicles with
-measurements in different units.
+**Instructor demonstration · No installation for this lesson.**
+The technician has located the pods and checked their timestamps.
+How unusual are the readings? The same technique helps you compare
+vehicles in different units in {ref}`Lesson 31 <setup-31>`.
 
-Suppose we want to express a measurement as its
-distance above or below a reference mean in standard deviations.
-A reading at the mean should become zero. A reading one standard
-deviation above it should become one. Use the same reference for
-tomorrow's measurements so that a given value keeps its meaning.
+| Measurement | Distance from the reference mean in standard deviations |
+| --- | --- |
+| At the mean | 0 |
+| One standard deviation above | +1 |
+| One standard deviation below | −1 |
+
+Use the same reference tomorrow so a given measurement keeps its meaning.
 
 Read the [StandardScaler reference for scikit-learn 1.7.2](https://scikit-learn.org/1.7/modules/generated/sklearn.preprocessing.StandardScaler.html)
 as a programmer. First identify the names, then find what the object
@@ -686,19 +701,120 @@ Instructor demonstration output
 2.0
 ```
 
-`fit` measures the reference and stores the results on `scaler`.
-`transform` uses those stored numbers. If you insert `scaler.fit([[5]])`
-before the last line, the new reference mean is 5. That same measurement
-now becomes `0.0`. The call succeeds, but you changed the comparison.
-Remove the extra fit and rerun the entire example to restore the original
-reference.
+<figure class="lesson-flow">
+<figcaption>A value of 5 measured against the original reference</figcaption>
+<ol>
+<li><strong><code>fit</code></strong><span>Measure 2 and 4. Store mean 3 and scale 1 on <code>scaler</code>.</span></li>
+<li><strong><code>transform</code></strong><span>Reuse those settings for 5. The result is <code>(5 - 3) / 1 = 2</code>.</span></li>
+</ol>
+</figure>
 
-A second probe tests the input contract. `[2, 4]` lacks a row dimension
-and raises `ValueError` here. `[[2, 4]]` describes **one** sample with
-**two** features. A caller expecting two observations should check
-the input shape before interpreting the result.
+**Change one call.** Insert `scaler.fit([[5]])` before the last line.
+The mean shifts to 5 and the result to `0.0`. The call succeeds even
+though the comparison changed. Remove the extra fit and rerun.
 
-## Diagnose an unfamiliar call
+**Check the input shape.**
+
+- `[2, 4]` lacks a row dimension and raises `ValueError`.
+- `[[2, 4]]` means one sample with two features.
+- `[[2], [4]]` means two samples with one feature.
+
+(l25-test-a-recommendation-before-adopting-it)=
+## Test a recommendation before adopting it
+
+**Apply the same review to the HW6 travel desk.** The technician
+needed every matching pod ID. The desk analyst needs every matching
+hour. Recall that an affected event is an arrival or departure
+that was interrupted or at least 15 minutes late.
+
+**Requirement** · Highlight every hour tied for the largest affected
+count in the selected view (arrivals, departures or both). Keep the
+chart in its original order. An easy case can make two rules look identical.
+
+**Level 1 practice · 12 minutes** · Evaluate the instructor-written AI
+suggestion below. Use the supplied suggestion without a live tool.
+Open `practice/lesson25.md` in HW6 and record predictions and your
+verdict in `practice/lesson25.py`.
+
+Spend two minutes predicting, three checking the contract, four testing
+a change in order and three defending your decision.
+
+> Use `idxmax()`. It gives you every hour tied for the largest count.
+
+(predict-the-users-answer-2-minutes)=
+### Predict the user’s answer
+
+| Local support hour | 07:00 | 08:00 | 09:00 |
+|---|---:|---:|---:|
+| Affected events | 8 | 12 | 12 |
+
+Recall {ref}`Lesson 24 on plotted coordinates <l24-follow-a-row-into-the-figure>`.
+Read the first entry three ways.
+
+| Position | Index label | Value |
+| --- | --- | --- |
+| `0` · first entry | `7` · hour | `8` · affected events |
+
+In the next entry `8` is an hour. Check the units before interpreting a number.
+
+Write the labels a user expects to see highlighted. What should change
+if the data arrive in reverse order? Decide whether the caller needs a
+count, one label or a collection of labels.
+
+(read-the-contract-3-minutes)=
+### Read the contract
+
+Read [pandas 2.2.3 · Series.idxmax](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.idxmax.html).
+Find the rule for equal values. A Series has a value and an index label
+at each position. Here `8` can mean a count or an hour. Which does the
+method promise? Predict the type as well as the value before you run it.
+
+<p class="l01-practice"><strong>Try P25.1</strong> · In <code>practice/lesson25.md</code>, probe which label the operation returns.</p>
+
+(change-only-the-order-4-minutes)=
+### Change only the order
+
+A **probe** isolates one behavior. Reverse whole rows, keeping each
+count with its hour. Recall {ref}`Lesson 17 on keeping labels aligned <swe-l17>`.
+
+- **First after reversal** · Hour 9 moves to position 0 with its 12 affected events.
+- **Last after reversal** · Hour 7 still has 8 affected events.
+
+The desk’s question stayed the same. Record the method’s result in
+each order before opening the self-check.
+
+<p class="l01-practice"><strong>Try P25.2</strong> · In <code>practice/lesson25.md</code>, repeat the probe with the order reversed.</p>
+
+:::{dropdown} Self-check after P25.2
+
+The desk needs the hours 8 **and** 9. The maximum count is 12 in both
+runs. The method returns the first label whose value reaches that maximum,
+so it returns 8 in the original order and 9 after reversal. It followed its
+documented rule both times.
+
+Change the count at hour 9 to 11. Hour 8 is now the only leader, so the
+method returns 8 in both orders. That easier case can check the value of
+one label. It cannot show whether a second leader would be preserved.
+:::
+
+(decide-and-defend-3-minutes)=
+### Decide and defend
+
+Accept, revise or reject the recommendation for this caller. Cite one
+line of evidence. State a different requirement for which the recommendation
+would work. Now specify a regression test, including what stays fixed if
+the rows arrive in another order.
+
+<p class="l01-practice"><strong>Try P25.3</strong> · In <code>practice/lesson25.md</code>, create your own counterexample with a different set of labels.</p>
+
+There are two different questions to settle before reusing an API.
+Does the library follow its own contract? Does that contract meet the
+caller’s need? Compare your recorded observations with both predictions.
+A call that finishes without an exception can still answer a
+different question from the one the user asked.
+
+(diagnose-an-unfamiliar-call)=
+## Troubleshooting
 
 | Symptom | First check | A small test to isolate the cause |
 |---|---|---|
@@ -708,7 +824,7 @@ the input shape before interpreting the result.
 | Unexpected number of columns | Output representation | Change only the expansion option on a two-row sample. |
 | Plausible but wrong result | Units, row labels, ties and defaults | Supply one case where two interpretations disagree. |
 
-:::{dropdown} Optional homework check · Why do two charts change together?
+:::{dropdown} Optional example · Why do two charts change together?
 
 If two charts change when you edit just one, isolate the issue in
 a scratch notebook. Rebuild the {ref}`Lesson 24 site chart <l24-change-an-axis-without-editing-the-table>`
@@ -769,115 +885,18 @@ Changing the vertical range on the new figure alone should leave
 `fig.layout.yaxis.range` at `(15, 30)`.
 :::
 
-(l25-test-a-recommendation-before-adopting-it)=
-## Test a recommendation before adopting it
-
-**Apply the same review to the HW6 travel desk.** The technician
-needed every matching pod ID. The desk analyst needs every matching
-hour. Recall that an affected event is an arrival or departure
-that was interrupted or at least 15 minutes late.
-
-The analyst can view arrivals, departures or both. In the chosen
-view, highlight **every hour tied for the largest affected count**
-without rearranging the chart. As with the pod search, an easy case
-can make two different rules appear to agree. Use the next 12 minutes
-to evaluate this instructor-written example of AI advice. For this
-Level 1 practice, use the supplied suggestion. No live tool is needed.
-Open `practice/lesson25.md` in HW6 and record your predictions and verdict
-in `practice/lesson25.py`.
-
-> Use `idxmax()`. It gives you every hour tied for the largest count.
-
-### Predict the user’s answer · 2 minutes
-
-| Local support hour | 07:00 | 08:00 | 09:00 |
-|---|---:|---:|---:|
-| Affected events | 8 | 12 | 12 |
-
-In {ref}`Lesson 24 on plotted coordinates <l24-follow-a-row-into-the-figure>`,
-a point’s position in a list could differ from its x coordinate.
-The same distinction matters here. In the practice Series, the
-first entry is at **position** `0`, its **index label** is hour `7`
-and its **value** is `8` affected events. In the next column, `8`
-is an hour. The label and the count have different units.
-
-Write the labels a user expects to see highlighted. What should change
-if the data arrive in reverse order? Decide whether the caller needs a
-count, one label or a collection of labels.
-
-### Read the contract · 3 minutes
-
-Read [pandas 2.2.3 · Series.idxmax](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.idxmax.html).
-Find the rule for equal values. A Series has a value and an index label
-at each position. Here `8` can mean a count or an hour. Which does the
-method promise? Predict the type as well as the value before you run it.
-
-<p class="l01-practice"><strong>Try P25.1</strong> · In <code>practice/lesson25.md</code>, probe which label the operation returns.</p>
-
-### Change only the order · 4 minutes
-
-Recall {ref}`Lesson 17 on keeping labels aligned <swe-l17>`.
-Reversing the observations moves each hour with its count. For
-example, if the last hour moves to the front, its label stays the
-same even though its new position is zero.
-
-A **probe** is a small experiment that isolates one behavior. Reverse
-whole rows so the counts stay paired with the same hours. In the reversed
-input the first entry is hour 9 with 12 affected events and the last is
-hour 7 with 8. The desk’s question has stayed the same. Record what
-the method returns for each order before opening the self-check.
-
-<p class="l01-practice"><strong>Try P25.2</strong> · In <code>practice/lesson25.md</code>, repeat the probe with the order reversed.</p>
-
-:::{dropdown} Self-check after P25.2
-
-The desk needs the hours 8 **and** 9. The maximum count is 12 in both
-runs. The method returns the first label whose value reaches that maximum,
-so it returns 8 in the original order and 9 after reversal. It followed its
-documented rule both times.
-
-Change the count at hour 9 to 11. Hour 8 is now the only leader, so the
-method returns 8 in both orders. That easier case can check the value of
-one label. It cannot show whether a second leader would be preserved.
-:::
-
-### Decide and defend · 3 minutes
-
-Accept, revise or reject the recommendation for this caller. Cite one
-line of evidence. State a different requirement for which the recommendation
-would work. Now specify a regression test, including what stays fixed if
-the rows arrive in another order.
-
-<p class="l01-practice"><strong>Try P25.3</strong> · In <code>practice/lesson25.md</code>, create your own counterexample with a different set of labels.</p>
-
-There are two different questions to settle before reusing an API.
-Does the library follow its own contract? Does that contract meet the
-caller’s need? Compare your recorded observations with both predictions.
-A call that finishes without an exception can still answer a
-different question from the one the user asked.
-
 ## Assignments and submission
 
-Complete the critique in the **practice** file, including your prediction,
-observations and decision. The graded adapter uses a different operation,
-`Series.rank`. Read its documentation from `lesson25.md`. Decide how to
-handle ties, preserve row labels and put the selected hours in clock order.
-Keep those decisions separate from the code that marks the bars.
+**Practice** · Finish the critique with your prediction, observations
+and decision. **Graded work** uses `Series.rank`. Read the documentation
+linked from `lesson25.md`.
 
-In practice, the Series index labels were hours. In the homework table,
-`hour` is a column of its own. The row labeled `51` can describe hour
-`19`. Check which identifier the caller needs at each step.
-
-Use the same airport and direction view as the chart in Lesson 24. A peak
-in arrivals can disappear when departures are included. Compare the
-original and marked figures side by side. Changing the markings should
-leave the original figure and the heights of the bars intact.
-
-Apply the two checks from the site chart. Review
+**Check the handoff.** In practice the index held hours. In homework,
+row `51` can describe hour `19` because `hour` is a separate column.
+Check the hours you selected against the tie rule in the assignment.
+Compare the original and marked charts side by side. Did the original
+figure or any bar height change? Review
 {ref}`Lesson 24 on changing a trace <l24-customize-one-trace-with-graph-objects>`.
-A bar’s `marker` controls its appearance, including the pattern drawn
-on its surface. After marking one chart, which properties would you
-inspect on the original to detect an unintended change?
 
 | Work in HW6 | Files | Check from the repository root |
 |---|---|---|
@@ -889,6 +908,70 @@ you may request feedback on your own reasoning. Record help in
 `DOCUMENTATION.md` or enter `None` for this lesson. Commit and push
 your graded work.
 
-**Check 6 starts Lesson 26.** Review how to trace a CSV field through
-a transformation, read a supplied method signature and choose an input
-that exposes a default. **HW6 is due before class at Lesson 28.**
+**HW6 is due before class at Lesson 28.**
+
+**Next lesson** · [Interactive analytical applications](lesson26.ipynb) begins with **Check 6**.
+Review how to trace a CSV field through a transformation, read a supplied
+method signature and choose an input that exposes a default.
+
+(l25-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-25">
+<summary><strong>Can you check a call without running it?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+The technician wants sensor pod 53 to take a reading every quarter
+second. That’s 250 milliseconds. Before sending a command, check
+whether the API accepts the proposed arguments.
+
+`inspect.signature(configure)` reads the
+{ref}`parameter list <l25-read-a-signature-alongside-its-documentation>`.
+The bare `*` makes `interval_ms` **keyword-only**. You must name it
+in the call. The signature’s `bind` method tries to match each argument
+to a parameter. If the match fails, it raises `TypeError`.
+
+**Predict** whether either attempt will print `Sending command`.
+
+```{code-cell} python
+import inspect
+
+def configure(pod_id, *, interval_ms):
+    print("Sending command", pod_id, interval_ms)
+
+sig = inspect.signature(configure)
+try:
+    sig.bind(53, 250)
+except TypeError:
+    print("Check the arguments")
+
+plan = sig.bind(53, interval_ms=250)
+print(plan.arguments)
+```
+
+Expected output
+
+```text
+Check the arguments
+{'pod_id': 53, 'interval_ms': 250}
+```
+
+The first attempt supplies two positional arguments. Only `pod_id`
+accepts one. The second attempt names the interval, so `plan.arguments`
+shows the assignment. Neither attempt runs the body of `configure`.
+
+**Try it.** Replace `interval_ms=250` with `interval_ms=0.25`. Will
+`bind` catch the change in units?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The dictionary now shows `'interval_ms': 0.25`. The arguments still
+fit the signature. A quarter of a millisecond is one thousandth
+of the requested interval. Check the units in the documentation
+and test the conversion separately.
+
+</details>
+
+[Python · Signature.bind](https://docs.python.org/3.11/library/inspect.html#inspect.Signature.bind)
+
+</details>

@@ -178,15 +178,14 @@ for temp in (16, 21, 19):
 | `21` | 3 | 21 |
 | `19` | 4 | 21 |
 
-The count changes on every pass. The peak changes only when the new reading
-exceeds the previous peak. After every pass, `peak` must be the highest
-reading seen so far. This is a useful check on each row of the trace.
+**Check each row.** The count increases every pass. The peak changes
+only if the next reading exceeds the highest reading so far.
 
-Move `peak = 18` inside the loop, just before the call to `max`.
-On the last pass the program compares 18 with 19. It reports 19
-because it discarded 21. For a running minimum, start with `low = 18`
-before the loop and use `low = min(low, temp)` inside it. The first
-update lowers `low` to 16. Neither 21 nor 19 changes that result.
+- **Reset the peak** · Move `peak = 18` inside the loop just before `max`.
+  The final pass now compares 18 with 19 and reports 19. The reset discarded 21.
+- **Track the minimum** · Start with `low = 18` before the loop and use
+  `low = min(low, temp)` inside it. The first update lowers `low` to 16.
+  Neither 21 nor 19 changes it.
 
 ### Update order determines the retry time
 
@@ -239,11 +238,14 @@ for retry in range(1, attempts + 1):
 print("Elapsed:", minute)
 ```
 
-The original loop advances by 1, 2, 4 and 8 minutes, reaching minute 15.
-Swapping lines 5 and 6 advances by 2, 4, 8 and 16 minutes, reaching
-minute 30. With zero attempts the range is empty. The final `print`
-still runs and displays `Elapsed: 0` because line 1 initialized `minute`
-before the loop.
+| Loop | Waits in minutes | Elapsed minutes |
+|---|---|---|
+| Original order | 1, 2, 4, 8 | 15 |
+| Swap lines 5 and 6 | 2, 4, 8, 16 | 30 |
+| Zero attempts | None | 0 |
+
+With zero attempts the range is empty. The final `print` still displays
+`Elapsed: 0` because line 1 initialized `minute` before the loop.
 
 Suppose another part of the program needs two numbers after the
 retries finish. How many minutes have passed, and how long should
@@ -271,13 +273,17 @@ Expected output
 (7, 8)
 ```
 
-The `return` lines up with `for`. With zero passes, the caller receives
-the starting values. With three passes, the waits of 1, 2 and 4 minutes
-add up to 7. The **next** wait has doubled to 8. What would happen
-to both calls if you indented `return` one level further?
-Try it. With zero attempts the function reaches the end and returns
-`None`. With three attempts it leaves on the first pass and returns
-`(1, 2)`. Line up `return` with `for` again before moving on.
+The `return` lines up with `for`. After three passes, the waits
+of 1, 2 and 4 minutes total 7. The **next** wait has doubled to 8.
+
+**Indent `return` one level further.** Predict both calls, then try it.
+
+| Attempts | `return` after the loop | `return` inside the loop |
+|---|---|---|
+| 0 | `(0, 1)` · The starting values survive. | `None` · Python never reaches `return`. |
+| 3 | `(7, 8)` · All three waits count. | `(1, 2)` · The function exits on the first pass. |
+
+Line up `return` with `for` again before moving on.
 
 Here both updates happen on every pass. When only one action is
 allowed per pass, revisit {ref}`Lesson 2 on choosing one branch <l02-independent-decisions-and-mutually-exclusive-branches>`.
@@ -306,15 +312,20 @@ create or replace output files.
 
 Use `open()` to read a file in the current working directory. The file
 object acts as a [context manager](https://docs.python.org/3.11/glossary.html#term-context-manager).
-Inside the `with` block, `source` names the open file. A **method** is a
-function you call on an object. In `source.readlines()`, the dot selects
-the method and `()` calls it. The result is a **list**, an ordered
-collection containing one string per remaining line.
+A **method** is a function you call on an object. In `source.readlines()`,
+the dot selects the method and `()` calls it.
 
-When Python leaves the indented block, the context manager closes the
-file, even if a read failed. A list you already read stays available.
-Look at the indentation of the `for` loop to tell whether the file
-will still be open when the loop starts.
+<figure class="lesson-flow">
+<figcaption>What survives the end of a <code>with</code> block?</figcaption>
+<ol>
+<li><strong>Open</strong><span>Inside the block, <code>source</code> names the open file.</span></li>
+<li><strong>Read</strong><span><code>source.readlines()</code> returns a list, an ordered collection with one string per remaining line.</span></li>
+<li><strong>Leave the block</strong><span>Python closes the file even if a read failed. Any list you already read stays available.</span></li>
+</ol>
+</figure>
+
+Check the indentation of the `for` loop. Will the file still be open
+when the loop starts?
 
 ```{code-cell} python
 with open("temps.txt") as source:
@@ -475,15 +486,14 @@ for line in lines:
         print(float(text))
 ```
 
-The original prints `18.0`, `0.0` and `26.0`. Here `if text:` tests the
-same value as `if line.strip():`.
+| Condition | What happens on a blank line? | What happens to `"0"`? |
+|---|---|---|
+| `if text:` | The stripped string is empty. Skip it. | The nonempty string passes. Print `0.0`. |
+| `if line:` | The newline in `"\n"` counts as a character. `float("")` raises `ValueError`. | This run stops on line 2 of the file before reaching zero. |
+| `if text and float(text):` | Short-circuit evaluation skips the conversion. | The conversion works, but `0.0` makes the condition false. |
 
-With `if line:`, even the second line `"\n"` passes the test because the
-newline is a character. Its stripped text is empty, so `float("")`
-raises `ValueError`. With `if text and float(text):`, short-circuit
-evaluation skips the conversion for empty strings. For `"0"`, the
-conversion succeeds, but the result `0.0` makes the condition false.
-Testing only the stripped string keeps that reading.
+**Keep the zero.** Testing only the stripped string with `if text:` or
+`if line.strip():` prints `18.0`, `0.0` and `26.0`.
 
 (l03-loop-control)=
 ### Loop control with continue, break and return
@@ -581,20 +591,24 @@ with open("temps.txt") as source:
             print(float(text))
 ```
 
-For the five lines in `temps.txt`, this prints the same `18.0`, `0.0`
-and `26.0` as the list version. The two versions differ in what is
-available after the loop. You can traverse a saved list again. An
-open file acts as an **iterator** that remembers where to read next.
+For the five lines in `temps.txt`, both approaches print `18.0`, `0.0`
+and `26.0`. What can you read a second time?
 
-**Trace the file position.** Read `next(source).strip()` in two
-steps. First `next(source)` reads one line. Then `strip()` removes
-whitespace from that string. The following loop starts at the next
-line because it uses the same open file.
+- **Saved list** · Another loop can start at the first item.
+- **Open file** · The file acts as an **iterator** that remembers where to read next.
 
-The first two lines of code create `regions.txt`. Opening a file in
-`"w"` mode replaces its contents. In VS Code, use an empty practice folder.
-Follow the file position through the three lines below. Which line
-will the `for` loop read first?
+<figure class="lesson-flow">
+<figcaption>Trace the file position through <code>next(source).strip()</code></figcaption>
+<ol>
+<li><strong>Read</strong><span><code>next(source)</code> takes one line and advances the file position.</span></li>
+<li><strong>Trim</strong><span><code>strip()</code> removes whitespace at the ends of the string you just read.</span></li>
+<li><strong>Continue</strong><span>A loop over the same file begins at the next line.</span></li>
+</ol>
+</figure>
+
+**In VS Code, use an empty practice folder.** The first two lines of
+code create `regions.txt`. Opening a file in `"w"` mode replaces its
+contents. Which of these three lines will the `for` loop read first?
 
 ```text
 east
@@ -859,14 +873,20 @@ south 9.0
 ```
 
 The `newline=""` argument lets the CSV reader handle line endings.
-The reader treats the header like any other row. On the first loop pass,
-`location` holds `"north, annex"` and `text` holds `"12.5"`.
+The reader treats the header like any other row.
 
-Without `header = next(reader)` the first pass would try to convert
-`'celsius'` to a number. The example assumes a header is present.
-For a completely empty file, `next(reader, None)` returns `None`
-when there is no row to read. It cannot tell whether a nonempty first
-row contains column names. Check the names if the format requires them.
+<figure class="lesson-flow">
+<figcaption>Follow the first two rows</figcaption>
+<ol>
+<li><strong>Take the header</strong><span><code>next(reader)</code> consumes the names. Otherwise the first conversion would try <code>float("celsius")</code>.</span></li>
+<li><strong>Unpack the next row</strong><span><code>location</code> gets <code>"north, annex"</code> and <code>text</code> gets <code>"12.5"</code>.</span></li>
+<li><strong>Convert one field</strong><span><code>float(text)</code> produces the number <code>12.5</code>. The comma stays in the location.</span></li>
+</ol>
+</figure>
+
+**What if there is no header?** `next(reader, None)` returns `None` for an
+empty file. A nonempty first row could still contain data. Check the
+column names if the format requires them.
 
 ### Convert a field after parsing it
 
@@ -956,3 +976,53 @@ a zero and an empty file to distinguish those failures.
 **Next lesson** · [Structures, copies and NumPy arrays](lesson04.ipynb).
 **HW1 is due before class at Lesson 4**. Check 1 covers Lessons 1–3.
 Open **HW2** after the check.
+
+(l03-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-03">
+<summary><strong>Is the setting empty or is the separator missing?</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+Each line in a settings file should contain a name, an equals sign and
+a value. A blank value is allowed. A line with no equals sign needs review.
+How can you tell those two cases apart?
+
+`text.partition("=")` splits at the **first** equals sign. It always
+returns three strings in order — the text before the match, the separator
+itself and the text after it. If there is no match, the first part
+holds the entire line and the last two are empty. The quotes in each printed group let you
+see an empty string as `''`.
+
+```{code-cell} python
+for line in ["altitude=35000", "mode=", "mode", "note=A=B"]:
+    print(line.partition("="))
+```
+
+Expected output
+
+```text
+('altitude', '=', '35000')
+('mode', '=', '')
+('mode', '', '')
+('note', '=', 'A=B')
+```
+
+Look at the middle string. Only the third line lacks the separator.
+On the last line the second equals sign belongs to the note. This
+pattern works for a simple setting with one delimiter rule. Keep using
+a CSV reader when quotes can protect a delimiter inside a field.
+
+**Try it.** Replace `"mode="` with `"=auto"`. Which part of the result is empty?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The result is `('', '=', 'auto')`. The name is missing even though
+the separator is present. Finding a delimiter only settles one question
+about the line.
+
+</details>
+
+[Python · str.partition](https://docs.python.org/3.11/library/stdtypes.html#str.partition)
+
+</details>

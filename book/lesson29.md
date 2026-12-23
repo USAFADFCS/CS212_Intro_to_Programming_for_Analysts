@@ -12,33 +12,14 @@
 5. Interpret and correct unfamiliar data-processing code.
 :::
 
+(vocabulary-for-the-assessment)=
+(keywords-functions-and-methods)=
+(read-a-requirement-before-you-run-a-check)=
 ## Assessment scope
 
-### Vocabulary for the assessment
-
-| Term | Meaning | Example |
-|---|---|---|
-| **Contract** | The behavior a caller can rely on | Which columns a function accepts and what it returns for empty input |
-| **Schema** | The expected structure of a table | An empty report can still have the columns `hour` and `count`. |
-| **Key** | A field or combination of fields used to match records | A repeated airport code can refer to a single directory entry. |
-| **Boundary** | A point where a rule can change its answer | A group exactly at the required minimum |
-| **Regression test** | A check that detects the return of a known defect | Repeat a previously failing case after an edit. |
-
-### Keywords, functions and methods
-
-Read these expressions during preparation. In each case, identify what
-the next line of the program will receive.
-
-| Expression | What it tells you |
-|---|---|
-| `return result` | The caller gets `result`. Printing it alone would only display text. |
-| `rows.empty` | For a table with the expected columns, this is true when there are no rows. A row with a zero measurement still counts as a row. |
-| `values.isna()` | For a Series of measurements, this gives one missing-value decision per entry. A measured zero is present. |
-| `assert actual == expected` | A test comparing two ordinary numbers fails if the observed value differs from the expected one. |
-
-**Preparation before class.** Use the {ref}`Lesson 28 PA3 review and self-check <l28-pa3-self-check>`
-to prepare. Each skill links to an earlier example. Rehearse in a
-scratch file. Close the file and the TeachBook before the timer starts.
+**Before class** · Review {ref}`vocabulary and syntax <l28-review-tools>`
+in Lesson 28, then try the {ref}`PA3 self-check <l28-pa3-self-check>`
+in a scratch file. Close the file and the TeachBook before the timer starts.
 
 | Skill | What you should be able to do |
 |---|---|
@@ -53,23 +34,6 @@ scratch file. Close the file and the TeachBook before the timer starts.
 SQL and the Lesson 30 exploratory studio are outside PA3. The notebook
 controls are supplied. You can test the chart function directly from
 Python without building an interface.
-
-### Read a requirement before you run a check
-
-Before class, review the difference between a recorded zero and an
-empty result. Imagine a simulated flight test. A log needs one row per
-flight even when the crew reports no equipment faults.
-
-| Day | Source records | Number of rows | Total faults |
-|---|---|---:|---:|
-| Monday | Flight F01 reported 0 faults. | 1 | 0 |
-| Tuesday | No flights took place. | 0 | 0 |
-
-A check of the total alone accepts both reports. It would also accept
-a program that lost Monday’s flight. Which additional observation would
-catch that mistake? Trace the presence of F01 from the log to the report.
-This is why a useful test starts with a small input whose expected
-result you can explain.
 
 ## Before the timer starts
 
@@ -115,29 +79,44 @@ intended commit and all three files appear in your assigned GitHub repository.
 
 ## After PA3
 
-**PEX3 · Staff the travel desk** opens after the assessment. One desk
-serves both arrivals and departures. Can a schedule based on past
-disruptions cover more affected events than a schedule based on total
-traffic? Compare the policies at the same airport, with the same eligible
-hours and shift budget. Use the supplied **local support time** to place
-events in a shift. The March 22–31 extract is in the PEX3 repository.
+### Start PEX3
 
-**Build on three decisions you have already practiced.** A quiet hour
-can separate two busy hours. Omitting it makes those hours look adjacent
-in a table. Recall {ref}`Lesson 20 on absent groups <l20-look-up-a-category-that-might-be-absent>`.
-Use {ref}`Lesson 22’s boundary checks <l22-include-or-exclude-each-endpoint-explicitly>` to decide which
-events fall in each shift. Then revisit {ref}`Lesson 14’s greedy choice <l14-when-an-early-choice-closes-off-a-later-one>`.
-Accepting one option can rule out another even if both look good
-on their own.
+**PEX3 · Staff the travel desk** opens after the assessment. One
+desk serves both arrivals and departures. Can a schedule based on
+past disruptions cover more affected events than one based on total
+traffic?
 
-Use the same review habit when you read someone else’s suggestion for
-PEX3. Predict which events a choice covers before checking its total.
-A higher total can hide a loss in one direction. For example, gaining
-three arrivals and losing two departures increases coverage by one event.
-Keep that distinction in mind when explaining what a comparison shows.
+- **Data.** Use the March 22–31 extract in the PEX3 repository and the supplied **local support time** to place events in a shift.
+- **Fair comparison.** Hold the airport, eligible hours and shift budget fixed.
 
-Open the **PEX3** folder in VS Code and read its `README.md`. Select the
-course interpreter. In a new terminal at the PEX3 repository root, run
+**Before seeking help**, write your own prediction for the small
+example in `analysis.ipynb` and describe one function’s inputs and
+return value in `DESIGN.md`. Follow the PEX3 instructions for Level 4
+assistance or the supplied alternative. Record your evaluation in
+`DOCUMENTATION.md`.
+
+| Lesson | Next step |
+|---|---|
+| 30 | Keep the HW6 clone for local notebook practice. Switch to PEX3 for the short trial with a changed setting. |
+| 31 | Push the hourly summary, ranked windows, saved prediction and verification. Run `python check.py --checkpoint` in PEX3. |
+| 33 | Submit code, notebook, tests and documentation **before class**. |
+| 35 | Explain your submitted work in the controlled code review. |
+
+### Check the supplied program
+
+| Decision | Why it matters | Revisit |
+|---|---|---|
+| Which hours are present? | Omitting a quiet hour can make two busy hours look adjacent. | {ref}`Lesson 20 on absent groups <l20-look-up-a-category-that-might-be-absent>` |
+| Which events belong in each shift? | A clock time on a boundary tests your rule. | {ref}`Lesson 22’s boundary checks <l22-include-or-exclude-each-endpoint-explicitly>` |
+| Which options remain? | Accepting one good choice can rule out another. | {ref}`Lesson 14’s greedy choice <l14-when-an-early-choice-closes-off-a-later-one>` |
+
+**Review a suggestion.** Predict the events covered before checking
+the total. Gaining three arrivals and losing two departures increases
+coverage by one. Reporting only the gain would hide the loss of
+departure coverage.
+
+**Start in VS Code.** Open the **PEX3** folder, read `README.md` and
+select the course interpreter. In a new terminal at the PEX3 root, run
 
 ```sh
 python -m pip install -r requirements.txt
@@ -145,22 +124,37 @@ python monitor.py
 python -m pytest -q test_baseline.py
 ```
 
-{ref}`Lesson 23 <l23-keep-source-configuration-and-output-separate>` explained how recording package versions helps another
-person reproduce your work. Here `-r` tells
-pip to read the list from the project's `requirements.txt`. An entry such
-as `pandas==2.2.3` requests a specific version. Keep the file supplied
-with PEX3. The monitor should report both directions at each airport,
-and both baseline tests should pass before you edit the program.
+<figure class="lesson-flow">
+<figcaption>Check the starting point before editing</figcaption>
+<ol>
+<li><strong>Install</strong><span><code>-r</code> tells pip to use the supplied <code>requirements.txt</code>. Keep that file.</span></li>
+<li><strong>Run the monitor</strong><span>Look for both directions at each airport.</span></li>
+<li><strong>Test the baseline</strong><span>Expect both tests to pass before you change the program.</span></li>
+</ol>
+</figure>
 
-**After the assessment closes, trace the supplied preview.** Streamlit
-runs a Python script and displays the result in a browser. Recall how
-a new control value triggered a callback in {ref}`Lesson 26 <l26-read-the-supplied-notebook-callback>`.
-Here [Streamlit reruns the script](https://docs.streamlit.io/develop/concepts/architecture/widget-behavior#order-of-operations)
-when the slider changes. On each run, `st.slider` returns the current
-setting as `rows`. The method `flights.head(rows)` returns up to that
-many records from the start of the table.
+An entry like `pandas==2.2.3` requests a specific version so someone
+else can reproduce the environment. Revisit
+{ref}`Lesson 23 <l23-keep-source-configuration-and-output-separate>`.
 
-Use this five-event training sample for a quick prediction. The supplied
+### Trace the Streamlit preview
+
+Streamlit runs a Python script and shows its output in a browser.
+In {ref}`Lesson 26 <l26-read-the-supplied-notebook-callback>`, a
+control triggered a callback. Here
+[Streamlit reruns the script](https://docs.streamlit.io/develop/concepts/architecture/widget-behavior#order-of-operations)
+when the slider changes.
+
+<figure class="lesson-flow">
+<figcaption>Follow the preview setting through one run</figcaption>
+<ol>
+<li><strong>Move the slider</strong><span>Select 3 rows in the browser.</span></li>
+<li><strong>Read the setting</strong><span><code>st.slider</code> returns <code>3</code> as the value of <code>rows</code>.</span></li>
+<li><strong>Build the preview</strong><span><code>flights.head(rows)</code> returns up to three records from the start of the table.</span></li>
+</ol>
+</figure>
+
+Predict the preview for this five-event training sample. The supplied
 project file is larger.
 
 | Event | Direction | Support time |
@@ -230,22 +224,119 @@ or the preview setting. Only the slider changes in the supplied app.
 </div>
 </div>
 
-Start the supplied app with the Streamlit command in the PEX3 README.
-Move **Rows to preview** from 3 to 5 and back to 3. Verify that the
-same three events return. Leave the data file unchanged. If the source
-had only two rows, how many could you see with the slider at 5?
-Stop the preview with **Ctrl+C** in its terminal.
+**Try the supplied app.** Leave the data file unchanged.
 
-Write your own prediction for the small example in `analysis.ipynb` and
-describe one function's inputs and return value in `DESIGN.md` before
-seeking help. Follow the PEX3 instructions for Level 4 assistance or the
-supplied alternative. Record your evaluation in `DOCUMENTATION.md`.
+1. Run the Streamlit command in the PEX3 README.
+2. Move **Rows to preview** from 3 to 5 and back to 3. Do the same three events return? If the source had only two rows, how many could you see with the slider at 5?
+3. Stop the preview with **Ctrl+C** in its terminal.
 
-| Lesson | Next step |
-|---|---|
-| 30 | Keep the HW6 clone for local notebook practice. Switch to PEX3 for the short trial with a changed setting. |
-| 31 | Push the hourly summary, ranked windows, saved prediction and verification. Run `python check.py --checkpoint` in PEX3. |
-| 33 | Submit code, notebook, tests and documentation **before class**. |
-| 35 | Explain your submitted work in the controlled code review. |
+**Check your prediction.** Returning to 3 shows A, B and C again
+because the slider leaves the source order unchanged. With only two
+events, `head(5)` would show both of them. The setting is an upper limit.
 
 **Next lesson** · [Exploratory programming with data](lesson30.ipynb).
+
+(l29-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-29">
+<summary><strong>Is the most direct route the fastest?</strong><span>Optional · Ungraded · 5 min · After PA3 closes</span></summary>
+
+**Explore after PA3 closes.** A shuttle takes a sensor kit between
+test sites. A trip from A to D takes nine minutes on the direct road.
+Going through B takes three minutes on each of two roads. Which route
+wins if your goal changes from fewest roads to least time?
+
+A **graph** represents the sites as points and the roads as connections.
+Each number is a **weight**, the travel time in minutes in either direction.
+One **hop** means crossing one road. The drawing is schematic. Use the
+numbers for time, even when a road looks short.
+
+| Search | Which waiting site goes next? | What does it minimize? |
+|---|---|---|
+| Breadth-first search (BFS) | The first site added to the queue | Hops, as in the {ref}`Lesson 19 flood fill <l19-beyond>` |
+| Dijkstra’s algorithm | The site with the smallest travel time found so far | Total time, provided no road has a negative cost |
+
+**Step through A to D.** Choose **Next** once to inspect the roads from
+A, then again to process B. Watch D in each waiting list. Select
+**Finish** to compare routes. Change either endpoint to start a new trip.
+
+The highlighted road sequence leads to the site being processed.
+Read the waiting lists from the left. BFS adds new neighbors in
+alphabetical order. Dijkstra’s list shows each waiting site and its
+best time so far, with ties broken alphabetically. A search that has
+finished keeps its answer while the other one continues.
+
+<div class="algorithm-trace" data-trace="routes" role="group" aria-label="Compare breadth-first search with Dijkstra’s algorithm on a shuttle network">
+<p>Road times in minutes are A–B 3, A–D 9, B–C 2, B–D 3, C–E 3 and D–E 4. From A to D, BFS uses one road in nine minutes. Dijkstra’s algorithm finds A–B–D in six minutes.</p>
+</div>
+
+**Why wait to stop?** Both searches discover D directly from A.
+BFS already knows one hop is enough. Dijkstra’s algorithm can still
+improve the time. When B gets a turn, the estimate for D drops from
+9 to 6. The fastest time becomes final when D comes **out** of the
+priority queue with the smallest remaining time.
+
+**Try Dijkstra’s algorithm in a fresh VS Code file.** `heapq` keeps
+the smallest entry ready to remove. Each entry stores total minutes,
+the current site and the route so far. Python compares the minutes
+first, then the site letters if the times tie.
+
+```python
+from heapq import heappop, heappush
+
+roads = {
+    "A": {"B": 3, "D": 9},
+    "B": {"A": 3, "C": 2, "D": 3},
+    "C": {"B": 2, "E": 3},
+    "D": {"A": 9, "B": 3, "E": 4},
+    "E": {"C": 3, "D": 4},
+}
+start, goal = "A", "D"
+best = {start: 0}
+waiting = [(0, start, start)]
+
+while waiting:
+    minutes, site, route = heappop(waiting)
+    if minutes != best[site]:
+        continue  # A faster route replaced this entry.
+    if site == goal:
+        print(" → ".join(route), minutes, "min")
+        break
+    for neighbor, cost in roads[site].items():
+        total = minutes + cost
+        if neighbor not in best or total < best[neighbor]:
+            best[neighbor] = total
+            heappush(waiting, (total, neighbor, route + neighbor))
+```
+
+Expected output
+
+```text
+A → B → D 6 min
+```
+
+An improved time adds a new entry. An older entry can remain in the
+heap until `heappop` retrieves it. The `continue` skips that outdated
+entry. The diagram shows only the best pending time for each site.
+
+**Try it.** Change the goal to E. Predict both routes before you
+choose **Finish**. How much time can an extra hop save?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+| Route | Hops | Minutes |
+|---|---:|---:|
+| A → D → E | 2 | 9 + 4 = 13 |
+| A → B → C → E | 3 | 3 + 2 + 3 = 8 |
+
+The longer sequence saves five minutes. If every road took the same
+time, minimizing hops would also minimize minutes.
+
+</details>
+
+[Python · Priority queues with heapq](https://docs.python.org/3.11/library/heapq.html) ·
+[NetworkX · Shortest paths](https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html)
+
+</details>

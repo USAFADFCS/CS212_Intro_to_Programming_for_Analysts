@@ -85,21 +85,18 @@ same route to decide what to save for the next request.
 
 ### Stop at the first match
 
-**When `stops` is a list, `target in stops` performs a linear search.**
-The loop is implicit. Even a short line like `if target in stops:`
-asks Python to check the elements in order until it finds a match.
-If the target is absent, Python checks every element before it can
-skip the branch.
+**`target in stops` performs a linear search when `stops` is a list.**
+Even the short test `if target in stops:` asks Python to inspect
+elements in order. Each stop adds to the cost.
 
-In {ref}`Lesson 5 on searching <l05-reporting-a-failed-search-once>`, `break`
-ended the search as soon as you had an answer. Here, each stop you
-inspect adds to the cost. Would the same stopping rule work if you
-needed every occurrence?
+- **Match found.** Python can stop immediately, like `break` in
+  {ref}`Lesson 5 on searching <l05-reporting-a-failed-search-once>`.
+  Would that rule work if you needed every occurrence?
+- **Target absent.** Python has to inspect the entire list before
+  skipping the branch.
 
-The next cell searches the same list twice so you can see the work
-behind the short expression. Line 3 asks Python for the answer.
-The loop repeats the search and counts the stops it inspects.
-Predict how many stops it visits to find Elm.
+**Predict the number of stops visited to find Elm.** Line 3 asks
+for the answer. The loop repeats the search and counts inspections.
 
 ```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
@@ -471,21 +468,23 @@ The useful collection here is the set of **earlier** stops.
 (l14-keep-a-candidate-and-its-score-together)=
 ### Keep a candidate and its score together
 
-Knowing that a bus serves a stop tells you little about travel time.
-To choose the quickest trip, a rider needs the time on each bus and
-the time spent changing buses. The planner offers three trips between
-the same two stops. Each trip lists the minutes spent on each bus.
-Changing buses adds **three minutes** between successive rides.
+**Which of three trips between the same stops is quickest?** Each
+trip lists the minutes on each bus. Add **three minutes** for every
+transfer. A nonempty trip has `len(rides) - 1` transfers because each
+gap between rides counts once.
 
-A route with three rides has two gaps between rides. The number of
-transfers for a nonempty route is `len(rides) - 1`. First compute
-the total for one route, then compare it with the best complete trip
-seen so far.
+<figure class="lesson-flow">
+<figcaption>Score Cedar before comparing it with the other routes</figcaption>
+<ol>
+<li><strong>Add ride times</strong><span><code>7 + 6 + 4 = 17</code> minutes on board.</span></li>
+<li><strong>Count the gaps</strong><span>Three rides mean two transfers. Add <code>2 × 3 = 6</code> minutes.</span></li>
+<li><strong>Save the trip</strong><span>Keep the total and name together as <code>(23, "Cedar")</code>.</span></li>
+</ol>
+</figure>
 
-Think back to {ref}`Lesson 5 on tracking a best value <l05-current-and-best-values>`
+Recall {ref}`Lesson 5 on tracking a best value <l05-current-and-best-values>`
 and the tied notices in {ref}`Lesson 11 <l11-reuse-settings-for-multiple-calls>`.
-A rider needs the route name as well as the winning time. If two
-trips take the same time, keep the one offered first.
+A tie goes to the first trip offered.
 
 | Route | Rides | On board | Transfers | Total minutes | Best so far |
 |---|---|---:|---:|---:|---|
@@ -493,20 +492,20 @@ trips take the same time, keep the one offered first.
 | Pine | 20 | 20 | 0 | 20 | Pine |
 | Birch | 8, 10 | 18 | 1 | 21 | Pine |
 
-Cedar has the fewest minutes on board, yet Pine wins after transfers.
-Keep the route name attached to its score in a tuple such as
-`(23, "Cedar")` so that replacing the candidate updates both values.
+Cedar has the fewest minutes on board. **Pine wins after transfers.**
+Keeping the candidate in a tuple lets you replace the name and score together.
 
-Follow the loops as in
-{ref}`Lesson 13 on nested loops <l13-visit-a-board-one-row-at-a-time>`.
-One route takes the place of one row. Each ride contributes to that
-route’s total. Which value should start over for each route?
-Which value must survive the switch from Cedar to Pine?
+Follow {ref}`Lesson 13 on nested loops <l13-visit-a-board-one-row-at-a-time>`.
+Each route takes the place of one row. Which value starts over for
+each route? Which must survive the switch from Cedar to Pine?
 
-Before the first valid trip, `best` is `None`. How can the program
-safely read `best[0]`? In `best is None or minutes < best[0]`, Python
-stops as soon as the left side is true. This **short-circuit** rule
-means the right side runs only when there is a tuple to inspect.
+**How can you safely read `best[0]`?** Python evaluates
+`best is None or minutes < best[0]` from left to right.
+
+- **Before the first valid trip**, `best is None` is true. Python skips
+  the second test. This is called **short-circuit** evaluation.
+- **Once `best` holds a tuple**, Python compares `minutes` with its
+  stored time at `best[0]`.
 
 :::{admonition} Browser experiment B · Compare complete trips
 :class: experiment
@@ -559,14 +558,21 @@ each take 19 minutes, and Pine takes 20. The rider now wants **all
 three trips in order**, with the quickest first.
 
 Each trip is still a `(minutes, route_name)` tuple. Python compares
-the times first and uses the names to break a tie.
-To preserve the original order of equally fast trips, supply a **sort
-key** that returns just the minutes.
+the times first and uses the names to break a tie. A **sort key**
+lets you choose which part controls the comparison.
 
 Recall {ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`.
-Read `key=duration` as “give `sorted` the function to call on each
-trip.” Python calls it once per record. For `(19, "Cedar")`, it uses
-`19` for comparisons and keeps the complete tuple in the result.
+`key=duration` gives `sorted` the function to call once per trip.
+
+<figure class="lesson-flow">
+<figcaption>Which part of a record determines its place?</figcaption>
+<ol>
+<li><strong>Read one trip</strong><span>Start with <code>(19, "Cedar")</code>.</span></li>
+<li><strong>Compare keys</strong><span><code>duration</code> supplies <code>19</code>. Trips with equal times keep their input order.</span></li>
+<li><strong>Keep the record</strong><span>The result includes the full tuple <code>(19, "Cedar")</code>.</span></li>
+</ol>
+</figure>
+
 Predict whether Cedar or Birch comes first in each result.
 
 ```{code-cell} python
@@ -596,18 +602,21 @@ Both give priority to the first trip listed when times tie.
 Writing `key=duration()` would call the function immediately without
 a trip and raise `TypeError` before sorting could begin.
 
-Lower Pine’s time to 15. Both calls now put Pine first. Change the
-return expression in `duration` to `trip[1]`. The first call still
-puts Pine first. The second now sorts by name and puts Pine last,
-after Birch and Cedar. A function that returns the name should be
-called `route_name`.
+**Make one edit at a time.** Keep the first change while trying the second.
 
-**String order is case-sensitive.** Python compares strings at the
-first character that differs, using that character’s Unicode value.
-For English letters, uppercase A–Z come before lowercase a–z.
-For example, `sorted(["cedar", "Pine", "Birch"])` gives
-`["Birch", "Pine", "cedar"]`. If one name is a prefix of another,
-the shorter name comes first, so `"Oak"` precedes `"Oakland"`.
+| Change | `sorted(trips)` | `sorted(trips, key=duration)` |
+|---|---|---|
+| Lower Pine’s time to 15. | Pine first | Pine first |
+| Return `trip[1]` in `duration`. | Pine first | Birch, Cedar, Pine |
+
+The second edit makes the function return a name. A clearer name for
+that function would be `route_name`.
+
+**String order is case-sensitive.** Python compares Unicode values at
+the first differing character. Uppercase English letters precede
+lowercase ones. For example, `sorted(["cedar", "Pine", "Birch"])` gives
+`["Birch", "Pine", "cedar"]`. A shorter prefix comes first, so `"Oak"`
+precedes `"Oakland"`.
 
 **What if the two fields go in different directions?** A bus display
 lists routes by number of open seats, largest first. When two buses
@@ -709,32 +718,31 @@ in full. Three samples are waiting.
 | Copper | 3 | 5 |
 
 A **greedy rule** takes the best available choice by one measure and
-keeps that choice. If the measure is readings from one run, Amber wins.
-Trace the remaining time before considering Blue or Copper. Just one
-minute remains. The lab gets nine readings.
+keeps it. Compare the time left after each first choice.
 
-Try giving the two short runs priority. Blue leaves three minutes,
-enough for Copper. The lab gets eleven readings from the same six
-minutes. The ordering changed which choices were still possible.
+| Give priority to | First run | Time left | What still fits? | Total readings |
+|---|---|---:|---|---:|
+| Most readings per run | Amber | 1 min | Neither remaining run | 9 |
+| Short runs | Blue | 3 min | Copper | 11 |
 
-Does choosing shorter runs always win? Change Amber's yield to **12**
-without changing any duration. Now Amber alone gives more readings
-than Blue and Copper together. A stable sort makes ties predictable.
-It cannot tell you whether the ranking rule serves the lab's goal.
+**Do shorter runs always win?** Change Amber’s yield to **12** and leave
+the durations alone. Now Amber beats Blue and Copper together. A stable
+sort makes ties predictable. The ranking rule still needs to serve the
+lab’s goal.
 
 ## Counting how work grows
 
 ### Compare growth rates by doubling the input
 
-Return to the first membership test. For `"Hill" in stops`, a miss
-on the four-stop route required four inspections. A route with 4,000
-stops would require 4,000 inspections for the same miss. Finding Oak
-at the first stop would still take just one.
+For `"Hill" in stops`, a miss costs four inspections on a four-stop
+route and 4,000 on a 4,000-stop route. Finding Oak first still costs one.
 
-To compare algorithms fairly, specify the **input size**, the
-**operation** you will count and the **case** you are measuring.
-Here `n` counts entries in the list, including repeated visits. Assume
-each comparison of stop names takes roughly the same effort.
+**Set up a fair comparison.**
+
+1. **Input size.** Count all `n` entries, including repeat visits.
+2. **Operation.** Count stop-name comparisons. Assume each takes
+   roughly the same effort.
+3. **Case.** Specify whether the stop is first, absent or somewhere else.
 
 **Big O** notation describes an upper bound on how fast work grows
 as the input grows. The table gives a tight bound for each operation.
@@ -747,17 +755,17 @@ computer, even though the elapsed times may change.
 | Look for one absent stop in the list | 4 | 8 | 16 | Linear, `O(n)` |
 | Look for `n` absent stops in the list | 16 | 64 | 256 | Quadratic, `O(n²)` |
 
-Reading a known position takes one lookup at every size, so the work is
-constant, `O(1)`. Two complete scans inspect `2n` items, still linear.
-Doubling `n` doubles the count for both one scan and two scans. For
-the last row, double the list length **and** the number of searches.
-Each search now costs twice as much and you run twice as many. The
-total work grows by a factor of four.
+**Double the input. What changes?**
 
-Sorting an arbitrary list can take `O(n log n)` comparisons. Here
-`log₂ n` counts how many times you can halve a power of two to reach 1.
-For 16 items, that takes four halvings. If you only need the shortest
-trip, a single pass over the scored trips avoids sorting them all.
+- **Known position.** One lookup at every size is constant work.
+- **One or two complete scans.** Both `n` and `2n` double, so both are linear.
+- **Double the list and the searches.** Each search costs twice as much
+  and there are twice as many. The total grows by a factor of four.
+
+Sorting an arbitrary list can take `O(n log n)` comparisons.
+For a power of two, `log₂ n` counts the halvings needed to reach 1.
+For example, 16 → 8 → 4 → 2 → 1 takes four halvings. If you need
+only the shortest trip, one pass over the scored trips avoids sorting.
 
 [Problem Solving with Algorithms and Data Structures §2.3 · Big O notation](https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/BigONotation.html)
 
@@ -770,10 +778,11 @@ adds six ride times, regardless of how those rides are divided among
 the routes. For `r` routes and `m` total rides, this takes `O(r + m)`
 work. Nesting alone cannot tell you the cost.
 
-Compare that with a rider checking several stop names on one route.
-The following two expressions produce the same list of Booleans.
-The first searches the list of stops again for **each** query. The
-second looks up each name in a set built once.
+Now a rider checks several stop names on one route. Both expressions
+below produce the same list of Booleans.
+
+- **Scan.** Search the stops again for each query.
+- **Set.** Build once, then look up each name.
 
 ```python
 stops = ["Oak", "Elm", "Oak", "Ash"]
@@ -795,16 +804,16 @@ Trace the **inner search** performed by `target in stops`.
 | Oak | Oak | 1 |
 | **Total** | | **7** |
 
-The first approach makes seven inspections. The second processes
-four entries to build `served`, then makes three set lookups.
-Those are different operations, so these counts alone cannot tell
-you which program runs faster on four stops.
+Both approaches have a count of seven here. **What work did you count?**
 
-For `q` queries on `n` stops, a list search that misses every time
-requires `q × n` inspections. With just one query, that is `n`. With
-as many queries as stops, it becomes `n²`. Building the set once
-uses extra memory and takes one pass. Each subsequent lookup takes
-constant time on average, for `O(n + q)` total time on average.
+| Approach | Work for these requests | Cost for `q` queries and `n` stops |
+|---|---|---|
+| Scan each time | 7 list inspections | If all miss, `q × n` inspections. |
+| Build `served` once | 4 entries to process, then 3 set lookups | One pass and extra memory, then constant time per lookup on average. Total `O(n + q)` on average. |
+
+For list searches that all miss, one query costs `n` inspections and
+`n` queries cost `n²`. A list inspection and a set lookup do different
+work, so the counts alone cannot tell you which is faster on four stops.
 
 (l14-keep-a-decision-for-every-query-or-keep-only-the-matches)=
 ### Keep a decision for every query or keep only the matches
@@ -885,19 +894,20 @@ try a query that matches the first stop.
 <div role="status" aria-atomic="true">Each of eight failed searches checks all eight stops.</div>
 </div>
 
-Doubling **both** the number of stops and the number of queries
-quadruples the scan comparisons, from 64 to 256. A single missing
-query takes 16 comparisons on the longer route. Line 15 prints
-`matches 0` for each of the first three choices
-because summing Boolean results counts the true values.
+**Change the size of the search.** The first three choices all print
+`matches 0` on line 15 because the sum of the Boolean results counts
+true values.
 
-The set stores up to `n` distinct IDs. The diagram counts requests
-to that set. One request can involve several internal operations.
-Dictionary lookups have the same average constant-time behavior.
+| What you try | Scan comparisons | What happens |
+|---|---:|---|
+| Double both stops and misses from 8 to 16. | 64 → 256 | Twice as many queries each take twice as much work. |
+| Keep 16 stops and ask one missing query. | 16 | Every stop gets checked once. |
+| Set `queries = [0]` with `n = 16`. | 1 | The first stop matches. The final line prints `matches 1`. |
 
-Try `queries = [0]` with `n = 16`. The first comparison succeeds and
-the final line prints `matches 1`. A scan finds this particular answer
-in one comparison. Building the set still processes all 16 stops.
+Building the set still processes all 16 stops in the last case.
+It stores up to `n` distinct IDs. One membership request in the
+diagram can involve several internal operations. Dictionary lookups
+also take constant time on average.
 
 ### Move repeated work outside the loop
 
@@ -942,12 +952,21 @@ a loop when its inputs stay fixed and reusing its result preserves
 the behavior callers need. In this case `stops` stays fixed and the
 membership test leaves the set unchanged.
 
-Check the change with a mixture of hits and misses. In experiment C
-set `n = 16` and `queries = [0, 16, 15]`. Either loop should give
-`[True, False, True]` because 0 and 15 are present and 16 is absent.
-The scan inspects 1, 16 and 16 items respectively, for a total of 33.
-Add `assert found == [True, False, True]` to catch an error in the
-order of results that `sum(found)` alone would miss.
+**Try both hits and misses.** In experiment C, set `n = 16` and
+`queries = [0, 16, 15]`.
+
+<figure class="lesson-flow">
+<figcaption>Read the scan in query order</figcaption>
+<ol>
+<li><strong>Find 0</strong><span><code>True</code> after 1 inspection.</span></li>
+<li><strong>Find 16</strong><span><code>False</code> after 16 inspections.</span></li>
+<li><strong>Find 15</strong><span><code>True</code> after 16 inspections.</span></li>
+</ol>
+</figure>
+
+The scan takes 33 inspections in total. Add
+`assert found == [True, False, True]` to either loop’s check.
+This catches an ordering error that `sum(found)` alone would miss.
 
 [Problem Solving with Algorithms and Data Structures §2.7 · Dictionary lookup costs](https://runestone.academy/ns/books/published/pythonds3/AlgorithmAnalysis/Dictionaries.html)
 
@@ -986,3 +1005,74 @@ could remember about earlier entries to avoid scanning them again.
 
 **Next lesson** · [Unit testing with pytest](lesson15.ipynb).
 **PEX1 is due before class at Lesson 15.**
+
+(l14-beyond)=
+## Beyond the Lesson
+
+<details class="beyond-lesson" id="beyond-14">
+<summary><strong>Which bus can you catch next?</strong><span>Optional · Ungraded · 5 min</span></summary>
+
+The timetable at Oak lists minutes after 08:00 in **sorted order**.
+You reach the stop at 08:12. Two buses leave at that minute, and
+you may board either. Which index gives the first available bus?
+
+`bisect_left(times, ready)` finds the first position at which `ready`
+could be inserted while keeping the list sorted. Every value to its
+left is earlier. If several values equal `ready`, it picks the left
+edge of that group. It leaves the list unchanged.
+
+```{code-cell} python
+from bisect import bisect_left
+
+times = [0, 5, 12, 12, 19, 25, 32]
+ready = 12
+i = bisect_left(times, ready)
+if i < len(times):
+    print("Index", i, "· Minute", times[i])
+else:
+    print("No departure left")
+```
+
+Expected output
+
+```text
+Index 2 · Minute 12
+```
+
+**Trace the search.** Select an arrival time in the diagram, then
+step through the comparisons. The diagram uses the original timetable
+even if you edit the cell. A linear scan starts at index 0.
+A binary search inspects the middle of the remaining range. If that
+bus is too early, skip it and everything to its left. Otherwise keep
+its index as the upper boundary and look further left. Predict
+which half you can skip when the first comparison is a tie.
+
+Start with `left = 0` and `right = len(times)`, one past the end.
+The middle index is `(left + right) // 2`. For seven departures,
+check index 3 first. Each step shows the bounds **before** the move.
+Stop when both bounds meet.
+
+<div class="algorithm-trace" data-trace="bus" role="group" aria-label="Binary search of the departures at Oak">
+<p>At minute 12, inspect index 3 (12), then 1 (5), then 2 (12). The first match is at index 2. At minute 13 the first available bus is at index 4. By minute 35 all seven have left.</p>
+</div>
+
+At minute 12 both searches make three comparisons. For a rider
+arriving after the last departure, binary search still makes three
+and a linear scan makes seven. The saving depends on the query.
+Sorting an unsorted list just for one lookup also takes work.
+
+**Try it.** Set `ready = 35`. What index does the search return, and why is the `if` needed?
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+It returns `7`, the insertion position just beyond the last
+element. Valid indices run from 0 through 6. The guard prevents
+`times[7]` from raising `IndexError` and you see `No departure left`.
+For an empty timetable the same guard works with index `0`.
+
+</details>
+
+[Python · bisect_left](https://docs.python.org/3.11/library/bisect.html#bisect.bisect_left)
+
+</details>

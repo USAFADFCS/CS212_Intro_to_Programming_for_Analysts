@@ -38,7 +38,7 @@ SAMPLE_FILES = {
     "lesson08": {"lesson08_gate.csv"},
     "lesson17": {"lesson17_exhibits.csv", "lesson17_zero.csv"},
     "lesson20": {"lesson20_runs.csv"},
-    "lesson23": {"raw/items.csv", "raw/negative.csv", "lesson23_supplies.csv"},
+    "lesson23": {"raw/items.csv", "raw/negative.csv", "lesson23_supplies.csv", "lesson23_batch.csv"},
     "lesson27": {"lesson27_parcels.csv", "lesson27_inspectors.csv"},
     "lesson28": {"lesson28_clips.csv"},
 }

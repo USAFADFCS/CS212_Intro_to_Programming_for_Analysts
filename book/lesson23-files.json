@@ -1,5 +1,6 @@
 {
   "raw/items.csv": "contact,seconds\n004,81\n012,?\n",
   "raw/negative.csv": "contact,seconds\n004,81\n012,-2\n",
-  "lesson23_supplies.csv": "contact,seconds,note\n004,81,timed\n012,95,recovered\n"
+  "lesson23_supplies.csv": "contact,seconds,note\n004,81,timed\n012,95,recovered\n",
+  "lesson23_batch.csv": "contact,seconds\n004,81\n012,95\n017,67\n"
 }
