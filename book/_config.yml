@@ -29,7 +29,7 @@ sphinx:
       footer_content_items: [extra-footer]
       extra_footer: |
         By ESCS CS212 Team, built with <a href="https://teachbooks.io/">TeachBooks</a><br>
-        Last updated on <time datetime="2026-12-16">December 16, 2026</time>.
+        Last updated on <time datetime="2026-12-28">December 28, 2026</time>.
       show_toc_level: 2
       logo:
         text: CS 212 · Programming for Analysts

@@ -15,16 +15,17 @@
 ## Assessment scope
 
 Use the {ref}`Lesson 18 PA2 review and self-check <l18-pa2-self-check>`
-before the assessment. Each skill below links to an earlier example.
-Choose one, rehearse it in a scratch file, and close your materials
-before the timer starts. **PA2 excludes pandas.**
+before the assessment. Follow a skill link below and trace its example
+in a scratch file. Predict the return value and any changes to the input,
+then compare your prediction with the result. Before the timer starts,
+close the scratch file and the TeachBook. **PA2 excludes pandas.**
 
 | Skill | What you should be able to do |
 |---|---|
-| {ref}`Modules and interfaces <l11-compare-qualified-and-direct-imports>` | Trace an import, call a function from another module and adapt a caller to a changed result. |
-| {ref}`Collections and algorithms <l14-keep-a-candidate-and-its-score-together>` | Select from nested records, preserve the required order and handle empty groups. |
-| {ref}`Objects and composition <l13-test-a-replacement-through-the-caller>` | Construct independent objects, trace their state across calls and use public methods to combine their results. |
-| {ref}`Testing and debugging <l15-arrange-act-and-assert>` | Design pytest assertions from a contract, check state changes and use a failure to guide a repair. |
+| {ref}`Modules and interfaces <l11-compare-qualified-and-direct-imports>` | Trace an import and call a function from another module. Explain how the caller would use a pair of values if it previously received one. |
+| {ref}`Collections and algorithms <l14-keep-a-candidate-and-its-score-together>` | Select from nested records, preserve the required order and handle empty groups. Check what the ordering rule says about a tie. |
+| {ref}`Objects and composition <l13-test-a-replacement-through-the-caller>` | Construct two independent objects. Change one through a public method, check both states and combine their results. |
+| {ref}`Testing and debugging <l15-arrange-act-and-assert>` | Design pytest assertions from a contract. If a method must reject a change, check its result and the object’s state before diagnosing a failure. |
 | {ref}`Refactoring <l16-protect-both-callers-before-extracting-a-predicate>` | Extract a shared operation, update its callers and verify that their results and effects on inputs stay the same. |
 | {ref}`Maintainability <swe-l16>` (5 points) | Choose meaningful names, use accurate comments or docstrings and check formatting in all three files. |
 
@@ -49,7 +50,7 @@ before the timer starts. **PA2 excludes pandas.**
 - **Check one task.** Save your work and run `python check.py --task N`,
   replacing `N` with the task number.
 
-**Write tests first where required.** Use the task’s pytest command
+**For PA2, write tests first where required.** Use the task’s pytest command
 in the README to isolate its tests. Rerun them after each change.
 
 | Before starting this work | Complete this step |
@@ -57,11 +58,15 @@ in the README to isolate its tests. Rerun them after each change.
 | Implement the class in Task 3 | Write the Task 2 tests. |
 | Repair the caller in Task 6 | Run your regression tests against the supplied caller. |
 
-A passing test shows agreement with your expectation on that input.
-Check the expectation against the requirement.
+For Task 6, keep the result of your first run. After the repair, run
+the same tests on the same inputs. If a test passed both times, check
+which part of the requirement that input exercises. A passing test can
+still miss the defect.
 
-**Check the complete submission.** Run these commands from the PA2
-repository root.
+**Check the complete submission.** From the PA2 repository root, run
+your tests, then the course checker. The final two commands check all
+three files for lint and formatting issues. `format --check` reports
+which files would change and leaves them untouched.
 
 ```sh
 python -m pytest -q test_pa2.py
@@ -84,44 +89,76 @@ your computer will be missing from the submission.
 
 ## After PA2
 
-Your instructor will release **PEX2** after PA2 closes. Use the PEX2
-repository for that work.
+**PEX2 · Equipment reservations for training missions** opens after PA2
+closes. Two crews need the same camera. A reservation system must
+distinguish an exact handoff from an overlap.
 
-**PEX2 · Equipment reservations for training missions.** Two crews
-may need the same item on the same day. Start with the catalog and a
-single item’s schedule. Read the PEX2 `README.md` and run the supplied
-catalog tests before editing.
+Open the PEX2 repository and read `README.md`. You write the code in
+the three empty Python files. The checker runs from the terminal.
 
-**Which crew has the item at 09:00?** The interval exercise in HW2
-counted both endpoints. A PEX2 reservation includes the start and
-excludes the end.
+| File | Responsibility |
+|---|---|
+| `equipment.py` | Represent equipment and its reservations. |
+| `scheduler.py` | Schedule requests and answer the follow-up query. |
+| `test_student.py` | Test the required behavior with pytest. |
 
-1. Draw one booking from 08:00 to 09:00 and a second from 09:00 to 10:00.
-2. Mark 08:59, 09:00 and 09:01. Which booking contains each minute?
-3. Move the second start one minute earlier. Review
-   {ref}`Lesson 2 on boundaries <l02-inclusive-and-exclusive-endpoints>`
-   if the two cases look the same.
+Run these commands from the PEX2 repository root.
+
+```sh
+python check.py --setup
+python check.py --task 1
+```
+
+Setup should pass. Task 1 reports `UNFINISHED` because `Resource` is
+still missing. After Task 1A, rerun the second command. The item check
+can pass while the catalog is still unfinished.
+
+<figure class="lesson-flow">
+<figcaption>How to work through PEX2</figcaption>
+<ol>
+<li><strong>Predict</strong><span>Read the rule. Choose your own inputs and work out the result.</span></li>
+<li><strong>Implement</strong><span>Write the class or method that handles those inputs.</span></li>
+<li><strong>Test</strong><span>Turn your prediction into a pytest test and run it.</span></li>
+<li><strong>Verify</strong><span>Run the supplied examples. Investigate any differences.</span></li>
+</ol>
+</figure>
+
+Before writing the catalog, predict which items a lookup should return
+and in what order. After implementing the lookup, use that prediction
+to {ref}`write and run your test <l15-arrange-act-and-assert>`. Copying a
+faulty result into a test could let the same mistake pass twice.
+
+**Check the boundary.** A reservation includes its start and excludes
+its end. Crew A books the camera from 08:00 to 09:00. Crew B books it
+from 09:00 to 10:00. Predict which crew has the camera at 09:00.
+Then move only B’s start to 08:59. Which minute changes?
+
+| Minute | B starts at 09:00 | B starts at 08:59 |
+|---|---|---|
+| 08:59 | A | Both crews request the camera |
+| 09:00 | B | B |
+| 09:01 | B | B |
+
+The earlier start creates one minute of overlap. In both versions,
+A’s booking has ended by 09:00. Compare this rule with
+{ref}`inclusive and exclusive endpoints in Lesson 2 <l02-inclusive-and-exclusive-endpoints>`.
 
 | Before the Lesson 21 checkpoint | Question to answer with your own example |
 |---|---|
+| {ref}`How Python calls an initializer <l12-how-python-calls-dunder-methods>` | When you create an item, which values should you be able to read back from it? |
 | {ref}`Separate lists and shared objects <l13-copy-the-layout-while-sharing-the-tiles>` | What should a second lookup show after you remove an item from a returned list? What if you reserve the item instead? |
 | {ref}`Indexed lookups <l14-building-and-using-an-index>` | Which work is done once when the catalog is built? What work should a later lookup reuse? |
 | {ref}`State before and after a call <l15-capture-the-earlier-state>` | How could you tell if a rejected booking still changed the schedule? |
 
-Commit and push Tasks 1 and 2 for the checkpoint. Be ready to show
-the index in use, run the catalog tests and demonstrate an overlap
-and an exact handoff. The scheduler can still be unfinished.
-
-**When you start the scheduler**, read the supplied `Mission` and `Decision`
-fields using {ref}`Lesson 18’s record example <l18-read-a-supplied-record-class>`. Trace one
-{ref}`greedy choice <l14-when-an-early-choice-closes-off-a-later-one>` through a small schedule.
-Which later choices are still possible? For the follow-up table,
-revisit {ref}`Lesson 17 on selecting rows and columns <l17-read-row-and-column-selectors-from-left-to-right>`.
-Predict the IDs you expect to see before running the selection.
+For the scheduler, use the {ref}`greedy choice from Lesson 14 <l14-when-an-early-choice-closes-off-a-later-one>`
+to reason about how one booking affects a later request. Record your
+predictions for Task 3B in `DESIGN.md` Question 3 before implementing
+the second policy. For the follow-up table, revisit
+{ref}`row and column selection <l17-read-row-and-column-selectors-from-left-to-right>`.
 
 | Lesson | PEX2 milestone |
 |---|---|
-| 21 | Checkpoint |
+| 21 | Push Tasks 1–2 and both tests for the checkpoint. Be ready to explain the index and the handoff rule. `scheduler.py` can still be empty. |
 | 23 | Code due before class |
 | 25 | Controlled code review |
 
@@ -153,28 +190,53 @@ keeps your starting pixel. **Reset** restores the original map settings.
 <p>From (3, 3), four neighbors reach the left basin. Eight neighbors also reach the right basin across the corner between (5, 10) and (6, 11). Land separates the small pond from both. Use the Python map below to try each rule.</p>
 </div>
 
-**How does the color spread?** This fill uses **breadth-first search**.
-It checks pixels in order of the fewest moves from the start. Choose
+**How does the color spread?** The animation uses **breadth-first search**.
+It checks pixels in order of the fewest moves from the start. A queue
+holds the water pixels you have found whose neighbors you still need
+to check. At first only the starting pixel is in the queue. Choose
 **Reset**, then **Next** to follow one pass through the loop.
 
-1. Take the oldest pixel from the front of the queue with `popleft()`.
-2. Check its neighbors. Skip land, positions outside the map and pixels already in `seen`.
-3. Color each new water pixel gold, record it in `seen` and `append` it to the back of the queue.
+<figure class="lesson-flow">
+<figcaption>One pass through the queue</figcaption>
+<ol>
+<li><strong>Take a turn</strong><span>Remove the oldest waiting pixel with <code>popleft()</code>.</span></li>
+<li><strong>Check neighbors</strong><span>Skip positions outside the map, land and pixels already in <code>seen</code>.</span></li>
+<li><strong>Record new water</strong><span>Color each new water pixel gold, add it to <code>seen</code> and put it at the back of the queue.</span></li>
+</ol>
+</figure>
+
+Starting at `(3, 3)` with four neighbors, the first pass finds water
+above, below, left and right. You now have five gold pixels and four
+waiting in the queue. The starting pixel has already had its turn.
 
 A gold pixel counts as soon as you **find** it. A dot means it is still
 **waiting** for its turn to check neighbors. Recording a pixel immediately
-keeps two neighbors from adding it twice. Use an unbounded `deque` here.
-The {ref}`limited history in Lesson 8 <l08-beyond>` discarded old entries.
-Here that could lose a path to part of the lake.
+keeps two neighbors from adding it twice. For example, both `(2, 3)`
+and `(3, 2)` can reach `(2, 2)`. The first to find it adds it to `seen`.
+The next one skips it.
+
+The Python version uses a `deque`, a double-ended queue. Here `append`
+adds to the right end and `popleft` removes from the left. `pending` holds pixels waiting for a turn.
+`seen` includes both waiting pixels and those you’ve finished checking.
+Create `pending` without a length limit. The
+{ref}`limited history in Lesson 8 <l08-beyond>` discarded old entries.
+Discarding a waiting pixel here could cut off the only path to part
+of the lake.
 
 **Try the same map in Python.** Copy this into a fresh VS Code file.
 Each string is one row. `"1"` means water and `"0"` means land. The pair
 `(dr, dc)` gives the change in row and column. For example, `(-1, 0)`
 moves up one row in the same column.
 
+The starting pixel `start = (3, 3)` is one pair. In `deque([start])`,
+the list holds that single pair, so the first `popleft()` returns both
+coordinates together. Writing `deque(start)` would queue the two numbers
+separately. The set `{start}` also holds one pixel.
+
 ```python
 from collections import deque
 
+# Each string is one image row. A 1 marks a pixel we can fill.
 image = [
     "000000000000000000",
     "000110000000001100",
@@ -188,23 +250,35 @@ image = [
     "000110000000000000",
     "000000000000000000",
 ]
+
+# Use (row, column) positions and start with shared edges.
 start = (3, 3)
 moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 # Uncomment the next line for eight neighbors.
 # moves += [(-1, -1), (-1, 1), (1, -1), (1, 1)]
 
+# Count the starting pixel as soon as it enters the queue.
 pending = deque([start])
 seen = {start}
 
 while pending:
+    # Take the next pixel in the order it was discovered.
     row, col = pending.popleft()
+
     for dr, dc in moves:
         r, c = row + dr, col + dc
-        if 0 <= r < len(image) and 0 <= c < len(image[0]):
-            if image[r][c] == "1" and (r, c) not in seen:
-                seen.add((r, c))
-                pending.append((r, c))
+        # Check the image bounds before indexing the row or column.
+        inside = 0 <= r < len(image) and 0 <= c < len(image[0])
+        if not inside:
+            continue
 
+        # Queue only connected pixels that have not been discovered yet.
+        if image[r][c] == "1" and (r, c) not in seen:
+            # Mark it now so another neighbor cannot queue it twice.
+            seen.add((r, c))
+            pending.append((r, c))
+
+# Count distinct pixels reached from the starting position.
 print(len(seen))
 ```
 
@@ -214,8 +288,12 @@ Expected output with four neighbors
 45
 ```
 
-The bounds check matters because an index of `-1` would wrap around to the
-opposite edge. The code assumes a rectangular map and a start on water.
+The `inside` check comes before `image[r][c]`. If the position is
+outside the map, `continue` skips to the next neighbor. A step up from
+row 0 gives `r = -1`.
+Without the lower bound, Python would look at the last row and might
+connect opposite edges of a map. This example assumes a rectangular
+map and a starting pixel on water.
 When the queue empties, every pixel in `seen` has had a turn.
 
 **Try it.** Uncomment the line that adds diagonal moves. Compare the
@@ -232,8 +310,9 @@ count with **Finish** for the same rule and starting pixel. Then try
 | Small pond `(1, 14)` | 3 | 3 |
 
 The diagonal step from `(5, 10)` to `(6, 11)` connects the two basins.
-The pond has a gap of land even along the diagonals. The map stayed the
-same. Only the definition of a neighbor changed.
+That single step opens a path to all 18 pixels on the right, giving
+`45 + 18 = 63`. Even a diagonal step from the small pond can’t reach
+either basin, so both rules count just its three pixels.
 
 </details>
 

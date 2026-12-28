@@ -23,13 +23,19 @@ in a scratch file. Close the file and the TeachBook before the timer starts.
 
 | Skill | What you should be able to do |
 |---|---|
-| {ref}`Data input and validation <l22-distinguish-missing-unreadable-and-out-of-range-data>` | Preserve identifiers, distinguish missing values from zero and explain which records survive each rule. |
-| {ref}`Combining <l21-count-matched-pairs-and-unmatched-rows>` and {ref}`summarizing <l20-follow-a-row-into-a-summary>` | Check how many rows match each key. Decide what one summary row represents, what to count and how to order ties. |
+| {ref}`Data input and validation <l22-distinguish-missing-unreadable-and-out-of-range-data>` | Keep the zeros in a text ID such as `"007"`. Distinguish a measured zero from a missing value and explain which records survive each rule. |
+| {ref}`Combining <l21-count-matched-pairs-and-unmatched-rows>` and {ref}`summarizing <l20-follow-a-row-into-a-summary>` | Check how many rows match each key. If two rows share an ID, explain how counting rows and counting distinct IDs differ. Define one summary row and order ties. |
 | {ref}`Modular pipelines <l23-give-each-function-one-reason-to-change>` | Separate reading, transformation and output. Check which columns an empty result must still provide. |
-| {ref}`Reading an API <l25-read-a-signature-alongside-its-documentation>` | Use a supplied interface to predict the shape, labels and values of a result. |
-| {ref}`Interactive figures <l28-rehearse-a-control-change>` | Respond to control values, return a labeled Plotly figure and handle a selection with no data. |
+| {ref}`Reading an API <l25-read-a-signature-alongside-its-documentation>` | Read a supplied interface. Predict whether a call returns one value per row or per group and identify the labels on the result. |
+| {ref}`Interactive figures <l28-rehearse-a-control-change>` | Explain how changing a control changes the data in a returned Plotly figure. Check the labels and what happens for an empty selection. |
 | {ref}`Testing and repair <l27-protect-the-repair>` | {ref}`Judge supplied code <l27-review-supplied-code>` against a requirement. Use a small independent test to trace a failure and verify a repair. |
 | {ref}`Maintainability <swe-l16>` (5 points) | Use clear names and useful comments or docstrings. Check the style and formatting of all three submitted files. |
+
+Before class, try one of the decisions from Lesson 27 on your own.
+Two tables have the same total. What would you compare next?
+Checking one label and its count can expose a swap that the total
+misses. During PA3, you’ll choose your own test case, predict its
+result and check the repair independently.
 
 SQL and the Lesson 30 exploratory studio are outside PA3. The notebook
 controls are supplied. You can test the chart function directly from
@@ -59,8 +65,8 @@ inputs. Keep your functions independent of your answers to other tasks.
    columns, row order and return values. Save your work before running
    the checker. For example, `python check.py --task 1` runs the first
    public example. Compare a failure with the written requirement.
-2. **Test the chart directly.** The supplied `app.ipynb` is an optional
-   preview. If you use it after editing a Python file, restart the kernel
+2. **Test the chart directly.** Call the chart function and inspect the
+   returned figure. The supplied `app.ipynb` is an optional preview. If you use it after editing a Python file, restart the kernel
    and run all cells to load the saved version of your function.
 3. **Check the complete submission.** Run these commands from the PA3
    repository root.
@@ -106,14 +112,17 @@ assistance or the supplied alternative. Record your evaluation in
 
 | Decision | Why it matters | Revisit |
 |---|---|---|
-| Which hours are present? | Omitting a quiet hour can make two busy hours look adjacent. | {ref}`Lesson 20 on absent groups <l20-look-up-a-category-that-might-be-absent>` |
-| Which events belong in each shift? | A clock time on a boundary tests your rule. | {ref}`Lesson 22’s boundary checks <l22-include-or-exclude-each-endpoint-explicitly>` |
-| Which options remain? | Accepting one good choice can rule out another. | {ref}`Lesson 14’s greedy choice <l14-when-an-early-choice-closes-off-a-later-one>` |
+| Which hours are present? | If 08:00 is missing, 07:00 and 09:00 appear next to each other in the table even though they are two hours apart. | {ref}`Lesson 20 on absent groups <l20-look-up-a-category-that-might-be-absent>` |
+| Which events belong in each shift? | For a shift that ends at 09:00, check which shift gets an event at exactly 09:00. | {ref}`Lesson 22’s boundary checks <l22-include-or-exclude-each-endpoint-explicitly>` |
+| Which options remain? | Choosing 07:00–09:00 rules out both 06:00–08:00 and 08:00–10:00 because each overlaps it. | {ref}`Lesson 14’s greedy choice <l14-when-an-early-choice-closes-off-a-later-one>` |
 
-**Review a suggestion.** Predict the events covered before checking
-the total. Gaining three arrivals and losing two departures increases
-coverage by one. Reporting only the gain would hide the loss of
-departure coverage.
+**Review a suggestion.** Apply {ref}`Lesson 27’s evidence check <l27-pipeline>`
+to a proposed schedule change. Suppose both schedules use the same
+number of shifts. One covers three additional affected arrivals but
+misses two affected departures that the original covered. The net
+gain is one affected event. Would the headline “three more covered”
+be defensible? It counts only the gain. Report both the net change
+and which events lose coverage. The event counts alone can’t tell you how many travelers were on each flight.
 
 **Start in VS Code.** Open the **PEX3** folder, read `README.md` and
 select the course interpreter. In a new terminal at the PEX3 root, run
@@ -137,13 +146,22 @@ An entry like `pandas==2.2.3` requests a specific version so someone
 else can reproduce the environment. Revisit
 {ref}`Lesson 23 <l23-keep-source-configuration-and-output-separate>`.
 
-### Trace the Streamlit preview
+(trace-the-streamlit-preview)=
+### Trace a slider value through a Streamlit rerun
 
-Streamlit runs a Python script and shows its output in a browser.
-In {ref}`Lesson 26 <l26-read-the-supplied-notebook-callback>`, a
+A control can change what a reader sees while leaving the source
+table intact. Streamlit runs a Python script and displays its output
+in a browser. In {ref}`Lesson 26 <l26-read-the-supplied-notebook-callback>`, a
 control triggered a callback. Here
 [Streamlit reruns the script](https://docs.streamlit.io/develop/concepts/architecture/widget-behavior#order-of-operations)
 when the slider changes.
+
+Open the supplied `app.py`. The import `import streamlit as st` gives the
+module the short name `st`. Find the function `render`. The line
+`rows = st.slider("Rows to preview", 1, 10, 3)` names the control,
+allows 1 through 10 rows and starts at 3. The next line gives
+`flights.head(rows)` to `st.dataframe` for display. Follow the value
+of `rows` before changing any code.
 
 <figure class="lesson-flow">
 <figcaption>Follow the preview setting through one run</figcaption>
@@ -165,20 +183,29 @@ project file is larger.
 | D | Arrival | 08:10 |
 | E | Departure | 08:15 |
 
-If `flights` holds these records in order and the slider returns 3,
-the preview shows A, B and C. Use `len` to compare the sizes.
+The slider sets a **preview size**. Does lowering it discard events
+from the source? First test the table operation without a browser.
+Here `rows = 3` stands in for the slider’s return value. Predict
+both the visible IDs and the two lengths.
 
 ```python
 import pandas as pd
 
+# Represent each arrival or departure as one row.
 flights = pd.DataFrame({
     "event": ["A", "B", "C", "D", "E"],
     "direction": ["Arrival", "Departure", "Arrival", "Arrival", "Departure"],
     "support": ["07:05", "07:12", "07:40", "08:10", "08:15"],
 })
+
+# Limit the displayed rows while retaining the source data.
 rows = 3
+preview = flights.head(rows)
+
+# Compare the source size with the IDs currently on screen.
 print("Source", len(flights))
-print("Shown", len(flights.head(rows)))
+print("Shown", len(preview))
+print("IDs", preview["event"].tolist())
 ```
 
 Output for the training sample
@@ -186,10 +213,15 @@ Output for the training sample
 ```text
 Source 5
 Shown 3
+IDs ['A', 'B', 'C']
 ```
 
-The next comparison changes either the number of available events
-or the preview setting. Only the slider changes in the supplied app.
+`flights.head(3)` returns a DataFrame with the first three events.
+The original `flights` still contains D and E. Count `len(preview)`
+to describe the screen and `len(flights)` to describe the source.
+
+Try the same distinction below. First change the number of rows
+on screen. Then add an event to the sample and check both counts.
 
 <div id="preview-size" class="predict-change" data-context="Travel desk preview" role="group" aria-label="Travel desk preview prediction">
 <div class="predict-source">
@@ -226,12 +258,12 @@ or the preview setting. Only the slider changes in the supplied app.
 
 **Try the supplied app.** Leave the data file unchanged.
 
-1. Run the Streamlit command in the PEX3 README.
+1. Run the Streamlit command in the PEX3 README. Record the airport, direction and support time in the first three displayed rows. The letters A–E belong only to the five-event example above.
 2. Move **Rows to preview** from 3 to 5 and back to 3. Do the same three events return? If the source had only two rows, how many could you see with the slider at 5?
 3. Stop the preview with **Ctrl+C** in its terminal.
 
-**Check your prediction.** Returning to 3 shows A, B and C again
-because the slider leaves the source order unchanged. With only two
+**Check your prediction.** Returning to 3 restores the first three
+rows you recorded. The slider leaves the source order unchanged. With only two
 events, `head(5)` would show both of them. The setting is an upper limit.
 
 **Next lesson** · [Exploratory programming with data](lesson30.ipynb).
@@ -243,7 +275,8 @@ events, `head(5)` would show both of them. The setting is an upper limit.
 <summary><strong>Is the most direct route the fastest?</strong><span>Optional · Ungraded · 5 min · After PA3 closes</span></summary>
 
 **Explore after PA3 closes.** A shuttle takes a sensor kit between
-test sites. A trip from A to D takes nine minutes on the direct road.
+test sites. As with the shift comparison, the result depends on what
+you choose to optimize. A trip from A to D takes nine minutes on the direct road.
 Going through B takes three minutes on each of two roads. Which route
 wins if your goal changes from fewest roads to least time?
 
@@ -271,20 +304,30 @@ finished keeps its answer while the other one continues.
 <p>Road times in minutes are A–B 3, A–D 9, B–C 2, B–D 3, C–E 3 and D–E 4. From A to D, BFS uses one road in nine minutes. Dijkstra’s algorithm finds A–B–D in six minutes.</p>
 </div>
 
-**Why wait to stop?** Both searches discover D directly from A.
-BFS already knows one hop is enough. Dijkstra’s algorithm can still
-improve the time. When B gets a turn, the estimate for D drops from
-9 to 6. The fastest time becomes final when D comes **out** of the
-priority queue with the smallest remaining time.
+**Why keep searching once you’ve found D?** The direct road gets
+you there in one hop. BFS can’t improve on that. For the fastest route, you still have to check whether a detour
+can beat nine minutes.
+Reaching B takes three minutes. From B, another three minutes gets
+you to D, bringing the best time down to six. A **priority queue** lets the search take out the waiting site with
+the smallest known travel time. After B, site C still has the earlier
+time of 5 minutes. Visiting C offers no faster route to D. When D comes
+out next at 6 minutes, no remaining route can improve that time because
+each road adds a nonnegative cost.
 
 **Try Dijkstra’s algorithm in a fresh VS Code file.** `heapq` keeps
 the smallest entry ready to remove. Each entry stores total minutes,
 the current site and the route so far. Python compares the minutes
 first, then the site letters if the times tie.
 
+`heappop(waiting)` removes the entry with the smallest time.
+`heappush(waiting, entry)` adds a candidate. The dictionary `best`
+keeps the fastest time found so far for each site. A new route can
+improve that time while the older route is still in the queue.
+
 ```python
 from heapq import heappop, heappush
 
+# Each site lists its neighbors and the travel time in minutes.
 roads = {
     "A": {"B": 3, "D": 9},
     "B": {"A": 3, "C": 2, "D": 3},
@@ -292,21 +335,30 @@ roads = {
     "D": {"A": 9, "B": 3, "E": 4},
     "E": {"C": 3, "D": 4},
 }
+
+# Start at A with zero minutes traveled and one route to explore.
 start, goal = "A", "D"
 best = {start: 0}
 waiting = [(0, start, start)]
 
+# The heap returns the shortest pending route first.
 while waiting:
     minutes, site, route = heappop(waiting)
     if minutes != best[site]:
         continue  # A faster route replaced this entry.
+
+
+    # Stop once the fastest remaining route reaches the destination.
     if site == goal:
         print(" → ".join(route), minutes, "min")
         break
+
+    # Keep the best time found so far for each neighbor.
     for neighbor, cost in roads[site].items():
         total = minutes + cost
         if neighbor not in best or total < best[neighbor]:
             best[neighbor] = total
+            # Queue the improved time with its route for later use.
             heappush(waiting, (total, neighbor, route + neighbor))
 ```
 
@@ -316,9 +368,14 @@ Expected output
 A → B → D 6 min
 ```
 
-An improved time adds a new entry. An older entry can remain in the
-heap until `heappop` retrieves it. The `continue` skips that outdated
-entry. The diagram shows only the best pending time for each site.
+The queue can hold two entries for D, one for the direct road
+(9 minutes) and another for the route through B (6 minutes).
+`best["D"]` holds 6. If the search ever removes the 9-minute entry,
+the comparison with `best` sends it straight to `continue`. With D
+as the goal, the search actually finishes at 6 before that happens. The diagram shows only the best pending time for each site.
+Here each site name is one letter, so `route + neighbor` extends
+`"AB"` to `"ABD"`. For longer names, keep a list or tuple of sites so
+you can still tell where one name ends and the next begins.
 
 **Try it.** Change the goal to E. Predict both routes before you
 choose **Finish**. How much time can an extra hop save?

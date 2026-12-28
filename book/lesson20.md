@@ -35,212 +35,208 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Notebook** | A file with editable cells of code and explanatory text | One cell creates a table. Another displays two rows. |
-| **Kernel** | The process that runs code and remembers Python objects | A variable exists after you run the cell that assigns it. |
-| **DataFrame** | A table with labeled rows and columns | Three rows and two data columns give a shape of `(3, 2)`. |
-| **Index** | The labels that identify rows | Row `"b"` keeps its label when you sort the table. |
-| **Series** | A sequence of values with an index | A single column selected by name keeps the row labels. |
-| **Derived column** | A column calculated from existing values | Subtract a fee from each total. |
-| **Group key** | The field or fields that decide which rows belong together | Group by date to collect all observations from the same day. |
-| **Aggregate** | Reduce a set of values to a summary | A daily sum gives one result per date. |
-| **Transform** | Return one result for each input row | Attach the daily sum to each observation from that day. |
-| **Denominator** | The quantity you divide by to express a fraction | For a fraction of trials, divide the number of successes by the number of trials. |
+| **Notebook** | A document that keeps editable code, output and notes together | Load a month of temperatures once. Plot two weeks in separate cells and note which nights fell below freezing. |
+| **Kernel** | The Python process that runs notebook cells and remembers their values | Run `limit = 30` in one cell. After a kernel restart, `print(limit)` raises `NameError` until you rerun the assignment. |
+| **Derived column** | A column calculated from existing data | Subtract each day’s low from its high. A high of 18 °C and a low of 7 °C give a range of 11 °C. |
+| **Group key** | The column or columns that determine which rows belong together | In a table of races, grouping by `"team"` puts all runners from Team A together even if their rows are far apart. |
+| **Aggregation** | A calculation that summarizes several values | The three lap times 62, 58 and 60 seconds give one mean lap time of 60 seconds. |
+| **Group transformation** | A calculation within groups that returns a value for each original row | A team scores 8 and 12 points in two games. A transformation that calculates each team’s total places 20 beside both games for this team. |
 
 ### Keywords, functions and methods
 
-Read `pd` as the name assigned by `import pandas as pd`. In this
-reference, `frame` is a DataFrame with a text column called `group`
-and a numeric column called `value`. The filename `"data.csv"` stands
-for the file you want to open. A **method** takes parentheses,
-as in `frame.head()`. An **attribute** such as `frame.shape` gives
-you a value directly.
+Recall {ref}`Lesson 17 <l17-read-a-table-from-csv>`. A **DataFrame** is a table.
+Selecting one column gives a **Series** whose **index** keeps the row labels.
 
-| Expression | How to read it |
+| Expression | Example and effect |
 |---|---|
-| `pd.read_csv("data.csv", index_col="id")` | Read a CSV and use the `id` field as row labels. |
-| `frame.shape`, `frame.columns`, `frame.dtypes` | Inspect dimensions, column names and data types. |
-| `frame.head(2)`, `frame.tail(2)`, `frame.sample(2)` | Preview the first two, last two or two randomly chosen rows. |
-| `frame.info()` | Print the structure of the table and the counts of nonmissing entries for a small table. |
-| `frame.describe()` | Return summary statistics for the numeric columns. |
-| `frame["group"].value_counts()` | Count the occurrences of each recorded label. |
-| `frame.copy()` | Make a separate table before changing values. |
-| `frame["group"].map({"A": 1, "B": 2})` | Look up a replacement for each label and keep the index. |
-| `frame.loc[frame["value"] > 0, "group"]` | Select the group labels on rows with positive values. |
-| `frame.sort_values("value")` | Return the rows in increasing order of value. |
-| `frame.reset_index(drop=True)` | Replace the old index with row numbers starting at zero. |
+| `weather.head(3)` | If DataFrame `weather` has 24 hourly rows, this returns a table with the first three hours. The original keeps all 24 rows. |
+| `log.info()` | For a small DataFrame `log` with two times and one missing speed, pandas prints column types and nonmissing counts (2 times, 1 speed). The call returns `None`. |
+| `scores.describe()` | If the only column in DataFrame `scores` holds 70 and 90, pandas returns a summary table that includes a mean of 80 and a maximum of 90. |
+| `weather["rain_mm"].sum()` | With 3 and 5 in the `rain_mm` column of DataFrame `weather`, this returns one total of 8 mm. |
+| `weather.groupby("date")` | If DataFrame `weather` has two dates in column `date`, pandas returns a `DataFrameGroupBy` object with two groups. It tracks the rows in each group without adding them up. |
 
-For the next four entries, `grouped = frame.groupby("group")["value"]`
-collects the values by group label. The method you call on `grouped`
-determines what pandas calculates.
+**Grouping and calculating are separate steps.** Suppose a DataFrame
+`weather` has two columns, `"date"` and `"rain_mm"`. In
+`daily = weather.groupby("date")["rain_mm"]`, the brackets select
+one column within the groups. Python stores a `SeriesGroupBy` object
+in `daily`. The assignment displays nothing. If you display `daily`
+in a notebook, `SeriesGroupBy` tells you the column is grouped and
+ready for a calculation.
 
-| Expression | What you get |
-|---|---|
-| `grouped.size()` | Number of rows in each group |
-| `grouped.count()`, `grouped.nunique()` | Number of recorded values or distinct recorded values in each group |
-| `grouped.aggregate("sum")` or `grouped.agg("sum")` | One sum for each group |
-| `grouped.transform("sum")` | A sum beside each original row, using that row’s group |
+Choose the operation by asking {ref}`what one result should represent <l20-result-shape>`.
+
+| Expression | Result labels | Example and effect |
+|---|---|---|
+| `daily.sum()` | Dates | If `daily` groups rainfall by date, Monday’s 3 mm and 5 mm give one Monday total of 8 mm. The equivalent `daily.agg("sum")` names the calculation as a string. |
+| `daily.transform("sum")` | Original row labels | If `daily` groups rainfall by date, pandas puts Monday’s total of 8 mm beside **both** Monday readings (3 mm and 5 mm). Each row keeps its label for comparison. |
+| `daily.size()` | Dates | When `daily` groups readings by date, a measurement and a missing value on Monday count as **2 rows**. |
+| `daily.count()` | Dates | When `daily` groups readings by date, a measurement and a missing value on Monday count as **1 measurement**. Pandas skips the gap. |
 
 (setup-20)=
-## Install ipykernel
+## Set up a notebook in VS Code
 
-Accept the Classroom50 invitation, clone HW5 and open its folder in VS Code.
-You need two pieces to run a notebook.
+Use a notebook to compare alternatives. As in {ref}`Lesson 1 <l01-books>`,
+you can try two rules on the same data, keep both results visible and
+record why they differ.
 
-| Where | What to check |
-| --- | --- |
-| VS Code | Microsoft’s **Jupyter extension** displays the notebook. Install it if missing. |
-| Python environment | **ipykernel** runs the code. Select the same environment in the terminal and notebook. |
+Open your HW5 folder in VS Code. Install Microsoft’s **Jupyter extension**
+if needed. It opens `.ipynb` files. **ipykernel** runs the Python cells
+using your {ref}`Lesson 17 pandas environment <setup-17>`. For a fresh environment, install the course packages
+with `python -m pip install numpy==2.4.6 pandas==2.2.3` first.
 
-With these two pieces in place you can skip the full `jupyter` package.
-
-Use your {ref}`Lesson 17 environment with pandas <setup-17>`. If you created a fresh environment for
-HW5, run `python -m pip install numpy==2.4.6 pandas==2.2.3` there first.
-
-In a new VS Code terminal with that interpreter selected, run these commands once.
+Run these commands in a new terminal using that environment.
 
 ```sh
 python -m pip install ipykernel==7.4.0
 python -c "import sys, ipykernel, pandas; print(sys.executable)"
 ```
 
-The second command imports both packages and prints the path to the
-Python interpreter that found them. In HW5’s `practice/lesson20.ipynb`,
-choose **Select Kernel** and match that path. See {ref}`notebook setup <local-kernel-setup>`
-if the environment is missing from the list. The browser's
-{ref}`Live Code <browser-live>` cells run separately from this kernel.
+Create a new Jupyter notebook for experiments and save it as `scratch.ipynb`.
+Choose **Select Kernel** and match the Python path printed in the terminal.
+See {ref}`notebook setup <local-kernel-setup>` if it’s missing.
+{ref}`Live Code <browser-live>` runs separately in your browser.
 
 (l20-notebook-cells-and-the-state-of-a-program)=
-## Notebook cells and the state of a program
+(notebook-cells-and-the-state-of-a-program)=
+## Notebook cells and kernel state
 
-**Page order** is how the notebook saves cells. **Execution order** is how
-the kernel builds the values in memory. Running a lower cell first can
-leave it without the inputs defined above it.
+Use **Markdown** cells for questions and conclusions. Run a **Code** cell
+with **Shift+Enter**. Its last expression displays a result. Variables
+remain available to other cells in the same kernel.
 
-- **Shift+Enter** runs the current cell and selects the next one.
-- **Last expression** displays its value. End a cell with a DataFrame to see the table.
+(l20-notebook-comparison)=
+(compare-two-rules-on-the-same-data)=
+### Share variables across notebook cells
 
-Use a scratch notebook to track a single subtraction. Enter these
-two cells, then run the first and the second in that order.
+In a simulated satellite exercise, a ground station checks each message
+(**packet**) it receives during a contact (**run**). Which runs need review
+if the rule changes from **more than two** rejected packets to **at least two**?
+
+Copy the three examples into separate Code cells in your scratch notebook.
+Run them in order so that cells 2 and 3 share the values set in cell 1.
+
+**Cell 1** stores the counts and the shared limit.
+
+```python
+# Use one rejection count per run for both review rules.
+rejected = {"r4": 2, "r5": 4, "r6": 1}
+limit = 2
+```
+
+The next two cells use {ref}`list comprehensions <l05-read-a-comprehension-in-execution-order>`.
+Only the comparison changes. Predict which run appears on just one list.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
 
-:::{grid-item-card} First cell · Create the inputs
+:::{grid-item-card} Cell 2 · More than the limit
 :class-card: comparison-card
 
 ```python
-total = 20
-excluded = 2
-```
-
-Run this cell to bind the two names.
-:::
-:::{grid-item-card} Second cell · Use the inputs
-:class-card: comparison-card
-
-```python
-remaining = total - excluded
-remaining
+# Select runs above the limit.
+[run for run in rejected
+ if rejected[run] > limit]
 ```
 
 Output
 
 ```text
-18
+['r5']
+```
+:::
+:::{grid-item-card} Cell 3 · At least the limit
+:class-card: comparison-card
+
+```python
+# Include ties at the limit.
+[run for run in rejected
+ if rejected[run] >= limit]
+```
+
+Output
+
+```text
+['r4', 'r5']
 ```
 :::
 ::::
 
-Change `excluded = 2` to `excluded = 5` in the first cell. Follow the actions
-in the table **in order**. Before each action, predict the value of
-`excluded` in memory and the number displayed under the second cell.
+Run `r4` sits exactly at the limit. Recording that observation under
+the outputs explains why the two lists differ.
 
-| Action after the edit | `excluded` in memory | Result visible under the second cell |
-|---|---:|---:|
-| Save the file | 2 | 18 |
-| Run only the second cell | 2 | 18 |
-| Run only the first cell | 5 | 18 |
-| Run the second cell again | 5 | 15 |
+(can-a-saved-notebook-show-the-wrong-answer)=
+(reproduce-a-result-after-editing-a-cell)=
+### Refresh stale output after editing a cell
 
-<figure class="lesson-flow">
-<figcaption>Why can a saved notebook still show 18?</figcaption>
-<ol>
-<li><strong>Save the edit</strong><span>The file says <code>excluded = 5</code>. Memory still holds 2.</span></li>
-<li><strong>Run the first cell</strong><span>Memory now holds 5. The old result is still 18.</span></li>
-<li><strong>Run the second cell</strong><span>Python recalculates <code>20 - 5</code> and displays 15.</span></li>
-</ol>
-</figure>
+Change `limit` to `4` in cell 1. Saving updates the file. Running cell 1
+updates the value in memory. Each output changes only when its own cell runs.
 
-The same rule applies to functions. Rerun the definition, then its callers.
+| Action, in order | Limit in memory | Cell 2 · `>` | Cell 3 · `>=` |
+|---|---:|---|---|
+| Edit and save | 2 | `['r5']` | `['r4', 'r5']` |
+| Run cell 1 | 4 | `['r5']` | `['r4', 'r5']` |
+| Run cell 2 | 4 | `[]` | `['r4', 'r5']` |
+| Run cell 3 | 4 | `[]` | `['r5']` |
 
-**Check a fresh start**
+After cell 2 runs, the two lists reflect **different limits**. To check
+a [notebook in VS Code](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
+before sharing it, restart the kernel and run all cells in order.
+This also catches functions called before their definitions.
 
-1. **Restart the kernel** to clear the old names.
-2. Run only the second cell. Expect `NameError` at `total` because the first cell has never run in this kernel.
-3. Select **Run All**. The notebook recreates the names in page order and displays `15`.
+(read-a-file-and-inspect-the-table)=
+## Load and inspect a DataFrame
 
-Use this check before trusting saved output. The HW5 checker also starts a fresh process.
+(read-a-dataframe-expression)=
+(create-a-table-and-compare-a-column)=
+### Create a DataFrame and derive a Boolean column
 
-[VS Code · Jupyter notebooks](https://code.visualstudio.com/docs/datascience/jupyter-notebooks)
+`pd.DataFrame(data, index=labels)` takes a dictionary of columns and a
+sequence of row labels. A comparison on a whole column produces one
+Boolean per row. Assign that Series to a new column to keep every decision visible.
 
-## Read a file and inspect the table
-
-Before calculating a result, identify **what one row represents**,
-**what labels that row** and **which columns contain measurements**.
-The index matters because pandas uses those labels to match values
-when you combine columns.
-
-### Read a DataFrame expression
-
-Start with a table of three labeled rows. The dictionary keys name
-the columns. The list after `index=` gives the row labels. Selecting
-one column with `frame["value"]` gives a Series. Adding 1 to that
-Series increases each entry. Assigning the result to a new column
-keeps each answer on the row with the matching label.
+Apply the original rule, more than two rejections, to the same three runs.
+Each Live Code example includes its own setup. The first line imports
+pandas under its conventional short name, `pd`.
 
 ```{code-cell} python
 import pandas as pd
 
-frame = pd.DataFrame({
-    "group": ["A", "A", "B"],
-    "value": [2, 5, 8],
-}, index=["a", "b", "c"])
+# Use run IDs as row labels so each flag can be traced back.
+data = {"rejected": [2, 4, 1]}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
 
-frame["next"] = frame["value"] + 1
-print(frame)
+# The comparison gives one True or False per run.
+runs["recheck"] = runs["rejected"] > 2
+
+print(runs)
 ```
 
 Expected output
 
 ```text
-  group  value  next
-a     A      2     3
-b     A      5     6
-c     B      8     9
+    rejected  recheck
+r4         2    False
+r5         4     True
+r6         1    False
 ```
 
-**Trace row `"b"`.** Its value of 5 becomes 6. Both `"a"` and `"b"`
-belong to group `"A"`, yet each index label identifies a separate
-observation. If Live Code prints a PyArrow warning, look below it for the result.
-
-Compare {ref}`Lesson 17 on reading a CSV <l17-read-a-table-from-csv>`.
-In `pd.read_csv("data.csv", index_col="id")` look for three things.
-
-- **Header** · Supplies the column names.
-- **Index** · The keyword argument `index_col="id"` chooses the field for row labels.
-- **Data** · All remaining fields become columns.
-
-Choose the filename and ID field that match your source.
+Only `r5` needs review under this rule. Change `>` to `>=` and `r4` switches to `True`.
+The table shows both the decision and the count behind it.
+If the browser prints a PyArrow warning on the first import, the result appears below it.
 
 (l20-contact-log)=
-### Read the satellite contact log
+(read-the-same-kind-of-table-from-a-file)=
+(read-the-satellite-contact-log)=
+(inspect-rows-labels-and-types)=
+### Load a CSV and choose an index with read_csv()
 
-Your cadet team is preparing a shift handover in a simulated Air
-Force satellite exercise. Two fictional ground stations, Summit and
-Mesa, receive **telemetry** from a satellite. Each **packet** is one
-message carrying measurements such as battery voltage. A **run** is
-one period of contact between the satellite and a station.
+`pd.read_csv(filename, index_col="id")` reads column names from the
+header and uses the named field as row labels. Choose a field that
+identifies the record you want to trace after filtering or sorting.
+
+Here is the full contact log for two fictional ground stations.
+Each row represents one run. The received count includes rejected packets.
 
 | `run` | `station` | `received` | `rejected` |
 |---|---|---:|---:|
@@ -248,22 +244,8 @@ one period of contact between the satellite and a station.
 | r5 | Summit | 80 | 4 |
 | r6 | Mesa | 10 | 1 |
 
-**One row is one run.** The `received` count includes rejected packets.
-The next shift needs the usable total by station and a flag for each
-run with more than two rejections.
-
-<figure class="lesson-flow">
-<figcaption>Check run r5 by hand</figcaption>
-<ol>
-<li><strong>Received</strong><span>80 packets at Summit</span></li>
-<li><strong>Rejected</strong><span>4 rejected. The review limit is 2.</span></li>
-<li><strong>Report</strong><span><code>80 - 4 = 76</code> usable. Flag this run.</span></li>
-</ol>
-</figure>
-
-{ref}`Live Code <browser-live>` already has `lesson20_runs.csv`. For
-VS Code, open the file preview below and download the CSV into the
-same folder as your scratch notebook.
+Live Code already has the CSV. To run the examples in VS Code,
+save the file beside your scratch notebook.
 
 <details><summary>Preview and download lesson20_runs.csv</summary>
 
@@ -271,35 +253,24 @@ same folder as your scratch notebook.
 
 </details>
 
-### Inspect rows, labels and types
-
-The file has four lines, including the header, and four fields on
-each line. Predict `runs.shape` after `index_col="run"` turns the
-run IDs into row labels. The first number counts rows and the second
-counts data columns.
-
-| To see… | Use on `runs` |
-| --- | --- |
-| Up to `n` rows from either end | `.head(n)` or `.tail(n)` |
-| A random sample without replacement | `.sample(n)`. Set `random_state` to an integer to repeat it on the same input and environment. |
-
-<figure class="lesson-flow">
-<figcaption>Read <code>runs.tail(1).index.tolist()</code> from left to right</figcaption>
-<ol>
-<li><strong><code>runs.tail(1)</code></strong><span>Keep the last row.</span></li>
-<li><strong><code>.index</code></strong><span>Take its row label.</span></li>
-<li><strong><code>.tolist()</code></strong><span>Return the labels as a Python list.</span></li>
-</ol>
-</figure>
+`shape` is an attribute giving the row and column counts. `head(n)`,
+`tail(n)` and `sample(n)` are methods that return selected rows.
+How many data columns remain when `run` becomes the index?
 
 ```{code-cell} python
 import pandas as pd
 
+# Read the run column as row labels.
 runs = pd.read_csv("lesson20_runs.csv", index_col="run")
+
+# Set random_state to get the same sample on each run.
+sample = runs.sample(2, random_state=1)
+
+# Check the shape, then inspect rows from different selections.
 print(runs.shape)
 print(runs.head(2))
 print("Last row", runs.tail(1).index.tolist())
-print("Sample", runs.sample(2, random_state=1).index.tolist())
+print("Sample", sample.index.tolist())
 ```
 
 Output in Live Code
@@ -314,27 +285,35 @@ Last row ['r6']
 Sample ['r4', 'r6']
 ```
 
-**Where did the fourth field go?** The header names the columns.
-With `index_col="run"` the IDs label the three rows, leaving three
-data columns. Remove that argument to get `(3, 4)` and index `0, 1, 2`.
+The header supplies names and `run` supplies labels, leaving **three rows
+and three columns**. Omit `index_col` and you get `(3, 4)` with row labels
+`0, 1, 2`. The first two rows miss Mesa entirely.
 
-- **First two rows** · Both belong to Summit.
-- **Last row** · `r6` reveals Mesa.
-- **Sample** · This draw happens to include both stations.
+<figure class="lesson-flow">
+<figcaption>Read <code>runs.tail(1).index.tolist()</code> from left to right</figcaption>
+<ol>
+<li><strong><code>runs.tail(1)</code></strong><span>Keep the last row.</span></li>
+<li><strong><code>.index</code></strong><span>Take its row label.</span></li>
+<li><strong><code>.tolist()</code></strong><span>Return the labels as a Python list.</span></li>
+</ol>
+</figure>
 
-All three methods leave the original table in place.
+A fixed `random_state` makes the [sample](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sample.html)
+repeatable on the same input in the same environment.
 
-### Check column types and missing values
+(check-column-types-and-missing-values)=
+### Check types and missing values with info()
 
-Use `info()` to check the structure of the **whole** table. A column
-can look complete in the first two rows and still have a missing
-value in the third. Compare each column’s **Non-Null Count** with
-the number of rows. Then check the type shown under **Dtype**.
+Use `frame.info()` to check the whole table. Compare each **Non-Null Count**
+with the row count. A shortfall tells you which column needs a closer look.
 
 ```{code-cell} python
 import pandas as pd
 
+# Use the run IDs to identify rows in the file.
 runs = pd.read_csv("lesson20_runs.csv", index_col="run")
+
+# info() prints its own report and returns None.
 runs.info()
 ```
 
@@ -353,29 +332,32 @@ dtypes: int64(2), object(1)
 memory usage: 72.0+ bytes
 ```
 
-All three columns have three recorded values. Here `object` holds
-the station names and `int64` holds the whole-number counts. Your
-computer may report a different memory usage. The row count,
-column names and types are the checks that matter here.
+All three columns have three recorded values. Here `object` holds station
+names and `int64` holds whole numbers. Memory usage can vary.
 
-`info()` **prints** the report and returns `None`. Writing
-`runs = runs.info()` would replace the table with `None`. Reload the
-CSV to recover it. To use the column types in your own code, read
-`runs.dtypes`.
+[`info()`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.info.html)
+prints its report and returns `None`. Assigning `runs = runs.info()`
+would lose your reference to the table. Use `runs.dtypes` for types
+you can inspect in code.
 
-### Summarize numbers and categories
+(summarize-numbers-and-categories)=
+(summarize-numbers-and-categories-with-describe)=
+### Summarize columns with describe() and value_counts()
 
-**How large were the counts?** With both numbers and text in this
-table, `describe()` summarizes the numeric columns by default.
-It **returns a DataFrame**, so you can save that result and inspect
-it again. Predict the middle and largest values in `received` from
-the three counts 20, 80 and 10.
+[`describe()`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.describe.html)
+on a DataFrame returns another DataFrame. Each summary statistic gets
+a row. With numbers and text in the input, pandas summarizes the numeric
+columns by default.
 
 ```{code-cell} python
 import pandas as pd
 
+# Load the run log with one row per satellite contact.
 runs = pd.read_csv("lesson20_runs.csv", index_col="run")
+
+# describe() returns a table you can save and inspect.
 stats = runs.describe()
+
 print(stats)
 ```
 
@@ -393,27 +375,28 @@ min    10.000000  1.000000
 max    80.000000  4.000000
 ```
 
-**Read down `received`.** The three values in order are 10, 20 and 80.
+Read down `received`. The sorted counts are 10, 20 and 80. The median
+(`50%`) is 20. The large run pulls the mean up to 36.7.
+The `25%` and `75%` rows give the quartiles. Here `std` is the sample
+standard deviation.
 
-| Summary row | How to read it |
-| --- | --- |
-| `count` · `max` | Three measurements. The largest is 80. Look back at the input to find its run ID. |
-| `50%` · `25%` · `75%` | The median is 20. The lower and upper quartiles can fall between observed values. |
-| `mean` · `std` | The arithmetic average and the sample standard deviation, a measure of spread. |
-
-**Which labels occur most often?** Select the text column before
-calling `describe()` to summarize categories. For the count of
-**each** label, use `value_counts()`. Both calls below act on the
-same Series, `stations`.
+For text, select the column first. Use `describe()` to find the most
+common label and `value_counts()` to see every recorded label’s frequency.
 
 ```{code-cell} python
 import pandas as pd
 
+# Select one column of station names from the run log.
 runs = pd.read_csv("lesson20_runs.csv", index_col="run")
 stations = runs["station"]
-print(stations.describe())
+
+# Compare a summary of the names with a count for each name.
+summary = stations.describe()
+frequencies = stations.value_counts()
+
+print(summary)
 print()
-print(stations.value_counts())
+print(frequencies)
 ```
 
 Expected output
@@ -431,47 +414,42 @@ Mesa      1
 Name: count, dtype: int64
 ```
 
-The first result has three recorded names (`count`), two distinct
-names (`unique`) and a most frequent name (`top`) of Summit, which
-occurs twice (`freq`). The second result gives the count for both
-stations. The labels are now station names. Each number counts
-runs at that station.
-
-The three methods answer different questions. Use `info()` to check
-the table's structure, `describe()` to summarize a column and
-`value_counts()` to count occurrences of each label.
-
-[pandas · info](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.info.html) ·
-[pandas · describe](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.describe.html) ·
-[pandas · sample](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sample.html)
+Both calls on `stations` return a **Series**. In the first, the index
+names the statistics. Three runs (`count`) cover two stations (`unique`).
+Summit appears most often (`top`), with two runs (`freq`). In the
+second, the index names the stations, so you can look up each count by name.
 
 ## Derive a value for each row
 
 (l20-map)=
-### Calculate a column or look up a label
+(calculate-a-column-or-look-up-a-label)=
+### Calculate a column or look up values with map()
 
-The scratch notebook subtracted two numbers. Here each calculation
-returns a **Series** with one result per run ID.
+Use arithmetic to combine columns. Use [`Series.map(mapping)`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.map.html)
+to look up each **value** in a dictionary. The result is a Series with
+the original index. For run `r5`, the lookup key is the station name
+`"Summit"`. The result keeps the row label `"r5"`.
 
-| Goal | Expression | What happens to each row |
-| --- | --- | --- |
-| Calculate a count | `runs["received"] - runs["rejected"]` | Subtract the matching rejection count. |
-| Look up a label | `runs["station"].map(codes)` | Replace the station name using a dictionary. |
-
-Assign the Series to a new column on `runs.copy()` to preserve the
-original data. `report[["usable", "code"]]` selects two columns by name.
-
-Predict the row labeled `r5`. Summit received 80 packets and rejected
-4. What usable count and station code should appear together?
+Subtract rejected packets from received packets to find the usable count. Use a
+one-letter station code to label each run in a compact report. Start with `runs.copy()` to preserve
+the source. The double brackets in `report[["usable", "code"]]` select
+a list of columns. Predict the two entries for `r5`.
 
 ```{code-cell} python
 import pandas as pd
 
+# Pair each station name with its short code.
 runs = pd.read_csv("lesson20_runs.csv", index_col="run")
-report = runs.copy()
 codes = {"Summit": "S", "Mesa": "M"}
+
+# Add the new columns to a copy so the log stays intact.
+report = runs.copy()
 report["usable"] = report["received"] - report["rejected"]
+
+# Look up the code for each station in the dictionary.
 report["code"] = report["station"].map(codes)
+
+# Check both the new fields and the original table.
 print(report[["usable", "code"]])
 print("Original columns", runs.columns.tolist())
 ```
@@ -487,30 +465,17 @@ r6        9    M
 Original columns ['station', 'received', 'rejected']
 ```
 
-For `r5`, subtracting 4 from 80 gives 76. Both Summit rows use the
-same dictionary entry, `"Summit": "S"`. The final line lists the
-columns of the original table. Only the copy has `usable` and `code`.
+Run `r5` contributes 80 − 4 = **76**. Both Summit rows use the same
+dictionary entry, `"Summit": "S"`. Remove `"Mesa": "M"` and the last
+code becomes `NaN` (missing). The arithmetic still gives 9.
 
-Remove `"Mesa": "M"` from `codes`. The final row now has a missing code (`NaN`) because
-`map` could find no value for Mesa. All three usable counts survive.
+(l20-alignment)=
+(align-measurements-by-label)=
+### Align Series by index label
 
-[pandas · Series.map](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.map.html)
-
-### Align measurements by label
-
-This experiment rebuilds the two count columns with the same run IDs.
-Compare the expected values with the result after reversing just one Series.
-
-| Run ID | Station | Received | Rejected | Usable |
-|---|---|---:|---:|---:|
-| r4 | Summit | 20 | 2 | 18 |
-| r5 | Summit | 80 | 4 | 76 |
-| r6 | Mesa | 10 | 1 | 9 |
-
-In {ref}`Lesson 17 on mask alignment <swe-l17>`, a flag stayed with
-its row label. A Series with a unique index uses the same rule for
-subtraction and assignment. A missing partner can introduce a missing
-result even if both columns contain numbers.
+As with {ref}`Boolean masks in Lesson 17 <swe-l17>`, pandas matches these
+Series by run ID. A plain list supplies only positions. The difference
+matters if one column arrives in a different order.
 
 <figure class="lesson-fork">
 <figcaption>Reverse the order with <code>[::-1]</code>. What travels with the values?</figcaption>
@@ -520,22 +485,29 @@ result even if both columns contain numbers.
 </div>
 </figure>
 
-:::{admonition} Browser experiment A · Reverse one Series
+:::{admonition} Browser experiment A · Match values by label or position
 :class: experiment
 
-Trace the first rejection count on line 5 back to its run ID. Compare
-the result for `r4` with and without `[::-1]`. Then replace line 5
-with `rejected = runs["rejected"][::-1].tolist()` and predict the effect
-of losing the labels.
+The first value in the reversed Series is 1, labeled `r6`.
+Will pandas subtract it from the first row or from `r6`?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({"received": [20, 80, 10], "rejected": [2, 4, 1]},
-                    index=["r4", "r5", "r6"])
-rejected = runs["rejected"][::-1]
-runs["usable"] = runs["received"] - rejected
+# Label the packet counts so we can trace individual runs.
+data = {
+    "received": [20, 80, 10],
+    "rejected": [2, 4, 1],
+}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
+
+# Only the rejection counts arrive in reverse order.
+rejected_counts = runs["rejected"][::-1]
+
+# Check which values pandas pairs for subtraction.
+runs["usable"] = runs["received"] - rejected_counts
+
 print(runs)
 ```
 
@@ -548,39 +520,43 @@ r5        80         4      76
 r6        10         1       9
 ```
 
-| What travels with the values? | What happens on `r4`? | Result |
-| --- | --- | --- |
-| Series with run IDs | Even after reversal, `r4` finds its own 2 rejections. | 20 − 2 = **18** |
-| List `[1, 4, 2]` | Position 0 now holds the 1 rejection from `r6`. | 20 − 1 = **19** |
+Now append `.tolist()` to the expression that defines `rejected_counts`.
+The list `[1, 4, 2]` loses its run IDs.
 
-**Why does the total stay 103?** Both versions subtract every rejection
-count exactly once. Checking the total misses two incorrect rows. Remove
-`[::-1]` and rerun. All three Series answers stay the same.
-
-| Run | By label | By position after reversal |
+| Run | Reversed Series | Reversed list |
 |---|---:|---:|
 | r4 | 20 − 2 = 18 | 20 − 1 = 19 |
 | r5 | 80 − 4 = 76 | 80 − 4 = 76 |
 | r6 | 10 − 1 = 9 | 10 − 2 = 8 |
 | **Total** | **103** | **103** |
 
-### Change selected rows in one assignment
+Both versions subtract every rejection once. Checking only the total
+misses two incorrect rows. Check at least one ID that changed position.
 
-**Which runs need review?** Flag runs with **more than two rejected
-packets**. The counts are `r4 → 2`, `r5 → 4` and `r6 → 1`.
+(change-selected-rows-in-one-assignment)=
+### Update selected rows with .loc
 
-1. Keep `runs` unchanged. Start every flag at `False` on a copy called `report`.
-2. In `.loc[rows, column]`, a Boolean Series selects which flags to set to `True`. Recall {ref}`Lesson 17 on row and column selectors <l17-read-row-and-column-selectors-from-left-to-right>`.
-3. Inspect each ID and flag together with `.to_dict()`.
+Use `frame.loc[mask, column] = value` to change only matching rows.
+Suppose a technician already flagged `r6` for a radio fault. Add a flag
+for every run with more than two rejections while keeping that decision.
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({"rejected": [2, 4, 1]}, index=["r4", "r5", "r6"])
+# Work on a copy so the original counts stay available.
+data = {"rejected": [2, 4, 1]}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
 report = runs.copy()
+
+# A technician already flagged a radio fault.
 report["recheck"] = False
+report.loc["r6", "recheck"] = True
+
+# Add flags without clearing the technician's decision.
 needs_check = report["rejected"] > 2
 report.loc[needs_check, "recheck"] = True
+
+# Inspect the flags by run ID and check the original columns.
 print(report["recheck"].to_dict())
 print(runs.columns.tolist())
 ```
@@ -588,92 +564,87 @@ print(runs.columns.tolist())
 Expected output
 
 ```text
-{'r4': False, 'r5': True, 'r6': False}
+{'r4': False, 'r5': True, 'r6': True}
 ['rejected']
 ```
 
-`needs_check` gives one Boolean per run. `report.loc[needs_check, "recheck"]`
-selects the matching rows and one column. Only `r5` qualifies. The
-original still has just `rejected`.
+The {ref}`mask <l17-read-row-and-column-selectors-from-left-to-right>`
+selects `r5`. The earlier flag on `r6` survives. Replace only
+`report.loc[needs_check, "recheck"] = True` with
+`report["recheck"] = needs_check`. The flag on `r6` becomes `False`
+because this assignment replaces the entire column.
 
-| Try one change at a time | Watch for | Why |
-| --- | --- | --- |
-| Use `>= 2` | `r4` also qualifies. | Two rejections now meet the cutoff. |
-| Restore `> 2` and use `report = runs` | The second print shows `['rejected', 'recheck']`. | Both names refer to the same table. |
+[Select and assign in one step](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html).
+`report[needs_check]["recheck"] = True` can modify a temporary table.
 
-**Decide what to keep.**
+(l20-review-aggregation)=
+(summarize-one-group-at-a-time)=
+(group-rows-and-summarize-values)=
+## Group rows with groupby()
 
-- **Fresh flags** · `report["recheck"] = needs_check` sets every flag.
-- **Existing decisions** · `report.loc[needs_check, "recheck"] = True` sets only the qualifying flags.
+(l20-follow-a-row-into-a-summary)=
+(l20-result-shape)=
+(follow-a-row-into-a-summary)=
+(choosing-a-result-shape)=
+### Choose between aggregate() and transform()
 
-Avoid `report[needs_check]["recheck"] = True`. It can change a temporary table and leave the report untouched.
+Decide **what one result should represent**. In `frame.groupby(key)[column]`,
+the key determines which rows belong together. The column supplies the
+values. The result is a `SeriesGroupBy` object. It records which values
+belong together. Choose the next operation according to the labels
+you need on the result.
 
-[pandas · Selecting and assigning values](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
+- For one total per group, use `sum()`. The longer `aggregate("sum")` and its abbreviation `agg("sum")` give the same totals. Use `agg` when you want to name or combine several calculations.
+- `transform("sum")` returns the group total at each original row label.
 
-### Extract a number from each text label
+Read this expression from left to right. `sort=False` keeps the stations
+in order of first appearance.
 
-Each tag starts with a two-digit hour and ends in a station code.
-`"08S"` means Summit during the 08:00 hour. Revisit
-{ref}`Lesson 4 on text slices <l04-read-a-code-without-losing-leading-zeros>`.
-For one string, `"08S"[:2]` gives `"08"`.
-
-<figure class="lesson-fork">
-<figcaption>What does <code>[:2]</code> select from a Series?</figcaption>
-<div>
-<div><strong><code>tags.iloc[:2]</code></strong><span>The first two rows, with complete tags.</span></div>
-<div><strong><code>tags.str[:2]</code></strong><span>The first two characters of every tag.</span></div>
+<div class="syntax-strip" role="group" aria-label="Group by station in order of appearance, select usable packets, then add the counts in each group.">
+<code>runs.<span class="syntax-iterate">groupby("station", sort=False)</span><span class="syntax-select">["usable"]</span>.<span class="syntax-result">sum()</span></code>
+<div class="syntax-key"><span class="syntax-iterate">Which rows belong together</span><span class="syntax-select">Which values to use</span><span class="syntax-result">What to calculate</span></div>
 </div>
-</figure>
 
-The `.str` **accessor** applies the slice to each string. Use `.astype(int)` to convert the hour text for arithmetic.
+`by_station` holds the grouped column (`SeriesGroupBy`). Both
+`aggregate("sum")` and `transform("sum")` return a Series here.
+The final `.to_dict()` converts each Series to a dictionary so you
+can see the labels beside the values. Which result still has a key for `r5`?
 
 ```{code-cell} python
 import pandas as pd
 
-tags = pd.Series(["08S", "11M"], index=["r4", "r6"])
-digits = tags.str[:2]
-print(digits.tolist())
-print(digits.astype(int).to_dict())
+# Record the station and usable packet count for each run.
+data = {
+    "station": ["Summit", "Summit", "Mesa"],
+    "usable": [18, 76, 9],
+}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
+
+# Grouping keeps track of the rows without summing them yet.
+by_station = runs.groupby("station", sort=False)["usable"]
+
+# Count usable packets across the entire log.
+total = runs["usable"].sum()
+
+# Calculate a separate total for each station.
+station_totals = by_station.aggregate("sum")
+
+# Place the station total beside each original run.
+totals_per_row = by_station.transform("sum")
+
+# Compare one number with the two sets of labeled results.
+print(total)
+print(station_totals.to_dict())
+print(totals_per_row.to_dict())
 ```
 
 Expected output
 
 ```text
-['08', '11']
-{'r4': 8, 'r6': 11}
+103
+{'Summit': 94, 'Mesa': 9}
+{'r4': 94, 'r5': 94, 'r6': 9}
 ```
-
-The first line keeps the leading zero in `"08"`. The second pairs
-each run ID with its hour as an integer. Keep the strings when the
-original spelling matters. Changing the slice to `[:1]` gives integers
-0 and 1 because only the first digit remains. A tag such as `"ABM"` would
-make `astype(int)` raise `ValueError`. This rule assumes valid tags.
-
-(l20-review-aggregation)=
-## Summarize one group at a time
-
-A **group key** tells pandas which rows belong together. A **grouped
-column** associates the values from one column with those groups.
-Decide whether your result should contain one entry per group or
-one entry per original row before choosing a calculation.
-
-(l20-follow-a-row-into-a-summary)=
-### Follow a row into a summary
-
-Summit logged 18 usable packets on run `r4` and 76 on `r5`.
-Mesa logged 9 on `r6`. The shift lead needs one total per station
-for the handover. An analyst checking the log wants the station
-total **beside each run** to see how much each contact contributed.
-
-Both need the same addition. Summit’s total is 18 + 76 = 94.
-Should 94 appear once or twice? Think of posting one team score on a
-scoreboard, then writing that score on each team member’s card.
-
-- **Aggregate** to get one value per group. Summit has one entry.
-- **Transform** to put a value back at every input label. Both Summit
-  runs get an entry.
-
-Follow `r5` from the first table to each possible result.
 
 <figure id="df-groups" class="df-trace" aria-label="Two ways to report usable packets by station">
 <figcaption>Two ways to report usable packets by station</figcaption>
@@ -693,99 +664,40 @@ Follow `r5` from the first table to each possible result.
 <div class="df-lesson">Both operations start from the three runs. Follow Summit to one station total or back to two separate run labels.</div>
 </figure>
 
-Run `r5` contributed 76 of Summit’s 94 usable packets. In the station
-report, Summit appears once. In the run report, `r5` keeps its label
-and gets the same 94 as `r4`. Adding that last column counts Summit
-twice and gives 197. For the handover, add the three original counts
-or the two station totals. Both give **103 usable packets**.
+Use the two station totals for a summary. Use the three run labels
+to compare each run with its station. Run `r5` accounts for 76 of
+Summit’s 94 usable packets.
 
-For a second example, see groups and joins on page 2 of the
-{download}`CS 212 pandas reference <downloads/pandas-cheat-sheet.pdf>`.
+Think of a relay team. Each runner’s certificate can show the team’s
+time. Adding those times would count the same race repeatedly.
+Here, summing the transformed column gives **197** because Summit’s 94
+appears twice. The original counts add to **103**.
 
-(l20-result-shape)=
-### Choosing a result shape
+See page 2 of the {download}`CS 212 pandas reference <downloads/pandas-cheat-sheet.pdf>`
+and the [pandas grouping guide](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html).
 
-**What should one answer describe?** Choose the entire log, a ground
-station or an individual run. All three calls use the same usable
-packet counts. Predict which result will carry a label for `r5`.
+(keep-a-group-statistic-on-each-record)=
+### Compare each row with its group maximum
 
-Read the **method chain** that defines `by_station` from left to right.
-Each step uses the result of the previous one.
-
-1. `runs.groupby("station", sort=False)` collects rows by station in
-   order of first appearance.
-2. `["usable"]` selects the packet counts within those groups. We
-   call this `GroupBy` object `by_station`. It remembers which counts
-   belong together. No sums have been calculated yet.
-3. `aggregate("sum")` adds the counts once per station.
-   `transform("sum")` puts that sum beside each original run.
-   The final `.to_dict()` shows the labels paired with their values.
+Use `transform("max")` to put a group’s highest value beside each member.
+Which runs matched their station’s peak?
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({
+# Label each run so we can check it against the station peak.
+data = {
     "station": ["Summit", "Summit", "Mesa"],
     "usable": [18, 76, 9],
-}, index=["r4", "r5", "r6"])
+}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
 
+# Group the usable counts by station before comparing runs.
 by_station = runs.groupby("station", sort=False)["usable"]
-print(runs["usable"].sum())
-print(by_station.aggregate("sum").to_dict())
-print(by_station.transform("sum").to_dict())
-```
 
-Expected output
-
-```text
-103
-{'Summit': 94, 'Mesa': 9}
-{'r4': 94, 'r5': 94, 'r6': 9}
-```
-
-| Expression | One result per | What labels the result? |
-|---|---|---|
-| `runs["usable"].sum()` | Log · 1 value | No index. This is a single number. |
-| `by_station.aggregate("sum")` | Station · 2 values | Station names |
-| `by_station.transform("sum")` | Run · 3 values | Original run IDs |
-
-Only `transform` gives a result labeled `"r5"`. Its value is 94,
-Summit’s total across both runs. Run `r5` contributed 76 of those 94.
-If you need a column you can attach to the original rows, choose
-the result whose labels are run IDs.
-
-**Read the station total as a single expression.** In the cell,
-`by_station` saves the grouped column so you can reuse it. You can
-also write the grouping, column selection and calculation together.
-
-<div class="syntax-strip" role="group" aria-label="Group by station in order of appearance, select usable packets, then add the counts in each group.">
-<code>runs.<span class="syntax-iterate">groupby("station", sort=False)</span><span class="syntax-select">["usable"]</span>.<span class="syntax-result">sum()</span></code>
-<div class="syntax-key"><span class="syntax-iterate">Which rows belong together</span><span class="syntax-select">Which values to use</span><span class="syntax-result">What to calculate</span></div>
-</div>
-
-Try replacing `by_station.aggregate("sum")` with `by_station.agg("sum")`
-or `by_station.sum()`. All three give the same station totals.
-Now remove `sort=False` from the grouping line. Pandas sorts the
-station names, so Mesa appears first in the station report. The
-transformed values stay in the original run order.
-
-### Keep a group statistic on each record
-
-Which run had the most usable packets **at its own station**?
-Summit logged 18 and 76 usable packets. Mesa logged 9.
-Predict which number should appear beside `r4` as the highest
-count for its station.
-
-```{code-cell} python
-import pandas as pd
-
-runs = pd.DataFrame({
-    "station": ["Summit", "Summit", "Mesa"],
-    "usable": [18, 76, 9],
-}, index=["r4", "r5", "r6"])
-
-by_station = runs.groupby("station", sort=False)["usable"]
+# Find each station’s maximum and put it beside each run.
 runs["peak"] = by_station.transform("max")
+
 print(runs)
 ```
 
@@ -798,119 +710,144 @@ r5  Summit      76    76
 r6    Mesa       9     9
 ```
 
-Summit’s maximum is 76. Both Summit runs receive it because
-`transform("max")` returns a value for each run ID. Compare
-`usable` with `peak` on the same row. Runs `r5` and `r6` reached
-their stations’ maxima.
+Compare `usable` with `peak` on each row. Both `r5` and `r6` reached
+their station’s maximum.
 
-Replace `by_station.transform("max")` with `by_station.max()`.
-All three entries in `peak` become missing. To see why, add
-`print(by_station.max().to_dict())`. It prints
-`{'Summit': 76, 'Mesa': 9}`. Pandas matches labels when assigning
-a Series to a column, and neither station name matches a run ID.
-Restore `transform("max")` to get the run labels back.
+**Try it.** Replace `by_station.transform("max")` with `by_station.max()`.
+What happens to `peak` when pandas assigns the result?
 
-[pandas · SeriesGroupBy.aggregate](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.core.groupby.SeriesGroupBy.aggregate.html)
+| Expression | Result labels | Values in `peak` for `r4`, `r5`, `r6` |
+|---|---|---|
+| `by_station.transform("max")` | `r4`, `r5`, `r6` | `76`, `76`, `9` |
+| `by_station.max()` | `Summit`, `Mesa` | `NaN`, `NaN`, `NaN` |
+
+The maxima are still 76 and 9. Neither station name matches a run ID,
+so {ref}`alignment by label <l20-alignment>` leaves all three entries
+missing.
+
+(l20-count-records-measurements-or-categories)=
+(count-records-measurements-or-categories)=
+(distinguish-rows-measurements-and-distinct-values)=
+### Choose between size(), count() and nunique()
+
+These methods act on a **grouped column**, such as `frame.groupby("day")["reading"]`.
+Suppose one day has the readings `[8, 8, None]`.
+
+| Method | What it counts | Result |
+|---|---|---:|
+| `size()` | All rows | 3 |
+| `count()` | Nonmissing values | 2 |
+| `nunique()` | Different nonmissing values | 1 |
+
+The second 8 is another measurement of the same value.
+Replacing `None` with zero would give three measurements and two distinct values.
+
+On a grouped column, call `size()`. On a single Series, read `size` without
+parentheses to get its length.
 
 (l20-named-report)=
-### Build a named aggregation
+(build-a-named-aggregation)=
+### Name summary columns with agg()
 
-The next shift needs **one row per station**. Summit has two runs
-with 18 and 76 usable packets. Mesa has one with 9.
+Use [named aggregation](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html#named-aggregation)
+to calculate several statistics and choose a name for each output column.
+In `output_name=("input_column", operation)`, the name on the left
+is yours to choose. Here `accepted` will hold the sum of `usable` for each group.
 
-A **named aggregation** describes one output column in a keyword
-argument to `.agg()`. Read `accepted=("usable", "sum")` as a label
-and a pair of instructions.
-
-<figure class="lesson-flow">
-<figcaption>Build one result for Summit</figcaption>
-<ol>
-<li><strong>Select <code>"usable"</code></strong><span>Read 18 and 76 from the two Summit runs.</span></li>
-<li><strong>Apply <code>"sum"</code></strong><span>Add 18 + 76.</span></li>
-<li><strong>Name it <code>accepted</code></strong><span>Store 94 on the Summit row.</span></li>
-</ol>
-</figure>
-
-The tuple gives the input first and operation second. On the same groups,
-use `"size"` to count rows for `n_runs`. Set `as_index=False` in
-`groupby` to keep the station name in an ordinary column.
-
-<div class="syntax-strip" role="group" aria-label="Group by station, calculate the sum of usable values, name the result accepted.">
-<code>runs.groupby(<span class="syntax-iterate">"station"</span>, as_index=False).agg(<span class="syntax-result">accepted</span>=(<span class="syntax-select">"usable"</span>, "sum"))</code>
-<div class="syntax-key"><span class="syntax-iterate">group key</span><span class="syntax-result">output name</span><span class="syntax-select">input column</span></div>
+<div class="syntax-strip" role="group" aria-label="Name the result accepted, select the usable column, then sum its values within each group.">
+<code><span class="syntax-result">accepted</span>=(<span class="syntax-select">"usable"</span>, <span class="syntax-iterate">"sum"</span>)</code>
+<div class="syntax-key"><span class="syntax-result">output name</span><span class="syntax-select">input column</span><span class="syntax-iterate">operation</span></div>
 </div>
+
+- **Built-in calculation.** Choose from the [pandas list of built-in aggregation methods](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html#built-in-aggregation-methods).
+  Pass the method name as a string. For example, `"sum"` adds values and `"size"` counts rows.
+- **Custom calculation.** Pass a function without quotes. Use a
+  <a href="lesson14.html#read-a-lambda-as-a-short-function">lambda expression</a>
+  to write a short function directly inside `.agg()`, just as you did with `sorted()` in Lesson 14.
+
+How much did the usable packet count vary between runs at each station?
+Use the **range**, the largest count minus the smallest. In
+`lambda counts: counts.max() - counts.min()`, `counts` is a Series
+containing one station’s `usable` values. The function returns one number.
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({
+# Each row represents one satellite contact.
+data = {
     "station": ["Summit", "Summit", "Mesa"],
     "usable": [18, 76, 9],
-})
+}
+runs = pd.DataFrame(data)
+
+# Produce one summary row per station.
 report = runs.groupby("station", as_index=False).agg(
     accepted=("usable", "sum"),
     n_runs=("usable", "size"),
+
+    # pandas passes one station's usable counts to the lambda.
+    spread=("usable", lambda counts: counts.max() - counts.min()),
 )
+
 print(report)
 ```
 
 Expected output
 
 ```text
-  station  accepted  n_runs
-0    Mesa         9       1
-1  Summit        94       2
+  station  accepted  n_runs  spread
+0    Mesa         9       1       0
+1  Summit        94       2      58
 ```
 
-Check the Summit row by hand. Its two runs contribute 18 + 76 = 94
-usable packets. The default sort places Mesa first. With
-`as_index=False`, `station` remains a column and 0 and 1 are the
-row labels. Remove `as_index=False` and rerun. The station names
-become the row labels. Both counts stay the same.
+The result is a **DataFrame** with one row per station. Summit’s two
+runs give a total of 18 + 76 = **94** packets and a range of 76 − 18 = **58**.
+Mesa’s only run supplies both the maximum and the minimum. Its range is
+9 − 9 = **0**, but one run tells us nothing about consistency across runs.
 
-If a station name is missing, pandas normally leaves that run out
-of the groups. Use `dropna=False` in `groupby` when the report should
-include a group for runs with no recorded station.
+**Try it.** Replace `[18, 76, 9]` with `[32, 62, 9]`. Summit’s total stays
+at 94 while `spread` drops to **30**. The total alone hides that change.
 
-(l20-count-records-measurements-or-categories)=
-### Count records, measurements or categories
+By default pandas sorts these groups alphabetically. `as_index=False`
+keeps `station` as a column. Remove that argument and the station names
+become the index.
 
-Choose the operation before writing the aggregation. Suppose a group
-has three readings, `[8, 8, None]`.
+If a key is missing, `groupby` normally excludes that row.
+Use `dropna=False` in `groupby` to include a group for missing keys.
 
-| Operation in `.agg` | Equivalent method on the grouped column | What it counts | Result |
-|---|---|---|---:|
-| `"size"` | `.size()` | All rows | 3 |
-| `"count"` | `.count()` | Nonmissing readings | 2 |
-| `"nunique"` | `.nunique()` | Distinct nonmissing readings | 1 |
+### Check how missing values affect counts
 
-The quotes matter. In `.agg`, the string names an operation for pandas
-to apply. In `.count()`, the parentheses call the method directly.
-
-:::{admonition} Browser experiment B · Count runs or readings
+:::{admonition} Browser experiment B · Compare size(), count() and nunique()
 :class: experiment
 
-For this experiment, both Summit contacts took place on the AM
-shift. The second contact’s usable count is still missing. Predict
-the three counts for Summit before you run the cell. Which column
-does each operation use?
+The cell below shows the log **before** the second Summit reading
+arrived. The shift is known for every run. Only `r5` lacks a packet count.
+Which columns still include that run?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({
+# Keep a row even when the packet count is unknown.
+data = {
     "station": ["Summit", "Summit", "Mesa"],
     "shift": ["AM", "AM", "PM"],
     "usable": [18, None, 9],
-}, index=["r4", "r5", "r6"])
+}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
+
+# Count runs, recorded measurements and distinct shifts.
 report = runs.groupby("station", as_index=False).agg(
     runs=("usable", "size"),
     recorded=("usable", "count"),
     shifts=("shift", "nunique"),
 )
+
+# Check the row count using a different column.
+rows_by_station = runs.groupby("station")["shift"].size()
+
 print(report)
-print(runs.groupby("station")["shift"].size().to_dict())
+print(rows_by_station.to_dict())
 ```
 
 Expected output
@@ -922,15 +859,11 @@ Expected output
 {'Mesa': 1, 'Summit': 2}
 ```
 
-Read the Summit row from left to right. Both runs appear in the log,
-so `runs` is 2. Only `r4` has a measurement, so `recorded` is 1. Both
-contacts took place on the AM shift, so `shifts` is also 1. The final
-dictionary checks the row counts using `.size()` directly.
+Summit has two runs, one recorded packet count and one distinct shift.
+The final printout shows the independent row counts from `size()`.
 
-**Predict the next Summit report.** Start with the two Summit rows.
-Each change carries forward. Predict which output changes and explain
-why. You can check your prediction or reveal the result directly.
-This model is separate from the Live Code cell.
+**Predict one change at a time.** Each edit carries forward in the model.
+The Python cell and the CSV stay unchanged.
 
 <div id="summit-counts" class="predict-change" data-context="Summit" role="group" aria-label="Summit report predictions">
 <div class="predict-source">
@@ -971,26 +904,33 @@ This model is separate from the Live Code cell.
 </div>
 </div>
 
-**Check it in pandas.** In the original cell above, replace `None`
-with `0` and rerun. Compare the Summit row with the first change.
-Then change only the second `"AM"` to `"PM"` and rerun. Mesa’s row
-should be identical in all three reports. If it changes, check which
-list entry you edited.
+To verify the first change in Python, replace `None` with `0` in the
+cell and rerun it. Only Summit’s `recorded` count rises, from 1 to 2.
 
 (l20-look-up-a-category-that-might-be-absent)=
-### Look up a category that might be absent
+(look-up-a-category-that-might-be-absent)=
+(handle-an-absent-category-with-get)=
+### Choose a fallback for missing keys with dict.get()
 
-A report may need a category even when no row has that label.
-Recall that `value_counts()` only includes labels present in the
-data. Suppose the shift lead asks for the number of runs at a third
-station, Ridge. Converting the counts to a dictionary lets you use
-`.get(key, default)` to choose a fallback for an absent key.
+Suppose the Series `stations` records one station name per run.
+`stations.value_counts()` gives the number of runs at each station,
+with the station names as index labels. For a single lookup, use
+`stations.value_counts().get("Ridge", 0)`. The Series method `get`
+returns the count for Ridge or zero if that label is missing.
+
+If a caller needs a dictionary of all the counts, `.to_dict()` turns
+each station label into a key. The dictionary supports the same
+{ref}`lookup with a default <l04-get>`.
 
 ```{code-cell} python
 import pandas as pd
 
 stations = pd.Series(["Summit", "Summit", "Mesa"])
+
+# Count runs by station and save the counts by name.
 counts = stations.value_counts().to_dict()
+
+# Use zero if the requested station is absent.
 print(counts)
 print(counts.get("Ridge", 0))
 ```
@@ -1002,37 +942,36 @@ Expected output
 0
 ```
 
-The dictionary has two keys. `.get("Ridge", 0)` returns the fallback
-without adding a key. Try `.get("Summit", 0)`. The recorded count
-of 2 takes precedence over the fallback.
+The two Summit runs and one Mesa run account for every row. `get` returns
+the fallback for Ridge because its name is absent. Zero makes sense if the file covers every station.
+If Ridge never submitted a log, its count is unknown. Use
+`counts.get("Ridge")` to return `None` for an absent key.
 
-Zero is appropriate if the file covers **every** station on this
-shift. If you have only the Summit and Mesa logs, Ridge’s count
-is unknown. Choose `.get("Ridge", None)` to preserve that distinction.
+(make-a-tie-rule-explicit)=
+(sort-a-summary-and-resolve-ties)=
+### Sort by multiple columns and reset the index
 
-[Learning Data Science §6.2 · Aggregation](https://learningds.org/ch/06/pandas_aggregating.html) ·
-[pandas · Grouping, aggregation and transformation](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/groupby.html)
-
-### Make a tie rule explicit
-
-Two stations each logged seven runs. Which appears first? Make the
-tie rule explicit by pairing each column in `sort_values` with the
-`ascending` setting in the same position.
-
-1. **`"runs"` · `False`** ranks counts from largest to smallest.
-2. **`"station"` · `True`** orders tied station names from A to Z.
-
-Sorting keeps original row labels. Use `reset_index(drop=True)` to
-number rows again from zero.
+In `sort_values`, pair each column with the `ascending` setting in
+the same position. For this separate weekly report, rank by run count
+from highest to lowest, then by station name from A to Z.
 
 ```{code-cell} python
 import pandas as pd
 
-report = pd.DataFrame({
+# Two stations have the same number of runs.
+data = {
     "station": ["Summit", "Mesa", "Ridge"],
     "runs": [7, 7, 3],
-})
-ordered = report.sort_values(["runs", "station"], ascending=[False, True])
+}
+report = pd.DataFrame(data)
+
+# Break ties in run count by station name.
+ordered = report.sort_values(
+    ["runs", "station"],
+    ascending=[False, True],
+)
+
+# Compare the sorted row labels with a fresh index.
 print(ordered)
 print()
 print(ordered.reset_index(drop=True))
@@ -1052,39 +991,48 @@ Expected output
 2   Ridge     3
 ```
 
-`False` puts the highest count first. `True` places Mesa before
-Summit within the tie. Try `ascending=[False, False]`. Only the tied
-stations switch places. Ridge still has the smallest count.
+Mesa wins the alphabetical tie but keeps its original label `1`.
+`reset_index(drop=True)` numbers the sorted rows from zero and discards
+the old labels. Try [sorting](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sort_values.html)
+with `ascending=[False, False]`. Only the tied stations trade places.
 
-Read the left edge of the first table. Mesa moved to the top but
-kept label 1. After `reset_index(drop=True)` its label is 0. The
-argument `drop=True` discards the previous labels.
+(choose-the-denominator-before-averaging)=
+(calculate-and-reuse-group-rates)=
+(calculate-and-combine-group-rates)=
+(compare-run-averages-with-the-overall-pass-rate)=
+(l20-rate-weighting)=
+## Compare a mean of rates with a pooled rate
 
-[pandas · Sorting by one or more columns](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.sort_values.html)
+When groups differ in size, decide **what should get equal weight**.
+Recall {ref}`Lesson 9 on choosing what to count <l09-denominator>`.
 
-## Choose the denominator before averaging
+- **Each group.** Calculate a rate for each group, then average those
+  rates with `rates.mean()`.
+- **Each observation.** For a **pooled rate**, add the counts first.
+  Divide the total number of successes by the total number of attempts.
 
-### Compare run averages with the overall pass rate
-
-For **Summit**, the pass rate is the fraction of received packets
-that were usable. Run `r4` had 18 of 20 usable and `r5` had 76 of 80.
-Dividing two Series pairs the counts by labels 0 and 1.
-
-- **One vote per run** · `.mean()` adds the recorded rates and divides by their count.
-- **One vote per packet** · Divide all usable packets by all received packets.
-
-Which answers the shift lead’s question about usable packets?
-Predict which result is closer to the larger run’s 95%.
+Summit received 20 packets on run `r4` and 80 on run `r5`. Of those,
+18 and 76 were usable. What was the average success rate per run?
+What fraction of all 100 packets was usable?
 
 ```{code-cell} python
 import pandas as pd
 
-usable = pd.Series([18, 76])
-received = pd.Series([20, 80])
+# Use run IDs to pair each usable count with its total.
+usable = pd.Series([18, 76], index=["r4", "r5"])
+received = pd.Series([20, 80], index=["r4", "r5"])
+
+# Give each run equal weight.
 rates = usable / received
+mean_run_rate = rates.mean()
+
+# Give each packet equal weight.
+pooled_rate = usable.sum() / received.sum()
+
+# Compare the two individual rates with both overall rates.
 print(rates.tolist())
-print(rates.mean())
-print(usable.sum() / received.sum())
+print(mean_run_rate)
+print(pooled_rate)
 ```
 
 Expected output
@@ -1095,35 +1043,34 @@ Expected output
 0.94
 ```
 
-| Question | Calculation | Result |
-|---|---|---|
-| What was the mean of the two run rates? | `rates.mean()` gives each run half the weight. | (90% + 95%) ÷ 2 = **92.5%** |
-| What fraction of Summit’s received packets passed? | `usable.sum() / received.sum()` counts every received packet once. | 94 ÷ 100 = **94%** |
+| Unit given equal weight | Calculation | Result |
+|---|---|---:|
+| Run | (90% + 95%) ÷ 2 | 92.5% |
+| Packet | (18 + 76) ÷ (20 + 80) | 94% |
 
-**Handover** · Summit received 100 packets and can use **94**.
-The log cannot tell you how many were sent or what fraction reached Summit.
+The mean gives each run half the weight. In the pooled rate, `r5`
+supplies 80% of the packets, so the result is closer to its 95% success
+rate. If the two runs had equal packet counts, both calculations would
+give the same result.
 
-| Run | Review by count | Pass rate |
-| --- | --- | --- |
-| `r4` | 2 rejected · no flag | 18 of 20 = **90%** |
-| `r5` | 4 rejected · flag | 76 of 80 = **95%** |
+If no packets arrived, the rate is undefined. A rate of 0% means
+packets arrived and every one failed.
 
-**Why flag the better run?** Four rejections exceed the limit of two.
-The rate also accounts for the 80 packets received. That larger run
-supplies 80% of all packets and pulls the pooled rate toward 95%.
+## Reuse a groupby() calculation
 
-**Make the runs equal.** Change the second `usable` value to 19 and
-the second `received` value to 20. The rates stay at 90% and 95%,
-but 37 ÷ 40 = **92.5%**. Equal sizes give the runs equal weight.
+(reuse-a-calculation-for-different-keys)=
+(refactor-repeated-calculations-by-changing-the-group-key)=
+(refactor-repeated-calculations-into-a-function)=
+### Pass the grouping column as a parameter
 
-**Guard against zero.** With no packets received, leave the rate
-missing or flag it. A 0% rate means some packets arrived and all failed.
+When two expressions differ only in the grouping column, make that
+column a function parameter. Here `above_limit` records whether a run
+exceeded two rejections. Which part of each expression stays the same?
 
-### Reuse a calculation for different keys
-
-If the shift lead asks for the same usable fraction by station and by
-shift, put the calculation in one function. The argument `key`
-selects the column that determines the groups.
+| Group by | Expression |
+|---|---|
+| Station | `runs.groupby("station")[["received", "usable"]].sum()` |
+| Review threshold | `runs.groupby("above_limit")[["received", "usable"]].sum()` |
 
 <figure class="lesson-flow">
 <figcaption>Read <code>frame.groupby(key)[["received", "usable"]].sum()</code></figcaption>
@@ -1134,189 +1081,206 @@ selects the column that determines the groups.
 </ol>
 </figure>
 
-Divide the paired totals to give each packet equal weight.
-
-:::{admonition} Browser experiment C · Change the group key
+:::{admonition} Browser experiment C · Reuse a function with different group keys
 :class: experiment
 
-Return to the complete log. For this example, the first Summit run
-and the Mesa run took place on the AM shift. The other Summit run
-took place on the PM shift. Every run received at least one packet.
-Identify the rows contributing to Summit’s rate. Change the last argument to `"shift"`
-and trace the two runs contributing to AM.
+Use one helper for both summaries. First locate the two Summit runs.
+If you group by `"above_limit"` instead, which runs will share a row?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
-def usable_fraction_by(frame, key):
-    totals = frame.groupby(key)[["received", "usable"]].sum()
-    return totals["usable"] / totals["received"]
 
-runs = pd.DataFrame({"station": ["Summit", "Summit", "Mesa"],
-                     "shift": ["AM", "PM", "AM"],
-                     "received": [20, 80, 10], "usable": [18, 76, 9]})
-print(usable_fraction_by(runs, "station"))
+def packet_totals(frame, key):
+    # Sum both counts within the groups the caller chooses.
+    return frame.groupby(key)[["received", "usable"]].sum()
+
+
+# Add the usable count and the review flag for each run.
+runs = pd.read_csv("lesson20_runs.csv", index_col="run")
+runs["usable"] = runs["received"] - runs["rejected"]
+runs["above_limit"] = runs["rejected"] > 2
+
+# Change only the column that defines the groups.
+print(packet_totals(runs, "station"))
+print(packet_totals(runs, "above_limit"))
 ```
 
 Expected output
 
 ```text
+         received  usable
 station
-Mesa      0.90
-Summit    0.94
-dtype: float64
+Mesa           10       9
+Summit        100      94
+             received  usable
+above_limit
+False              30      27
+True               80      76
 ```
 
-Line 4 groups and sums the two count columns together. Line 5 divides
-the paired totals in the same groups. Only the caller chooses the key,
-so a change to the rate calculation belongs in one function.
+Runs `r4` and `r6` are from different stations. Neither exceeds the limit.
+The `False` row therefore has 20 + 10 received and 18 + 9 usable.
+Add both rows in either report to check that the same 110 packets
+were included.
 
-| Group key | Group | Usable | Received | Result |
-|---|---|---:|---:|---:|
-| `"station"` | Summit | 18 + 76 | 20 + 80 | 94% |
-| `"shift"` | AM | 18 + 9 | 20 + 10 | 90% |
-| `"shift"` | PM | 76 | 80 | 95% |
+Change `> 2` to `>= 2`. Run `r4` joins `r5` in the `True` group, bringing
+its received count to 100. The station totals stay fixed because
+station membership did not change.
 
 ### Group by two columns
 
-Summit received 100 packets in total. How many arrived during
-the AM shift? The station summary has already combined both shifts.
-Start again from the individual rows. Pass a list of names to
-`groupby` to put two rows together only when **both** keys match.
+Pass `groupby` a list of column names to keep rows together only
+when **all** keys match. To split each station’s counts by the review
+threshold, pass the same list to `packet_totals`.
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({
-    "station": ["Summit", "Summit", "Mesa"],
-    "shift": ["AM", "PM", "AM"],
-    "received": [20, 80, 10],
-    "usable": [18, 76, 9],
-})
-keys = ["station", "shift"]
-totals = runs.groupby(keys, as_index=False)[["received", "usable"]].sum()
-print(totals)
+
+def packet_totals(frame, key):
+    # Sum both counts for each combination of key values.
+    return frame.groupby(key)[["received", "usable"]].sum()
+
+
+# Use the rejection count to flag runs for review.
+runs = pd.read_csv("lesson20_runs.csv", index_col="run")
+runs["usable"] = runs["received"] - runs["rejected"]
+runs["above_limit"] = runs["rejected"] > 2
+
+# Separate the flagged runs within each station.
+totals = packet_totals(runs, ["station", "above_limit"])
+
+# Display both group keys as columns.
+print(totals.reset_index())
 ```
 
 Expected output
 
 ```text
-  station shift  received  usable
-0    Mesa    AM        10       9
-1  Summit    AM        20      18
-2  Summit    PM        80      76
+  station  above_limit  received  usable
+0    Mesa        False        10       9
+1  Summit        False        20      18
+2  Summit         True        80      76
 ```
 
-Summit received 20 packets in the morning and 80 in the afternoon.
-Try `keys = ["station"]`. The two Summit rows combine into one
-and the shift labels disappear. Even with both keys, two morning
-runs at Summit would share a single row. Keep the source log when
-you need individual runs.
+Summit now spans two rows. A second Summit run above the limit would
+join the last row. Here `reset_index()` moves the group labels into
+columns so you can read both keys beside their totals.
 
-### Give the caller enough information to combine groups
+(give-the-caller-enough-information-to-combine-groups)=
+(handover-check)=
+(keep-counts-for-combining-groups)=
+### Preserve totals for pooled rates
 
-A helper that returns only percentages loses information. Summit
-reported 94% and Mesa reported 90%. Their mean is 92%, which weights
-the **stations** equally. To give each **packet** equal weight, the
-caller needs both counts for each station.
+A function that returns [grouped totals](https://learningds.org/ch/06/pandas_aggregating.html)
+lets the caller calculate either rate. Summit’s 94% and Mesa’s 90%
+average to **92%** per station. Across all packets the share is
+`(94 + 9) / (100 + 10)`, about **93.6%**.
 
-| Station | Usable | Received | Fraction usable |
-|---|---:|---:|---:|
-| Summit | 94 | 100 | 94% |
-| Mesa | 9 | 10 | 90% |
-| Both | 103 | 110 | 103 ÷ 110 ≈ 93.6% |
+Could you update that overall share if a third station reported 100%?
+You’d need its packet count. One success in one attempt has much less
+effect than 1,000 successes in 1,000 attempts.
 
-If the next caller needs both answers, return the grouped counts
-and calculate the rates from them. The caller can then combine
-groups without guessing their sizes. Decide what a row represents
-before choosing the columns in a
-[grouped summary](https://learningds.org/ch/06/pandas_aggregating.html).
-
-## When does the travel desk need someone?
-
-**Apply the same counting decisions to HW5.** In the satellite log
-one row represented a contact. You grouped contacts by station, then
-decided whether to weight each run or each packet equally. The travel
-desk needs a similar decision about flights and hours. Start by
-identifying one row and the time that belongs with it.
-
-A cadet arriving at Colorado Springs (`COS`) needs a pickup. Another
-cadet is leaving COS and needs help before check-in. Their flights both
-show **07:15** on the airport board. Would you send the same driver to
-meet both at 07:15?
-
-| At the local airport | Scheduled time | When the exercise assumes help is needed | Support hour |
-|---|---|---|---:|
-| Departure | 07:15 | 06:15, one hour before departure | 6 |
-| Arrival | 07:15 | 07:30, 15 minutes after arrival | 7 |
-
-A driver arriving at 07:15 is an hour late for the departure and
-15 minutes early for the pickup.
-
-**One row is one event** — one scheduled arrival or departure at a
-covered airport. Only COS and Denver (`DEN`) are covered.
-
-| Flight | Departure in this file | Arrival in this file | Rows |
-| --- | --- | --- | --- |
-| COS → DEN | COS | DEN | 2 |
-| Dallas → COS | Outside coverage | COS | 1 |
+(when-does-the-travel-desk-need-someone)=
+(apply-column-operations-and-grouping-to-flight-records)=
+## Filter rows and compare group summaries
 
 The [Bureau of Transportation Statistics](https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FGJ)
-supplied the March 2025 records. The office, timing rules and measure of
-need are classroom assumptions. The exercise uses records whose reported departure
-date (`FlightDate`) is March 1–14, including flights that arrive overnight.
+sample in HW5 covers flights departing March 1–14, 2025. Each row in
+the event table represents one local arrival or departure. One flight
+from Colorado Springs (COS) to Denver (DEN) gives two rows, a departure
+at COS and an arrival at DEN.
 
-- `ScheduledTime` is the scheduled clock at this end of the trip.
-  `SupportTime` is already calculated for you, including midnight wrap.
-  An arrival at 23:55 has a support time of 00:10. We compare recurring
-  hours of the day, so you need no date or time-zone calculations.
-- `Interrupted` is 1 for a cancellation or diversion. `Delay` is the
-  recorded departure delay on a departure row and the arrival delay on
-  an arrival row, in minutes. The same trip can have different delays.
-- Count an event as **affected** once if interrupted or at least 15 minutes
-  late. An interrupted event still counts when its delay is blank. The
-  count estimates occasions for support. An event may involve many travelers.
+For this exercise, staff help travelers 60 minutes before departure
+or 15 minutes after arrival. Two flights scheduled for 07:15 can
+therefore need help at **06:15** and **07:30**. The event table supplies both `ScheduledTime` and `SupportTime`.
+Use the examples below to decide which column and unit each question needs.
 
+(l20-text-labels)=
 (l20-repair-a-selection-from-lesson-17)=
-### Repair a selection from Lesson 17
+(extract-a-number-from-each-text-label)=
+(repair-a-selection-from-lesson-17)=
+(slice-clock-strings-and-filter-rows-by-hour)=
+### Slice strings with .str and filter rows with .loc
 
-In {ref}`Lesson 17 on combining conditions <l17-combine-conditions-one-row-at-a-time>`,
-each row received a single `True` or `False`. Here, a row must match both
-the airport and the hour. Choosing the wrong clock changes which rows
-pass, even if the comparison itself is correct.
+Apply a {ref}`text slice <l04-read-a-code-without-losing-leading-zeros>`
+to each string with the `.str` accessor. Keep four-digit times as text
+until you separate the hour. Converting `"0710"` to `710` first would
+make the first two digits `71`.
 
-The coordinator asks which events need **support** at COS between 07:00
-and 07:59. Read the four invented records first. Which two IDs would
-you circle? A colleague's mask tests both the airport and an hour.
-
-| ID | Airport | Direction | Scheduled | Support |
-|---|---|---|---|---|
-| A | COS | Departure | `0810` | `0710` |
-| B | COS | Arrival | `0715` | `0730` |
-| C | DEN | Arrival | `0645` | `0700` |
-| D | COS | Departure | `0750` | `0650` |
-
-The clock fields are **four-character strings**. As with the contact
-tags, `.str[:2]` takes the first two characters of every string.
-For example, `"0810"[:2]` gives `"08"`. The expression `.iloc[:2]`
-would select two rows. Read `&` as “both conditions hold on this
-row.” Compare the column used by the code with the question the
-coordinator asked.
+<figure class="lesson-fork">
+<figcaption>What does <code>[:2]</code> select from a Series?</figcaption>
+<div>
+<div><strong><code>clocks.iloc[:2]</code></strong><span>The first two rows, each with its full time string.</span></div>
+<div><strong><code>clocks.str[:2]</code></strong><span>The first two characters of every time.</span></div>
+</div>
+</figure>
 
 ```{code-cell} python
 import pandas as pd
 
-board = pd.DataFrame({
+# Store times as four digits, with one label per event.
+clocks = pd.Series(
+    ["0810", "0715", "0645"],
+    index=["A", "B", "C"],
+)
+
+# Keep leading zeros until the hour is separate.
+digits = clocks.str[:2]
+hours = digits.astype(int)
+
+# Compare the two-digit text with the numeric hours by ID.
+print(digits.tolist())
+print(hours.to_dict())
+```
+
+Expected output
+
+```text
+['08', '07', '06']
+{'A': 8, 'B': 7, 'C': 6}
+```
+
+`.astype(int)` converts the extracted digits to numbers for arithmetic.
+This assumes valid clock strings. A value like `"AB10"` raises `ValueError`.
+
+Use `frame.loc[mask, column]` to select a column from matching rows.
+Combine {ref}`two conditions <l17-combine-conditions-one-row-at-a-time>`
+with `&` and put each comparison in parentheses.
+
+Which events need **support at COS in the 07:00 hour**?
+Predict the IDs from these illustrative rows, then check which clock
+the code uses.
+
+| Event | Scheduled | Support |
+|---|---|---|
+| A · COS departure | `0810` | `0710` |
+| B · COS arrival | `0715` | `0730` |
+| C · DEN arrival | `0645` | `0700` |
+| D · COS departure | `0750` | `0650` |
+
+```{code-cell} python
+import pandas as pd
+
+# Keep both clocks for each arrival or departure.
+data = {
     "id": ["A", "B", "C", "D"],
     "Airport": ["COS", "COS", "DEN", "COS"],
     "Direction": ["Departure", "Arrival", "Arrival", "Departure"],
     "ScheduledTime": ["0810", "0715", "0645", "0750"],
     "SupportTime": ["0710", "0730", "0700", "0650"],
-})
+}
+board = pd.DataFrame(data)
+
+# Read the hour from one clock and check the airport too.
 hour = board["ScheduledTime"].str[:2]
 chosen = (board["Airport"] == "COS") & (hour == "07")
-print(board.loc[chosen, "id"].tolist())
+
+# Display the matching IDs to check individual events.
+selected_ids = board.loc[chosen, "id"]
+print(selected_ids.tolist())
 ```
 
 Expected output
@@ -1325,44 +1289,67 @@ Expected output
 ['B', 'D']
 ```
 
-The code looks up **scheduled** hours. B and D are scheduled in the
-07:00 hour at COS. Replace `"ScheduledTime"` with `"SupportTime"` in
-the line that creates `hour`. Predict which ID leaves the result and
-which takes its place. Then rerun the cell.
+The code selects **scheduled** hours. Change `"ScheduledTime"` to
+`"SupportTime"` in the `hour` assignment. The result becomes `['A', 'B']`.
+A needs help at 07:10 and D at 06:50. C is at DEN. Both versions
+return two rows, so check the IDs as well as the count.
 
-| ID | Scheduled | Support | Included after the change? |
-|---|---|---|---|
-| A | 08:10 | 07:10 | Yes. The departure needs help an hour early. |
-| B | 07:15 | 07:30 | Yes. Both times fall in the same hour. |
-| C | 06:45 | 07:00 | No. This is the DEN desk. |
-| D | 07:50 | 06:50 | No. Support falls in the previous hour. |
-
-The corrected result is `['A', 'B']`. Both runs return two rows, so
-checking the length alone misses the error. Preserve the clock as text
-until you have separated its parts. Converting `"0710"` to `710` first
-would lose the leading zero and make the first two digits `71`.
-
-In VS Code return to `practice/lesson20.ipynb`. For each practice task,
-read its instructions, edit the function cell, uncomment its trial call,
-run the cells in order and save before checking.
+For the three practice tasks, edit the function cells in `practice/lesson20.ipynb`
+using the kernel you selected for your scratch notebook.
 
 <p class="l01-practice"><strong>Try P20.1</strong> · In <code>practice/lesson20.md</code>, turn support clock text into minutes since midnight.</p>
 
-### Count all events or only the marked ones
+(count-events-and-distinct-airports)=
+### Count rows and distinct values within a group
 
-Keep the support clock. Now use a **new sample of five events** at
-one airport. Put each event card in a tray marked with its support
-hour. A dot marks an affected event. In the table,
-`dot` holds 1 for a marked card and 0 for any other card. Grouping forms the trays.
-Predict the counts for the 07:00 tray under `size` and `sum`.
+Within a group, use `size()` for the number of records and `nunique()`
+for the number of different labels. At COS, consider three events.
+
+| Direction | Other airport |
+|---|---|
+| Departure | DEN |
+| Arrival | DEN |
+| Departure | DFW |
+
+Three events connect COS with **two** other airports. Add a return
+from DFW and only the event count increases. Grouping by direction
+as well as airport would separate pickups from departures.
+
+<p class="l01-practice"><strong>Try P20.2</strong> · In <code>practice/lesson20.md</code>, compare the number of events with the number of different airports at the other end.</p>
+
+(count-all-events-or-only-the-marked-ones)=
+(choose-the-denominator)=
+(compare-counts-and-rates-across-groups)=
+### Count Boolean flags and compare group rates
+
+For a Boolean column, `sum()` counts the `True` values. Imagine five
+event cards sorted by support hour. Mark a card once if the flight was
+cancelled, diverted or at least 15 minutes late.
+
+<figure class="lesson-dots">
+<figcaption>Each circle is a scheduled event in its support hour. Filled circles mark interruptions or delays of at least 15 minutes.</figcaption>
+<div><strong>07:00</strong><span aria-hidden="true"><i class="marked"></i><i></i><i class="marked"></i><i></i></span><b>2 of 4 · 50%</b></div>
+<div><strong>08:00</strong><span aria-hidden="true"><i class="marked"></i></span><b>1 of 1 · 100%</b></div>
+</figure>
 
 ```{code-cell} python
 import pandas as pd
 
-cards = pd.DataFrame({"hour": [7, 7, 7, 7, 8], "dot": [1, 0, 1, 0, 1]})
-trays = cards.groupby("hour")["dot"]
-print(trays.size().to_dict())
-print(trays.sum().to_dict())
+# Record one flag per event, including unaffected events.
+data = {
+    "hour": [7, 7, 7, 7, 8],
+    "dot": [True, False, True, False, True],
+}
+cards = pd.DataFrame(data)
+
+# Compare all rows with the number of true flags per hour.
+flags_by_hour = cards.groupby("hour")["dot"]
+all_events = flags_by_hour.size()
+affected_events = flags_by_hour.sum()
+
+# Keep hour labels visible beside each count.
+print(all_events.to_dict())
+print(affected_events.to_dict())
 ```
 
 Expected output
@@ -1372,61 +1359,25 @@ Expected output
 {7: 2, 8: 1}
 ```
 
-`size` counts every card. `sum` counts the dots because each contributes
-1 and an unmarked card contributes 0.
+The first line counts cards and the second counts dots. At 07:00 there
+are more affected events, but at 08:00 a larger share is affected.
+That 100% rests on just one event.
 
-| Change the same sample in order | 07:00 cards | 07:00 dots | 08:00 tray |
-| --- | --- | --- | --- |
-| Start | 4 | 2 | 1 card |
-| Move the last hour from 8 to 7 | 5 | 3 | No entry |
-| Also change its dot from 1 to 0 | 5 | 2 | No entry |
-
-Removing a dot leaves the card in place. A group disappears only when it has no cards.
-
-**Choose the tray label.** Hour `7` alone mixes several groups.
-
-- **COS, Arrival, 7** keeps pickups separate from **COS, Departure, 7**.
-- **COS, 7** combines the directions.
-
-**Choose what to count.** At COS a departure to Denver and an arrival
-from Denver count as two events, yet only one distinct airport appears
-at the other end. Identify the records in the group first.
-
-<p class="l01-practice"><strong>Try P20.2</strong> · In <code>practice/lesson20.md</code>, compare the number of events with the number of different airports at the other end.</p>
-
-### Choose the denominator
-
-In {ref}`Lesson 9 on choosing a denominator <l09-denominator>`, the
-question determined which uploads counted as attempts. Restore the
-original five cards before comparing these rates. Four belong to the 07:00 support hour and two of
-those are affected. The single card at 08:00 is affected. The desk
-can ask two questions about these same events.
-
-<figure class="lesson-dots">
-<figcaption>Each circle is one scheduled event. Filled circles need support under the exercise rule.</figcaption>
-<div><strong>07:00</strong><span aria-hidden="true"><i class="marked"></i><i></i><i class="marked"></i><i></i></span><b>2 of 4 · 50%</b></div>
-<div><strong>08:00</strong><span aria-hidden="true"><i class="marked"></i></span><b>1 of 1 · 100%</b></div>
-</figure>
-
-**More affected events?** 07:00 has twice as many. **Higher rate?**
-08:00 has 100%, based on a single event.
-
-| Give one vote to each… | Calculation | What gets equal weight? |
-| --- | --- | --- |
-| Event | 3 dots ÷ 5 cards = **60%** | All five cards |
-| Hour | (50% + 100%) ÷ 2 = **75%** | One 08:00 card carries as much weight as four 07:00 cards. |
+Apply the {ref}`same weighting choice <l20-rate-weighting>` to the two hours.
+The mean of the hourly rates is (50% + 100%) ÷ 2 = **75%**. The pooled
+rate gives each event equal weight, so it is **3 out of 5, or 60%**.
 
 <p class="l01-practice"><strong>Try P20.3</strong> · In <code>practice/lesson20.md</code>, compare two ways to summarize the share of COS events involving Denver in either direction.</p>
 
 ## Troubleshooting
 
-| Symptom | Inspect | Next step |
+| Symptom | Likely cause | How to check |
 |---|---|---|
-| A notebook works until restart | Where each name was last assigned | Run all cells in page order starting from a fresh kernel. |
-| New column contains unexpected missing values | The indexes on both sides of the assignment | Decide which labels should match before reordering or discarding them. |
-| A group label has disappeared | The result index and the source's missing keys | Keep the key as a column or decide how to group missing keys. |
-| A count is lower than the row count | Missing measurements or repeated categories | Check which of `size`, `count` and `nunique` answers the question. |
-| A total seems right but individual rows look wrong | Two rows whose order changed | Compare by the original run ID. |
+| A notebook fails after restart | A name came from an earlier session. | Run from the top. Move the missing definition above its first use. |
+| A new column is unexpectedly empty | The index holds station names instead of run IDs. | Compare both indexes. Try `transform("sum")` for totals beside each run. |
+| The output says `SeriesGroupBy` | You displayed a grouped column before choosing a calculation. | Use `.sum()` for one total per group or `.transform("sum")` for a total beside each original row. |
+| A group is missing | Some key values are blank. | Compare the groups with and without `dropna=False`. |
+| A total is correct but individual rows are wrong | Converting a Series to a list discarded the labels. | Check a row that moved. Run `r4` should still have 18 usable packets. |
 
 ## Assignments and submission
 
@@ -1446,36 +1397,47 @@ Commit and push your graded work. Record outside help in `DOCUMENTATION.md`.
 **HW5 and PEX2** are due in separate repositories **before class at Lesson 23**.
 
 **Next lesson** · [Combining data](lesson21.ipynb) begins with the **PEX2 checkpoint**.
-Push Tasks 1–2 and their tests in PEX2. Be ready to show the catalog
-index and distinguish an overlap from an exact handoff.
+Push your equipment classes and the two tests for Tasks 1–2. Show how
+your catalog finds one kind of equipment. Be ready to run `test_catalog`
+and explain how `test_resource` distinguishes an overlap from an exact
+handoff. The scheduler can wait until after the checkpoint.
 
 (l20-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-20">
-<summary><strong>When did a station reach 90 usable packets?</strong><span>Optional · Ungraded · 3 min</span></summary>
+<summary><strong>Calculate running totals by group with cumsum()</strong><span>Optional · Ungraded · 3 min</span></summary>
+
+A **cumulative sum** adds each value to the total so far.
+On a grouped column, `cumsum()` keeps a separate running total for
+each group and returns a Series with the original row labels.
+It follows the current row order, so put the records in time order first.
 
 The {ref}`station report <l20-result-shape>` gives Summit 94 usable
-packets for the whole shift. Could the team have sent a message
-saying “target reached” after the **first** run?
-
-A **cumulative sum** is a running total. Each row adds its count to
-the total so far. Grouping by station gives Summit and Mesa separate
-totals. `cumsum()` follows the current row order, so put the runs
-in time order first. Here they already are. The example uses the
-three usable counts from the contact log, with run IDs as row labels.
+packets across two runs. When did it first reach 90 packets? Compare
+the final total with the running total for each run below. The runs
+are already in time order.
 
 ```{code-cell} python
 import pandas as pd
 
-runs = pd.DataFrame({
+# Keep the runs in the order the station reported them.
+data = {
     "station": ["Summit", "Summit", "Mesa"],
     "usable": [18, 76, 9],
-}, index=["r4", "r5", "r6"])
+}
+runs = pd.DataFrame(data, index=["r4", "r5", "r6"])
 
+# Track usable packets separately for each station.
 by_station = runs.groupby("station")["usable"]
-print(by_station.transform("sum").to_dict())
-print(by_station.cumsum().to_dict())
+
+# Compare the final total with the total known at each run.
+final_totals = by_station.transform("sum")
+running_totals = by_station.cumsum()
+
+# Inspect the two totals at each run ID.
+print(final_totals.to_dict())
+print(running_totals.to_dict())
 ```
 
 Expected output

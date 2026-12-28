@@ -21,41 +21,43 @@ kernelspec:
 5. Integrate independently developed components and resolve interface or dependency conflicts.
 :::
 
-**HW4 was due before class.** Keep Lesson 18 practice local in your
-HW4 folder. Leave the submitted version on GitHub unchanged.
-
 ## Vocabulary and review tools
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Diff** | A comparison of two versions | One line disappears and a replacement appears below it. |
-| **Commit** | A saved version of the project, with an ID, a message and a link to its history | `git show HEAD` displays the current commit. |
-| **Regression test** | An executable example that fails if a defect returns | An assertion checks that a lookup preserves the route. |
-| **Caller** | Code that asks another component for a result | A planner calls `available()` to get room numbers. |
-| **Supplier** | The component that provides that result | `available()` returns a sequence of rooms. |
-| **Contract** | What the caller must provide and what the supplier guarantees | The caller may read the room numbers and must preserve their order. |
-| **Regression** | Behavior that worked before a change and now fails | Changing a return type breaks an existing caller. |
-| **Adapter** | Code that translates between two interfaces | A clock supplies two timestamps. A display needs one duration. |
-| **Dependency** | A component another part of the system relies on | A report imports a conversion function from a module. |
+| **Diff** | A comparison of two versions | In a Git diff, `-return 0` marks a line that was removed. `+return None` shows the replacement. |
+| **Commit** | A saved project version with an ID and a message | After you commit a repair, `git show HEAD` shows the message and the changes in that latest commit. |
+| **Regression test** | An executable example that fails if a defect returns | A name formatter once dropped hyphens. After a repair, keep a test that expects `"Lee-Smith"` to retain its hyphen. |
+| **Caller** | Code that asks another component for a result | In `print(len("abc"))`, the script asks `len` for the character count. It receives `3` and passes it to `print`. |
+| **Supplier** | A component that provides a service to a caller | When a program calls `sorted([4, 2])`, Python’s `sorted` function supplies the new list `[2, 4]`. |
+| **Contract** | What the caller must provide and what the supplier guarantees | A function promises to return the smallest number in a nonempty list and preserve its order. For `[7, 2]`, check both the result `2` and the unchanged list. |
+| **Regression** | Behavior that worked before a change and now fails | A helper now returns a tuple of scores. A caller that previously sorted its list in place gets `AttributeError` when it calls `.sort()`. |
+| **Adapter** | Code that translates between two interfaces | A timer reports 1,250 and 4,000 milliseconds. An adapter converts those start and end times to the 2.75 seconds a display expects. |
+| **Dependency** | A component another part of the system relies on | A report imports a unit converter. Without that module, the report can’t start. |
 
 ### Connect Python expressions to the contract
 
 | Expression | What the reviewer can check |
 |---|---|
-| `value is None` | Distinguishes a missing value from `0` or `""`. |
-| `left, right = pair` | Expects exactly two items. Swapping the items can change their meaning without raising an error. |
-| `min(values, default=None)` | Returns `None` for an empty input. The caller needs a way to handle that result. |
-| `help(function)` | Shows the signature and documentation. Check the units and assumptions against the caller’s code. |
-| `except (AttributeError, IndexError) as error:` | Handles either listed exception and names the exception object `error` inside the handler. |
-| `assert original == before` | Can detect a change in a list of numbers if `before` is a copy. A second name for the same list hides the change. |
-| `@dataclass(frozen=True)` | Python generates an initializer from the declared fields. The resulting record rejects reassignment of those fields. |
+| `value is None` | A missing note (`value = None`) gives `True`. A submitted note with no text (`value = ""`) gives `False`. |
+| `start, end = pair` | With `pair = (100, 1850)` in milliseconds, `start` gets `100` and `end` gets `1850`. Reversing the names swaps the times without warning. |
+| `min(values, default=None)` | With `values = [32, 16]`, return `16` and preserve the list order. An empty list gives `None`. |
+| `help(gap)` | For your function `gap(start, end)`, display the signature and docstring. Look for the units it expects. The call to `help` returns `None`. |
+| `except (AttributeError, IndexError) as error:` | After a `try` block, handle either missing methods such as `.sort()` on a tuple or invalid positions such as `[][0]`. Python assigns the exception to `error` in the handler. |
+| `assert original == before` | Start with `original = [8, 3]` and save `before = original.copy()`. If a function sorts `original` in place, the comparison fails and raises `AssertionError`. |
+| `@dataclass(frozen=True)` | After `from dataclasses import dataclass`, put this above a class with a field `id: int`. Python generates an initializer and blocks later assignment to that field, protecting the ID. |
+
+**HW4 was due before class.** Keep Lesson 18 practice local in your
+HW4 folder. Leave the submitted version on GitHub unchanged.
 
 ## Read a diff as a change in behavior
 
 ### Start with the behavior the caller needs
 
 A teammate proposes changing the result of `available()` from a list
-to a tuple. Two displays use that same sequence. **Check both callers.**
+to a tuple so a display cannot rearrange the rooms by accident. The
+planner asks for the route once and gives the same sequence to two
+displays. **Check both callers.**
 
 | Display | What must still work? |
 |---|---|
@@ -93,13 +95,19 @@ remains only in the working file?
 | `git diff -- practice/lesson18.py` | Unstaged edits to this file | Review local edits still outside the staging area. |
 | `git diff --staged` | Changes staged for the next commit | Check which edits the next commit will include. |
 
+In the limit example, `git diff` compares the staged 10 with the saved
+12. `git diff --staged` compares the last commit with the staged 10,
+so the 12 is absent. The path in the table narrows the first comparison
+to the local practice file.
+
 Read the two dashes carefully. In `git diff --staged`, the option
 `--staged` chooses the comparison. In `git diff -- practice/lesson18.py`,
 the separate `--` introduces a path. It limits the output to that file.
 Combine them as `git diff --staged -- practice/lesson18.py` to inspect
 only the staged changes to that file.
 
-For example, suppose the last two lines of history you inspect are
+Here is a sample history from the room planner. Use the IDs from your
+own `git log` when inspecting a real repository.
 
 ```text
 a47f118 Return an immutable room route
@@ -136,18 +144,23 @@ the file. Select a command to see which two versions it compares.
 <div role="status" aria-atomic="true">Only the docstring differs between the staging area and the working tree.</div>
 </div>
 
-The staged code returns a tuple, but its docstring still promises a list.
-Stage the documentation change too if both edits belong in the next
-commit. Verify the combined change with `git diff --staged`.
+A commit at this point would return a tuple while promising a list.
+`git diff HEAD` shows both edits together in the working tree. In the
+planner project, the author would stage the documentation too and use
+`git diff --staged` to verify the combined change. Keep the HW4
+practice edits local.
 
 An empty `git diff` only tells you there are no unstaged changes to
 tracked files. Use `git status --short` to check for staged and untracked files.
 In the two status columns, the first reports staged changes and the
-second reports working-file changes. An untracked file appears as `??`.
+second reports working-file changes. For the saved docstring and staged
+tuple, `MM` means the same file has both kinds of edits. An untracked
+file appears as `??`.
 
 [Git · Compare changes](https://git-scm.com/docs/git-diff) · [Inspect a commit](https://git-scm.com/docs/git-show) · [Read the history](https://git-scm.com/docs/git-log)
 
-### Trace what the caller actually needs
+(trace-what-the-caller-actually-needs)=
+### Check return values and side effects across callers
 
 The highlight display passes the result of `available()` to
 `first_room`. The name is ambiguous. The first room on the route
@@ -164,6 +177,7 @@ tuple. Trace both the answer and the sequence left for the other display.
 
 ```python
 def first_room(rooms):
+    # Move the minimum to the front.
     rooms.sort()
     return rooms[0]
 ```
@@ -175,6 +189,7 @@ Requires a mutable object and also changes the order seen by another caller.
 
 ```python
 def first_room(rooms):
+    # Find the minimum if present.
     return min(rooms, default=None)
 ```
 
@@ -182,32 +197,56 @@ Works with either sequence. Returning `None` for an empty input needs agreement 
 :::
 ::::
 
+In the experiment, `except (AttributeError, IndexError) as error:`
+lets one handler catch either exception. The parentheses group the two
+types. Python assigns the exception that actually occurred to `error`,
+so the program can show the cause and still print the caller’s data.
+
 :::{admonition} Browser experiment A · Inspect two observers
 :class: experiment
 
-Predict the value of `original` after the call. Try the tuple from the diff.
-Then replace the two lines in the function with `return min(rooms, default=None)`.
-Check the smallest value, the order of the original list and the result for `[]`.
+Predict the value of `original` after the call. Run the cell with the
+list shown, then set `original` to `(32, 16, 20)` and finally to `[]`.
+Replace the body of `first_room` with `return min(rooms, default=None)`.
+Compare both versions on all three inputs. Which one preserves the list’s order?
 :::
 
 ```{code-cell} python
 def first_room(rooms):
+    # Sort the rooms before selecting the first entry.
     rooms.sort()
     return rooms[0]
 
+
 original = [32, 16, 20]
+
+# Record either the returned room or the error a caller sees.
 try:
     print("answer", first_room(original))
 except (AttributeError, IndexError) as error:
     print(type(error), error)
+
+# Inspect the caller’s data even if the function raised an exception.
 print("original", original)
 ```
 
-The call returns 16. Line 2 sorts the caller's list in place, so the
-last print shows `[16, 20, 32]`. If you change line 5 to a tuple, the
-method lookup fails on line 2. The handler prints the exception type
+Expected output
+
+```text
+answer 16
+original [16, 20, 32]
+```
+
+The highlight is correct, but the walking directions have changed.
+`rooms.sort()` rearranges the caller’s list. The last print
+shows `[16, 20, 32]`, so the route now starts at room 16 instead of 32.
+If you set `original = (32, 16, 20)`, looking up `sort` on the tuple
+fails. The handler prints the exception type
 and message, then execution reaches the final line. The tuple still
-contains the original route. `min(rooms, default=None)`
+contains the original route. If you use `[]`, sorting succeeds but
+`rooms[0]` raises `IndexError` because the list has no first room.
+
+With the replacement, `min(rooms, default=None)`
 returns `16` for either nonempty sequence without reordering it. For
 `[]`, the default supplies `None`.
 
@@ -223,8 +262,9 @@ returns `16` for either nonempty sequence without reordering it. For
 
 A reviewer who checks only the changed line sees three correct room
 numbers. Following the result to both displays reveals two problems.
-The original caller rearranges the route. The proposed tuple exposes
-that assumption by raising an exception.
+With a list, the highlight calculation changes the walking order. With
+a tuple, `rooms.sort()` raises `AttributeError` before the display can
+show a room number.
 
 [SWEBook §9.3 · Code review](https://www.swebook.org/chapters/09-static-checking/index.html#93-code-reviews-check-intent-and-trust)
 suggests reviewing the intent of a change and the evidence that it
@@ -260,34 +300,52 @@ route. Each check covers a different way the change could fail.
 
 ```{code-cell} python
 def first_room(rooms):
+    # Use None to represent an empty route.
     return min(rooms, default=None)
+
 
 def highlight(rooms):
     number = first_room(rooms)
+
+    # Handle the empty route before formatting a number.
     if number is None:
         return "No rooms"
     return f"Room {number}"
 
+
 route = [32, 16, 20]
+
+# Save the starting order to detect a side effect.
 before = route.copy()
+
+# Check the helper and its caller separately.
 assert first_room(route) == 16
 assert route == before
 assert highlight((32, 16, 20)) == "Room 16"
+
+# Exercise both paths for an empty input.
 assert first_room([]) is None
 assert highlight([]) == "No rooms"
+
 print(route, highlight(route), highlight([]))
 ```
 
-The assertions stay silent when they pass. The final line prints
-`[32, 16, 20] Room 16 No rooms`. Match each part of the output to a promise.
+Expected output
+
+```text
+[32, 16, 20] Room 16 No rooms
+```
+
+The assertions stay silent when they pass. Match each part of the
+printed line to the promise it checks.
 
 | Result | What protects it? |
 |---|---|
-| `[32, 16, 20]` | The copy on line 11 preserves the old order. With `before = route`, both names would follow the same sort. |
+| `[32, 16, 20]` | `before = route.copy()` preserves the old order. With `before = route`, both names would follow the same sort. |
 | `Room 16` | The helper selects the minimum. The display adds the word `Room`. Check the tuple caller too. |
 | `No rooms` | An empty input returns `None` and the display chooses a message. |
 
-1. **Drop the default.** Change line 2 to `return min(rooms)`. The
+1. **Drop the default.** Change the body of `first_room` to `return min(rooms)`. The
    nonempty list and tuple checks pass. The first empty input raises
    `ValueError` before the display can choose its message.
 2. **Restore `default=None` and rerun the whole cell.** Use
@@ -309,9 +367,11 @@ the tests.
 
 ### Document units, ordering and special cases
 
-The room display needed an explicit rule for an empty route. Timing
-code needs equally precise rules for units and rounding. The signature
-`def gap(start: int, end: int) -> int` tells a caller to use integers.
+Document any decision that a caller could get wrong even when the
+argument types are correct. A room display needs a rule for an empty
+route. A timing function needs units and a rounding rule.
+
+The signature `def gap(start: int, end: int) -> int` tells a caller to use integers.
 The hints do not check the types, units or order at runtime. The
 **docstring**, the first statement inside this function, tells callers
 what those integers mean. Its first line summarizes the result. The
@@ -325,6 +385,7 @@ def gap(start: int, end: int) -> int:
     Supply milliseconds with start <= end. Drop any partial second.
     Equal timestamps give zero.
     """
+    # Convert the elapsed milliseconds to completed seconds.
     return (end - start) // 1000
 ```
 
@@ -343,24 +404,34 @@ gaps indistinguishable to a caller that sees only the result.
 | Project README | How to run a useful check and recognize success | “Run `python -m pytest -q` from the repository root. Every timing test should pass.” |
 
 Run `help(gap)` after defining the function. A caller can read those
-guarantees without opening the source file. Reversing the arguments
-in `gap(100, 1850)` gives `-2` because floor division rounds down.
-The call violates the stated precondition. If callers need a specific
-exception for reversed times, agree on that rule and test it explicitly.
+guarantees without opening the source file. Now try `gap(1850, 100)`.
+The end precedes the start. Floor division gives `-2` because it rounds
+`-1.75` down. The docstring requires `start <= end`, so callers can’t
+rely on that result. If callers need a specific exception for reversed
+times, agree on that rule and test it explicitly.
 
 [Python tutorial · Documentation strings](https://docs.python.org/3.11/tutorial/controlflow.html#documentation-strings) · [Docstring conventions](https://peps.python.org/pep-0257/)
 
 ### Missing and empty can have different meanings
 
-An operator can submit an empty message. A missing report has no message
-at all. Predict which input reaches `len`.
+A truth test can collapse two valid states into one. If `None`
+means “missing,” check `message is None` to distinguish that case
+from a supplied value such as an empty string.
+
+In the room planner, one display shows an operator’s note. An empty note means the
+operator submitted a report without comments. `None` means the report
+has yet to arrive. Collapsing those states could prompt an unnecessary
+reminder. Predict which input reaches `len`.
 
 ```{code-cell} python
 def note_text(message):
+    # Handle a missing message before counting characters.
     if message is None:
         return "unavailable"
     return f"{len(message)} characters"
 
+
+# Contrast an empty message with a missing one.
 print(note_text(""))
 print(note_text(None))
 ```
@@ -372,20 +443,23 @@ Expected output
 unavailable
 ```
 
-Both `""` and `None` are false in a condition. Replace the test on
-line 2 with `if not message:` and run it again. The empty report is
-now mislabeled as unavailable. An assertion about the result for an
-empty string exposes the change. A test using only `None` would pass
-both versions.
+Both `""` and `None` are false in a condition. Replace `if message is None:`
+with `if not message:` and run it again. The empty report is
+now mislabeled as unavailable. The check
+`assert note_text("") == "0 characters"` catches the mistake.
+A test using only `None` would pass both versions.
 
 (l18-review-integration)=
 ## Integrate two interfaces
 
 (l18-read-a-supplied-record-class)=
-### Read a supplied record class
+(read-a-supplied-record-class)=
+### Read fields and compare data class instances
 
-**Optional reading.** A **data class** represents a record with named
-fields. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
+**Optional reading.** A caller unpacking a pair must remember which
+value comes first. A **data class** gives those values names. In the
+bus timetable, for example, `arrival.minute` identifies the time without
+requiring the display to know its position in a record. The {ref}`decorator syntax from Lesson 15 <l15-decorators>`
 also works on a class. Here `@dataclass(frozen=True)` supplies
 a decorator that takes the newly defined class and adds common methods.
 
@@ -405,14 +479,26 @@ Can two separate records with matching values pass `==`? What about `is`?
 ```python
 from dataclasses import dataclass
 
+
+# Generate an initializer and prevent reassignment of the fields.
 @dataclass(frozen=True)
 class StopTime:
     stop: str
     minute: int
 
+
 arrival = StopTime("Oak", 12)
+
+# Read the fields and compare two separately created arrivals.
 print(arrival.stop, arrival.minute)
 print(arrival == StopTime("Oak", 12))
+```
+
+Expected output
+
+```text
+Oak 12
+True
 ```
 
 | What you check | Result | Why |
@@ -438,15 +524,20 @@ contains a list, its contents can still change.
 
 ### Agree on field order
 
-A service returns a latitude followed by a longitude. The display
+Sometimes the supplier already has a fixed interface. A map service
+returns a pair containing latitude followed by longitude. The display
 prints longitude first. Match each position in the returned pair to
 its name before tracing the two print calls.
 
 ```{code-cell} python
 def coordinates():
+    # Supply the two coordinates in latitude, longitude order.
     return (38, -104)
 
+
+# Match the returned positions with the caller's names.
 latitude, longitude = coordinates()
+
 print("east-west", longitude)
 print("north-south", latitude)
 ```
@@ -458,20 +549,25 @@ east-west -104
 north-south 38
 ```
 
-Line 4 assigns names by position. Swap the names on the left side.
+`latitude, longitude = coordinates()` assigns names by position. Swap the names on the left side.
 The display prints `east-west 38` and `north-south -104`. Each number
-is on the wrong axis.
+is on the wrong axis. Python accepts the assignment because there are
+still two values for two names. A latitude of −104 degrees is impossible,
+which gives the reviewer a second way to spot this swap.
 An example such as `(12, 12)` would hide the change. Choose distinct
 values that make the two fields easy to recognize.
 
-### Translate a change at one boundary
+(translate-a-change-at-one-boundary)=
+### Adapt field names and units at an interface
 
 A stopwatch display used to receive the duration of a lap in seconds.
 The new clock supplies a dictionary with two timestamps in milliseconds.
 A second caller uses those timestamps to plot the start and finish.
 Changing the clock to return just a duration would break that caller.
 
-Use this process when two components work independently but fail together.
+An **adapter** translates between the two interfaces. Only this code
+needs to know both how the clock reports time and what the display expects. Work through one
+lap before choosing the conversion.
 
 | Step | Apply it to the stopwatch |
 |---|---|
@@ -500,17 +596,30 @@ lap exposes the lost precision and which one still looks right.
 
 ```{code-cell} python
 def elapsed_seconds(lap):
+    # Subtract in milliseconds, then convert the difference to seconds.
     return (lap["end_ms"] - lap["start_ms"]) / 1000
 
+
 def display(seconds):
+    # Round only the displayed text to two decimal places.
     return f"{seconds:.2f} s"
+
 
 laps = [
     {"start_ms": 0, "end_ms": 3000},
     {"start_ms": 1250, "end_ms": 4000},
 ]
+
+# Pass the converted time to the display for each lap.
 for lap in laps:
     print(display(elapsed_seconds(lap)))
+```
+
+Expected output
+
+```text
+3.00 s
+2.75 s
 ```
 
 | Lap | Correct display | With floor division | With only the finish time divided by 1,000 |
@@ -518,20 +627,28 @@ for lap in laps:
 | First | `3.00 s` | `3.00 s` | `3.00 s` |
 | Second | `2.75 s` | `2.00 s` | `4.00 s` |
 
-The first lap starts at zero and ends on a whole second. Both mistakes
-survive that test. The second lap separates the two failures. A result
+The first lap starts at zero, so its finish time equals its duration.
+Its length is also a whole number of seconds. This one input hides
+both mistakes. The second lap separates the two failures. A result
 of `2.00 s` points to discarded precision. A result of `4.00 s` points
 to the missing subtraction.
 
-After restoring `/`, add these checks at the end of the cell. A failure
-in the first assertion narrows the search to the adapter. If the first
-passes and the second fails, inspect the formatting. The last check
+In experiment B, use `/` in `elapsed_seconds` so the adapter keeps
+fractional seconds. Replace the `for` loop and its `print` with the checks
+below. They save the original record before the adapter can change it.
+All three assertions should pass silently. A failure in the first assertion narrows the
+search to the adapter. If the first passes and the second fails,
+inspect the formatting. The last check
 protects the record that the other caller still needs.
 
 ```python
 lap = laps[1]
+
+# Keep a copy of the original timing record.
 before = lap.copy()
 seconds = elapsed_seconds(lap)
+
+# Check the number, the formatted result and the input record.
 assert seconds == 2.75
 assert display(seconds) == "2.75 s"
 assert lap == before
@@ -543,8 +660,12 @@ comparison from {ref}`Lesson 15’s measurement example <l15-comparing-a-measure
 
 ### Diagnose a dependency conflict
 
-**The record arrives, then `KeyError: 'start_ms'` stops the calculation.**
-A record with `"start"` and `"finish"` follows a different interface.
+**The record arrives, then `KeyError: 'end_ms'` stops the calculation.**
+In the `laps` list in experiment B, replace the second record with
+`{"start": 1250, "finish": 4000}` and rerun the checks. Python looks
+up `lap["end_ms"]` first. It never reaches the subtraction or display.
+Renaming only `"finish"` to `"end_ms"` exposes a second missing key,
+`"start_ms"`. The two versions disagree on both field names.
 
 <figure class="lesson-flow">
 <figcaption>Find where the record changed</figcaption>
@@ -555,8 +676,11 @@ A record with `"start"` and `"finish"` follows a different interface.
 </ol>
 </figure>
 
-If both formats must work, document how to recognize each and
-translate in one place. Guessing a missing start time of zero would
+If the supplier confirms the times are in milliseconds, try
+`{"start_ms": 1250, "end_ms": 4000}` for the second lap.
+The adapter should again give `2.75` seconds. If both
+formats must work, document how to recognize each and translate in
+one place. Guessing a missing start time of zero would
 silently report `4.00 s` for the second lap.
 
 **The import fails before any record arrives.** If the terminal can
@@ -573,6 +697,10 @@ import pytest and the VS Code test runner cannot, check the interpreter.
 
 ### Reset state at the start of each group
 
+An inventory report can give a plausible count for the first room and
+the wrong count for every room after it. To review a report, trace what
+survives the move from one group to the next.
+
 A music building keeps a list of instrument names for each room.
 Two oboes in one room count as one kind of instrument. An oboe in a
 second room counts toward that room’s total too. **Where should you
@@ -586,27 +714,42 @@ with this report.
 | Outer | Choose a route. | Choose a room, even an empty one. |
 | Inner | Visit the rides on this route. | Visit the instruments in this room. |
 
-Which steps should run even when there are no instruments to visit?
+Even an empty room needs a count. Create its empty set and print the
+count in the outer loop. Only the step that adds an instrument needs
+to wait for the inner loop.
 
 :::{admonition} Browser experiment C · Compare a shared set with a set per room
 :class: experiment
 
 Suppose we want the number of distinct instruments **in each room**.
-Predict both counts. Move `seen = set()` inside the outer loop, then try
-adding an empty room. Compare the membership of `seen` after each pass.
+Predict both counts. Add `[]` as the last item in `rooms` and run the
+cell. Then move `seen = set()` to the first line inside the outer loop
+and rerun. Which room counts change?
 :::
 
 ```{code-cell} python
 rooms = [["oboe", "oboe", "flute"], ["oboe", "harp"]]
+
+# Track the names encountered while visiting the rooms.
 seen = set()
+
+# Inspect the size of the set after each room.
 for instruments in rooms:
     for instrument in instruments:
         seen.add(instrument)
     print(len(seen))
 ```
 
-The original set survives both passes through the outer loop. To
-compare the two policies, trace the membership after each room.
+Expected output
+
+```text
+2
+3
+```
+
+The second room has just two kinds of instrument. Why did the code
+print `3`? Its set still contains the flute from the first room.
+Compare the membership of the set after each room.
 
 | Room | One set for the building | A fresh set for this room |
 |---|---|---|
@@ -614,18 +757,20 @@ compare the two policies, trace the membership after each room.
 | Second | oboe, flute, harp → 3 | oboe, harp → 2 |
 | Empty room added at the end | oboe, flute, harp → 3 | no instruments → 0 |
 
-Move line 2 immediately inside the outer loop. Now even an empty
-room starts with a fresh set. If you reset it inside the inner loop
-instead, you lose earlier instruments in the same room.
+With `seen = set()` inside the outer loop, even an empty room starts
+with a fresh set. If you reset it inside the inner loop
+instead, you lose earlier instruments in the same room. The first two
+counts would both be 1. The empty room would also print 1, inherited
+from the last nonempty room, because its inner loop never runs.
 
 ### Choose how long each value must last
 
 Now suppose each room holds instrument objects instead of strings.
 To count families, add the result of `instrument.family()` to the set.
-An oboe and a flute now contribute one family, woodwinds. The caller
-can use the result whether the instrument stores it or computes it. A set created for each room counts families
-per room. A set created once for the report counts families across the
-building.
+Both an oboe and a flute return `"woodwinds"`. The harp returns
+`"strings"`. The first room has one family and the second has two.
+Only two families occur in the whole building.
+Adding the room totals would count woodwinds twice.
 
 | Lifetime | Example | Useful check |
 |---|---|---|
@@ -637,14 +782,14 @@ building.
 
 ## Troubleshooting
 
-| Symptom | First check |
-|---|---|
-| The expected change is missing from `git diff`. | Inspect the staged diff and `git status --short`. |
-| The result is right, but an input changed. | Keep an independent copy before the call and compare afterward. |
-| All the types match, yet the displayed values are wrong. | Trace field order, units and conversion at each call. |
-| A test passes before the repair. | Check that its input distinguishes old behavior from the new requirement. |
-| Results grow on a second call. | Locate mutable state that outlives the report. |
-| An import works in the terminal but fails under pytest. | Check the selected interpreter and run `python -m pytest` from the repository root. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| `git diff` omits an expected change | The change is staged or the file is untracked. | Check `git diff --staged` and `git status --short`. Look for `??` beside a new file. |
+| The answer is right but the input changed | A method reordered the caller’s list in place. | Save `before = route.copy()`. Compare `route` with `before` after the call. |
+| The types match but the display is wrong | The components disagree on field order or units. | Trace a lap from 1,250 to 4,000 ms. Check that the adapter returns 2.75 seconds. |
+| A test passes before the repair | The input hides the defect. | Predict both versions on the same case. Try a lap starting after zero and lasting a fractional number of seconds. |
+| Counts grow on a second call | A mutable collection survives between reports. | Run the report twice on the same data. Check where the collection is initialized. |
+| An import works in the terminal but fails under pytest | The test runner uses a different interpreter or working directory. | Compare interpreter paths. Run `python -m pytest` from the repository root. |
 
 (l18-pa2-self-check)=
 ## PA2 review and self-check
@@ -657,14 +802,19 @@ differs from the one you expected.
 ### Trace a reassigned name to the object it now identifies
 
 One file imports a module under an alias and also imports a function
-directly. The function `math.ceil` rounds up to the nearest integer.
-Predict which binding the assignment on line 4 changes.
+directly. The function `math.ceil` returns the smallest integer greater
+than or equal to its input.
+Predict which binding `ceil = 20` changes.
 
 ```{code-cell} python
+# Bind a module alias and a local function name.
 import math as numbers
 from math import ceil
 
+# Give the local name a new value.
 ceil = 20
+
+# Compare the local value with a call through the module.
 print(ceil)
 print(numbers.ceil(4.2))
 ```
@@ -676,7 +826,7 @@ Expected output
 5
 ```
 
-Line 4 rebinds the local name `ceil` to an integer. The module still
+The assignment rebinds the local name `ceil` to an integer. The module still
 owns the function, so `numbers.ceil(4.2)` still returns `5`. Adding
 `print(ceil(4.2))` raises `TypeError` because the integer `20` cannot
 be called. Rename the integer to `limit` and update its print statement.
@@ -690,10 +840,10 @@ Two implementations use `attendance > capacity` and
 31. At 30, only the second meets the requirement. A test suite with
 examples on both sides can still miss the boundary itself.
 
-For a method that also changes state, verify the return value and
-the next observable state. If a request should be rejected, compare
-the state before and after it. Include a second object to expose
-accidental sharing.
+Now suppose a room accepts reservations up to capacity. Start at 29
+and reserve one seat. The request should succeed and leave attendance
+at 30. A second request should fail and leave that count at 30. Check
+a second room too, since a shared counter could change both rooms.
 
 ### Keep a candidate with its comparison value
 
@@ -711,7 +861,9 @@ seen so far. Predict which of the last two panels wins.
 Comparing widths alone would select A if you minimized width. Comparing
 signed differences would also pick A because `-8` is less than `-3`.
 Use `abs(width - 50)` for closeness. Replace the best candidate only for
-a **smaller** difference. Using `<=` would give C the tie.
+a **smaller** difference. Using `<=` would give C the tie. Swap B and C
+in the input and keep the strict comparison. Now C arrives first and
+wins, with the same 3 cm difference.
 
 There are two comparisons after choosing the first of three panels.
 Ten panels would need nine. An empty collection has no first candidate,
@@ -750,7 +902,8 @@ also pass with the old caller. If it fails, compare the expected result
 with the written contract before changing the code. After a repair, run
 both the failing test and the full set. Inspect the diff for unrelated edits.
 
-## Before PA2
+(before-pa2)=
+## Assignments and submission
 
 [Lesson 19](lesson19.md) covers the assessment scope and logistics.
 **PA2 excludes pandas.** The 90 minutes include committing, pushing
@@ -775,14 +928,18 @@ so the example can call `seconds`. `verbose=True` shows the comparison.
 ```{code-cell} python
 import doctest
 
+
 def seconds(ms):
     """Convert a lap time from milliseconds to seconds.
 
     >>> seconds(2750)
     2.75
     """
+    # Convert milliseconds to seconds using ordinary division.
     return ms / 1000
 
+
+# Run the example from the docstring and report the comparison.
 doctest.run_docstring_examples(
     seconds, globals(), name="seconds", verbose=True
 )
@@ -799,7 +956,7 @@ Expecting:
 ok
 ```
 
-The final `ok` means the example agrees with the implementation.
+The final `ok` means `seconds(2750)` produced the expected text, `2.75`.
 A code review must still check the stated units and the requirement.
 Use short, repeatable examples here. Keep a larger collection of
 boundary cases in your test suite.

@@ -29,35 +29,35 @@ reopen **HW3** in VS Code for today’s practice and homework.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Interface** | The public attributes and operations an object offers its callers | A square can call `face()` on a tile. |
-| **Contract** | What a caller must supply, what it receives and which state may change | `face()` returns one printable character and leaves the tile unchanged. |
-| **Abstraction** | Describing what a caller needs while leaving out implementation details | A board square requests a character from a tile. The tile can store it or compute it. |
-| **Composition** | Building an object from other objects it uses | A square holds a tile and asks it for its face. |
-| **Delegation** | Asking another object to perform part of an operation | `draw()` calls the tile’s `face()`. |
-| **Duck typing** | Using an object through the operations it supports | The same square can draw a letter tile or a die if both provide the promised `face()` behavior. |
-| **Inheritance** | Defining a specialized class that can use behavior from a base class | `Star` inherits from `Tile`. |
-| **Subclass** | The class that extends a base class | In `class Star(Tile):`, `Star` is the subclass and `Tile` is the base class. |
-| **Override** | A subclass supplies its own version of an inherited method | `Star.face` returns `"*"`. |
-| **Coupling** | How much one part of a program depends on details of another | A board that reads `tile.letter` depends on how the tile stores its face. |
-| **Cohesion** | How closely the responsibilities within one part fit together | Flipping a tile and reporting its face both concern which side is showing. |
-| **Shallow copy** | A new container holding references to the original items | Two layouts can arrange the same tiles in different orders. |
+| **Interface** | The public attributes and operations an object offers its callers | A file offers `read()` and `close()`. A caller can read the contents and close the file without knowing how data is stored. |
+| **Contract** | What a caller must supply, what it receives and which state may change | A password checker takes a string, returns `True` or `False` and must never print the password. |
+| **Abstraction** | Describing what a caller needs while leaving out implementation details | Calling `len("abc")` gives `3`. You can use that length without knowing how Python stores the characters. |
+| **Composition** | Building an object from other objects it uses | A weather station holds a thermometer object. You can replace that instrument and keep the station. |
+| **Delegation** | Asking another object to perform part of an operation | A report’s `save` method asks a file object to write the text by calling `file.write(text)`. |
+| **Duck typing** | Using an object through the operations it supports | A function that calls `items.append(3)` can accept a list or your own object with a compatible `append` method. |
+| **Inheritance** | Defining a specialized class that can use behavior from a base class | If your `Truck` class inherits from `Vehicle`, a truck can use the `start` method defined in `Vehicle`. |
+| **Subclass** | The class that extends a base class | In `class Square(Rectangle):`, `Square` is the subclass. It can specialize how a rectangle’s sides are set. |
+| **Override** | A subclass supplies its own version of an inherited method | A `Cat` subclass of `Animal` defines its own `speak` method. Calling `speak()` on a cat now returns `"meow"`. |
+| **Coupling** | How much one part of a program depends on details of another | A report reads `person.last_name` directly. Renaming that attribute to `surname` requires a change to the report. |
+| **Cohesion** | How closely the responsibilities within one part fit together | A timer’s `start`, `stop` and `reset` methods all manage elapsed time. Sending an email belongs elsewhere. |
+| **Shallow copy** | A new container holding references to the original items | With `a = [[1]]` and `b = a.copy()`, `b[0].append(2)` changes the shared inner list. Both outer lists now show `[[1, 2]]`. |
 
 ### Class syntax and method calls
 
 | Syntax | How to read it |
 |---|---|
-| `class Star(Tile):` | Define `Star` as a subclass of `Tile`. |
-| `tiles: list[object]` | Allow objects of different types in a list. Read the contract to see which operations every item must support. |
-| `self.tile = tile` | Store a reference to the supplied object on this instance. |
-| `self.tile.face()` | Look up the stored object, then call its `face` method. |
-| `super().face()` | In a subclass method, continue the search for `face` after that class. |
-| `super().__init__(label)` | In a subclass initializer, run the base initializer on the same object. |
-| `pass` | Leave a required block empty. A subclass can use inherited methods unchanged. |
-| `type(tile) is Star` | Check whether the exact class of `tile` is `Star`. |
-| `isinstance(tile, Tile)` | Accept a `Tile` or an instance of any subclass, including `Star`. |
-| `first is second` | Check whether two expressions refer to the same object. |
-| `second.reverse()` | Reverse a list in place. The call returns `None`. |
-| `(tile.face() for tile in row)` | Produce the characters one at a time as a caller requests them. This is a generator expression. |
+| `class Truck(Vehicle):` | Start a new class, `Truck`, that inherits the methods of your existing `Vehicle` class. |
+| `items: list[object]` | Annotate a name for a list that can hold different kinds of objects, such as `[3, "A"]`. The hint alone creates no list. |
+| `self.sensor = sensor` | In a station’s initializer, store a reference to the supplied sensor so later methods can use it. |
+| `self.clock.reset()` | In a display method, find the clock stored on this display and ask that clock to reset itself. |
+| `super().speak()` | Suppose `Cat` inherits from `Animal` and overrides `speak`. Inside `Cat.speak`, this calls `Animal.speak` on the same cat. Calling `self.speak()` there would start the override again. |
+| `super().__init__(label)` | Suppose `Button` inherits from `Control`. Inside `Button.__init__`, this runs `Control.__init__` on the new button so it can store a label such as `"Save"`. |
+| `pass` | As the entire indented body of `class Truck(Vehicle):`, this does nothing. A truck can use your `Vehicle` methods unchanged. |
+| `type(x) is int` | For `x = True`, the exact type is `bool`, so this gives `False`. |
+| `isinstance(True, int)` | This returns `True` because `bool` is a subclass of `int`. Python accepts subclasses in this check. |
+| `a is b` | With `a = [3]` and `b = a.copy()`, this gives `False`. Copying made a distinct list. |
+| `names.reverse()` | For `names = ["Li", "Jo"]`, the method changes the list to `["Jo", "Li"]` and returns `None`. |
+| `doubles = (n * 2 for n in [3, 4])` | The expression inside the parentheses creates a generator that produces one value at a time. The first `next(doubles)` computes `6`. The next call computes `8`. A list comprehension would compute both values immediately. |
 
 (l13-review-composition)=
 ## Composition and inheritance
@@ -84,13 +84,15 @@ These steps apply [SWEBook §6.2.3 · Design guidelines for modules](https://www
 to a pair of objects. Each object has one reason to change. A single
 operation lets them work together.
 
-### Define the contract between the square and the tile
+(define-the-contract-between-the-square-and-the-tile)=
+### Specify a method contract
 
 The **abstraction** behind `face()` is the character showing on a tile.
 The signature `def face(self) -> str:` tells the caller to expect a
 string. A type hint leaves its length unspecified, and Python does
 not check the hint at runtime. The **contract** fills in the details
-someone writing `Square.draw()` needs.
+someone writing `Square.draw()` needs. For example, `"12"` is a string,
+yet `[12]` would occupy four spaces on a board that allows only three.
 
 | Part of the contract | The tile’s promise | How the square uses it |
 |---|---|---|
@@ -104,15 +106,18 @@ raising `TypeError`. A method that returns `"A"` and flips the tile
 builds the right string once but changes the next draw. The contract
 covers both the result and the effect of the call.
 
-### Inherit tile behavior or store a tile
+(inherit-tile-behavior-or-store-a-tile)=
+### Choose between inheritance and composition
 
 | Relationship | Question to ask | Example |
 |---|---|---|
 | **Inheritance** | Can a specialized object keep the base type’s promises? | A `Star` is a kind of `Tile`. Its `face()` still returns one character. |
 | **Composition** | Can another object do part of this job? | A `Square` holds a tile and asks it for a face. Its own `draw()` returns three characters. |
 
-The code in the two panels works together. A square’s `draw()` would
-break the one-character rule if you used it in place of a tile’s `face()`.
+Read the two panels as one program. A star can replace a tile because
+`"*"` fits the one-character space. The bordered drawing `"[*]"` wouldn’t
+fit there. Give the square a tile of its own and let the square decide
+when to add brackets.
 
 - **Inheritance panel.** Read `class Star(Tile):` as “Star inherits from Tile.”
   Python looks for `face` on `Star` first. If it finds a new version,
@@ -128,10 +133,12 @@ break the one-character rule if you used it in place of a tile’s `face()`.
 
 ```python
 class Tile:
+    # Set a default face.
     def face(self):
         return "."
 
 class Star(Tile):
+    # Override the base method.
     def face(self):
         return "*"
 ```
@@ -144,9 +151,11 @@ A `Star` can go anywhere a caller expects this tile behavior.
 ```python
 class Square:
     def __init__(self, tile):
+        # Keep a link to the tile.
         self.tile = tile
 
     def draw(self):
+        # Ask for the face.
         face = self.tile.face()
         return "[" + face + "]"
 ```
@@ -158,7 +167,7 @@ A `Square` can change which tile it displays without changing its class.
 Neither `Tile` nor `Star` needs to remember a value in this example.
 Both inherit the default initializer from `object`, the base of all
 Python classes. Calling `Star()` still creates a fresh star. The call
-needs no arguments. By contrast, `Square` defines an initializer that
+needs no arguments. `Square` defines an initializer that
 requires a tile.
 
 Trace `square = Square(Star())` followed by `square.draw()`. Python
@@ -181,11 +190,14 @@ you replace the tile.
 ```python
 square = Square(Star())
 print(square.draw())
+
+# Replace the tile inside the existing square.
 square.tile = Tile()
 print(square.draw())
 ```
 
-The first call prints `[*]` and the second prints `[.]`. Both calls
+The two `draw()` calls return `"[*]"` and `"[.]"`. The two `print`
+statements display `[*]` and `[.]`. Both calls to `draw()`
 run `Square.draw` on the same square. Its `tile` attribute now leads to
 an ordinary tile, so the next call to `face` uses `Tile.face`.
 
@@ -213,11 +225,17 @@ guarantee that an item has `face()`. Even an integer qualifies as an
 object, and calling `face()` on it raises `AttributeError`.
 
 (swe-l13)=
-### Draw a stored letter and a computed digit
+(draw-a-stored-letter-and-a-computed-digit)=
+### Call a common method on unrelated classes
 
-A letter tile stores one character. A number tile shows the last
-digit of a nonnegative integer. Predict the two strings the same
-`Square.draw()` method builds.
+With [**duck typing**](https://docs.python.org/3.11/glossary.html#term-duck-typing),
+a caller relies on the operations an object supports. Here a square
+can display any tile that honors the `face()` contract.
+
+A letter tile stores one printable character. A number tile shows the
+last digit of a nonnegative integer. The caller supplies inputs that meet
+those rules. Neither initializer validates its input. Predict the two
+strings `Square.draw()` builds for `Letter("M")` and `Digit(42)`.
 
 Read the final expression from the inside out. Python finishes each
 call before using its result in the next one.
@@ -234,22 +252,29 @@ class Letter:
         self.letter = letter
 
     def face(self):
+        # Use the supplied character as the face.
         return self.letter
+
 
 class Digit:
     def __init__(self, number):
         self.number = number
 
     def face(self):
+        # Convert the final digit to a single character.
         return str(self.number % 10)
+
 
 class Square:
     def __init__(self, tile):
         self.tile = tile
 
     def draw(self):
+        # Leave the choice of character to the tile.
         return "[" + self.tile.face() + "]"
 
+
+# The caller uses the same operation for both kinds of tile.
 for tile in [Letter("M"), Digit(42)]:
     print(Square(tile).draw())
 ```
@@ -274,11 +299,10 @@ its answer each time.
 </figure>
 
 Neither class inherits from `Tile`. Python looks for `face` on the
-object the square holds. Using objects through their supported operations
-is [**duck typing**](https://docs.python.org/3.11/glossary.html#term-duck-typing).
+object the square holds.
 An `isinstance(tile, Tile)` check would reject both working objects.
 
-**Try `Digit(40)`.** The remainder is zero, so the second square shows
+**Replace `Digit(42)` in the loop with `Digit(40)`.** The remainder is zero, so the second square shows
 `[0]`. If `Digit.face()` returned `str(self.number)`, the square
 would show `[40]`. The strings join successfully, yet the result takes
 four characters. A single-digit input would hide the error.
@@ -291,16 +315,21 @@ the printing loop with these checks. A caller should be able to use
 the same call and expect the same border with either kind of tile.
 
 ```python
+# Pair each test object with the text the square should display.
 cases = [(Letter("M"), "[M]"), (Digit(42), "[2]")]
 for tile, expected in cases:
     square = Square(tile)
+    # Check repeated draws on the same square.
     assert square.draw() == expected
     assert square.draw() == expected
 ```
 
-The two assertions make separate calls. Both pass silently for the
-original classes. Replace `Digit` with this version and rerun. It
-advances the number after computing the current digit.
+The repeated line is deliberate. A player should be able to redraw the
+board without changing a tile. Both calls return the same string for
+each original tile, so the assertions pass silently.
+
+Replace `Digit` with this version and rerun. It advances the number
+after computing the current digit.
 
 ```python
 class Digit:
@@ -308,6 +337,7 @@ class Digit:
         self.number = number
 
     def face(self):
+        # Trace the value used for this draw and the next.
         digit = str(self.number % 10)
         self.number += 1
         return digit
@@ -316,10 +346,11 @@ class Digit:
 The first draw of the digit still returns `"[2]"`. The second returns
 `"[3]"` and fails the second assertion. The player made no move between
 draws. The test exposed a change in state through the public result,
-without reading any tile attributes. Restore the original `Digit`
-so both checks pass again.
+without reading any tile attributes. Remove `self.number += 1` and
+rerun the cell to check that both draws now agree.
 
-### Separate squares can refer to the same die
+(separate-squares-can-refer-to-the-same-die)=
+### Trace a shared object across instances
 
 Recall {ref}`Lesson 12 on aliases and state <l12-trace-a-method-call-through-an-alias>`.
 Two names can reach the same pen. Two objects can also hold references
@@ -333,7 +364,7 @@ its current face.
 :class: experiment
 
 Count the calls to `Die()` and `Square(...)`. Predict both printed lines.
-Then change line 17 to `right = Square(Die())` and run it again. Track
+Then change `right = Square(die)` to `right = Square(Die())` and run it again. Track
 which square displays each die.
 :::
 
@@ -343,21 +374,35 @@ class Die:
         self.value = 3
 
     def face(self):
+        # Supply the current value as text.
         return str(self.value)
+
 
 class Square:
     def __init__(self, tile):
         self.tile = tile
 
     def draw(self):
+        # Ask for the face at drawing time.
         return "[" + self.tile.face() + "]"
 
+
+# Give both squares the same die.
 die = Die()
 left = Square(die)
 right = Square(die)
 print(left.draw(), right.draw())
+
+# Change the die, then redraw both squares.
 die.value = 5
 print(left.draw(), right.draw())
+```
+
+Expected output
+
+```text
+[3] [3]
+[5] [5]
 ```
 
 Compare what each square holds before and after `die.value = 5`.
@@ -379,23 +424,27 @@ distinct in both versions.
 <div role="status" aria-atomic="true">The two squares read the same die. Updating Die 1 changes both drawings.</div>
 </div>
 
-Line 19 changes a single die. Both squares see the
-change when they share that die because line 13 asks for a face on
-**every** draw. With a new die on the right, only the left square sees
-the change to 5. If the square saved `tile.face()` once during construction,
-it would keep a string describing the old face.
+Both versions print `[3] [3]` first. `die.value = 5` changes a single die.
+When both squares share that die, the second line reads `[5] [5]`
+because `draw()` asks for a face on **every** draw. With a new die on
+the right, the second line reads `[5] [3]`. If each square saved the
+string from `tile.face()` only at construction,
+the second line would still read `[3] [3]` in both versions. A saved
+string can’t tell you when someone rolls the die again.
 
 **Who owns the die?** Remove one square and the other can still display
 the shared die. The class diagrams in [SWEBook §6.3.2 · Relationships between classes](https://www.swebook.org/chapters/06-design-and-architecture/index.html#632-relationships-between-classes)
-use more specific terms for the two possible arrangements.
+use *composition* more narrowly than our general design rule of building
+an object from parts. The diagram terms distinguish who owns a part.
 
 | Diagram term | Can two objects share the part? | How long does the part exist? |
 |---|---|---|
-| Composition | No. It belongs to one whole. | Only as long as that whole exists. |
+| Composition | One whole owns the part at a time. | When the whole goes away, so do the parts it still owns. |
 | Aggregation | Yes, as with the die here. | The part can exist independently. |
 
 Both arrangements can use `self.tile = tile` in Python. To determine
-which one you have, trace who else holds the same tile.
+which relationship you intend, ask whether the tile should continue to
+exist when its square goes away. A reference alone cannot tell you that.
 
 <p class="l01-practice"><strong>Try P13.1</strong> · In <code>practice/lesson13.md</code>, check that a quotation reflects a later edit to its source.</p>
 
@@ -405,18 +454,23 @@ which one you have, trace who else holds the same tile.
 
 Just as a square can hold a reference to a die, a box can hold a
 reference to a list of tokens. Trace the difference between changing
-that list on line 7 and assigning a new list to `tokens` on line 8.
+the original list with `append` and assigning a new list to `tokens`.
 Predict what the box still holds.
 
 ```{code-cell} python
 class Box:
     def __init__(self, contents):
+        # Keep a reference to the caller's list.
         self.contents = contents
+
 
 tokens = ["A"]
 box = Box(tokens)
+
+# Edit the list, then assign a new list to the name.
 tokens.append("B")
 tokens = []
+
 print(box.contents, tokens)
 ```
 
@@ -426,24 +480,25 @@ Expected output
 ['A', 'B'] []
 ```
 
-| After line | `tokens` | `box.contents` | `tokens is box.contents` |
+| Just after | `tokens` | `box.contents` | `tokens is box.contents` |
 |---|---|---|---|
-| 6 · store the reference | `['A']` | `['A']` | Yes |
-| 7 · append an item | `['A', 'B']` | `['A', 'B']` | Yes |
-| 8 · assign a new list | `[]` | `['A', 'B']` | No |
+| `box = Box(tokens)` | `['A']` | `['A']` | Yes |
+| `tokens.append("B")` | `['A', 'B']` | `['A', 'B']` | Yes |
+| `tokens = []` | `[]` | `['A', 'B']` | No |
 
-At line 9, the box still holds a reference to the original list.
-Replace line 8 with `tokens.clear()`. Now the program prints `[] []`.
+At the final `print`, the box still holds a reference to the original list.
+Replace `tokens = []` with `tokens.clear()`. Now the program prints `[] []`.
 Both names lead to the same empty list because `clear` mutates the existing object.
 The identity test `box.contents is tokens` gives `False` after
 `tokens = []` and `True` after `tokens.clear()`.
 
 (l13-copy-the-layout-while-sharing-the-tiles)=
-### Copy the layout while sharing the tiles
+(copy-the-layout-while-sharing-the-tiles)=
+### Trace a shallow copy of a list of objects
 
-Two layouts should arrange the same physical tiles independently.
-Reordering one layout should leave the other order intact. Changing
-a letter on a shared tile should be visible from both layouts.
+A puzzle editor shows a row as the player sees it and a second preview
+in reverse order. Reversing the preview must leave the player’s row
+alone. Correct a letter, though, and both views should show the edit.
 
 Apply {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
 `second = first.copy()` creates a **new list**. Each slot holds a
@@ -476,8 +531,8 @@ assign the method's return value, `None`, to `second`.
 :::{admonition} Browser experiment B · Rearrange a list, then edit a tile
 :class: experiment
 
-Predict both rows at lines 14 and 16. Then replace `second = first.copy()`
-with `second = first`. Before line 15 runs, identify the tile now at
+Predict the two rows of letters. Then replace `second = first.copy()`
+with `second = first`. Before assigning `"Z"`, identify the tile now at
 `first[0]` and predict which letter will disappear.
 :::
 
@@ -487,18 +542,36 @@ class Letter:
         self.letter = letter
 
     def face(self):
+        # Let each tile supply its current character.
         return self.letter
 
+
 def show(row):
+    # Combine the faces in the order they appear.
     return "".join([tile.face() for tile in row])
 
+
 first = [Letter("A"), Letter("B")]
+
+# Reorder the copy before comparing the two rows.
 second = first.copy()
 second.reverse()
 print(show(first), show(second))
+
+# Edit a tile after the order has changed.
 first[0].letter = "Z"
 print(show(first), show(second))
+
+# Check the identity of both the lists and the tiles.
 print(first is second, first[0] is second[-1])
+```
+
+Expected output
+
+```text
+AB BA
+ZB BZ
+False True
 ```
 
 Each call to `show` reads the letters in their current order, so the
@@ -507,9 +580,9 @@ two lines of text record the rows before and after the edit.
 | What you inspect | `second = first.copy()` | `second = first` |
 |---|---|---|
 | Lists after reversing `second` | `AB BA` | `BA BA` |
-| Tile changed on line 15 | The one that began as A | The one that began as B |
+| Tile changed by `first[0].letter = "Z"` | The one that began as A | The one that began as B |
 | Lists after the edit | `ZB BZ` | `ZA ZA` |
-| Identity checks on line 17 | `False True` | `True False` |
+| Final identity checks | `False True` | `True False` |
 
 The first identity check compares whole lists. The second compares
 a tile at the start of one list with a tile at the end of the other.
@@ -520,8 +593,8 @@ and last slots still hold distinct tiles.
 **What if the layouts need independent letters too?** Follow the
 deep-copy example from Lesson 4.
 
-1. Add `from copy import deepcopy` above the class.
-2. Replace `second = first.copy()` with `second = deepcopy(first)`.
+1. Add `from copy import deepcopy` above `class Letter` in experiment B.
+2. Change the assignment just before `second.reverse()` to `second = deepcopy(first)`.
 3. Compare the two rows after the edit. The first print still gives
    `AB BA`. The second gives `ZB BA` and the identity checks give
    `False False`. Testing only the original order would miss the
@@ -544,30 +617,38 @@ tile. The generator keeps its place between requests.
 | `"".join([tile.face() for tile in row])` | `"".join(tile.face() for tile in row)` |
 | Build the list, then pass it to `join`. | Pass an iterable that produces each character as `join` requests it. |
 
-Start with the original version of experiment B. Try the second form
-on line 9. Both produce `"AB"` for the original first row and `"ZB"`
-after the edit. What happens if you ask the same generator for a
-second pass? Run these lines after the `Letter` definition in experiment B.
+In experiment B, use `second = first.copy()` and try the generator
+expression in `show`. Both forms produce `"AB"` for the first row and
+`"ZB"` after the edit. What happens if you ask the same generator for a
+second pass? Keep the `Letter` class and replace everything below it
+with these lines.
 
 ```python
 row = [Letter("A"), Letter("B")]
+
+# Request each face only when the generator advances.
 faces = (tile.face() for tile in row)
+
+# Pass the same generator to join twice.
 print("".join(faces))
 print("".join(faces))
 ```
 
-The first call prints `AB`. The second prints a blank line because
-the first call consumed both characters. Change the parentheses around
-the expression to square brackets. The list can be read again, so both
-lines now show `AB`.
+The first `join` consumes both characters. The outer `print` displays
+`AB`. The next `join` starts where the first stopped, with no tiles left. It returns `""`, so `print` displays a blank line. Replace
+the `faces` assignment with `faces = [tile.face() for tile in row]`. A list can
+be read again, so both lines now show `AB`.
 
 [Python tutorial · Generator expressions](https://docs.python.org/3.11/tutorial/classes.html#generator-expressions)
 
 (l13-visit-a-board-one-row-at-a-time)=
-### Visit a board one row at a time
+(visit-a-board-one-row-at-a-time)=
+### Count items per row with nested loops
 
-A board has three rows. Each row holds the letters displayed by its
-tiles. The middle row is empty. A **nested loop** is a loop inside
+For this count, represent each tile by the character it shows. The
+board has three rows of letters, including one empty row. The string
+`"ABCDE"` would preserve the letters but lose the row boundaries. Keep
+one list per row so the board can report how many tiles belong to each. A **nested loop** is a loop inside
 another loop. The outer loop picks a row. The inner loop visits every
 tile in that row before the outer loop moves on.
 
@@ -578,13 +659,27 @@ the empty row?
 
 ```{code-cell} python
 board = [["A", "B"], [], ["C", "D", "E"]]
+
+# Keep this count across all rows.
 board_count = 0
+
 for row in board:
+    # Start a fresh count even for an empty row.
     row_count = 0
     for tile in row:
         row_count += 1
         board_count += 1
+
+    # Compare the current row with the running total.
     print(row, row_count, board_count)
+```
+
+Expected output
+
+```text
+['A', 'B'] 2 2
+[] 0 2
+['C', 'D', 'E'] 3 5
 ```
 
 | Row | Visits to the inner loop body | `row_count` at print | `board_count` at print |
@@ -597,7 +692,11 @@ The indentation puts `print` inside the outer loop. It runs three
 times, even though the inner loop skips the empty row. The line
 `row_count = 0` runs once per row. The line `board_count = 0` runs
 once per board. Move `row_count = 0` above the outer loop, then
-predict which two lines of output will change. Run it to check.
+predict which two lines of output will change.
+
+The empty row now prints `[] 2 2`. It inherits the first row’s count
+because nothing resets `row_count`. The last line becomes
+`['C', 'D', 'E'] 5 5`. Both counters have counted the entire board.
 
 ## Extending a class without changing its callers
 
@@ -605,7 +704,9 @@ predict which two lines of output will change. Run it to check.
 
 The board needs an uppercase preview of a tile. Reuse the `Letter` and
 `Digit` classes from the first live example. Compare the two callers
-with `Letter("m")` and `Digit(42)`.
+one at a time. Replace the test loop and its cases with one definition of
+`display`, followed by `print(display(Letter("m")))` and
+`print(display(Digit(42)))`. What changes when you swap definitions?
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -616,6 +717,7 @@ with `Letter("m")` and `Digit(42)`.
 
 ```python
 def display(tile):
+    # Read the letter directly.
     return tile.letter.upper()
 ```
 
@@ -626,6 +728,7 @@ The caller assumes the object stores a string in `letter`.
 
 ```python
 def display(tile):
+    # Ask the tile for its face.
     return tile.face().upper()
 ```
 
@@ -642,9 +745,12 @@ The caller depends on the documented operation returning a string.
 | `Digit(42)` | `AttributeError`. No `letter` exists. | `"2"`. Calling `upper()` leaves the digit unchanged. |
 | `Letter("m")` after the rename | `AttributeError` | `"M"` |
 
-**Coupling** shows up when a private detail changes. The second
+**Coupling** shows up when a storage detail changes. The second
 caller and `Square.draw()` still work because the contract of
-`face()` stayed the same.
+`face()` stayed the same. The direct assignment `first[0].letter = "Z"`
+in experiment B would also need revision. If many callers need to edit a
+letter, give them a method for that operation and keep the assignment
+inside `Letter`.
 
 **Cohesion** helps decide where a change belongs. If the board switches
 from brackets to parentheses, change `Square.draw()` once. Putting
@@ -654,7 +760,7 @@ See [SWEBook §6.2.2 · Coupling and cohesion](https://www.swebook.org/chapters/
 
 ### Reuse a base method with `super()`
 
-A word tile displays the first letter of a lowercase English word.
+A word tile displays the first letter of a nonempty lowercase English word.
 A special tile capitalizes whichever letter the base class selects.
 The override needs to reuse part of the original method.
 
@@ -670,12 +776,17 @@ class Word:
         self._word = word
 
     def face(self):
+        # Use the first character as the default face.
         return self._word[0]
+
 
 class Capital(Word):
     def face(self):
+        # Reuse the base implementation, then capitalize its result.
         return super().face().upper()
 
+
+# Compare both versions on the same word.
 print(Word("orbit").face(), Capital("orbit").face())
 ```
 
@@ -698,8 +809,9 @@ o O
 start at `Capital` again, repeatedly entering the same method until
 Python raises `RecursionError`.
 
-**Change the index in `Word.face` from `0` to `-1`.** Which versions
-now agree on the letter?
+**Change the index in `Word.face` from `0` to `-1`.** Which letter does
+`Capital` use? Compare that result with a second run in which
+`Capital.face` returns `self._word[0].upper()`.
 
 | How `Capital.face` gets a letter | Printed pair | Why |
 |---|---|---|
@@ -716,9 +828,10 @@ label. Both responses must still satisfy the one-character contract.
 :::{admonition} Browser experiment C · Reveal a hidden tile
 :class: experiment
 
-Predict the row for a hidden tile. Change line 15 to `hidden.visible = True`
-and run again. Then set it back to `False` and replace lines 9–12 with
-a single indented `pass`. Trace the call to `face()` in each version.
+Predict the row for a hidden tile. Set `hidden.visible = True`
+and run again. Set `hidden.visible = False` for the final trial.
+Keep `class Secret(Tile):` and replace everything in its body, including
+`def face(self):`, with one indented `pass`. Which class now supplies `face`?
 :::
 
 ```{code-cell} python
@@ -727,61 +840,83 @@ class Tile:
         self.label = label
 
     def face(self):
+        # Show the label stored during initialization.
         return self.label
+
 
 class Secret(Tile):
     def face(self):
+        # Use the inherited face only when the tile is visible.
         if self.visible:
             return super().face()
         return "?"
 
+
+# Set visibility before the first draw.
 hidden = Secret("M")
 hidden.visible = False
 row = [Tile("A"), hidden, Tile("Z")]
+
+# Ask each object for the character it should show.
 print("".join([tile.face() for tile in row]))
+```
+
+Expected output
+
+```text
+A?Z
 ```
 
 | Definition and state | Middle tile’s method call | Printed row |
 |---|---|---|
-| Override, hidden | Line 12 returns a question mark. | `A?Z` |
-| Override, visible | Line 11 asks `Tile.face` for the label. | `AMZ` |
+| Override, hidden | The override returns a question mark. | `A?Z` |
+| Override, visible | `super().face()` asks `Tile` for the label. | `AMZ` |
 | Subclass body contains only `pass` | Python finds `face` on `Tile`. | `AMZ` |
 
-The last two runs look identical. To distinguish those implementations,
-set `visible` to `False` in each one. Only the override consults that
-attribute. A test that reveals every tile would miss a broken hiding rule.
+A visible tile with the override and a tile with only `pass` both show
+`AMZ`. Compare the first and last runs with `hidden.visible = False`.
+The override gives `A?Z` and the inherited method still gives `AMZ`. Only the
+override reads `visible`. A test that reveals every tile would miss a
+broken hiding rule.
 
 ### Initialize every attribute the first call needs
 
-Restore the override and delete line 15. When Python evaluates
-`self.visible` on line 10, the missing attribute raises `AttributeError`. A caller
+In experiment C, put the original `Secret.face` method back in place of
+`pass`. Delete the line `hidden.visible = False` and rerun the cell. When Python evaluates
+`self.visible` in the condition, the missing attribute raises `AttributeError`. A caller
 who knew how to construct a regular `Tile` would now have to learn an
 extra step. Give `Secret` an initializer that establishes the default.
 
 ```python
 class Secret(Tile):
     def __init__(self, label):
+        # Let the base class store the label on this object.
         super().__init__(label)
+        # Give every new tile an initial visibility setting.
         self.visible = False
 
     def face(self):
         if self.visible:
+            # Reuse the ordinary tile's face once it becomes visible.
             return super().face()
         return "?"
 ```
 
 **Replace the old `Secret` definition in the same cell as `Tile`.**
-Python now chooses `Secret.__init__` when you create `Secret("M")`.
-Trace what each line establishes before the first draw.
+Now `Secret("M")` calls `Secret.__init__`. Python doesn’t automatically
+run both initializers. The call to `super().__init__(label)` is what
+lets `Tile` store the label on this same object.
 
 | Initializer line | What it sets | When a missing line would cause `AttributeError` |
 |---|---|---|
 | `super().__init__(label)` | `self.label` holds `"M"`. | On reveal. The hidden tile can display `?` without reading its label. |
 | `self.visible = False` | This tile starts hidden. | On the first call to `face()`, which checks visibility. |
 
-**Try two tiles.** Put new secret tiles labeled M and N in a row.
-Reveal only the first. The same loop prints `M?` because each tile
-keeps its own visibility setting. The caller still needs only `face()`.
+**Try two tiles.** Replace the `hidden` and `row` assignments with
+`row = [Secret("M"), Secret("N")]` and `row[0].visible = True`.
+Keep the original `print` line. It displays `M?` because each tile
+keeps its own visibility setting. The code that draws the row still
+needs only `face()`.
 
 [Python · Inheritance](https://docs.python.org/3.11/tutorial/classes.html#inheritance)
 · [The `super` built-in](https://docs.python.org/3.11/library/functions.html#super)
@@ -790,14 +925,14 @@ keeps its own visibility setting. The caller still needs only `face()`.
 
 ## Troubleshooting
 
-| Symptom | First thing to check |
-|---|---|
-| Brackets still show an old face | Store the component, then call `face()` at draw time. A string saved during construction stays fixed. |
-| Printing a face shows `bound method` | `tile.face` retrieves the method. Call `tile.face()` to get its result. |
-| Rearranging one layout changes another | If `first is second` is true, both names reach one list. Copy the list before reversing it. |
-| A change to one tile appears in both layouts | A shallow copy shares tiles. After a reversal, check `first[0] is second[-1]`. |
-| An override calls itself repeatedly | A call to `self.face()` starts at the override. Use `super().face()` for the base behavior. |
-| A tile fails only when revealed | Check that the subclass initializer calls `super().__init__(label)`. Only the visible branch reads the label. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| A square still shows an old face | Construction saved the face as a string. | Look for a stored tile reference. Check that `draw` calls `face()` on each draw. |
+| Printing a face shows `bound method` | `tile.face` retrieves the method itself. | Compare `print(tile.face)` with `print(tile.face())`. |
+| Reversing one layout changes another | Both names refer to the same list. | Check `first is second`. Try `second = first.copy()` before reversing. |
+| Changing a tile affects both layouts | A shallow copy shares the tiles. | After reversing the copy, test `first[0] is second[-1]`. |
+| An override calls itself repeatedly | `self.face()` starts at the same override. | Inspect the call inside `face`. Use `super().face()` to reach the base behavior. |
+| A tile fails only when revealed | The visible branch reads an uninitialized label. | Check that the subclass initializer calls `super().__init__(label)`. |
 
 **Changing the border.** To offer parentheses as a display option,
 let the square choose which characters surround the face. A visible
@@ -844,13 +979,19 @@ class Board:
         self.rows = rows
 
     def __iter__(self):
+        # Visit the rows in order and yield one tile at a time.
         for row in self.rows:
             for tile in row:
                 yield tile
 
+
 board = Board([["A", "B"], [], ["C", "D", "E"]])
+
+# The for loop asks Python to call the board's __iter__ method.
 for tile in board:
     print(tile, end="")
+
+# Start a new line and let list request another traversal.
 print()
 print(list(board))
 ```
@@ -874,8 +1015,9 @@ If a caller needs row boundaries, offer a way to iterate over rows too.
 
 No. There is no longer a `yield`, so the method immediately returns
 the string `"A"`. Python requires `__iter__` to return an iterator.
-A string can be looped over, but it is not itself an iterator. The
-`for` statement raises `TypeError` before the loop body runs.
+The string `"A"` is iterable. You could get an iterator from `iter("A")`,
+but here `__iter__` returns the string itself. The `for` statement
+raises `TypeError` before the loop body runs.
 
 </details>
 

@@ -1,4 +1,4 @@
 {
-  "lesson27_parcels.csv": "id,state\n4,pass\n8,fail\n9,pending\n",
-  "lesson27_inspectors.csv": "id,owner\n4,Jo\n"
+  "Summit_new.csv": "serial,time,result\n01A01,12:00,OK\n01A01,12:15,REJECT\n",
+  "Summit_old.csv": "kit_id,minute,status\n01A01,540,FAIL\n"
 }

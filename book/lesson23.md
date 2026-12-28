@@ -29,45 +29,42 @@ class. Begin **HW6** after the check.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Header** | The first record naming the fields in a CSV table | `contact,seconds` names two fields. |
-| **Pipeline** | A sequence of operations whose outputs feed later operations | Read a file, select rows and write a report. |
-| **ETL** | Extract, transform, load | Read a contact log, select long contacts and save the result as a CSV. |
-| **Extract** | Read a source into a usable representation | Load a CSV while keeping identifiers as text. |
-| **Transform** | Apply a rule to the data | Select durations above a limit. |
-| **Load** | Write the result to its destination | Save a CSV in the reports directory. |
-| **Contract** | Inputs a stage accepts and results it promises | Return qualifying rows in source order. |
-| **Validation** | Test the conditions a stage needs or promises | Require a duration column before filtering. |
-| **Configuration** | Values that specify how a particular run should behave | Source path, output directory and limit |
-| **Snapshot** | A report that describes one state of the data | Today's list of qualifying records |
+| **Header** | The first record naming the fields in a CSV table | In a CSV file, the first line `station,seconds` names the two columns that follow. |
+| **Pipeline** | A sequence of operations whose outputs feed later operations | A reader turns a CSV into a table. A filter keeps overdue loans. A writer saves those rows in a reminder list. |
+| **ETL** | Extract data, transform it and load the result into a destination | Read a weather log, convert Celsius to Fahrenheit and store the converted table in a database. |
+| **Extract** | Read a source into a usable representation | A CSV reader loads the ID `"007"` as text so the two leading zeros survive. |
+| **Transform** | Apply a rule to the data | Convert a call length of 90 seconds to 1.5 minutes before including it in a report. |
+| **Load** | Write the result to its destination | A program saves the ten fastest race times to `results.csv` so another analyst can open them. |
+| **Contract** | Inputs a stage accepts and results it promises | A filter accepts call lengths in seconds and promises to keep only calls over a minute. It must drop 60 and keep 61. |
+| **Validation** | Test the conditions a stage needs or promises | Before totaling expenses, check that every row has an amount and a currency. |
+| **Configuration** | Values that specify how a particular run should behave | Changing `minimum_score` from 70 to 75 raises a passing threshold without rewriting the comparison. |
+| **Snapshot** | A report that describes one state of the data | A file listing empty seats at noon still describes noon even after more people book tickets. |
 | **Path** | A location in the filesystem | `raw/items.csv` names a file inside the `raw` directory. |
-| **Reproducibility** | The ability to obtain a result again from recorded inputs, rules and environment | Rebuild a report from the original export. |
+| **Reproducibility** | The ability to obtain a result again from recorded inputs, rules and environment | A teammate uses the archived rainfall data, script version, settings and package versions to recover the same annual total of 412 mm. |
 
 ### Keywords, functions and methods
 
-`import pandas as pd` makes pandas available as `pd`. Here `source` and
-`target` are file paths, `d` is the input DataFrame, `values` is one
-column and `report` is the output DataFrame.
+Use `import pandas as pd` for the pandas examples. In
+`pd.read_csv("log.csv", dtype={"id": str})`, the first argument
+identifies the file. A **keyword argument** names a setting. The
+dictionary passed to `dtype` pairs a column name, `"id"`, with the
+type to use when reading it, `str`.
 
-In a call such as
-`pd.read_csv(source, dtype=str)`, `source` is a positional argument and
-`dtype=str` is a keyword argument. The name `dtype` tells this particular
-function what the value `str` controls.
-
-| Expression | Effect |
+| Expression or option | Example and effect |
 |---|---|
-| `pd.read_csv(source)` | Read a CSV file into a DataFrame. |
-| `dtype={"contact": str}` | Read identifiers in that column as text. |
-| `keep_default_na=False` | Disable the usual missing markers so text such as `"NA"` can stay literal. |
-| `na_values=["?"]` | Treat a question mark as an additional missing-value marker. |
-| `usecols=["contact", "seconds"]` | Select named fields when reading. |
-| `for row in d.itertuples(index=False):` | Visit the rows in their current order. Read each field by name, leaving out the row index. |
-| `from pathlib import Path` | Import the standard library class for representing file and directory locations. |
-| `Path("raw") / "items.csv"` | Join a directory and filename to build a path without opening the file. |
-| `pd.to_numeric(values, errors="raise")` | Raise an exception for text that cannot be converted to a number. Already missing entries can stay missing. |
-| `report.to_csv(index=False)` | Return CSV text, omitting the pandas index. |
-| `report.to_csv(target, index=False)` | Write the CSV file at the supplied path. |
-| `raise ValueError("Invalid reading")` | Stop the current operation and signal that the input violated a rule. |
-| `try` and `except ValueError as exc` | Attempt an operation and handle this kind of failure, with `exc` naming the exception. |
+| `pd.read_csv("log.csv")` | With `import pandas as pd`, a CSV containing a header and two records becomes a DataFrame with two rows. By default pandas uses the header as column names. |
+| `dtype={"id": str}` | Pass this option to pandas’ `read_csv` to keep `"004"` as text in the `id` column. Automatic {ref}`type detection <read-the-contract-at-the-door>` can drop both zeros. |
+| `keep_default_na=False` | In pandas’ `read_csv`, disable the built-in list of missing markers to preserve `"NA"` as a region code. |
+| `na_values=["?"]` | In pandas’ `read_csv`, treat `"?"` as an extra missing marker. A recorded zero stays zero. |
+| `usecols=["id", "seconds"]` | In pandas’ `read_csv`, read only the `id` and `seconds` columns from a file that also contains a `notes` column. |
+| `for row in calls.itertuples(index=False):` | For a DataFrame `calls` with columns `id` and `seconds`, each `row` is a tuple whose fields you can read by name. For a 90-second call, `row.seconds` gives 90. The option `index=False` omits the row label. |
+| `from pathlib import Path` | Import Python’s path class so `Path("report.csv").name` gives the filename `"report.csv"` even before the file exists. |
+| `Path("raw") / "items.csv"` | After `from pathlib import Path`, Python uses `/` to combine the folder and filename into a path appropriate to your operating system. This creates no file. |
+| `pd.to_numeric(values, errors="raise")` | With `import pandas as pd`, convert Series `values` containing `"6"` and `"six"`. Pandas raises `ValueError` for `"six"`. An already missing value can stay missing. |
+| `report.to_csv(index=False)` | If DataFrame `report` has a column `id` and one value 7, the call returns CSV text with header `id` and data line `7`. It omits the row index. |
+| `report.to_csv("out.csv", index=False)` | For a DataFrame `report` of daily totals, pandas writes the header and totals to `out.csv`, omits the row index and returns `None`. By default it replaces the file on a second run. |
+| `raise ValueError("Invalid reading")` | Inside a function that accepts only positive readings, run this statement for −1. Python stops the normal calculation and signals the error to the nearest matching handler. |
+| `try` and `except ValueError as exc` | If `int("abc")` fails inside a `try` block, the matching `except ValueError as exc:` block runs. Inside it, `str(exc)` gives the error message. |
 
 Pass a filename or path to `pd.read_csv` to load a table. Give
 `to_csv` a destination to save the result. Keep the two paths
@@ -89,12 +86,17 @@ Expect `2.2.3`. In a fresh environment, run
 Run the chapter examples in {ref}`Live Code <browser-live>` or in a
 separate scratch folder in VS Code.
 
-## Can the next shift rebuild your report?
+(can-the-next-shift-rebuild-your-report)=
+## Design a reproducible data pipeline
 
-A filtered report discards information. If the next shift wants to
-lower the cutoff, it needs the original records. A **pipeline** makes
-that rerun possible. Keep the raw file, pass the rule into a function
-and send the result to a separate destination.
+A reproducible report starts with the original records and a sequence
+of operations another person can repeat. Keep the checks from
+Lesson 22 in that sequence. A new file can contain new errors even
+when its columns have the same names.
+
+Suppose the next shift lowers a duration limit. The current report
+already excludes shorter contacts. To recover them, the analyst needs
+the original log and a way to rerun the selection with a new limit.
 
 ### Design the stages from the data they exchange
 
@@ -112,21 +114,24 @@ from one function becomes the argument to the next.
 </ol>
 </figure>
 
-**Why check both ends?** A column can be missing at the source or
-lost during selection. The first failing check tells you where to look.
+**Why check both ends?** Suppose the report has IDs but no durations.
+If the input lacks `seconds`, ask the station for a new export. If the
+input has `seconds` and the output lacks it, check which columns the
+selection step kept.
 
-**What crosses the boundary?** `rows = read_data(source)` names the
-intermediate DataFrame. `select(rows, limit)` can take that table or
-a small test table with the same required columns and types.
+**What does the next function need?** Once the reader returns a
+DataFrame, the function that selects rows needs only a table and a
+limit. You can give it a tiny test table with the same columns and
+types, even if the next export has yet to arrive.
 
 (l23-review-pipeline)=
 ## Follow a record through the pipeline
 
 Return to the simulated satellite exercise from {ref}`Lesson 20 <l20-contact-log>`.
 Summit now exports one row per **contact**, the time a station and
-satellite are in communication. The next shift wants the recordings
-from contacts **longer than 70 seconds** for analysis. This threshold
-is a rule for the exercise.
+satellite are in communication. The next shift wants a list of IDs
+and durations so it can retrieve recordings of contacts **longer
+than 70 seconds**. This threshold is a rule for the exercise.
 
 | `contact` | `seconds` | What the operator recorded |
 |---|---:|---|
@@ -140,6 +145,10 @@ If the **column** is missing, stop. The source cannot answer the question.
 Suppose a later export also contains a 67-second contact. It disappears
 from a report filtered above 70. To lower the limit to 60, which file
 must the next shift read again?
+
+Start with `raw/items.csv`. Rerunning a filter on `reports/large.csv`
+would never recover the 67-second contact. Follow the two original
+records through these stages.
 
 | Stage | Input | Result to check |
 |---|---|---|
@@ -190,11 +199,13 @@ Now replace `?` with `-2`. A filter alone would quietly drop the
 second row again. A validation step has a different job. A negative
 duration violates the log's rules, so this time the program
 must stop before publishing **any** rows. The analyst can still
-use the previous report while the source is corrected.
+identify the previous report as the last successful run while the
+source is corrected.
 
 ## Extract the right fields and types
 
-### Read the contract at the door
+(read-the-contract-at-the-door)=
+### Define the input schema and missing-value rules
 
 A file’s **contract** specifies its fields and how to interpret them.
 Before choosing the arguments to `pd.read_csv`, use the log
@@ -208,8 +219,10 @@ to answer three questions.
 3. **Which spellings mean missing?** This export permits the usual
    pandas missing markers and adds `"?"` for unknown durations.
    Another source might use the literal code `"NA"` for a region.
-   In that case, switch off the default markers with
-   `keep_default_na=False` and specify any exceptions explicitly.
+   For that file, use `keep_default_na=False` to preserve `"NA"`.
+   If only the `seconds` column uses `"?"` for missing data, add
+   `na_values={"seconds": ["?"]}`. The dictionary limits that rule to
+   one column.
 
 The arguments act at the point where text becomes a table. Once a
 parser has collapsed two spellings to the same value, a later stage
@@ -240,17 +253,23 @@ into `raw` and run your script from the scratch folder, one level up.
 :::{admonition} Browser experiment A · Read the same file twice
 :class: experiment
 
-Predict the contact labels from each read. Remove `na_values=["?"]`
-and its preceding comma from the second call. Print `named["seconds"]`
-and `named.dtypes` to inspect the values and type together.
+Predict the contact labels from each read, then run the cell. Remove
+`, na_values=["?"]` from the second call. Add `print(named["seconds"])`
+and `print(named.dtypes)` at the end. Rerun and compare the missing
+flags with the original output. Which type does `seconds` have now?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
+# Start with the types pandas infers from the file.
 source = "raw/items.csv"
 auto = pd.read_csv(source)
+
+# Preserve ID text and recognize the log’s missing marker.
 named = pd.read_csv(source, dtype={"contact": str}, na_values=["?"])
+
+# Compare the IDs and inspect which durations are missing.
 print(auto["contact"].tolist(), named["contact"].tolist())
 print(named["seconds"].isna().tolist())
 ```
@@ -265,9 +284,11 @@ Expected output
 If Live Code shows a PyArrow warning on the first pandas import,
 look below it for the printed result.
 
-Both calls to `pd.read_csv` open the file from the beginning. Line 4
-lets pandas infer the types. Line 5 tells pandas how to interpret
-the contact codes and the question mark.
+Both calls start at the beginning of the same file. In `auto`,
+pandas reads the IDs as integers, turning `004` into `4`. In `named`,
+`dtype` preserves the three-character ID and `na_values` gives `?`
+a special meaning. The second printed list checks the durations in
+`named`, one flag per contact.
 
 | Observation | Default read | Read with both options |
 |---|---|---|
@@ -286,7 +307,7 @@ field before filtering any rows.
 ### Read a named subset
 
 Summit supplies a second export. The operator recovered the missing
-time for contact `012` and added a `note` column. The report still
+duration for contact `012` and added a `note` column. The report still
 needs only the original two fields. Use `usecols` to select them
 while reading. With `to_dict("records")`, pandas returns a list of
 dictionaries, one per row. Predict the keys in each dictionary.
@@ -299,11 +320,14 @@ For VS Code, put this download beside your script. Keep the original
 ```{code-cell} python
 import pandas as pd
 
+# Load just the two named columns and preserve ID spelling.
 contacts = pd.read_csv(
     "lesson23_supplies.csv",
     usecols=["contact", "seconds"],
     dtype={"contact": str},
 )
+
+# Show each row as a dictionary of column names and values.
 print(contacts.to_dict("records"))
 ```
 
@@ -327,20 +351,33 @@ If you ask for `"duration"` in place of `"seconds"`, `read_csv` raises
 (l23-pass-one-record-at-a-time-to-another-function)=
 ### Pass one record at a time to another function
 
-The operator wants to queue one recording at a time using its ID
-and duration. A plain `for` loop over a DataFrame visits its **column
-names**. To get the records, use `itertuples`. It produces one named
-tuple per row, so you can read each field by its column name.
+A playback program accepts one recording ID and duration at a time.
+How do you send it the two records in the order they arrived? A plain
+`for` loop over a DataFrame visits its **column names**.
+`contacts.itertuples(index=False)` gives you one named tuple per row.
+Inside the loop, `row.contact` retrieves the recording ID and
+`row.seconds` retrieves its duration. The option `index=False` leaves
+the row label out of the tuple.
 
-Use the two records from the second export. Give them row labels 7 and 3
-to distinguish a row label from its position and its contact ID.
+Use `print` as a stand-in for the playback program so you can see
+exactly what each call receives. The two export rows have labels 7
+and 3 in this example. Predict which ID the second loop sends first.
 
 ```{code-cell} python
 import pandas as pd
 
-contacts = pd.DataFrame({"contact": ["004", "012"], "seconds": [81, 95]}, index=[7, 3])
+# Give each contact a row label separate from its ID.
+contacts_data = {
+    "contact": ["004", "012"],
+    "seconds": [81, 95],
+}
+contacts = pd.DataFrame(contacts_data, index=[7, 3])
+
+# Iteration over the table yields column names.
 for column in contacts:
     print(column)
+
+# Request one record at a time, with fields accessible by name.
 for row in contacts.itertuples(index=False):
     print(row.contact, row.seconds)
 ```
@@ -354,15 +391,16 @@ seconds
 012 95
 ```
 
-The first loop prints the two column names. The second prints the
-two ID and duration pairs. To include the row label, remove
+The first loop prints the two column names. The second visits `004`
+before `012` because `004` appears first in the table. The loop never
+sorts the row labels 7 and 3. To include the row label, remove
 `index=False` and print `row.Index, row.contact, row.seconds`. The
 first line of that loop becomes `7 004 81`. It describes contact
 `004` at position zero with row label 7.
 
-Use a column operation to test every duration against a limit.
-Reach for a row loop when another function needs one recording at a
-time.
+To test every duration against a limit, `contacts["seconds"] > 70`
+gives one flag per row in a single expression. Use a row loop when
+another function needs one recording at a time.
 
 [pandas · Iterating over rows with named fields](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.itertuples.html)
 
@@ -381,7 +419,11 @@ Try each definition separately, since the second replaces the first.
 ```python
 import pandas as pd
 
-contacts = pd.DataFrame({"contact": ["004", "012"], "seconds": [81, None]})
+# Use a shared log and cutoff to compare two functions.
+contacts = pd.DataFrame({
+    "contact": ["004", "012"],
+    "seconds": [81, None],
+})
 cutoff = 70
 ```
 
@@ -394,7 +436,10 @@ cutoff = 70
 
 ```python
 def select():
+    # Read the global inputs.
     take = contacts["seconds"] > cutoff
+
+    # Return an independent table.
     return contacts.loc[take].copy()
 
 print(select()["contact"].tolist())
@@ -406,19 +451,23 @@ Python output
 ['004']
 ```
 
-The call `select()` looks the same even if another part of the
-program has changed `contacts` or `cutoff`. A test must set both global
-variables before calling the function.
+Set `cutoff = 90` before the print statement and the same call,
+`select()`, gives an empty selection. To reproduce that result, a test
+must set both global variables, `contacts` and `cutoff`.
 :::
 :::{grid-item-card} Explicit inputs
 :class-card: comparison-card
 
 ```python
 def select(frame, limit):
+    # Use the caller’s inputs.
     take = frame["seconds"] > limit
+
+    # Return an independent table.
     return frame.loc[take].copy()
 
 selected = select(contacts, 70)
+
 print(selected["contact"].tolist())
 ```
 
@@ -429,7 +478,8 @@ Python output
 ```
 
 Change just the call to `select(contacts, 90)`. The result is now
-`[]`. You can test both limits without editing a global variable.
+`[]` because the only recorded duration, 81 seconds, falls below
+90. You can test both limits without editing a global variable.
 :::
 ::::
 
@@ -463,8 +513,16 @@ false. Calling `.sum()` on these flags counts each true result once.
 ```{code-cell} python
 import pandas as pd
 
-log = pd.DataFrame({"contact": ["004", "012"], "seconds": [81, None]})
+# One contact has no recorded duration.
+log = pd.DataFrame({
+    "contact": ["004", "012"],
+    "seconds": [81, None],
+})
+
+# Select the duration column for both counts.
 seconds = log["seconds"]
+
+# Count all measurements, then count those above the limit.
 print("Known", seconds.count())
 print("Selected", (seconds > 70).sum())
 ```
@@ -517,40 +575,56 @@ as the operator corrects the log. The exercise shows `?` for `None`.
 </div>
 </div>
 
-Check the first edit by replacing `None` with `70` in the cell.
-Then change `>` to `>=`. Which count can change when the policy changes
-but the data stays fixed?
+In the cell above, replace `None` with `70` and run it to check the
+first prediction. Keep both durations fixed. Which count will change
+if you replace `>` with `>=` in the last line?
+
+`Known` stays at 2 because both contacts still have durations.
+`Selected` rises from 1 to 2 because contact `012` meets the new
+inclusive limit.
 
 ### Reject an invalid source before writing
 
-`required - available` is a **set difference** when both operands are
-sets. Here it leaves the required column names absent from the input.
-The test `if missing:` uses Python’s truth rule for sets. An empty
-set is false. Even one missing name makes the set true.
+Suppose a supplier renames `seconds` to `duration`. The required names
+are `{"contact", "seconds"}` and `set(frame.columns)` gives the names
+that arrived, `{"contact", "duration"}`. Subtracting the second set
+from the first leaves `{"seconds"}`. This **set difference** tells
+the operator exactly which field is missing. In `if missing:` an
+empty set is false and a set containing even one name is true.
 
 Use two **test contacts** for the next three examples. P lasts 70
-seconds and Q lasts 71. These test values sit on either side of the
-decision and leave the station files untouched.
+seconds and Q lasts 71. P tests equality. Q tests the first whole
+second above the limit. You can try both without editing the station files.
 
 :::{admonition} Browser experiment B · Distinguish missing fields from empty results
 :class: experiment
 
-The next version, `long_contacts`, also checks the column names before
-filtering. Predict which contact appears at a limit of 70. Change the limit to
-71 and inspect the result's columns. Then rename `"seconds"` to
-`"duration"` in `sample` only and compare what happens.
+The function `long_contacts` checks the column names before filtering.
+Predict which contact passes the strict limit of 70, then run the cell.
+In the last line, change `long_contacts(sample, 70)` to
+`long_contacts(sample, 71)` and inspect the column names in the result.
+Then rename `"seconds"` to `"duration"` in `sample` only. How does the
+result differ from an empty table?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
 def long_contacts(frame, limit):
+    # Check for missing columns before filtering.
     missing = {"contact", "seconds"} - set(frame.columns)
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
+
+    # Keep the requested fields for qualifying rows.
     return frame.loc[frame["seconds"] > limit, ["contact", "seconds"]]
 
-sample = pd.DataFrame({"contact": ["P", "Q"], "seconds": [70, 71]})
+# Try a duration at the limit and one just beyond it.
+sample = pd.DataFrame({
+    "contact": ["P", "Q"],
+    "seconds": [70, 71],
+})
+
 print(long_contacts(sample, 70))
 ```
 
@@ -561,9 +635,10 @@ Expected output
 1       Q       71
 ```
 
-Line 4 finds the required names absent from the table. If any are
-missing, line 6 raises an exception before the comparison. Otherwise
-line 7 applies the limit and chooses the output columns in order.
+With both required fields present, `missing` is empty, so Python
+reaches the return statement. In `.loc`, the comparison before the
+comma keeps Q because 71 exceeds 70. The list after the comma puts
+`contact` first and `seconds` second. Q retains its original row label 1.
 
 | Input | Limit | Result |
 |---|---:|---|
@@ -578,9 +653,9 @@ which contacts qualify. Stop before replacing an existing report.
 
 ### Test a rule in memory
 
-Recall {ref}`Lesson 15 on writing a test <l15-review-tests>`. Add
-contact R with no recorded duration to P and Q. A strict limit of
-70 should still admit only Q. The first
+Recall {ref}`Lesson 15 on writing a test <l15-review-tests>`. The
+test below adds contact R with no recorded duration. A strict limit
+of 70 should still admit only Q. The first
 `assert` checks the selected IDs. The second uses `.equals()` to
 compare the original table with a copy saved before the call.
 
@@ -588,16 +663,29 @@ compare the original table with a copy saved before the call.
 import pandas as pd
 
 def long_contacts(frame, limit):
+    # Check the column names before comparing durations.
     missing = {"contact", "seconds"} - set(frame.columns)
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
+
+    # Keep the requested fields for qualifying rows.
     return frame.loc[frame["seconds"] > limit, ["contact", "seconds"]]
 
-trial = pd.DataFrame({"contact": ["P", "Q", "R"], "seconds": [70, 71, None]})
+# Test the boundary and a missing duration in memory.
+trial = pd.DataFrame({
+    "contact": ["P", "Q", "R"],
+    "seconds": [70, 71, None],
+})
+
+# Save the original table to detect accidental edits.
 before = trial.copy()
+
 result = long_contacts(trial, 70)
+
+# Check both the output and the original input.
 assert result["contact"].tolist() == ["Q"]
 assert trial.equals(before)
+
 print(result["contact"].tolist())
 ```
 
@@ -621,8 +709,19 @@ if you use the two measured contacts P and Q with the cutoff at 71?
 ```{code-cell} python
 import pandas as pd
 
-d = pd.DataFrame({"contact": ["P", "Q"], "seconds": [70, 71]})
-print(d.loc[d["seconds"] > 71].to_csv(index=False).strip())
+# Compare the two durations with a strict cutoff.
+contacts = pd.DataFrame({
+    "contact": ["P", "Q"],
+    "seconds": [70, 71],
+})
+
+# Select contacts strictly longer than 71 seconds.
+selected = contacts.loc[contacts["seconds"] > 71]
+
+# Omitting the filename returns CSV text in memory.
+report = selected.to_csv(index=False)
+
+print(report.strip())
 ```
 
 Expected output
@@ -631,14 +730,14 @@ Expected output
 contact,seconds
 ```
 
-Every flag on line 4 is false, yet both columns survive. Without
-a destination, `.to_csv(index=False)` returns text. `.strip()`
-removes the trailing line ending for display.
+Neither P nor Q lasts longer than 71 seconds. The row filter leaves
+the two column names in place, so the CSV still has a header.
+`.strip()` removes the final newline for display.
 
 | Change in order | Header | Data line |
 | --- | --- | --- |
 | Original limit 71 | `contact,seconds` | None |
-| Lower 71 to 70 on line 4 | `contact,seconds` | `Q,71` |
+| Change `> 71` to `> 70` in `selected` | `contact,seconds` | `Q,71` |
 | Also use `index=True` | `,contact,seconds` | `1,Q,71` |
 
 **Count fields before exporting.** The reader expects two. Keep
@@ -665,17 +764,15 @@ previous report as a new source.
 | `contacts.py` | Program | The revision and package versions |
 | `reports/large.csv` | Generated output | The expected header, order and reference totals |
 
-**For HW6** · Use the setup commands above. You do not need to create `requirements.txt`.
+A dependency is a package the program needs. Pinning a version
+such as `pandas==2.2.3` helps the next analyst recreate the environment.
+For HW6, use the setup commands above. You do not need to create
+`requirements.txt`.
 
-| To reproduce the report, record… | Why it matters |
-| --- | --- |
-| The source version | Two analysts must start from the same rows. |
-| Settings such as the limit | An 81-second contact qualifies above 70 and fails above 81. |
-| Dependencies | These are packages the program needs. An entry such as `pandas==2.2.3` pins one version. |
-
-When a project supplies `requirements.txt`, run
-`python -m pip install -r requirements.txt` from its folder. The `-r`
-option tells pip to read the list.
+In a project that supplies `requirements.txt`, you can install the
+listed packages with `python -m pip install -r requirements.txt`.
+Run that command from the folder containing the file. The `-r` option
+tells pip where to find the list.
 
 ### Resolve a path before opening a file
 
@@ -702,7 +799,10 @@ Use `.as_posix()` to display a path with forward slashes on any platform.
 ```{code-cell} python
 from pathlib import Path
 
+# Combine the folder and filename without opening the file.
 source = Path("raw") / "items.csv"
+
+# Compare the relative path with its full location.
 print(source.as_posix())
 print(source.resolve() == Path.cwd() / "raw" / "items.csv")
 ```
@@ -714,13 +814,16 @@ raw/items.csv
 True
 ```
 
-The first line shows the relative location with forward slashes.
-The second checks whether Python resolved it from the working directory.
-Try `print(Path.cwd())` and `print(source.resolve())` to see both paths
-on your machine. From a folder named `station`, the latter ends in
-`station/raw/items.csv`. Move into `raw` and repeat the same expression.
-It now ends in `station/raw/raw/items.csv`. By default, `resolve()` can
-show that location even when the file is missing.
+The first line shows the relative path with forward slashes.
+The second compares two ways to locate the file. Here, resolving
+the relative path gives the same result as starting at `Path.cwd()`
+and adding `raw` and `items.csv`.
+Add `print(Path.cwd())` and `print(source.resolve())` to see both
+paths. Live Code shows paths inside the browser’s file system. In VS Code,
+running the script from a folder named `station` gives a path ending in
+`station/raw/items.csv`. Running it from the `raw` subfolder would point
+to `station/raw/raw/items.csv`. By default, `resolve()` can show that
+location even when the file is missing.
 
 | Expression | Effect |
 |---|---|
@@ -733,9 +836,10 @@ Constructing the path itself creates neither a file nor a directory.
 
 ### Run the stages in order
 
-Run the entire pipeline here, even if you skipped experiment B.
-The contact log is the same one you read in experiment A. Predict which
-rows pass a strict limit of 70 seconds and when the report first changes.
+Put the checks and the selection together. The contact log from
+experiment A has `004` at 81 seconds and `012` with no duration.
+Predict which rows pass a strict limit of 70 seconds. Then find
+the first line that can change an existing report.
 
 <!-- sample: raw/items.csv -->
 
@@ -758,8 +862,10 @@ When reading the script, follow the call back up to its definition.
 | Look for | Job |
 | --- | --- |
 | `target.parent.mkdir(exist_ok=True)` | Make sure the `reports` directory exists. |
+| `read_contacts` | `usecols` requests both required fields. A missing column stops the read before validation. |
 | `validate_log` | Return a copy with numeric durations. Check `seconds % 1` only on recorded entries. Whole seconds leave zero remainder. |
-| `verify_report` | `.any()` asks whether at least one flag is true. Raise on a broken rule, otherwise return `None`. |
+| `long_contacts` | Keep the two report columns for contacts strictly above the limit. |
+| `verify_report` | Check the column order. Use `.any()` to reject the report if even one selected duration is missing or too short. |
 | `to_csv` | Only this final write changes the report file. |
 | `target.read_text()` | Read the saved file as one string. `end=""` avoids printing an extra newline. |
 
@@ -768,46 +874,70 @@ from pathlib import Path
 import pandas as pd
 
 def read_contacts(source):
+    # Read only the required fields and preserve ID text.
     return pd.read_csv(
-        source, usecols=["contact", "seconds"], dtype={"contact": str},
-        na_values=["?"]
+        source,
+        usecols=["contact", "seconds"],
+        dtype={"contact": str},
+        na_values=["?"],
     )
 
 def validate_log(frame):
+    # Convert the durations on a copy of the source table.
     checked = frame.copy()
     seconds = pd.to_numeric(checked["seconds"], errors="raise")
+
+    # Check recorded values while leaving missing rows in place.
     known = seconds.dropna()
     if (known < 0).any() or (known % 1 != 0).any():
         raise ValueError("Expected nonnegative whole seconds")
+
+    # Keep the numeric column in the validated copy.
     checked["seconds"] = seconds
     return checked
 
 def long_contacts(frame, limit):
+    # Require both fields even when the log is empty.
     missing = {"contact", "seconds"} - set(frame.columns)
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
+
+    # Select qualifying rows and put the columns in report order.
     return frame.loc[frame["seconds"] > limit, ["contact", "seconds"]]
 
 def verify_report(report, limit):
+    # Verify the exact column names and their order.
     if list(report.columns) != ["contact", "seconds"]:
         raise ValueError("Unexpected report columns")
+
+    # Every reported contact must have a qualifying duration.
     seconds = report["seconds"]
     if seconds.isna().any() or (seconds <= limit).any():
         raise ValueError("Unexpected duration in report")
 
 def contact_report(source, target, limit):
+    # Check that the output path will not overwrite the input.
     if source.resolve() == target.resolve():
         raise ValueError("Choose a separate report path")
+
+    # Pass each stage’s result to the next stage in memory.
     raw = read_contacts(source)
     contacts = validate_log(raw)
     report = long_contacts(contacts, limit)
+
+    # Check the result before replacing any file.
     verify_report(report, limit)
     report.to_csv(target, index=False)
 
+# Run the example only when Python executes this file directly.
 if __name__ == "__main__":
     source = Path("raw") / "items.csv"
     target = Path("reports") / "large.csv"
+
+    # Create the output folder if it does not yet exist.
     target.parent.mkdir(exist_ok=True)
+
+    # Build the report and display the saved file.
     contact_report(source, target, limit=70)
     print("Saved in reports/large.csv:")
     print(target.read_text(), end="")
@@ -821,9 +951,11 @@ contact,seconds
 004,81.0
 ```
 
-**Follow one duration through validation.** `pd.to_numeric` uses
-`errors="raise"`. Each `.any()` returns one truth value, so Python’s
-`or` can combine the two rules.
+**Follow one duration through validation.** For contact `004`,
+`81.0 < 0` is false and `81.0 % 1` leaves a remainder of zero.
+Contact `012` stays in `checked`, but `seconds.dropna()` leaves it
+out of `known`. Each `.any()` asks whether any recorded duration
+breaks one rule. Python’s `or` stops the run if either answer is true.
 
 | Input | Where does it stop? |
 | --- | --- |
@@ -848,7 +980,12 @@ to `contact_report` in execution order.
 
 **What can the verifier miss?** It rejects a short contact included
 by mistake. It would accept an empty table with the correct columns
-even if a contact should have qualified. Check a small result by hand.
+even if a contact should have qualified. For example, replace `>`
+with `<` in `long_contacts` for the original log. Neither `81.0` nor
+`NaN` is below 70, so the result has zero rows. There is no duration
+for `verify_report` to reject. A test expecting `['004']` would
+catch the omission. To test the intended rule, use `>` in `long_contacts`
+and run the program with `limit=70`. Then try these checks **in order**.
 
 | Test | What should you see? |
 | --- | --- |
@@ -860,33 +997,40 @@ Now inspect a second log with an invalid duration.
 
 <!-- sample: raw/negative.csv -->
 
-In VS Code, download `negative.csv` into `raw`. Restore the limit to 70
-and replace `"items.csv"` with `"negative.csv"` in the main block.
-This run raises `ValueError` before the writer opens. Inspect the
-previous report in the **same session**. Paste the following two lines
-in a new cell or run them separately in your Python interpreter.
+Live Code has both logs. In VS Code, download `negative.csv` into
+`raw`. Start with the header-only report from the last test. Change
+only `"items.csv"` to `"negative.csv"` in the main block and run again.
+The negative duration causes `validate_log` to raise `ValueError`
+before the program opens the report for writing.
+
+**Did the failed run change the file?** Check the saved report in
+the same environment where you ran the program.
+
+- **Live Code** · Under the main guard, temporarily comment out the call to `contact_report` and the line that prints `"Saved in reports/large.csv:"`. Rerun the cell. The last line reads the existing report without writing a new one.
+- **VS Code** · Run these lines in a Python interpreter opened in the same scratch folder.
 
 ```python
 from pathlib import Path
+
+# Inspect the file that survived the failed refresh.
 print(Path("reports/large.csv").read_text(), end="")
 ```
 
-After the failed run you should still see the header from the successful
-run at 81.
+The CSV should still contain only the header from the successful run
+at 81.
 
 ```text
 contact,seconds
 ```
 
-Restore `"items.csv"` and `limit=70` before continuing.
-
 ### Handle a failure where a decision is possible
 
 A transformation can explain a bad input. The caller can decide
 whether to request another file, display a diagnostic or stop.
-For an interactive run, replace the `contact_report(...)` call and the
-two print statements in the main block with this handling, indented
-under the main guard.
+To test a successful run first, set the source filename to `"items.csv"`.
+Replace the last three lines of the main block (the call and both print
+statements) with the code below. Indent the entire block one level
+under the main guard. The new call uses a limit of 70 seconds.
 
 Python checks the `except` clauses in order and runs the first one
 that matches. A handler for `OSError` would also catch its more
@@ -894,6 +1038,7 @@ specific type `FileNotFoundError`. Inside the handler, `as exc` gives
 you the exception object so you can inspect what failed.
 
 ```python
+# Handle errors here, where the caller can explain the failure.
 try:
     contact_report(source, target, limit=70)
 except FileNotFoundError as exc:
@@ -902,7 +1047,9 @@ except ValueError as exc:
     print("Check the log.", exc)
 ```
 
-With `raw/negative.csv` the handler prints the following diagnostic.
+With `raw/items.csv` the call succeeds silently because you removed
+the print statements. Change the source filename to `"negative.csv"`
+again. The handler now prints this diagnostic.
 
 ```text
 Check the log. Expected nonnegative whole seconds
@@ -913,9 +1060,12 @@ Check the log. Expected nonnegative whole seconds
 | Input file missing | `FileNotFoundError` | `exc.filename` identifies the missing path. |
 | Output parent missing | `OSError` can come from `to_csv`. | Add `except OSError as exc` after the specific handler. Print the intended path and exception. |
 
-Let an unattended caller detect the failure. Validation protects
-the old report from bad inputs. A disk error during the write can
-still leave a partial file.
+A person at the terminal can respond to the diagnostic. If a scheduled
+job runs this script, printing a message and finishing normally can
+make the job look successful. Let the exception reach the caller, or
+use `raise` inside the handler after printing the message. Validation
+protects the old report from bad inputs. A disk error during the write
+can still leave a partial file.
 
 (l23-replace-a-snapshot-and-append-to-a-log)=
 ### Replace a snapshot and append to a log
@@ -936,13 +1086,22 @@ Predict which rows will be present after both writes to the same file.
 ```{code-cell} python
 import pandas as pd
 
-first = pd.DataFrame({"contact": ["004", "012"], "seconds": [81, 95]})
+# The same contact appears in two successive exports.
+first = pd.DataFrame({
+    "contact": ["004", "012"],
+    "seconds": [81, 95],
+})
 second = pd.DataFrame({"contact": ["004"], "seconds": [84]})
+
+# Write both exports to one destination in sequence.
 target = "lesson23_report.csv"
 
 first.to_csv(target, index=False)
+
+# Use the same path for the next export.
 second.to_csv(target, index=False)
 
+# Read the saved report. Python closes the file after the block.
 with open(target) as source:
     print(source.read(), end="")
 ```
@@ -958,8 +1117,10 @@ By default, each call to `to_csv` replaces the file. Contact `012` was
 in the first report only. Its absence from the final file confirms
 that the second write replaced the entire snapshot.
 
-Change only the second write on line 8. The first write resets the
-example each time you run it.
+Try the two alternatives below for the second write only.
+`mode="a"` appends text to the file and `header=False` skips the
+column names. Each time you rerun the cell, the first write restores
+the same starting file.
 
 | Second write | File after both writes |
 |---|---|
@@ -991,8 +1152,10 @@ Predict how much of `march.csv` survives in the generated path.
 ```{code-cell} python
 from pathlib import Path
 
+# Reuse the input name without its folder or extension.
 source = Path("incoming") / "march.csv"
 result = Path("out") / f"{source.stem}_checked.csv"
+
 print(result.as_posix())
 ```
 
@@ -1002,7 +1165,7 @@ Expected output
 out/march_checked.csv
 ```
 
-The `/` operator joins path components. On line 4, `source.stem`
+The `/` operator joins path components. `source.stem`
 gives `"march"`. The call to `.as_posix()` displays forward slashes
 consistently. It creates no files.
 
@@ -1018,15 +1181,15 @@ distinguish them.
 (l23-distinguish-a-failed-refresh-from-an-empty-report)=
 ### Distinguish a failed refresh from an empty report
 
-A reader sees yesterday’s two contacts after today's import failed. The
-file exists, but the reader cannot tell whether it is current. Record
-the input version and whether the refresh succeeded. On a successful
-run with no qualifying contacts, the new report contains its header and
-zero rows. On a failed run, surface the error and label any retained
-file as the last successful result. Those two conditions call for
-different actions even if neither produces a new qualifying contact.
+Yesterday’s report listed two contacts. Today the operator sees those
+same two rows. Did the station send the same data again, or did today’s
+import fail? Record the input version and whether each run succeeded.
+If today’s log is valid and no contacts qualify, replace yesterday’s
+rows with a header alone. If validation fails, report the error and
+identify the retained file as yesterday’s result.
 
-## Transfer the pipeline to an arrivals board
+(transfer-the-pipeline-to-an-arrivals-board)=
+## Apply the pipeline to a different CSV schema
 
 The same pipeline now feeds an airport arrivals board. Where the
 contact log preserved the zeros in `004`, the board must preserve the
@@ -1047,22 +1210,37 @@ for the step that turns the first record into a list of fields.
 | Header only | One record and no arrivals. |
 
 For the practice board, check the two parsed field names in order.
+`time,gate` would contain the same two names, yet a reader expecting
+the gate first would put the clock where the gate belongs.
 
 <p class="l01-practice"><strong>Try P23.1</strong> · In <code>practice/lesson23.md</code>, check the header on an arrivals file.</p>
 
 ### Preserve the original clock
 
-A clock such as
-`"0605"` has four characters. Predict which characters will survive
-a conversion to an integer and back to text.
+Gate A expects an arrival at 06:05, stored as `"0605"`. The slice
+`.str[:2]` takes the first two characters of each clock string.
+Predict the hour that slice will return if you first convert the
+clock to an integer with `.astype(int)` and back to text with `.astype(str)`.
 
 ```{code-cell} python
 import pandas as pd
 
-sample = pd.DataFrame({"gate": ["A", "B"], "time": ["0605", "1540"]})
+# Read each time as four digits so an early hour keeps its zero.
+sample = pd.DataFrame({
+    "gate": ["A", "B"],
+    "time": ["0605", "1540"],
+})
+
+# Extract the hour from the original text.
 print(sample["time"].str[:2].tolist())
+
+# Casting to an integer drops the leading zero.
 numbers = sample["time"].astype(int)
-print(numbers.astype(str).str[:2].tolist())
+
+# Convert back to text and check the first two characters.
+rebuilt = numbers.astype(str)
+
+print(rebuilt.str[:2].tolist())
 ```
 
 Expected output
@@ -1083,9 +1261,10 @@ Expected output
 Gate B keeps four digits either way. Testing only an afternoon flight
 would hide the defect.
 
-**Separate display from storage.** Give the formatter `"0605"` directly
-in a test. You can change the separator and check the text without
-opening a file, editing the reader or changing the hourly calculation.
+**Separate display from storage.** A display might show `06:05` while
+the source still contains `"0605"`. Give the formatter the original
+four characters in a test. You can change the separator and check the
+text without opening a file or changing how the report groups hours.
 
 <p class="l01-practice"><strong>Try P23.2</strong> · In <code>practice/lesson23.md</code>, format an arrival time without opening a file.</p>
 
@@ -1099,11 +1278,18 @@ produces an empty file. The homework CSV must still carry its header.
 
 <p class="l01-practice"><strong>Try P23.3</strong> · In <code>practice/lesson23.md</code>, write the arrival board twice and inspect the second result.</p>
 
-### Trace a record into the travel desk report
+(trace-a-record-into-the-travel-desk-report)=
+### Trace a record into a grouped report
 
 **From the arrivals board to HW6** · The practice board displayed
 scheduled arrivals. HW6 counts **arrivals and departures by support
 hour** for reported departure dates March 15–21.
+
+Follow one scheduled departure from COS at `0715`. Under the Lesson 20
+rule, the desk helps one hour earlier. The supplied `SupportTime`
+is `0615`, so the departure contributes to the 06:00 hour. Slicing
+the scheduled clock instead would send it to 07:00 even though both
+clock fields passed validation.
 
 <figure class="lesson-flow">
 <figcaption>What must survive each handoff?</figcaption>
@@ -1121,13 +1307,13 @@ hour** for reported departure dates March 15–21.
 (diagnose-a-pipeline-by-stage)=
 ## Troubleshooting
 
-| Symptom | Likely cause and a check |
-|---|---|
-| Contact identifiers lost zeros | The parser inferred numbers. Inspect `contacts["contact"].tolist()` immediately after reading. |
-| A numeric comparison raises `TypeError` | A text marker may have survived parsing. Compare `contacts.dtypes` and the original spelling of each missing marker. |
-| An empty report has no header | A new empty frame can lose its columns. Inspect `report.columns` just before writing. |
-| Totals double on a second run | Check for append mode. If the writer replaces the file, check whether the reader also includes old reports. |
-| A report appears in an unexpected folder | A relative path depends on the working directory. Print `Path.cwd()` and `target.resolve()`. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| Contact IDs lose leading zeros | The reader inferred a numeric type. | Compare `contacts["contact"].tolist()` with the raw IDs immediately after reading. |
+| A numeric comparison raises `TypeError` | An unrecognized missing marker left text in the column. | Inspect `contacts.dtypes` and compare the raw marker with `na_values`. |
+| An empty report has no header | A newly created empty table lost the column names. | Inspect `report.columns` just before writing. |
+| Totals double on a second run | The writer appended rows or the reader included an old report. | Check the write mode and the list of input paths on the second run. |
+| A report appears in an unexpected folder | The program resolved a relative path from a different working directory. | Print `Path.cwd()` and `target.resolve()` before writing. |
 
 Use the smallest input that reaches the suspected stage. A two-row
 DataFrame can test the comparison at 70 and 71 without reading a file.
@@ -1158,11 +1344,16 @@ Record any help in `DOCUMENTATION.md`, or write `None` for this lesson.
 Commit and push your graded work. **HW6 is due before class at Lesson 28.**
 Submit Lessons 23–27 together as described in the HW6 README.
 
-The **PEX2 code review** takes place in Lesson 25.
+The **PEX2 code review** takes place in Lesson 25. Reopen your submitted
+version while preparing. Pick a call from one of your tests. Predict
+the result and what the next call should observe, then trace the code
+you actually submitted. If the two disagree, locate the first decision
+that explains the difference.
 
 **Next lesson** · [Visualization as software output](lesson24.ipynb) uses the supplied summary even
 if your export is unfinished. One COS hour can have a row for each
-direction. Check the full grouping key before calling two rows duplicates.
+direction. A chart with one bar per hour needs a decision about how
+to show those two rows.
 
 (l23-beyond)=
 ## Beyond the Lesson
@@ -1200,17 +1391,23 @@ the three individual contacts will give the same answer.
 ```{code-cell} python
 import pandas as pd
 
+# Start one total and one measurement count for the whole file.
 total = 0
 count = 0
+
+# Leaving the with block closes the CSV reader.
 with pd.read_csv(
     "lesson23_batch.csv", chunksize=2, dtype={"contact": str}
 ) as batches:
     for batch in batches:
         seconds = batch["seconds"]
+
+        # Keep running totals across batch boundaries.
         total += seconds.sum()
         count += seconds.count()
         print(batch["contact"].tolist(), total, count)
 
+# Compute the overall mean only if a measurement was recorded.
 if count > 0:
     print("Mean seconds", total / count)
 ```
@@ -1223,10 +1420,12 @@ Expected output
 Mean seconds 81.0
 ```
 
-The last two numbers on each batch line are the **seconds so far**
-and the **number of measured durations so far**. Dividing 243 by 3
-gives each contact equal weight. Averaging the batch means gave the
-single 67-second contact half the weight of the whole file.
+The first batch contributes 81 + 95 = 176 seconds and two measured
+durations. The next adds 67 seconds and one duration. Dividing
+243 by 3 gives each contact one third of the weight. Averaging
+the two batch means gave the 67-second contact half the weight
+just because it was alone in the last batch. The `if count > 0`
+check avoids dividing by zero if no durations were recorded.
 
 **Try it.** Change `chunksize=2` to `chunksize=1`. Which lines change?
 Should the mean depend on how much memory you have?

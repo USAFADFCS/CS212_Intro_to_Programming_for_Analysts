@@ -29,32 +29,42 @@ this chapter and your **HW2** folder in VS Code.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Defect** | A mistake that can make a program violate a requirement | Selecting the wrong character |
-| **Exception** | A signal that interrupts normal execution | `IndexError` when a position does not exist |
-| **Traceback** | A record of the calls leading to an exception | A display function called a helper that failed. |
-| **Breakpoint** | A place where the debugger pauses before executing a line | Pause before evaluating `code[2]`. |
-| **Validation** | Checking an input against its rules | Accept only the delay settings a device supports. |
-| **Handler** | Code that responds to a matching exception | Supply the default when an optional key is absent. |
-| **Propagation** | An exception travels back through calls until a handler matches or execution stops. | A conversion fails in a helper and its caller reports the problem. |
-| **Assertion** | A statement that checks a prediction about the program | Check that ticket `"A17"` produces `"section 7"`. |
+| **Defect** | A mistake that can make a program violate a requirement | A program should read the last letter of `"CAT"`. Using index `1` gives `"A"` instead of `"T"`. |
+| **Exception** | A signal that interrupts normal execution | The string `"AB"` has positions 0 and 1. Asking for `"AB"[2]` raises `IndexError`. |
+| **Traceback** | A record of the calls leading to an exception | If `main()` calls `read_age()` and `int("ten")` fails there, the traceback shows the call in `main` and the failing line in `read_age`. |
+| **Breakpoint** | A place where the debugger pauses before executing a line | Set a breakpoint on `print(code[2])` in VS Code. If `code` holds `"AB"`, you can see that it lacks a third character before the lookup runs. |
+| **Validation** | Checking an input against its rules | A timer accepts whole seconds from 1 to 60. The program accepts `60` and rejects `61`. |
+| **Handler** | Code that responds to a matching exception | If `int("ten")` raises `ValueError` inside a `try` block, a matching `except ValueError:` block can ask the user to enter digits. |
+| **Propagation** | An exception travels back through calls until a handler matches or execution stops | If `open("log.csv")` raises `FileNotFoundError` inside your `read_log()` function, Python checks for a handler there, then in its caller if needed. |
+| **Assertion** | A statement that checks a prediction about the program | With `scores = [3, 7]`, `assert max(scores) == 7` passes silently. Expecting `8` would raise `AssertionError` in a normal run. |
 
 ### Keywords for handling failures
 
 | Syntax | What it does |
 |---|---|
-| `try:` | Run the indented statements. An exception interrupts the block. |
-| `except ValueError:` | Handle a matching exception from the `try` block. |
-| `except ValueError as error:` | Give the caught exception a name so the handler can report it. |
-| `else:` after the handlers | Run when the `try` block reaches its end without an exception. |
-| `raise ValueError("...")` | Reject an input explicitly and give the caller a reason. |
-| `assert condition` | Check a prediction during testing. A false condition raises `AssertionError` in a normal run. |
+| `try:` | Attempt the indented code. If `int("slow")` fails inside it, Python skips the rest of the block and checks for a matching handler. |
+| `except ValueError:` | Handle a `ValueError` such as the one `int("ten")` raises in a `try` block. A `TypeError` skips this handler. |
+| `except ValueError as error:` | If `int("ten")` fails in the `try` block, Python gives the caught exception the name `error`. Use `print(error)` inside the handler to display the reason. |
+| `else:` after the handlers | Run when a `try` block reaches its end normally. If its only statement is `age = int("12")`, the `else` block can use the number `12`. |
+| `raise ValueError("Unsupported delay")` | If a timer accepts only 5 or 10 seconds, use this statement to reject `3`. The caller can catch `ValueError` and display the message. |
+| `assert int("10") == 10` | Check a prediction during testing. This one passes silently. A false condition raises `AssertionError` in a normal run. |
 
 ## Reading a traceback
 
-### Start with a lookup that works
+(start-with-a-lookup-that-works)=
+### Trace nested calls before a failed lookup
 
-A ticket's third character identifies its section. Recall
-{ref}`Lesson 4 on indexing <l04-selecting-one-item-or-a-slice>`. Python counts from zero, so `code[2]`
+For a nested call, the inner call must finish before the outer
+function can use its result. For example,
+`print(len("A17"))` needs the result of `len("A17")` before it can
+print `3`. A failure in the inner call can keep the outer call from
+running at all.
+
+A ticket desk prints section labels. Tickets can have different lengths,
+but the section always comes from the third character. A short ticket
+needs review. Guessing a section could send someone to the wrong place.
+
+Recall {ref}`Lesson 4 on indexing <l04-selecting-one-item-or-a-slice>`. Python counts from zero, so `code[2]`
 selects the third character. For ticket `"A17"`,
 `third_character` returns `"7"` and `ticket_message` builds the label
 `"section 7"`.
@@ -72,22 +82,32 @@ are still waiting for a value.
 :::{admonition} Browser experiment A · Follow a failed lookup
 :class: experiment
 
-Run the program with `"A17"`. It prints `section 7` and then
-`Report complete`. Change only line 7 to `ticket = "AB"` and run
-it again. Look for the last line of the error message.
+Run the program with `"A17"`. Then change only line 7 to
+`ticket = "AB"`. Predict which messages will appear. Run it again and
+look for the last line of the error message.
 :::
 
 ```{code-cell} python
 def third_character(code):
     return code[2]
 
-def ticket_message(code):
+def ticket_message(code):  # Build a label from the section.
     return "section " + third_character(code)
 
-ticket = "A17"
+ticket = "A17"  # Trace this ticket through both calls.
 print(ticket_message(ticket))
 print("Report complete")
 ```
+
+Expected output
+
+```text
+section 7
+Report complete
+```
+
+The helper returned `"7"`, so the caller built a complete label and
+Python reached both `print` calls. What changes with the shorter ticket?
 
 ### Read the traceback from the bottom up
 
@@ -129,6 +149,13 @@ argument first. Neither function handles the exception, so it travels
 back through both calls. This is **propagation**. With no handler in
 the script, execution stops before `Report complete`.
 
+The traceback locates the failed operation. It cannot tell you whether
+the program used the wrong index or received a short ticket. Check the
+rule and the input together. Position 2 is correct for this report.
+Changing the index to 1 would print `section B` for `"AB"`. That ticket
+has no third character, so the desk would be sending someone to a section
+it guessed.
+
 [Python tutorial · Errors and exceptions](https://docs.python.org/3.11/tutorial/errors.html#exceptions)
 
 ### Distinguish syntax, runtime and logic errors
@@ -152,9 +179,9 @@ logic error without raising an exception.
 
 ### Inspect the state before the failure
 
-Use {ref}`Lesson 1’s debugger steps <l01-following-a-call-into-a-helper>` to follow a call that fails.
-Before stepping into the helper, predict the argument it will receive.
-If it receives the right text, which positions exist in that text?
+Use {ref}`Lesson 1’s debugger steps <l01-following-a-call-into-a-helper>`
+to check two things before the lookup runs. Did `third_character` receive
+the ticket you expected? Does that ticket have a position 2?
 
 1. Copy experiment A into `ticket.py` with `def third_character(code):` on line 1.
 2. Set `ticket = "AB"` on line 7 and save the file.
@@ -172,7 +199,9 @@ Set `ticket = "A17"`, save and restart. Step into the helper again.
 This time **Step Out** (**Shift+F11**) finishes the helper and returns
 to its caller. Restart once more. At the same breakpoint, use
 **Step Over** (**F10**) to run the call without pausing inside it.
-Both paths produce `section 7`.
+Use **Continue** to finish each run. Both paths produce `section 7`
+and `Report complete`. Step Into is useful when the cause might lie in
+the helper. Step Over lets you focus on the caller once you trust the helper.
 
 [VS Code · Python debugging](https://code.visualstudio.com/docs/python/debugging)
 · [VS Code · Debug actions](https://code.visualstudio.com/docs/debugtest/debugging#_debug-actions)
@@ -184,8 +213,10 @@ Imagine a version of `third_character` that uses `code[1]`. You expect
 come from the wrong input, a wrong position, or a formatting mistake.
 A breakpoint lets you distinguish the explanations.
 
-1. **Reproduce** the result with the same saved file and input.
-2. **Predict** the input and output of the smallest relevant call.
+1. **Reproduce** the error. Save `ticket.py` with `ticket = "A17"` and
+   `return code[1]`. Run it to confirm that it prints `section 1`.
+2. **Predict** what the helper should do. With `"A17"` as input,
+   `third_character` should return `"7"`. Pause on line 2.
 3. **Inspect** `code` in the helper. If it holds `"A17"`, the caller
    supplied the expected value. In the Debug Console, `code[1]` gives
    `"1"` and `code[2]` gives `"7"`. The value is already wrong before
@@ -225,9 +256,12 @@ handler can respond.
 (l07-choose-a-handler-and-a-success-path)=
 ### Choose a handler and a success path
 
-The `try` statement groups an operation with code that can respond
-to a specific failure. Indent the statements in each block and align
-`try`, `except` and `else` with each other.
+Use `try` to isolate an operation that can fail. Give each recoverable
+failure a matching `except` block. Put work that requires success in
+`else`. Align the three keywords and indent each block’s statements.
+
+For the ticket desk, one short ticket should trigger one warning and
+let the line keep moving. The lookup can raise `IndexError`.
 
 | Part | When Python runs it |
 |---|---|
@@ -250,12 +284,14 @@ what prints after `"AB"`.
 def third_character(code):
     return code[2]
 
-for ticket in ["A17", "AB", "C42"]:
+for ticket in ["A17", "AB", "C42"]:  # Check one ticket at a time.
     try:
         section = third_character(ticket)
     except IndexError:
+        # Report a short ticket so the loop can continue.
         print(ticket, "needs review")
     else:
+        # Use the section only after a successful lookup.
         print(ticket, "section", section)
 ```
 
@@ -274,12 +310,20 @@ C42 section 2
 </ol>
 </figure>
 
-**Why keep line 10 in `else`?** After the failed lookup, `section` still
-holds `"7"`. Printing it unconditionally would display `AB section 7`.
+**Why keep the label’s `print` call in `else`?** After the failed lookup, `section` still
+holds `"7"` from the previous pass. Printing it unconditionally would
+display `AB section 7`. If `"AB"` came first in a fresh script, the
+name `section` would have no value at all. The `else` ties the label to
+a successful lookup **on this pass**.
+
+**Why put `try` inside the loop?** After handling `"AB"`, the loop can
+request the next ticket. With a single `try` wrapped around the entire
+loop, the failed lookup would take execution out of the loop to its
+handler. The report would never reach `"C42"`.
 
 **Change `"AB"` to `None`.** Indexing `None` raises `TypeError`.
-This handler covers only `IndexError`, so the new exception reaches
-the caller and the loop stops before `"C42"`.
+This handler covers only `IndexError`. The `TypeError` propagates out
+of the loop and execution stops before `"C42"`.
 
 (l07-match-a-response-to-the-contract)=
 ### Match a response to the contract
@@ -293,15 +337,17 @@ on the problem.
 | Response | When it fits | Example |
 |---|---|---|
 | **Prevent** | You can check before attempting an invalid operation. | Confirm `len(code) >= 3` before reading `code[2]`. |
-| **Detect** | A value violates a stated rule. | A device can reject a 12-second delay even though `12` is an integer. |
+| **Detect** | A value violates a stated rule. | A device that supports only 0, 5, 10 or 30 seconds can reject a delay of 12. |
 | **Handle** | This function knows how to recover. | Use a documented default for an absent optional setting. |
 | **Propagate** | A caller needs to know the operation failed. | Let a conversion error reach the code that can report a damaged setting. |
 
 ### Using a default only for an absent key
 
-A delay setting is optional. If the key is absent, use 10. If the key
-exists, its text must represent an integer. Compare what the two
-functions do when the stored value is `"slow"`.
+A device reads a delay in seconds from a settings dictionary. The key is
+optional. If it is absent, use 10 seconds. If it exists, its text must
+represent an integer. Quietly substituting 10 for damaged text could
+make the operator think the device accepted the requested delay. Compare
+what the two functions do when the stored value is `"slow"`.
 
 Exception types form a **hierarchy**. A handler matches the named
 type and its more specific types, called subclasses. `KeyError` and
@@ -319,6 +365,7 @@ inside its `try` block.
 
 ```python
 def delay_setting(settings):
+    # Catch errors from both steps.
     try:
         text = settings["delay"]
         return int(text)
@@ -333,10 +380,12 @@ Missing keys, malformed text, and unrelated defects all become a normal default.
 
 ```python
 def delay_setting(settings):
+    # Handle only a missing key.
     try:
         text = settings["delay"]
     except KeyError:
         return 10
+    # Convert outside the handler.
     return int(text)
 ```
 
@@ -361,9 +410,13 @@ Converting the value with `int("slow")` raises `ValueError`.
 | Supply a fixed default | Use the {ref}`dictionary lookup from Lesson 4 <l04-get>`. With `return int(settings.get("delay", "10"))`, an absent key supplies `"10"`. A stored `"slow"` still raises `ValueError`. |
 | Recover in several steps | Keep the longer `except KeyError` handler. |
 
-**Read the next experiment.** In `except ValueError as error:`, `error`
-is a local name for the exception inside the handler. Printing it shows
-Python’s explanation of the failed conversion.
+For this fixed default, prefer `get`. The next experiment spells out
+the `KeyError` handler so you can trace which failures the helper
+handles and which reach its caller.
+
+In `except ValueError as error:`, `error` names the
+exception while the handler runs. Printing `error` shows why the
+conversion failed.
 
 :::{admonition} Browser experiment C · Trace a failure from helper to caller
 :class: experiment
@@ -375,17 +428,27 @@ a result or reports an exception.
 
 ```{code-cell} python
 def delay_setting(settings):
-    try:
+    try:  # Only the lookup gets a default.
         text = settings["delay"]
     except KeyError:
         return 10
-    return int(text)
+    return int(text)  # Let the caller handle invalid text.
 
+
+# The caller reports damaged text and continues with the next setting.
 for settings in ({}, {"delay": " 12 "}, {"delay": "slow"}):
     try:
         print(settings, "->", delay_setting(settings))
     except ValueError as error:
         print("Invalid delay:", error)
+```
+
+Expected output
+
+```text
+{} -> 10
+{'delay': ' 12 '} -> 12
+Invalid delay: invalid literal for int() with base 10: 'slow'
 ```
 
 | Settings | Last line in the helper | What the caller sees |
@@ -407,30 +470,46 @@ an absent setting, a valid zero and an invalid empty string.
 (l07-raise-an-exception-when-a-value-breaks-a-rule)=
 ### Raise an exception when a value breaks a rule
 
+Use `raise ValueError(message)` when a value has the right type but
+violates an input rule. The caller can handle this error just as it
+handles a failed conversion.
+
 The previous helper converted `" 12 "` to the integer `12`. Now suppose
 the device supports just four delays in seconds. A setting of `0` turns
 off the delay. The other choices are `5`, `10` and `30`. A delay of `12`
 is a valid integer, but the device cannot use it.
 
-Use `not in` to check the available settings. When the check fails,
-`ValueError(...)` creates an exception and `raise` sends it to the
+Read `seconds not in (0, 5, 10, 30)` as “the device doesn’t support
+this delay.” For `12` the condition is true. Python creates an exception
+with `ValueError("Unsupported delay")`, and `raise` sends it to the
 nearest matching handler. If no handler matches, the exception
 reaches the top level.
 
 ```{code-cell} python
 def parse_delay(text):
-    seconds = int(text)
-    if seconds not in (0, 5, 10, 30):
+    seconds = int(text)  # Read a whole number of seconds.
+    if seconds not in (0, 5, 10, 30):  # Check the device settings.
         raise ValueError("Unsupported delay")
     return seconds
 
+
+# Try each input separately so an error cannot end the whole batch.
 for text in ["10", "12", "slow"]:
     try:
         delay = parse_delay(text)
     except ValueError as error:
         print(text, error)
     else:
+        # Display acceptance only after both checks succeeded.
         print(delay, "accepted")
+```
+
+Expected output
+
+```text
+10 accepted
+12 Unsupported delay
+slow invalid literal for int() with base 10: 'slow'
 ```
 
 | Input | What happens inside `parse_delay` | Output |
@@ -439,8 +518,11 @@ for text in ["10", "12", "slow"]:
 | `"12"` | Conversion succeeds. Line 4 raises `ValueError` because `12` is missing from the tuple. | `12 Unsupported delay` |
 | `"slow"` | `int` raises `ValueError` on line 2. The membership test never runs. | `slow invalid literal for int() with base 10: 'slow'` |
 
-Both errors reach the same handler for different reasons. Try `"0"`
-and `"20"`. The device accepts zero. Although `20` lies between `10`
+Both errors reach the same handler for different reasons. A caller that
+needs to fix the setting now knows whether to correct its spelling or
+choose a supported value. Change the loop header to
+`for text in ["0", "20"]:` and rerun the cell. The outputs are
+`0 accepted` and `20 Unsupported delay`. Although `20` lies between `10`
 and `30`, only the listed settings work. A range check would miss
 that distinction.
 
@@ -449,12 +531,28 @@ that distinction.
 (l07-what-does-a-successful-conversion-prove)=
 ### What does a successful conversion prove?
 
-A ticket scanner promises one character from `0` through `9`. Predict
-which of these strings Python can convert to the number three.
+Conversion can discard evidence you need for validation. A rule about
+**spelling** must be checked on the original text. A rule about the
+number itself can be checked after conversion.
+
+Consider the section mark on a ticket.
+The scanner accepts exactly one of the characters in `"0123456789"`.
+Here `repr(mark)` makes the original string visible beside its length
+and numeric value. Predict which strings Python can convert to three.
 
 ```{code-cell} python
+# Compare the original spelling and length with the converted number.
 for mark in ["3", "+3", "٣", "03"]:
     print(repr(mark), len(mark), int(mark))
+```
+
+Expected output
+
+```text
+'3' 1 3
+'+3' 2 3
+'٣' 1 3
+'03' 2 3
 ```
 
 | Original `mark` | Length | `int(mark)` | Meets the scanner rule? |
@@ -464,9 +562,15 @@ for mark in ["3", "+3", "٣", "03"]:
 | `"٣"` | 1 | 3 | No. This Arabic-Indic digit has a different character code. |
 | `"03"` | 2 | 3 | No. The leading zero takes a position. |
 
-**Before conversion**, check spelling while you have the original text.
-**After conversion**, check the allowed numeric range. All four values
-are now the same integer, so the original distinctions are gone.
+**Before conversion**, check the spelling while you have the original
+text. For a string, `len(mark) == 1 and mark in "0123456789"` accepts
+only `"3"` from this table. Checking length alone would also accept `"٣"`.
+Checking membership alone would accept `"23"` because one string can
+occur inside another.
+
+**After conversion**, you can check the allowed numeric values, as you
+did for the delay. That check cannot recover the original spelling. All
+four marks above produce the same integer.
 
 [Python · Integer conversion](https://docs.python.org/3.11/library/functions.html#int)
 
@@ -475,42 +579,57 @@ are now the same integer, so the original distinctions are gone.
 (l07-use-an-assertion-to-catch-a-wrong-answer)=
 ### Use an assertion to catch a wrong answer
 
-Earlier, changing `code[2]` to `code[1]` produced a plausible label.
 An **assertion** lets you turn an expected result into an executable
 check. With `assert condition, message`, Python continues silently when
 the condition is true. If it is false, Python raises `AssertionError`
 with the optional message.
+
+If a helper reads the wrong character, two neighboring characters
+can hide the error when they happen to match. Use a second input
+where those positions hold different characters.
 
 :::{admonition} Browser experiment D · Catch the wrong index
 :class: experiment
 
 Run both checks. Then change `code[2]` to `code[1]` on line 2.
 Compare the second and third characters in each ticket. Predict
-which check will expose the error.
+which check will expose the error, then run the cell again.
 :::
 
 ```{code-cell} python
 def third_character(code):
     return code[2]
 
+# Check two tickets with the same expected section.
 assert third_character("A77") == "7", "Expected section 7 for A77"
 assert third_character("A17") == "7", "Expected section 7 for A17"
+
+# This message appears only if both checks passed.
 print("Both checks passed")
 ```
 
-The original prints `Both checks passed`. After the edit, compare
+Expected output
+
+```text
+Both checks passed
+```
+
+The two assertions pass silently, so the final `print` runs. After the edit, compare
 the character the function returns with the one it should return.
 
 | Ticket | Index 1 | Index 2 | Assertion |
 |---|---|---|---|
-| `"A77"` | `"7"` | `"7"` | Line 4 passes despite the wrong index. |
-| `"A17"` | `"1"` | `"7"` | Line 5 stops the run. |
+| `"A77"` | `"7"` | `"7"` | Line 5 passes despite the wrong index. |
+| `"A17"` | `"1"` | `"7"` | Line 6 stops the run. |
 
 The traceback points to the failed expectation with
-`AssertionError: Expected section 7 for A17`.
+`AssertionError: Expected section 7 for A17`. Because execution stops
+there, the success message never prints. Restore `code[2]` and run both
+checks again to verify the repair.
 
 - **Input rules** · Validate required inputs explicitly. Python can skip
-  assertions under `-O`. The device must still reject unsupported delays.
+  assertions when you run a script with the optimization option `-O`.
+  The device must still reject unsupported delays.
 - **Development and tests** · Use `assert` to check behavior. Leave a
   failed assertion visible so the test runner can report it.
 
@@ -519,13 +638,13 @@ The traceback points to the failed expectation with
 
 ## Troubleshooting
 
-| Symptom | What to inspect |
-|---|---|
-| A saved edit appears to have no effect. | Read the path in the traceback. Check which file VS Code launched and whether it is the practice or graded file. |
-| A breakpoint never pauses the program. | Confirm you started the debugger and that your input reaches the line. Trace the preceding branch. |
-| A lookup silently returns the wrong value. | Compare the expected position with the actual index. Check for a negative index or a shifted starting position. |
-| A failure disappears into a default. | Identify each operation inside `try`. Narrow the protected statements and the exception type. |
-| An assertion passes while the output is wrong. | State what it checks in words. Identify which aspect of the result is still untested. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| A saved edit has no effect. | VS Code ran a different file. | Compare the traceback path with the edited file. Check the practice and graded folders. |
+| A breakpoint never pauses. | The debugger is inactive or the input skips the line. | Start with **F5** and trace the preceding branch. |
+| A lookup returns the wrong value without an exception. | The index selects another valid character. | Try `"A17B"`. Compare index `2` with `1` and `-1`. |
+| Damaged data produces a default. | A broad handler catches a conversion error. | Trace `"slow"` through `try`. Which operation raises the exception and which handler catches it? |
+| An assertion passes despite a defect. | Two positions happen to hold the same value. | Compare `"A77"` with `"A17"`. Which ticket can distinguish the two indices? |
 
 ## Assignments and submission
 
@@ -561,11 +680,15 @@ chain without stopping the example.
 
 ```{code-cell} python
 def read_delay(row, text):
+    # Try to read the delay as a whole number.
     try:
         return int(text)
     except ValueError as cause:
+        # Add the row number and preserve the original error.
         raise ValueError(f"Check delay on row {row}") from cause
 
+
+# Report both the location and the underlying conversion failure.
 try:
     print(read_delay(7, "late"))
 except ValueError as error:
@@ -580,8 +703,10 @@ Check delay on row 7
 invalid literal for int() with base 10: 'late'
 ```
 
-`error.__cause__` is the exception supplied after `from`. Without
-the outer handler, Python displays both failures in its traceback.
+The first line points to row 7. The second explains what went wrong in
+that row. `error.__cause__` gives you the original `ValueError` supplied
+after `from`. Without the outer handler, Python displays both failures in
+its traceback.
 Add context where you know the record. Catch only failures you can
 explain or handle.
 

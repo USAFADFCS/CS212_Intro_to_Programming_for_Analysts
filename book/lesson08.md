@@ -25,23 +25,24 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Event** | One recorded action at a particular time | Badge `A17` enters at minute 0. |
-| **State** | Information a program remembers between events | `A17` is inside and entered at minute 0. |
-| **Transition** | A change from one state to another | An accepted exit changes a badge's state from inside to outside. |
-| **Accumulator** | A value updated as more data arrives | The total minutes from all completed visits for one badge. |
-| **Contract** | What a function can assume and what it must do | A reader accepts a header-only file and returns an empty list. |
-| **Side effect** | A change visible outside a function | Writing a report replaces the contents of a file. |
+| **Event** | One action recorded at a particular time | A timing system records `(12, "lap")` when a runner finishes a lap 12 seconds into a sprint. |
+| **State** | Information a program remembers between events | A music player remembers the track and the 42-second mark when you pause. It uses both to resume playback. |
+| **Transition** | A change from one state to another | A door sensor reports `"closed"`. Opening the door changes its reading to `"open"`. |
+| **Accumulator** | A value updated as more data arrives | A runner has covered `km = 5`. After a 2 km lap, `km += 2` brings the total to 7. |
+| **Contract** | What a function can assume and what it must do | Your CSV reader requires a header row. If a file contains just that header, the reader promises to return `[]`. |
+| **Side effect** | A change visible outside a function | A function writes `"ready"` to `status.txt`. Another program can read that text after the function returns. |
 
-### Python tools for the gate log
+(python-tools-for-the-gate-log)=
+### Dictionary operations and CSV output
 
-| Expression | Effect |
+| Expression | Example and effect |
 |---|---|
-| `badge in entered` | Check whether the dictionary has an entry time for this badge. |
-| `entered.pop(badge)` | Remove the key and return its entry time. A missing key raises `KeyError`. |
-| `totals.get(badge, 0)` | Look up the total so far. If the key is absent, return zero and leave the dictionary unchanged. |
-| `sorted(totals)` | Return a new list of badge IDs in ascending order. |
-| `csv.writer(output)` | Create a writer that formats records for an open file. |
-| `writer.writerow(fields)` | Write one record, quoting fields when necessary. |
+| `"A" in scores` | With `scores = {"A": 0}`, the result is `True`. Python checks for the key even when its value is zero. |
+| `times.pop("B")` | With `times = {"B": 20}`, the call returns `20` and leaves `times` empty. Repeating the call raises `KeyError`. |
+| `counts.get("red", 0)` | With `counts = {"blue": 3}`, a lookup for `"red"` returns the default `0`. The dictionary still has only the key `"blue"`. |
+| `sorted(scores)` | For `scores = {"B": 7, "A": 8}`, Python returns the keys as `["A", "B"]` and leaves the dictionary unchanged. |
+| `writer = csv.writer(output)` | After `import csv`, pass a text file `output` opened for writing with `newline=""`. The returned writer handles commas and quoting for that file. |
+| `writer.writerow(["Oak, West", 7])` | A default Python CSV writer named `writer` writes one record, `"Oak, West",7`. It adds quotes so the comma in the name stays inside the first field. |
 
 ## A process for solving a programming problem
 
@@ -68,7 +69,7 @@ A training facility records a badge ID whenever someone enters or leaves
 through a gate. At the end of a shift, staff want to know **how many
 minutes each badge holder spent inside** and which scans need review.
 
-**Open decision** · If someone never scans out, counting through the
+**Clarify a missing rule.** What if someone never scans out? Counting through the
 end of the shift would add time the log cannot confirm. Staff want
 completed minutes and a separate list of **open visits** with entry times.
 
@@ -83,13 +84,16 @@ completed minutes and a separate list of **open visits** with entry times.
 | Inside | Flag a duplicate entry. Keep the original entry minute. | Add the visit duration to the badge's total and remove its entry time. |
 
 Only **completed visits** contribute minutes. Entering and leaving in
-the same minute counts as a completed visit of zero minutes.
+the same minute counts as a completed visit of zero minutes. If this
+is the badge’s only visit, it gets a row with `0` in the report. A badge
+with one entry and no exit appears only on the open list.
 
 ## 2. Work an example by hand
 
 Suppose `A17` enters at minute 0, `B04` enters at minute 5 and `A17`
 leaves at minute 15. The most recent entry belongs to `B04`. Using it
-would give `15 - 5 = 10` minutes for `A17` by using `B04`’s entry.
+would give `15 - 5 = 10` minutes for `A17`, losing the five minutes
+before `B04` arrived. Match the badge first, then subtract.
 
 | After this scan | Open visits | Completed minutes |
 |---|---|---|
@@ -99,13 +103,21 @@ would give `15 - 5 = 10` minutes for `A17` by using `B04`’s entry.
 
 Now insert another `IN` for `A17` at minute 8. The duplicate belongs
 on the review list. The expected total stays at 15. This small change
-gives you a test that catches an overwritten entry time.
+gives you a test that catches an overwritten entry time. If the program
+used 8, the result would be `15 - 8 = 7`. A total of 10 suggests that
+the program used the other badge’s entry.
 
-### Trace interleaved scans
+(trace-interleaved-scans)=
+### Trace state changes for interleaved events
 
-Step through the longer log. Pause after the duplicate at minute 8
-and compare the open visits with the table above. Before the final
-exit, calculate the total for both of `A17`'s visits.
+Track three collections as events arrive. `entered` holds the start
+minute of each open visit. `totals` records minutes from completed
+visits. `issues` keeps the scans that broke a rule.
+
+Choose **Restart**, then use **Next scan** to compare the open
+visits at minute 8 with the ones at minute 5. Which collection changed?
+Keep stepping through the log. Before the final exit, predict the total
+for both visits by `A17`.
 
 <div class="l04-map gate-trace" data-gate-trace role="group" aria-label="Trace badge scans and the three collections after each scan">
 <div class="l04-controls" hidden>
@@ -135,7 +147,8 @@ exit, calculate the total for both of `A17`'s visits.
 <div role="status" aria-atomic="true">A17 completes two visits, B04 completes one and C12 has no recorded exit. Two scans need review.</div>
 </div>
 
-- At minute 8, `A17` is already inside. Keeping the original 0 gives
+- At minute 8, only `issues` changes. The duplicate scan goes on the
+  review list because `A17` is already inside. Keeping the original 0 gives
   `15 - 0 = 15` minutes on the first exit. Replacing 0 with 8 would
   lose eight minutes.
 - At minute 18, `A17` is outside. That exit goes on the review list.
@@ -173,7 +186,10 @@ ordered sequence of events with numeric times.
 | `summarize(scans)` | The list of scans | A totals dictionary, an entry-time dictionary and a list of flagged scans |
 | `write_totals(path, totals)` | A different filename and the completed totals | A CSV report with one row per badge that completed a visit |
 
-**Write a check before the function body.** Use the three scans
+A change to the heading belongs in `write_totals`. You should be able to
+keep both the reader and the matching rules exactly as they are.
+
+**Plan the check before you implement the function.** Use the three scans
 from step 2. The expected tuple has three parts, in order.
 
 1. **Totals** · `A17` completed 15 minutes.
@@ -186,11 +202,14 @@ Lists must match item by item, so a test with several flags checks their
 order too.
 
 ```python
+# One visit ends while a second badge is still inside.
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
+# Check completed minutes, open visits and problems in that order.
 assert summarize(scans) == ({"A17": 15}, {"B04": 5}, [])
 ```
 
-The complete program runs this check after defining the function.
+Write the assertion now and run it once you’ve defined `summarize`.
+The complete program below shows where to put it.
 If you get 10 minutes for `A17`, you can investigate the pairing logic
 without opening a file.
 
@@ -221,25 +240,37 @@ exactly `minute,badge,event`.
 :::{admonition} Browser experiment A · Follow one record through the reader
 :class: experiment
 
-These lines stand in for the result of `source.readlines()`.
-Predict the type of the first field before and after conversion.
-Then remove the data line, keeping the header.
+The list called `lines` stands in for the result of `source.readlines()`.
+Predict the type of the minute before and after conversion. Run the
+cell, then set `lines = ["minute,badge,event\n"]` and run it again.
+What does `scans` contain when the file has only a header?
 :::
 
 ```{code-cell} python
 import csv
 
+# Use two lines of text as a small CSV file.
 lines = ["minute,badge,event\n", "0,A17,IN\n"]
+
+# Read the first record once and check the order of its fields.
 reader = csv.reader(lines)
 header = next(reader, None)
 if header != ["minute", "badge", "event"]:
     raise ValueError("Unexpected gate log header")
 
+# The header has been consumed. Only data rows remain.
 scans = []
 for minute, badge, event in reader:
+    # Convert the minute to a number and trim spaces from both labels.
     scans.append((int(minute), badge.strip(), event.strip()))
 
 print(scans)
+```
+
+Expected output
+
+```text
+[(0, 'A17', 'IN')]
 ```
 
 The reader supplies `"0"` as text. `int(minute)` converts it to `0`.
@@ -259,8 +290,11 @@ reject an unknown event like `"EXIT"` without any earlier scans.
 
 ### Separate a broken record from an invalid value
 
-A comma inside a quoted field belongs to the field. What happens if
-a station name starts with a quote and the file ends before it closes?
+Suppose a gate log also records a station name and a minute. Focus on
+just those two fields. In `"Oak, West",7`, the first comma belongs to
+the station name. What if the closing quote is missing? What if the
+minute is spelled `seven`? Only one of these errors breaks the CSV
+format.
 
 Here `csv.reader([row], strict=True)` creates a separate reader for
 each string. The `strict=True` option tells it to report problems
@@ -271,20 +305,35 @@ which is when the reader parses the text. The handler catches
 ```{code-cell} python
 import csv
 
+# Read each sample as a separate CSV record.
 for row in ['"Oak, West",7', '"Oak, West,7', 'Oak,seven']:
     try:
+        # Ask the CSV reader to report broken quoting.
         print(next(csv.reader([row], strict=True)))
     except csv.Error:
+        # Handle a bad record and continue with the next sample.
         print("Check the quoting")
 ```
 
-The first row yields `['Oak, West', '7']`. The second prints
-`Check the quoting`. The third still yields `['Oak', 'seven']`.
-Strict parsing catches the unfinished quote. Whether the second field
-must be a number is a separate decision for the program. Try
-`csv.reader([row])` with the default settings. The second row now
+Expected output
+
+```text
+['Oak, West', '7']
+Check the quoting
+['Oak', 'seven']
+```
+
+Strict parsing catches the unfinished quote in the second row. The
+third row has two valid CSV fields. Trying `int("seven")` would expose
+the problem with the minute. Remove `, strict=True` from the call to
+`csv.reader` and run the cell again. The second row now
 yields a single field, `['Oak, West,7']`. Without a closing quote,
 the reader treats both commas as part of that field.
+
+The complete gate example below uses the default CSV reader and assumes
+well-formed quoting. It checks the field count and values itself. If a log
+can contain broken quoting, a strict reader can report a `csv.Error` while
+reading a record, before the program gets to validate its fields.
 
 [Python · Strict CSV parsing](https://docs.python.org/3.11/library/csv.html#csv.Dialect.strict)
 
@@ -292,23 +341,34 @@ the reader treats both commas as part of that field.
 
 ### Distinguish a missing key from minute zero
 
-Just before the exit at minute 15, `entered` holds two entry times.
+Once a scan has passed the file checks, the next question is whether it
+can close a visit. Just before the exit at minute 15, `entered` holds
+two entry times.
+
 A key tells you **whether** a visit is open. Its value tells you
 **when** that visit began. Both `0` and `5` are valid entry minutes.
 
 This example previews an exit without changing the dictionary.
-Run it with `"A17"`, then change line 2 to `"B04"` and `"C12"`.
+Run it with `"A17"`, then set `badge` to `"B04"` and `"C12"` in turn.
 
 ```{code-cell} python
+# Each badge maps to the minute its current visit began.
 entered = {"A17": 0, "B04": 5}
 badge = "A17"
 minute = 15
 
+# Check for an entry before looking up its start time.
 if badge in entered:
     start = entered[badge]
     print("Minutes inside:", minute - start)
 else:
     print("Unmatched exit")
+```
+
+Expected output
+
+```text
+Minutes inside: 15
 ```
 
 | Badge | `badge in entered` | Entry minute | Output |
@@ -317,7 +377,7 @@ else:
 | `"B04"` | `True` | `5` | `Minutes inside: 10` |
 | `"C12"` | `False` | No entry | `Unmatched exit` |
 
-Line 5 checks for the key before line 6 reads its value. For `"C12"`,
+`badge in entered` checks for the key before `entered[badge]` reads its value. For `"C12"`,
 Python skips the lookup, so a missing key never raises `KeyError` here.
 
 The condition `if entered.get(badge):` would
@@ -329,23 +389,34 @@ decision depends on the presence of a key.
 (l08-close-a-visit-and-add-its-minutes)=
 ### Close a visit and add its minutes
 
+For an open visit, `entered.pop(badge)` returns the saved minute and
+removes that entry. To update a running total, add the duration to
+`totals.get(badge, 0)`. The default lets a first visit start from zero.
+
 :::{admonition} Browser experiment B · Replace or accumulate
 :class: experiment
 
 Start with the two dictionaries just before the final scan. Badge
-`A17` already has 15 completed minutes and is leaving a second time. Predict the contents of both dictionaries. Then replace
-the update on line 8 with `totals[badge] = duration` and run it again.
+`A17` already has 15 completed minutes and is leaving a second time.
+Predict the contents of both dictionaries after the exit. Then replace
+the assignment to `totals[badge]` with `totals[badge] = duration` and run it again.
 :::
 
 ```{code-cell} python
+# Keep open visits separate from minutes already counted.
 entered = {"A17": 20, "C12": 30}
 totals = {"A17": 15, "B04": 20}
 minute = 40
 badge = "A17"
 
+# Close this visit and measure its duration in minutes.
 start = entered.pop(badge)
 duration = minute - start
+
+# Update the total for just the badge that left.
 totals[badge] = totals.get(badge, 0) + duration
+
+# Check both dictionaries after the exit.
 print("Open:", entered)
 print("Completed:", totals)
 ```
@@ -358,17 +429,26 @@ Completed: {'A17': 35, 'B04': 20}
 <figure class="lesson-flow">
 <figcaption>Trace the second visit for <code>A17</code></figcaption>
 <ol>
-<li><strong>Line 6 · Remove</strong><span><code>entered.pop(badge)</code> removes only <code>A17</code> and returns 20.</span></li>
-<li><strong>Line 7 · Subtract</strong><span><code>40 - 20</code> gives 20 minutes for this visit.</span></li>
-<li><strong>Line 8 · Accumulate</strong><span>Add 20 to the earlier 15 to get 35. Assigning just <code>duration</code> loses the first visit.</span></li>
+<li><strong>Remove</strong><span><code>entered.pop(badge)</code> removes only <code>A17</code> and returns 20.</span></li>
+<li><strong>Subtract</strong><span><code>40 - 20</code> gives 20 minutes for this visit.</span></li>
+<li><strong>Accumulate</strong><span>Add 20 to the earlier 15 to get 35. Assigning just <code>duration</code> loses the first visit.</span></li>
 </ol>
 </figure>
 
-Restore line 8. Change `badge` to `"C12"` and `minute` to `30`.
+With `totals[badge] = duration`, the open visits are still correct, but
+`A17` has only 20 minutes. A test using just one visit could never catch
+this mistake.
+
+What if `C12` leaves in the same minute it entered? Use the original
+`totals[badge] = totals.get(badge, 0) + duration` to see which value
+`get` supplies on a first visit. Set `badge = "C12"` and `minute = 30`
+and rerun the cell.
 There is no earlier total for `"C12"`, so `totals.get(badge, 0)`
 returns the {ref}`default value <l04-get>` of zero. The lookup leaves
-`totals` unchanged. The assignment on line 8 adds the key with a
+`totals` unchanged. The assignment to `totals[badge]` adds the key with a
 value of `0` because this visit started and ended at minute 30.
+Now `A17` still has an open visit that began at minute 20, and `C12`
+appears only in `totals`.
 
 [Python · Dictionary operations](https://docs.python.org/3.11/library/stdtypes.html#mapping-types-dict)
 
@@ -391,10 +471,12 @@ already established that the key exists.
 
 Suppose the coordinator now wants to inspect **every visit**.
 A total of 35 minutes could mean a single 35-minute visit or separate
-visits of 15 and 20 minutes. Sketch the dictionary after each visit.
-Which information would a single total lose? Revisit the
-{ref}`list of rooms stored under one key in Lesson 4 <l04-hashable-dictionary-keys-and-set-members>`.
-If two people visit, what might go wrong if both keys share one list?
+visits of 15 and 20 minutes. Keep a list of intervals under each badge
+ID, as in the {ref}`list of rooms under one key in Lesson 4 <l04-hashable-dictionary-keys-and-set-members>`.
+For `A17`, the first exit gives `[(0, 15)]`. The second completed visit
+extends that history to `[(0, 15), (20, 40)]`. `B04` needs its own list,
+`[(5, 25)]`. Sharing a single list would make each badge appear to have
+made the other badge’s visits.
 
 <p class="l01-practice"><strong>Try P8.2</strong> · In <code>practice/lesson08.md</code>, trace two titles in one section. Choose a structure that keeps both.</p>
 
@@ -403,6 +485,11 @@ If two people visit, what might go wrong if both keys share one list?
 Scan order matters while matching visits. Once the totals are
 known, the report needs one row per badge in ascending ID order.
 Sorting the keys for output leaves the sequence of scans intact.
+
+Use `csv.writer(output)` to create a writer for an open text file.
+Pass a list of fields to `writer.writerow(...)` for each record.
+The writer handles quoting, so a badge ID containing a comma can
+still occupy one field.
 
 :::{admonition} Browser experiment C · Write and inspect the report
 :class: experiment
@@ -415,12 +502,17 @@ appear on the first data row. Run the cell and then try `totals = {}`.
 import csv
 
 totals = {"B04": 20, "A17": 35}
+
+# Open a new report and let the CSV writer handle line endings.
 with open("lesson08_minutes.csv", "w", newline="") as output:
     writer = csv.writer(output)
     writer.writerow(["badge", "minutes"])
+
+    # Write one row per badge in ID order.
     for badge in sorted(totals):
         writer.writerow([badge, totals[badge]])
 
+# The first with block closed the file. Open it again to check the text.
 with open("lesson08_minutes.csv") as source:
     print(source.read(), end="")
 ```
@@ -434,16 +526,27 @@ B04,20
 ```
 
 1. **Open** · `newline=""` lets the CSV writer manage line endings.
-   `csv.writer(output)` creates a writer for the open file.
-2. **Write** · Each `writer.writerow` takes a list of fields and writes
-   one record. The writer supplies delimiters, quotes and the line ending.
+2. **Write** · `writer.writerow([badge, totals[badge]])` takes the ID
+   from the loop and looks up the minutes for that same ID.
 3. **Read back** · `source.read()` retrieves one string. The file already
    supplies line endings, so `end=""` prevents `print` from adding another.
 
-The header is outside the loop, so an empty dictionary still produces
+The first data row is `A17,35` because `sorted(totals)` supplies `A17`
+before `B04` regardless of which badge finished first. The header is
+outside the loop, so an empty dictionary still produces
 `badge,minutes`. To see quoting in action, try `totals = {"A,17": 35}`.
 The writer produces `"A,17",35`. The comma inside the ID stays inside
 the first field.
+
+In a report listing individual visits, you can sort the badge IDs while
+preserving the order of visits within each badge. For `A17`, suppose
+the second field should list the durations `15` and `20` together.
+Convert the durations to strings before
+{ref}`joining the strings <passing-text-between-helpers>`. The expression
+`", ".join([str(15), str(20)])` gives `"15, 20"`. Calling
+`writer.writerow(["A17", "15, 20"])` writes `A17,"15, 20"`.
+The first comma separates fields. The quoted comma separates durations
+inside the second field.
 
 [Python · CSV writers](https://docs.python.org/3.11/library/csv.html#csv.writer)
 
@@ -461,6 +564,9 @@ Opening a file with `"w"` clears its previous contents immediately.
 </ol>
 </figure>
 
+The gate example writes to the current folder. To practice creating a
+separate destination without touching the log, use a scratch folder
+called `art_show` with a subfolder called `labels`.
 **If the output folder is missing**, use a `Path` object to represent
 its location. With a `Path` on the left, `/` joins path components.
 
@@ -468,14 +574,25 @@ its location. With a `Path` on the left, `/` joins path components.
   `art_show`. Building the path leaves the disk unchanged.
 - `mkdir` creates the directory. `is_dir()` checks whether it exists as a directory.
 
-Run this in a scratch directory, then run it again.
+Run the cell twice in Live Code. If you use VS Code, work in an empty
+practice folder. Predict which folders the first run creates and what
+will happen on the second run.
 
 ```{code-cell} python
 from pathlib import Path
 
+# Join the folder names to build a path.
 folder = Path("art_show") / "labels"
+
+# Create any missing folders and allow a repeat run.
 folder.mkdir(parents=True, exist_ok=True)
 print(folder.is_dir())
+```
+
+Expected output
+
+```text
+True
 ```
 
 Both runs print `True`. Each setting handles a different case.
@@ -484,20 +601,20 @@ Both runs print `True`. Each setting handles a different case.
 - **Second run** · `exist_ok=True` allows reuse of the directory.
 - **Blocked path** · A regular file named `labels` would still prevent creation.
 
-Before creating a missing folder, decide whether the request could contain
-a mistaken path.
+Check `print(folder)` before calling `mkdir` on an unfamiliar path.
+A typo such as `art_shwo` could create a second folder and leave you
+looking in the original one for a report that never arrived.
 
 [Python · Creating a directory](https://docs.python.org/3.11/library/pathlib.html#pathlib.Path.mkdir)
 
-In a report listing individual visits, you could sort the badge IDs
-while preserving the order of visits within each badge. To display
-several values in a single text field, recall
-{ref}`Lesson 6 on joining strings <passing-text-between-helpers>`. Which characters belong inside the
-field, and which separate fields in the CSV?
-
 <p class="l01-practice"><strong>Try P8.3</strong> · In <code>practice/lesson08.md</code>, predict the report for a small catalog, then connect the helpers and compare the file with your prediction.</p>
 
-### Run the complete gate report
+(run-the-complete-gate-report)=
+### Connect the reader, calculation and writer
+
+Connect the functions in the order their results are needed. Check
+`summarize` on three known scans first. Then read the full file, pass
+the resulting list to `summarize` and write only its completed totals.
 
 The test `event not in ("IN", "OUT")` checks membership in a tuple
 of allowed strings. It rejects `"I"` because neither item equals `"I"`.
@@ -516,51 +633,67 @@ download the log and run the script from a fresh folder containing it.
 import csv
 
 def read_scans(path):
+    # Read the lines while the file is open.
     with open(path, newline="") as source:
         lines = source.readlines()
 
+    # Check the column names before unpacking any records.
     reader = csv.reader(lines)
     if next(reader, None) != ["minute", "badge", "event"]:
         raise ValueError("Unexpected gate log header")
 
     scans = []
     for minute, badge, event in reader:
+        # Convert the time and clean the two text fields.
         minute = int(minute)
         badge = badge.strip()
         event = event.strip()
+
+        # Reject invalid scans before adding them to the list.
         if minute < 0 or not badge or event not in ("IN", "OUT"):
             raise ValueError("Invalid gate scan")
         scans.append((minute, badge, event))
     return scans
 
 def summarize(scans):
+    # Track completed minutes, open visits and unmatched scans separately.
     totals = {}
     entered = {}
     issues = []
+
+    # Process each scan using the state left by earlier scans.
     for minute, badge, event in scans:
         if event == "IN" and badge not in entered:
+            # Start a visit only when this badge is outside.
             entered[badge] = minute
         elif event == "OUT" and badge in entered:
+            # Remove the open visit and add its minutes to earlier visits.
             start = entered.pop(badge)
             duration = minute - start
             totals[badge] = totals.get(badge, 0) + duration
         else:
+            # Keep the scan for review without changing the visit.
             issues.append((minute, badge, event))
     return totals, entered, issues
 
 def write_totals(path, totals):
+    # Write the header once, then report completed minutes by badge.
     with open(path, "w", newline="") as output:
         writer = csv.writer(output)
         writer.writerow(["badge", "minutes"])
         for badge in sorted(totals):
             writer.writerow([badge, totals[badge]])
 
+# Check a small case before loading the full log.
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
 assert summarize(scans) == ({"A17": 15}, {"B04": 5}, [])
 
+# Read the log, match the visits and save the completed totals.
 scans = read_scans("lesson08_gate.csv")
 totals, entered, issues = summarize(scans)
 write_totals("lesson08_minutes.csv", totals)
+
+# Compare the results in memory with the file on disk.
 print("Completed:", totals)
 print("Open:", entered)
 print("Review:", issues)
@@ -580,7 +713,8 @@ B04,20
 ```
 
 (l08-follow-the-three-calls)=
-### Follow the three calls
+(follow-the-three-calls)=
+### Trace data across function calls
 
 1. **Read.** `read_scans` closes the source after collecting its lines.
    Unpacking each record into three names raises `ValueError` for the
@@ -595,6 +729,10 @@ B04,20
    that completed one visit and then entered again can appear in both
    `totals` and `entered`. Its unfinished visit contributes no minutes.
 
+**For a large log,** use `reader = csv.reader(source)` inside `with`
+and keep the header check and loop there too. This avoids storing all
+the raw lines alongside the parsed scans.
+
 Try one more entry without changing the original file. Insert
 `scans.append((45, "A17", "IN"))` immediately after
 `scans = read_scans("lesson08_gate.csv")` and rerun the cell.
@@ -602,6 +740,8 @@ The file still reports 35 minutes for `A17`, and `entered` becomes
 `{'C12': 30, 'A17': 45}`.
 The report answers how much completed time the log documents. The
 open visits answer which entries still lack a matching exit.
+Remove the added `scans.append(...)` line so you can compare the next
+runs with the original log.
 
 ### Choose a case that exposes a defect
 
@@ -610,11 +750,14 @@ mistake in reading or writing. Add these checks to the end of the
 complete example. They call `summarize` directly.
 
 ```python
+# An empty log should leave all three collections empty.
 assert summarize([]) == ({}, {}, [])
 
+# A visit can last zero minutes and still count as completed.
 scans = [(0, "A17", "IN"), (0, "A17", "OUT")]
 assert summarize(scans) == ({"A17": 0}, {}, [])
 
+# A duplicate entry should leave the first start time intact.
 scans = [(0, "A17", "IN"), (8, "A17", "IN"), (15, "A17", "OUT")]
 totals, entered, issues = summarize(scans)
 assert totals == {"A17": 15}
@@ -622,7 +765,15 @@ assert entered == {}
 assert issues == [(8, "A17", "IN")]
 ```
 
-All checks pass silently. To see the third case catch a defect,
+All checks pass silently. In the second case, reverse the two scans while
+keeping both times at zero. The exit now comes first, so it goes on the
+review list. The entry remains open. The result is
+`({}, {"A17": 0}, [(0, "A17", "OUT")])`, so the original assertion fails.
+To see the three parts, add `print(summarize(scans))` just before that
+assertion. Put `"IN"` before `"OUT"` again so the second check passes
+and Python can reach the third case.
+
+To see the third case catch a defect,
 remove `and badge not in entered` from the first branch of
 `summarize`. The second entry now overwrites minute 0 with minute 8.
 The assertion expecting 15 fails because the calculation gives 7.
@@ -644,12 +795,19 @@ actions inside each branch unchanged.
 | Entry condition | `if event == "IN" and not inside:` |
 | Exit condition | `elif event == "OUT" and inside:` |
 
-Compute `inside` again for **every** scan. The exit at minute 15 changes
-the answer for the next scan at minute 18. Rerun the checks and compare
+Compute `inside` again for **every** scan. At minute 15, `inside` is
+`True` for `A17`, so the exit closes a visit. At minute 18 the same
+badge scans out again. This time `inside` is `False`, so the exit goes on
+the review list. Rerun the checks and compare
 the full report with the trace. All results should stay the same.
 That is **refactoring**. The next change requires a new result.
 
-### Change the report without changing the visits
+(change-the-report-without-changing-the-visits)=
+### Filter after aggregation
+
+Check which unit the selection rule applies to. Filtering visits before
+adding them answers a different question from filtering each person’s
+total after adding the visits.
 
 The staff now want a report showing only badges with **at least 30
 completed minutes**. Neither visit for `A17` lasts 30 minutes, but
@@ -664,33 +822,52 @@ before connecting it to the writer.
 ```{code-cell} python
 def qualifying_totals(totals, minimum):
     selected = {}
+
+    # Copy qualifying badges into a new dictionary.
     for badge, minutes in totals.items():
         if minutes >= minimum:
             selected[badge] = minutes
+
     return selected
 
+
+# Try a cutoff between the two recorded totals.
 totals = {"A17": 35, "B04": 20}
 selected = qualifying_totals(totals, 30)
+
 print(selected)
 assert selected == {"A17": 35}
 ```
 
-Change the minimum to `35`. The same badge qualifies because equality
-counts. At `36`, the result is `{}` and the original assertion fails.
-Update the expected result to `{}` for that case. Restore the
-30-minute minimum and its original expectation afterward.
+Expected output
 
-To use this change in the full program, put the helper above the
-calls and replace the call to `write_totals` with these two lines.
+```text
+{'A17': 35}
+```
+
+Only `A17` reached 30 minutes. The assertion checks the entire dictionary,
+so it also checks that `B04` is absent.
+
+Change `30` to `35` in the call to `qualifying_totals`. The same badge
+qualifies because equality counts. Try `36` next. Neither badge reaches
+36 minutes, so the printed result is `{}` and the original assertion
+fails. Check this case with `assert selected == {}`.
+
+Copy just the definition of `qualifying_totals` into the full program,
+above `scans = read_scans("lesson08_gate.csv")`. Leave the example
+dictionary and its test in their own cell. Replace the call to
+`write_totals` with the following statements.
 
 ```python
+# Pass only the selected badges to the existing writer.
 selected = qualifying_totals(totals, 30)
 write_totals("lesson08_minutes.csv", selected)
 ```
 
-This is another pass through the process. The new rule applies to a
-badge's total. The two visits of 15 and 20 minutes show why filtering
-belongs **after** matching. Test the selection helper on its own,
+The saved file now contains the header and `A17,35`. The printed
+`Completed` dictionary still includes `B04` with 20 minutes. Only the
+writer receives `selected`. The two visits of 15 and 20 minutes show
+why filtering belongs **after** matching. Test the selection helper on its own,
 then rerun the earlier checks to confirm that matching still works.
 
 ### Use the process on your next problem
@@ -704,15 +881,15 @@ problem you are solving.
 - **Check.** If I change ___ to ___, the result should ___.
 - **Refinement.** I can simplify ___ and rerun ___ to verify the behavior.
 
-### Troubleshooting
+## Troubleshooting
 
-| Symptom | First thing to inspect |
-|---|---|
-| The first visit lasts 10 minutes instead of 15. | Check which badge supplied the start. Just before the exit at minute 15, `entered["A17"]` should still be 0. |
-| The visit starting at minute 0 disappears. | Check for membership with `badge in entered`. A truth test on the stored minute rejects zero. |
-| A second exit counts the same visit twice. | Inspect `entered` after the first exit. The badge should have been removed. |
-| The final total is only the latest visit. | Trace the old total and duration separately before the assignment. |
-| A bad header erases an earlier report. | Check whether the writer opened the destination before the reader validated the input. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| The first visit lasts 10 minutes instead of 15. | The exit used another badge’s entry time. | Before minute 15, compare `entered["A17"]` (0) with `entered["B04"]` (5). |
+| A visit starting at minute 0 disappears. | A truth test on the entry minute rejects zero. | Compare `badge in entered` with the stored minute’s truth value. |
+| A second exit counts a visit twice. | The first exit left the badge open. | Inspect `entered` after minute 15. Is `"A17"` still present? |
+| The total shows only the latest visit. | The new duration replaced the running total. | Trace `A17` at minute 40. The prior 15 plus 20 should give 35. |
+| A bad header erases an earlier report. | The destination opened in `"w"` mode before validation. | Trace the calls. Does a failed header check stop the program before the writer opens? |
 
 ## Assignments and submission
 
@@ -745,11 +922,16 @@ add and remove items at either end. Import the class from Python’s
 ```{code-cell} python
 from collections import deque
 
+# Let the deque enforce the three-scan limit.
 recent = deque(maxlen=3)
+
 for scan in ["A IN", "B IN", "A OUT", "C IN", "ALERT"]:
+    # Stop before adding the alert itself.
     if scan == "ALERT":
         break
     recent.append(scan)
+
+# Show the retained scans in arrival order.
 print(list(recent))
 ```
 
@@ -759,8 +941,9 @@ Expected output
 ['B IN', 'A OUT', 'C IN']
 ```
 
-`"C IN"` displaced `"A IN"`. The loop stops before appending the
-alert, so the history contains three actual scans. A bounded queue
+The first three scans fill the queue. Adding `"C IN"` pushes `"A IN"`
+out of the left end. Since `break` comes before `recent.append(scan)`,
+the alert never takes up a slot. A bounded queue
 is useful when older entries can safely drop out. Keep a separate log
 if you must reconstruct the whole shift.
 

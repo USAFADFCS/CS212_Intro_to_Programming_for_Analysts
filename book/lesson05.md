@@ -23,61 +23,71 @@ kernelspec:
 
 ## Vocabulary and built-ins
 
-| Term | Meaning | Example with `[4, 9, 6]` |
+| Term | Meaning | Example |
 |---|---|---|
-| **Filter** | Items that meet a condition | Readings above 5 give `[9, 6]`. |
-| **Transform** | A new value for each item | Adding 10 gives `[14, 19, 16]`. |
-| **Count** | How many items meet a condition | Two readings exceed 5. |
-| **Aggregate** | A summary of many values | The total of all three readings is `19`. |
-| **Search** | A match or its position | The first 9 is at index `1`. |
-| **State** | Information needed on the next iteration | When you reach 6, the previous reading was 9. |
-| **Boolean mask** | One `True` or `False` for each position | Checking which readings exceed 5 gives `[False, True, True]`. |
-| **Accumulator** | A variable that holds a running result | A running total goes from `0` to `4` to `13` to `19`. |
+| **Filter** | Keep only the items that meet a condition | Keeping values above 5 in `[4, 9, 6]` leaves `[9, 6]`. |
+| **Transform** | Apply a rule to each item | Convert `[1, 3]` minutes to seconds by multiplying each value by 60. The result is `[60, 180]`. |
+| **Count** | Find how many items meet a condition | `["OK", "LOW", "LOW"].count("LOW")` returns `2`. |
+| **Aggregate** | Combine values into one summary | `sum([4, 9, 6])` gives the total, `19`. |
+| **Search** | Find a matching item or its position | `["A", "B", "B"].index("B")` gives `1`, the position of the first match counting from zero. |
+| **State** | Information needed on the next iteration | A loop reads temperatures `[4, 9, 6]`. When it reaches `6`, it still remembers `9` and can report a drop of 3 degrees. |
+| **Boolean mask** | One `True` or `False` for each position | For values `[4, 9, 6]`, testing each value `x` with `x > 5` gives the mask `[False, True, True]`. |
+| **Accumulator** | A variable that holds a running result | As you add the values in `[3, 5, 1]`, a running total goes from `0` to `3` to `8` to `9`. |
 
 ### Keywords and built-in functions
 
 | Syntax | What it does |
 |---|---|
-| `for value in readings:` | Assign the next reading to `value`. |
-| `for i, value in enumerate(readings):` | Unpack each index and its reading. |
-| `for a, b in zip(left, right):` | Pair values from corresponding positions. |
-| `[x for x in readings if x > 5]` | Build a list of readings above 5. |
-| `value is None` | Check specifically for a missing value. A recorded zero fails this test. |
-| `sum(readings)` | Add all the numbers. An empty list gives `0`. |
-| `abs(change)` | Find the size of a change regardless of its sign. |
-| `continue` | Skip the rest of this pass and try the next item or condition test. |
-| `break` | Exit the innermost loop and skip its `else` clause. |
-| `else:` aligned with `for` or `while` | Run this block once when a `for` loop runs out of items or a `while` condition becomes false, even if the body ran zero times. A `break` exits the loop early and skips this block. |
-
-`enumerate` and `zip` supply their results as the loop asks for them.
-The commas in the loop header **unpack** each pair into two names.
-The bracketed expression is a **list comprehension**. It builds the
-whole result list.
+| `for value in [4, 9, 6]:` | Assign `4`, then `9`, then `6` to `value` as the loop runs. |
+| `for i, value in enumerate([4, 9]):` | Python supplies the index with each item, starting at zero. The loop unpacks `(0, 4)` and then `(1, 9)` into `i` and `value`, so you need no separate counter. |
+| `for name, value in zip(["A", "B"], [4, 9]):` | Python pairs items by position as the loop asks for them, giving `("A", 4)` then `("B", 9)`. By default, `zip` {ref}`stops at the shortest input <l05-detecting-missing-or-misordered-partners>`. |
+| `[x for x in [4, 9, 6] if x > 5]` | Read this **list comprehension** from `for`. Take each `x`, test `x > 5` and keep the passing values. The first `x` says what to put in the new list, `[9, 6]`. |
+| `value is None` | Test for a missing value. With `value = 0`, the result is `False` because zero is a recorded value. |
+| `sum([4, 9, 6])` | Add three readings to get `19`. An empty list gives `0`. |
+| `abs(4 - 9)` | Get the size of a difference. The difference is `-5` and its size is `5`. |
+| `continue` | In a loop over `[4, 0, 6]`, using `continue` at zero skips the rest of that pass. The next pass starts with `6`. |
+| `break` | In a loop over `[4, 0, 6]`, using `break` at zero exits the loop before `6`. It also skips the loop’s `else` block. |
+| `else:` aligned with `for` or `while` | Run once if the loop finishes normally. A search over an empty list runs its `else` block immediately. A search that exits with `break` skips it. |
 
 ## Loop variables and list items
 
 ### Getting the index and the value
 
-The list below contains `"stable"` twice. A loop over the labels alone
-would give you the same value on the first and last passes. Use
-`enumerate` to keep each label paired with its position.
+Use `enumerate(items)` when you need each item and its position. It
+supplies pairs as you ask for them. For a short list you can inspect
+the pairs all at once with `list(enumerate(items))`.
+
+A station records one status per minute, starting at minute 0.
+If `"stable"` appears twice, how can you tell when the log changed?
 
 ```python
 labels = ["stable", "drift", "stable"]
-for index, label in enumerate(labels):
-    print(index, label)
+
+# Collect the index and label pairs so you can see every position.
+print(list(enumerate(labels)))
 ```
 
-On the first pass `enumerate` supplies `(0, "stable")`. Python assigns
-`0` to `index` and `"stable"` to `label`. The other pairs are
-`(1, "drift")` and `(2, "stable")`. You can use the label directly for
-a comparison and the index to locate its position in the original list.
+Expected output
+
+```text
+[(0, 'stable'), (1, 'drift'), (2, 'stable')]
+```
+
+Minutes 0 and 2 have the same label. Minute 1 marks the drift.
+In a loop, `for index, label in enumerate(labels):` unpacks each
+pair as it arrives. On the first pass `index` is `0` and `label`
+is `"stable"`. The loop can use the label in a comparison and the
+index to update the original list.
 
 ### Reassigning a name and replacing a list item
 
-After `alias = readings`, **two names refer to one list**. You can
-look up its first item as either `readings[0]` or `alias[0]`. Both lookups
-give `4`. Each pass of the loop starts by assigning the current item to a third name, `reading`.
+The station needs to add 10 to every reading after a calibration check.
+If a report already has a reference to the list, will that report see
+the correction?
+
+Start with `readings = [4, 9, 6]`. The report uses `alias = readings`,
+so **two names refer to one list**. Both `readings[0]` and `alias[0]`
+give `4`. The loop uses a third name, `reading`, for one number at a time.
 
 The two runs below start with the same values. On the first pass,
 `reading = reading + 10` makes `reading` refer to `14`. The list still
@@ -113,17 +123,27 @@ readings = [4, 9, 6]
 alias = readings
 replace_slots = False
 
+# Track the index so the loop can write back to the list.
 for index, reading in enumerate(readings):
     reading = reading + 10
+    # Save the adjusted value only when the switch is on.
     if replace_slots:
         readings[index] = reading
 
+# Compare the values and check whether the names share a list.
 print("readings:", readings)
 print("alias:", alias, "same list:", alias is readings)
 ```
 
-**Line 6 reassigns `reading`.** The next pass replaces that name with
-the next item. **Line 8 saves the result** by writing it into the list.
+Expected output
+
+```text
+readings: [4, 9, 6]
+alias: [4, 9, 6] same list: True
+```
+
+**Line 7 reassigns `reading`.** The next pass replaces that name with
+the next item. **Line 10 saves the result** by writing it into the list.
 
 | Setup | Final `readings` | Final `alias` | `alias is readings` |
 |---|---|---|---|
@@ -131,7 +151,8 @@ the next item. **Line 8 saves the result** by writing it into the list.
 | Flag on | `[14, 19, 16]` | `[14, 19, 16]` | `True` |
 | Flag on, copy on line 2 | `[14, 19, 16]` | `[4, 9, 6]` | `False` |
 
-Try the third row by changing line 2 to `alias = readings.copy()`.
+For the third run, keep `replace_slots = True` and change line 2 to
+`alias = readings.copy()`.
 The first two runs have two names for one list. The copy has its own
 slots. If each slot held a list, the inner lists would still be shared,
 as in {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
@@ -140,20 +161,31 @@ as in {ref}`Lesson 4 on shallow copies <l04-which-objects-does-a-copy-share>`.
 
 ### Transforming text without losing the original
 
-A display uses capital letters for station names. An index uses
-lowercase letters. The two versions can come from the same string.
+String methods such as `text.upper()` and `text.lower()` return new
+strings. The original keeps its spelling. A station can use one name
+for an uppercase display and a lowercase search key. Here `sep=" / "`
+tells `print` to separate the three versions with a slash and spaces.
 
 ```{code-cell} python
 station = "Pine Ridge"
+
+# Create separate strings for display and lookup.
 display = station.upper()
 index_key = station.lower()
+
+# Show the original and the two versions side by side.
 print(station, display, index_key, sep=" / ")
 ```
 
-The output is `Pine Ridge / PINE RIDGE / pine ridge`. The keyword
-argument `sep` puts `" / "` between values. Each method returns a string
-and leaves `station` unchanged. Try `"Pine  Ridge"` with two spaces.
-Changing case preserves both.
+Expected output
+
+```text
+Pine Ridge / PINE RIDGE / pine ridge
+```
+
+The mixed-case spelling of `station` survives both calls. Try `"Pine  Ridge"` with two spaces.
+Changing case preserves both. An exact search for `"pine ridge"` would miss
+`"pine  ridge"` because the extra space still matters.
 
 **Which spaces survive?** Set `station = "  Pine  Ridge  "`. There are
 two spaces before, between and after the words. Recall
@@ -161,19 +193,29 @@ two spaces before, between and after the words. Recall
 
 - `station.strip()` trims the ends and keeps both spaces between words.
 - `station.lower()` changes the letters and keeps **all** the spaces.
-  Run `print(repr(station.lower()))` to see the spaces inside the quotes.
+  Run `print(repr(station.lower()))` to see `'  pine  ridge  '`.
+
+To make a search key, `station.strip().lower()` first removes the
+outside spaces, then lowercases the resulting text. The result is
+`"pine  ridge"`. Even this combination preserves the two interior spaces.
 
 (l05-read-a-comprehension-in-execution-order)=
 ### Read a comprehension in execution order
 
-A report keeps readings of at least 10, then subtracts 2 from each
-reading it keeps. Follow the input `10` through both versions. Pay
-attention to when each version tests the value.
+A **list comprehension** builds a new list. The basic form is
+`[expression for item in items]`. In `[n * 2 for n in [3, 4]]`,
+Python takes each `n` in turn and doubles it, giving `[6, 8]`.
 
-A **list comprehension** builds a new list by spelling out what to
-produce for each item. Read the `for` clause first to find the next
-item, then check the trailing `if`. When the condition is true, Python
-evaluates the expression at the front and adds its value to the list.
+To keep only some items, use `[expression for item in items if condition]`.
+Read the `for` clause first, then test the trailing `if`. Only when the
+condition is true does Python evaluate the expression at the front
+and add its value to the list.
+
+A rain gauge triggers an alert at 10 mm or more in an hour. After four
+hours, a technician finds that the gauge overstated each reading by 2 mm.
+You need the corrected rainfall for every hour that triggered an alert.
+Does the hour logged as `10` belong in the report? Follow that reading
+through both versions.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -185,6 +227,8 @@ evaluates the expression at the front and adds its value to the list.
 ```python
 readings = [14, 3, 10, 8]
 adjusted = []
+
+# Correct only the alert readings.
 for reading in readings:
     if reading >= 10:
         adjusted.append(reading - 2)
@@ -195,6 +239,8 @@ for reading in readings:
 
 ```python
 readings = [14, 3, 10, 8]
+
+# Keep alerts and subtract 2 mm.
 adjusted = [
     reading - 2
     for reading in readings
@@ -218,18 +264,23 @@ adjusted = [
 
 ### Applying the threshold before or after adjustment
 
-Predict both printed lists. Check whether building `adjusted` changes
-the values in `readings`.
+Which readings triggered alerts, and which would have triggered alerts
+with the corrected instrument? The code below reports corrected values
+for the alerts that actually went out. Predict both printed lists.
+Then change the test to `if reading - 2 >= 10` to answer the second question.
 
 ```{code-cell} python
 readings = [14, 3, 10, 8]
+
+# Apply the alert rule to the original reading.
 adjusted = [reading - 2 for reading in readings if reading >= 10]
 
+# Compare the corrected alerts with the raw readings.
 print(adjusted)
 print(readings)
 ```
 
-The original version prints these two lines.
+Expected output
 
 ```text
 [12, 8]
@@ -245,11 +296,21 @@ through both conditions. The original 8 fails both.
 | `if reading >= 10` | 10 passes, then subtracting 2 gives 8. | `[12, 8]` |
 | `if reading - 2 >= 10` | The adjusted value 8 fails. Only 14 qualifies. | `[12]` |
 
+The hour logged as `10` triggered an alert even though only 8 mm fell.
+Both the explicit loop and the original comprehension include that hour.
+Rewriting the loop as a comprehension while preserving its behavior is
+an example of **refactoring**. Testing the corrected readings answers a
+different question. Only the hour with 12 mm would have triggered an alert.
+
 A comprehension works well for one selection rule and one calculation.
 An explicit loop gives each step its own line when you need intermediate
 results, an early exit or state that changes between items.
 
 ### Choosing a value or dropping an item
+
+A second report marks a reading as high when it exceeds 5. An alert
+list can omit the lower readings. A timeline needs one label for every
+reading so positions stay aligned.
 
 A trailing `if` decides **whether to keep an item**. An
 {ref}`inline if/else <l04-conditional>` in the result expression
@@ -258,10 +319,22 @@ lists for the same three readings.
 
 ```{code-cell} python
 readings = [4, 9, 6]
+
+# Keep only readings above the threshold.
 high = [x for x in readings if x > 5]
+
+# Choose one label for every reading.
 labels = ["high" if x > 5 else "low" for x in readings]
+
 print(high)
 print(labels)
+```
+
+Expected output
+
+```text
+[9, 6]
+['low', 'high', 'high']
 ```
 
 | Input | `4` | `9` | `6` | Result |
@@ -271,7 +344,7 @@ print(labels)
 
 Change `5` to `9` in both tests. Nothing is greater than 9, so
 `high` is empty. The second comprehension still produces three
-labels, all `"low"`.
+labels, all `"low"`. The timeline keeps all three positions.
 
 [Python tutorial · List comprehensions](https://docs.python.org/3.11/tutorial/datastructures.html#list-comprehensions)
 
@@ -280,12 +353,26 @@ labels, all `"low"`.
 (l05-counting-items-and-adding-values)=
 ### Counting items and adding values
 
-Initialize `sample_count` and `total_reading` to zero before the loop.
-Inside the loop, compare these updates.
+What is the average of the readings above 5? You need two running
+results. Start both at zero. Whenever you include a reading in the sum,
+include it in the count too.
 
 ```python
-sample_count += 1         # one more record
-total_reading += reading  # this record's contribution
+readings = [4, 9, 6]
+sample_count = 0
+total_reading = 0
+
+# Count and total the same set of qualifying readings.
+for reading in readings:
+    if reading > 5:
+        sample_count += 1
+        total_reading += reading
+
+# Compute the mean only if at least one reading qualified.
+if sample_count > 0:
+    print(total_reading / sample_count)
+else:
+    print("No qualifying readings")
 ```
 
 <figure class="lesson-flow">
@@ -297,8 +384,9 @@ total_reading += reading  # this record's contribution
 </ol>
 </figure>
 
-Dividing by 3 counts a reading you excluded from the total.
-**If none qualify**, handle that case before dividing.
+Dividing by 3 would produce `5.0`, below both readings you kept.
+Try `[4, 5]`. Neither value exceeds 5, so the count stays zero and the
+program prints `No qualifying readings` without attempting division.
 
 **Choose a starting value for the operation.**
 
@@ -327,12 +415,16 @@ If the required result is `None` for that case, use
 
 ### Position and occurrence number
 
+The index counts positions from zero. The occurrence number counts only
+matching events, starting at one.
+
 A station log shows three events. Before running the cell, identify the
 **index** and **occurrence number** of the final `"stable"`.
 
 ```{code-cell} python
 labels = ["stable", "drift", "stable"]
 
+# Unpack each pair into a position and its status label.
 for index, label in enumerate(labels):
     print(index, label)
 ```
@@ -343,12 +435,14 @@ for index, label in enumerate(labels):
 2 stable
 ```
 
-That last label is at index 2 and is also the second occurrence.
-The two numbers happen to agree. Insert another `"drift"` at the front
-of the list and rerun. The final `"stable"` moves to index 3 but is still
+The last `"stable"` is at index 2 and is also the second occurrence.
+
+The two numbers happen to agree. Add `labels.insert(0, "drift")`
+just after the assignment and rerun the cell. The final `"stable"` moves to index 3 but is still
 the second occurrence.
 
-Try `enumerate(labels, start=1)`. This numbers the printed rows from 1.
+Try `enumerate(labels, start=1)`. After the insertion this numbers the
+printed rows from 1 to 4, so the last line reads `4 stable`.
 It leaves the list unchanged. To use a number as a Python list index,
 keep the default start of 0.
 
@@ -378,11 +472,15 @@ runs out of items. A `break` skips it, even on the last item.
 ```python
 readings = [18, 29]
 found = False
+
+# Remember whether a match occurs.
 for value in readings:
     if value > 25:
         print("High:", value)
         found = True
         break
+
+# Check the flag after the search.
 if not found:
     print("No match")
 ```
@@ -392,11 +490,14 @@ if not found:
 
 ```python
 readings = [18, 29]
+
+# Stop at the first high reading.
 for value in readings:
     if value > 25:
         print("High:", value)
         break
 else:
+    # The loop ended without a match.
     print("No match")
 ```
 :::
@@ -423,20 +524,33 @@ temperature. Use `value is None` to test for the missing reading and
 | `0` | `True` | `False` | Yes |
 | `25` | `False` | `False` | Yes |
 
-Trace which values reach the comparison on line 5 and predict the
+Trace which values reach the comparison `value > 25` and predict the
 two lines of output.
 
 ```{code-cell} python
 readings = [None, 25, 29, 31]
+
 for value in readings:
+    # Skip missing readings before comparing numbers.
     if value is None:
         continue
+
+    # Stop at the first reading above the limit.
     if value > 25:
         print("High:", value)
         break
 else:
+    # Report a miss only after the loop runs out of readings.
     print("No match")
+
 print("Search complete")
+```
+
+Expected output
+
+```text
+High: 29
+Search complete
 ```
 
 <figure class="lesson-flow">
@@ -444,7 +558,7 @@ print("Search complete")
 <ol>
 <li><strong><code>None</code> · Skip</strong><span><code>continue</code> avoids a comparison that would raise <code>TypeError</code>.</span></li>
 <li><strong><code>25</code> · Compare</strong><span>Equality fails the strict <code>&gt;</code> test.</span></li>
-<li><strong><code>29</code> · Stop</strong><span>Print <code>High: 29</code>. Then <code>break</code> jumps to line 10, which prints <code>Search complete</code>.</span></li>
+<li><strong><code>29</code> · Stop</strong><span>Print <code>High: 29</code>. Then <code>break</code> skips the loop’s <code>else</code> and reaches the statement that prints <code>Search complete</code>.</span></li>
 </ol>
 </figure>
 
@@ -465,26 +579,44 @@ work to do after the loop. Revisit {ref}`skipping a record and stopping a loop <
 
 <p class="l01-practice"><strong>Try P5.1</strong> · In <code>practice/lesson05.md</code>, find a second match or exhaust the list.</p>
 
-### One last attempt and the retry limit
+(one-last-attempt-and-the-retry-limit)=
+### Distinguish `while` completion from `break`
 
-A station has three attempts to connect. The variable `succeeds_on`
-sets the number of the first successful attempt. Both a connection
-on attempt 3 and three failed attempts leave `attempts` equal to 3.
+A `while` loop can finish because its condition becomes false or because
+`break` ends the search. An `else` aligned with `while` lets you handle
+the first outcome separately.
+
+A station can try to connect three times. In this simulation,
+`succeeds_on = 4` means a connection would take one more attempt than
+the station allows. A connection on attempt 3 and three failed attempts
+both leave `attempts` equal to 3.
 Run with `succeeds_on = 3`, then set it to 4. Compare the message
 printed in each case. Finally, set `limit = 0` to skip every attempt.
 
 ```{code-cell} python
+# Choose a retry limit and the attempt that would succeed.
 limit = 3
 succeeds_on = 3
 attempts = 0
+
+# Count each attempt before checking for success.
 while attempts < limit:
     attempts += 1
     if attempts == succeeds_on:
         print("Connected")
         break
 else:
+    # The loop reached its limit without a break.
     print("No connection")
+
 print("Attempts:", attempts)
+```
+
+Expected output
+
+```text
+Connected
+Attempts: 3
 ```
 
 | Settings | How the loop ends | First line printed | Final line printed |
@@ -515,20 +647,31 @@ readiness.
 :class: experiment
 
 Predict the first two lines of output. Run the cell, then move
-`previous = status` above the `print` inside the loop. Compare the
-second line across runs, then restore the original order.
+`previous = status` above the `print` inside the loop and run it again.
+Compare the second line across runs. Which version shows the transition
+from `"idle"` to `"ready"`?
 :::
 
 ```{code-cell} python
 statuses = ["idle", "ready", "ready", "idle"]
-previous = None
+previous = None  # The first status has no predecessor.
 
+# Compare the two states before saving the current one for next time.
 for status in statuses:
     print("previous:", previous, "current:", status)
     previous = status
 ```
 
-Each row below shows the values when line 5 runs in the original program.
+Expected output
+
+```text
+previous: None current: idle
+previous: idle current: ready
+previous: ready current: ready
+previous: ready current: idle
+```
+
+Each row shows the values at the `print` call in the original loop.
 
 | Pass | `previous` | `status` | Observation |
 |---|---|---|---|
@@ -537,8 +680,9 @@ Each row below shows the values when line 5 runs in the original program.
 | 3 | `"ready"` | `"ready"` | Stayed ready |
 | 4 | `"ready"` | `"idle"` | Left the ready state |
 
-At the start of each pass, `previous` must still hold the prior status.
-In the original loop, the second line pairs `"idle"` with `"ready"`.
+The first status has no predecessor. At the start of each later pass,
+`previous` must still hold the prior status. That’s why the second line
+pairs `"idle"` with `"ready"`.
 Moving the assignment above the print pairs `"ready"` with itself
 because the assignment has already overwritten `"idle"`. That change
 makes the second and third passes look identical.
@@ -563,24 +707,31 @@ when each variable should change.
 | Current run | Length of the uninterrupted run ending here | Grow or reset when its condition changes |
 | Best so far | Greatest candidate seen through this item | Keep the greater of the old best and the new candidate |
 
-A sensor counts consecutive readings above a threshold. A reading at
-or below that threshold resets the current length to zero. After each
-reading, compare the new length with the previous best.
+A station wants the longest uninterrupted run of readings **above 5**.
+Start both lengths at zero. Each high reading adds one to the current
+length. A reading of 5 or less resets that length to zero. After each
+reading, keep the greater of the current length and the previous best.
+Predict what happens at the third and final readings.
 
 | Reading number | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|
+| Reading | 7 | 9 | 5 | 6 | 8 | 7 |
 | Current length | 1 | 2 | 0 | 1 | 2 | 3 |
 | Best length | 1 | 2 | 2 | 2 | 2 | 3 |
 
 **Test both ends of a run.**
 
-- **Reading 3** · The current length resets to zero. The best stays at 2.
+- **Reading 3** · The value 5 fails `> 5`, resetting the current length to
+  zero. The best stays at 2. Using `>= 5` would join the two runs and
+  produce a best length of 6.
 - **Reading 6** · The current length reaches 3 just as the input ends.
   Waiting for a break before updating the best would miss this record.
 
-**Who reached the best score first?** Four athletes compete in order.
-The first athlete to reach the highest score wins a tie. You need
-the score **and its position**.
+**Who reached the best score first?** A maximum alone no longer answers
+the question. Four athletes compete in order.
+The first athlete to reach the highest score wins a tie. If you kept
+only `max(scores)`, you’d know the winning score but lose track of who
+earned it first. Keep the score **and its position**.
 
 | Index | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
@@ -594,14 +745,18 @@ athlete in the lead, then compare from index 1. Predict the winner.
 ```{code-cell} python
 athletes = ["Kim", "Patel", "Jones", "Ruiz"]
 scores = [17, 21, 18, 21]
+
+# Start with an actual competitor in the lead.
 best_score = scores[0]
 best_index = 0
 
+# Track the score and its position together as the lead changes.
 for index in range(1, len(scores)):
     if scores[index] > best_score:
         best_score = scores[index]
         best_index = index
 
+# Use the winning index to retrieve the corresponding name.
 print(best_index, athletes[best_index], best_score)
 ```
 
@@ -635,6 +790,7 @@ other. Both loops rely on this shared ordering.
 :class-card: comparison-card
 
 ```python
+# Use one index for both lists.
 for index in range(len(names)):
     print(
         names[index],
@@ -646,6 +802,7 @@ for index in range(len(names)):
 :class-card: comparison-card
 
 ```python
+# Take one item from each list.
 for name, reading in zip(
     names, readings
 ):
@@ -658,22 +815,30 @@ Both versions print `north 12` and `south 9`. The first loop uses
 two indexed lookups per pass, one for each list. In the second loop,
 `zip` supplies the pairs `("north", 12)` and `("south", 9)`. The loop
 header unpacks each pair, so the body can use both values directly.
+Prefer `zip` when you need just the paired values. An index is useful
+when you also need to look up a neighboring reading.
 
 If the position also belongs in the report, combine the tools with
 `for index, (name, reading) in enumerate(zip(names, readings)):`.
 The outer pair holds an index and a second pair. The inner pair holds
-the station name and its reading.
+the station name and its reading. On pass two, `(1, ("south", 9))`
+assigns `1` to `index`, `"south"` to `name` and `9` to `reading`.
 
 (l05-detecting-missing-or-misordered-partners)=
 ### Detecting missing or misordered partners
 
-The next report converts the duration of each activity from minutes
+By default `zip` stops when the shortest input runs out. Use
+`zip(first, second, strict=True)` to raise `ValueError` if one input ends
+before the other. Both forms rely on the order of the items.
+
+A station log gives the duration of each activity. Convert minutes
 to seconds. Predict which duration belongs to `"sample"`.
 
 ```{code-cell} python
 activities = ["warmup", "sample"]
 minutes = [2, 5]
 
+# Match each activity to its duration and convert minutes to seconds.
 for activity, duration in zip(activities, minutes):
     print(activity, duration * 60)
 ```
@@ -694,18 +859,28 @@ the original call with `zip(activities, minutes, strict=True)`.
 
 The earlier indexed loop would raise `IndexError` if its second list
 ran out first. **Check order as well as length.** Equal lengths can
-hide the fact that two durations traded places.
+hide the fact that two durations traded places. If you need to sort the
+activities, keep the name and duration together as a pair. Sorting one
+list alone can attach a duration to the wrong activity.
 
 [Python · zip](https://docs.python.org/3.11/library/functions.html#zip)
 
 (lists-and-numpy-arrays)=
 ## Comparing a loop with NumPy
 
-### Count extra seats where they are needed
+(count-extra-seats-where-they-are-needed)=
+### Sum only the values selected by a mask
+
+Recall {ref}`Lesson 4 on array comparisons <l04-boolean-masks-and-shared-storage>`.
+Use a **Boolean mask** as an index to keep only the values you want
+to add. After `import numpy as np`, set `gaps = np.array([3, 0, -3, 2])`
+and `over = gaps > 0`. Then `gaps[over]` selects `3` and `2` in order. The result
+is a shorter array.
 
 Four classes meet in separate rooms at the same time. Each class
 must stay in its assigned room. Calculate how many extra seats to
-bring in. An empty seat in room C cannot help anyone in room A.
+bring in. The existing seats are fixed, so an empty seat in room C cannot help
+anyone in room A.
 
 | Room | A | B | C | D |
 |---|---:|---:|---:|---:|
@@ -719,7 +894,7 @@ cancel A’s shortage. Only rooms with positive gaps need extra seats.
 
 Both versions pair `people = [23, 16, 12, 19]` with `seats = [20, 16, 15, 17]`.
 Position 0 describes A, position 1 describes B, and so on.
-In the array version, `np` is the usual alias for NumPy.
+For the array version, run `import numpy as np` before the comparison.
 
 <figure class="lesson-flow">
 <figcaption>Follow the rooms in order</figcaption>
@@ -730,10 +905,6 @@ In the array version, `np` is the usual alias for NumPy.
 </ol>
 </figure>
 
-Recall {ref}`Lesson 4 on array comparisons <l04-boolean-masks-and-shared-storage>`.
-Use the **Boolean mask** as an index. `gaps[over]` keeps each value whose
-flag is `True`, in the original order. The result can be shorter than the input.
-
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: comparison-grid
@@ -743,6 +914,7 @@ flag is `True`, in the original order. The result can be shorter than the input.
 
 ```python
 total = 0
+# Add only positive shortages.
 for count, limit in zip(people, seats):
     gap = count - limit
     if gap > 0:
@@ -755,7 +927,10 @@ for count, limit in zip(people, seats):
 ```python
 counts = np.array(people)
 limits = np.array(seats)
+# Find the gap for every room.
 gaps = counts - limits
+
+# Select and sum positive gaps.
 over = gaps > 0
 extra = gaps[over]
 total = extra.sum()
@@ -782,27 +957,35 @@ values into one result this way is called a **reduction**.
 :::{admonition} Browser experiment C · Check the two totals
 :class: experiment
 
-Run both versions. Then replace `> 0` with `>= 0` in **both** tests.
-Predict what changes in the mask, the selected values and the totals.
+Run the cell to compare the loop and NumPy totals. Replace `> 0` with
+`>= 0` in **both** tests. Predict what changes in the mask, the selected
+values and the totals, then rerun the cell.
 :::
 
 ```{code-cell} python
 import numpy as np
 
+# Each index refers to the same room in both lists.
 people = [23, 16, 12, 19]
 seats = [20, 16, 15, 17]
 
+# Count each shortage as you visit its room.
 loop_total = 0
 for count, limit in zip(people, seats):
     gap = count - limit
     if gap > 0:
         loop_total += gap
 
+# Select all shortages before adding them.
 counts = np.array(people)
 limits = np.array(seats)
+
+# Subtract room by room and use the mask to select positive gaps.
 gaps = counts - limits
 over = gaps > 0
 extra = gaps[over]
+
+# Check which rooms contributed before comparing the sums.
 print("Over capacity:", over.tolist())
 print("Selected gaps:", extra.tolist())
 print("Totals:", loop_total, extra.sum())
@@ -815,7 +998,7 @@ Totals: 5 5
 ```
 
 **Check more than the total.** With `>= 0`, room B also qualifies.
-Then restore `> 0` and change `people` to `[20, 16, 12, 17]`.
+For the third run, use `> 0` in both tests and set `people = [20, 16, 12, 17]`.
 
 | Run | Mask | Selected gaps | Both totals |
 |---|---|---|---|
@@ -823,8 +1006,10 @@ Then restore `> 0` and change `people` to `[20, 16, 12, 17]`.
 | Include equality | `[True, True, False, True]` | `[3, 0, 2]` | 5 |
 | New counts, strict test | `[False, False, False, False]` | `[]` | 0 |
 
-The extra zero hides a change in the room list. With no rooms over capacity,
-the loop keeps its starting value and NumPy sums the empty selection to zero.
+Room B has exactly enough seats. Including B adds zero to the total,
+so the total alone can’t tell you that the mask flagged the wrong room.
+With the new counts, no room needs extra seats. The loop keeps its
+starting value and NumPy sums the empty selection to zero.
 
 - **Loop** · Use when a decision depends on earlier results or the search can stop early.
 - **Array** · Use when each room is independent and you want to inspect the differences together.
@@ -833,15 +1018,16 @@ Both versions require the two inputs to describe the same rooms in the same orde
 
 ### Magnitude and direction
 
-Room A has a gap of `3` and room C has a gap of `-3`. They differ
-from capacity by the same amount, in opposite directions. Restore
-the original inputs and append `print(abs(gaps).tolist())` to
-experiment C. Python applies `abs` to each array element, giving
-`[3, 0, 3, 2]`.
+In experiment C, set `people = [23, 16, 12, 19]` to compare a shortage
+with a surplus. Room A has a gap of `3` and room C has a gap of `-3`.
+They differ from capacity by the same amount, in opposite directions.
+Add `print(abs(gaps).tolist())` at the end of the cell and run it.
+Python applies `abs` to each element, giving `[3, 0, 3, 2]`.
 
 Use the signed values to decide where to add seats. Taking the
 absolute value first would make three **spare** seats look like a
-shortage of three.
+shortage of three. Adding the magnitudes would request eight extra
+seats when five would cover both shortages.
 
 [NumPy · Boolean indexing](https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing)
 · [NumPy · Summing array elements](https://numpy.org/doc/2.4/reference/generated/numpy.sum.html)
@@ -850,16 +1036,16 @@ shortage of three.
 
 ## Troubleshooting
 
-| Symptom | What to inspect |
-|---|---|
-| The loop runs but the list looks unchanged. | Check whether you reassigned the loop variable or actually replaced a list item. |
-| A search stops after one item. | Trace a case where the first match comes late. Check whether the no-match return runs inside the loop. |
-| A search prints a failure before it finds a match. | Check that the `else` lines up with the loop. Try a match on the last item. |
-| A history ends at the first event of interest. | A first-match search can stop early. A complete history needs a full pass, so check where the loop exits. |
-| Every comparison sees two identical values. | Pause before the comparison. Check whether the assignment to `previous` runs before you use the old value. |
-| The last result is missing. | Try a single item and an uninterrupted final run. Check when you record the result. |
-| A paired report has fewer rows than expected. | Compare lengths and confirm the ordering of the records before using `zip`. |
-| Two results look alike but the checker disagrees. | Inspect the type of each result and, for arrays, its shape and element type. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| The list stays unchanged. | Only the loop variable was reassigned. | Compare `reading` and `readings[index]` after one pass. |
+| A search stops after one item. | A no-match return sits inside the loop. | Put the only match last. Does the search reach it? |
+| A failure prints before a match. | `else` belongs to the inner `if`. | Check its alignment with `for` or `while`. Try a match on the last pass. |
+| A history ends at the first match. | An early exit cuts the scan short. | Trace two matches. Look for `break` or `return` after the first. |
+| Every comparison sees identical values. | The update overwrites `previous` too soon. | Pause before the comparison as the status changes from `"idle"` to `"ready"`. Inspect both names. |
+| The last run is missing. | The best length updates only when a run ends. | End the input with the longest run. Inspect the best length after the final item. |
+| A paired report loses rows. | `zip` stops at the shorter input. | Compare lengths. Try `strict=True` and separately verify the order. |
+| Results look alike but the checker disagrees. | The result type or dimensions differ. | Inspect `type(result)`. For arrays, compare `.shape` and `.dtype` too. |
 
 When comparing two ways to solve a problem, try the same inputs on
 both. Include an empty collection if the input rules allow one, a
@@ -897,7 +1083,10 @@ Then `zip` groups the first items together, the second items together
 and so on. `list` collects those groups so you can inspect them.
 
 ```{code-cell} python
+# Each row pairs one station with its reading.
 observations = [("north", 12), ("south", 9), ("east", 15)]
+
+# The * passes each row to zip separately to build columns.
 columns = list(zip(*observations))
 print(columns)
 ```
@@ -908,8 +1097,9 @@ Expected output
 [('north', 'south', 'east'), (12, 9, 15)]
 ```
 
-Follow `"south"` and `9`. They occupied one row and now both sit
-in the second position of their respective columns. With exactly two
+Follow `"south"` and `9`. They started together in the second row.
+Now `columns[0][1]` is `"south"` and `columns[1][1]` is `9`. The shared
+index `1` still ties the station to its reading. With exactly two
 columns, `stations, readings = columns` gives each column a useful name.
 You can also write `stations, readings = zip(*observations)` to unpack
 the two columns directly. Now `max(readings)` returns `15`.

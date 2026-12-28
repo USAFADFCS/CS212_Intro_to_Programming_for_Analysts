@@ -35,48 +35,47 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Module** | An object that groups related names, often defined in one Python file | `import notices` loads `notices.py` so another file can use `notices.summary`. |
-| **Standard library** | Modules that come with Python | `textwrap` provides tools for laying out text. |
-| **Namespace** | A mapping from names to objects | Your script and `textwrap` can each have a name called `shorten`. |
-| **Binding** | The association between a name and an object | `import textwrap` binds the name `textwrap` in your script. |
-| **Alias** | Another name for an object | `import textwrap as tw` lets you write `tw.shorten`. |
-| **Attribute** | A name you look up on an object | `shorten` is an attribute of the `textwrap` module. |
-| **Interface** | What callers need to know to use a module | The name of a function, the arguments it accepts and what it returns. |
-| **Refactoring** | Improving the structure of working code while preserving its observable behavior | Move a function to another file and keep the same results for its callers. |
-| **Characterization test** | A check that records what existing code does for a particular input | A notice exactly 18 characters long passes through unchanged. |
-| **Side effect** | An observable action beyond returning a value | Printing a notice when a caller imports your file. |
-| **Constant** | A named value intended to stay the same while a program runs | `DEFAULT_WIDTH = 18` sets a width in characters. |
-| **Class** | A type that defines how to create and use a particular kind of object | `TextWrapper` defines how to arrange text into lines. |
-| **Instance** | One object of a particular class | `TextWrapper(width=8)` creates a wrapper that remembers its own width. |
+| **Module** | An object that groups related names, often defined in one Python file | After `import math`, the call `math.sqrt(25)` finds the square root function in the `math` module and returns `5.0`. |
+| **Standard library** | Modules that come with Python | You can run `import statistics` and use `statistics.mean([2, 6])` to get `4` without installing a package. |
+| **Namespace** | A mapping from names to objects | After `import math`, you can set `pi = 3` in your script. The separate name `math.pi` still holds about `3.14159`. |
+| **Binding** | The association between a name and an object | After `import textwrap`, the name `textwrap` in your script refers to the imported module. |
+| **Alias** | Another name for an object | With `import statistics as stats`, `stats.mean([3, 7])` returns `5`. Python binds the shorter name `stats` in your script. |
+| **Attribute** | A name you look up on an object | After `import sys`, the dot in `sys.executable` looks up the path to the running Python interpreter. |
+| **Interface** | What callers need to know to use a module | After `import math`, `math.ceil(2.1)` returns `3`. A caller can use this rounding rule without knowing the algorithm. |
+| **Refactoring** | Improving the structure of working code while preserving its observable behavior | Move two copies of a distance conversion into one helper. Both reports must still show 2 km as 2,000 m. |
+| **Characterization test** | A check that records what existing code does for a particular input | Before editing a formatter, record that it turns three spaces between “Gate” and “open” into one. A test can catch a change in that spacing. |
+| **Side effect** | An observable action beyond returning a value | If your file `status.py` contains `print("Ready")` outside any function, Python prints `Ready` the first time you import `status` in a fresh session. |
+| **Constant** | A named value intended to stay the same while a program runs | `SECONDS_PER_MINUTE = 60` names a conversion factor. Capitals tell readers to leave it unchanged. Python still allows reassignment. |
+| **Class** | A type that defines how to create and use a particular kind of object | Python’s `list` class gives every list methods such as `append`. You can add an item to a list of names or a list of numbers. |
+| **Instance** | One object of a particular class | Each call to `list()` creates a new empty list. Adding a name to one list leaves a second list empty. |
 
 ### Import syntax and inspection
 
 Recall {ref}`Lesson 1’s interpreter check <l01-troubleshoot-your-workspace>`.
 After `import sys`, the name `sys` refers to a module and the dot in
-`sys.version` looks up a value inside it. Now follow the name each
-import puts in your script. Which name can you use to reach a function?
-
-The first four rows show alternative imports. Try each in a fresh script
-so a name from an earlier import cannot hide a mistake. The calls to
-`dir` and `help` assume you used `import textwrap as tw`.
+`sys.version` looks up the version text on that module. The same dot
+can find a function. Whether you need the dot depends on how you import
+that function.
 
 | Statement or expression | What becomes available |
 |---|---|
-| `import textwrap` | The module under its usual name. Call `textwrap.shorten(...)`. |
-| `import textwrap as tw` | The module under `tw`. Call `tw.shorten(...)`. |
-| `from textwrap import shorten` | The function under `shorten`. Call `shorten(...)`. |
-| `from textwrap import shorten as fit` | The function under `fit`. Call `fit(...)`. |
-| `dir(tw)` | A list of names to explore after importing the module as `tw`. |
-| `help(tw.shorten)` | Documentation for the function, including its parameters. |
-| `if __name__ == "__main__":` | Run the indented code when this file starts the program. Skip it when another file imports the module. |
+| `import math` | Use the module name to call its functions. `math.sqrt(9)` returns `3.0`. |
+| `import math as m` | Use the shorter module name. `m.sqrt(9)` returns `3.0`. |
+| `from math import sqrt` | Call the imported function directly. `sqrt(9)` returns `3.0`. |
+| `from math import sqrt as root` | Call the function by the name you chose. `root(9)` returns `3.0`. |
+| `dir(tw)` | After `import textwrap as tw`, this returns a list of names on the module, including `"shorten"`. |
+| `help(tw.shorten)` | After `import textwrap as tw`, this displays the function’s documentation and parameters and returns `None`. |
+| `if __name__ == "__main__":` | At the top level of `demo.py`, Python runs the indented block for `python demo.py` and skips it for `import demo`. Python sets `__name__` for you. |
 
-**Try `import textwrap as tw` in a Python terminal.** A function is a
-value you can pass to another function. Look at the inner parentheses.
+**Try `import textwrap as tw` in a Python terminal.** The function
+`tw.shorten` fits text into a given width. With a limit of 10 characters,
+`"Hi"` already fits. What will `help` receive if you pass the function
+itself? What if you call it first?
 
 | Expression | What reaches `help`? | What does `help` inspect? |
 |---|---|---|
-| `help(tw.shorten)` | The dot finds the function itself. | The function’s documentation. |
-| `help(tw.shorten("Hi", width=10))` | Python calls the function first and passes `"Hi"`. | A topic named `Hi`. |
+| `help(tw.shorten)` | After `import textwrap as tw`, the dot finds the function itself. | Python displays the function’s documentation. |
+| `help(tw.shorten("Hi", width=10))` | After `import textwrap as tw`, Python calls `shorten` first and passes the result `"Hi"`. | Python looks for a topic named `Hi` and reports that it has no documentation for that topic. |
 
 **Run `help(tw.shorten)`.** The first two parameters are `text` and
 `width`. The two stars in `**kwargs` collect extra keyword arguments
@@ -90,15 +89,21 @@ use the option’s name directly. For example, `placeholder="..."` adds
 (l11-locate-the-operation-before-making-the-call)=
 ### Locate the operation before making the call
 
-The two calculations below use the same three readings. Before running
-the cell, predict the sum and the arithmetic mean. Use the prefix before
-each dot to identify which module provides the function.
+Use `module.function(arguments)` when the module name helps explain
+where a calculation comes from. For integer totals, the built-in
+`sum(values)` needs no import. Here we compare two module functions.
+`math.fsum(values)` computes a floating-point sum and
+`statistics.mean(values)` computes the arithmetic average.
+Predict both results for the readings 2, 4 and 6.
 
 ```{code-cell} python
+# Use a different module for each calculation.
 import math
 import statistics
 
 values = [2, 4, 6]
+
+# Compare the sum and mean of the same readings.
 print(math.fsum(values))
 print(statistics.mean(values))
 ```
@@ -110,17 +115,18 @@ Expected output
 4
 ```
 
-Lines 1–2 bind the two module names. **Change `6` to `7`** and
-compare which operation each module supplies.
+The two imports give you the names `math` and `statistics`. **Change `6` to `7`**
+and predict which output increases by one. The new sum is 13, so the new
+mean is `13 / 3`. Only a third of the increase shows up in the mean.
 
-| Line | Call | Original | After the edit |
-|---|---|---|---|
-| 5 | `math.fsum(values)` | `12.0` | `13.0` |
-| 6 | `statistics.mean(values)` | `4` | About `4.33` |
+| Call | Original | After the edit |
+|---|---|---|
+| `math.fsum(values)` | `12.0` | `13.0` |
+| `statistics.mean(values)` | `4` | About `4.33` |
 
-`fsum` returns a floating-point sum. For these integers, `mean` returns
-an integer when the average is a whole number.
-The expression `12 / 3` returns the float `4.0`.
+**Why does only the original sum show a decimal point?** For integer inputs,
+`mean` returns an integer if the average is a whole number.
+Calculating `12 / 3` directly would instead give the float `4.0`.
 
 In a fresh script with these imports, `mean(values)` raises `NameError`.
 The name `statistics` is available in the script. The name `mean` belongs
@@ -129,7 +135,7 @@ to the module, so use `statistics.mean(values)` to reach it.
 (l11-compare-qualified-and-direct-imports)=
 ### Compare qualified and direct imports
 
-A signboard has room for 14 characters. The `textwrap` module can
+A small signboard has room for 14 characters. The `textwrap` module can
 shorten a notice to fit. A **qualified** call names the module, as in
 `textwrap.shorten(...)`. A direct import lets
 you call `shorten(...)` alone. Both forms use the same default mark for
@@ -148,6 +154,7 @@ omitted words, `" [...]"`. Allow six characters for it, including the space.
 import textwrap
 
 label = "Early morning train"
+# Name the module in the call.
 print(textwrap.shorten(
     label, width=14
 ))
@@ -162,6 +169,7 @@ The prefix identifies the module that provides the function.
 from textwrap import shorten
 
 label = "Early morning train"
+# Call shorten directly.
 print(shorten(label, width=14))
 ```
 
@@ -170,7 +178,9 @@ no name `textwrap` in the caller.
 :::
 ::::
 
-Both programs print `Early [...]`. The words `Early morning` take 13
+Both programs print `Early [...]`. Changing the import changes how you
+reach the function. Once Python finds it, both calls pass the same text
+and width. The words `Early morning` take 13
 characters and the placeholder would bring the total to 19. The function
 drops whole words until the result fits. At a width of 19, the original
 message itself fits, so no placeholder is necessary.
@@ -180,14 +190,18 @@ message itself fits, so no placeholder is necessary.
 
 ### Keep two meanings separate with an alias
 
-A building report uses `floor` for a location and needs the mathematical
-floor operation for a measurement. An import alias gives the operation
-its own name, leaving `floor` free for the location.
+A building report lists the floor of each room and how many full meters
+of shelving it holds. An 8.9-meter wall has room for eight one-meter
+sections. Use `floor` for the location and give the mathematical function
+an alias, `round_down`.
 
 ```{code-cell} python
+# Save the rounding function under a different name.
 from math import floor as round_down
 
+# Keep the word floor free for the building level.
 floor = "upper"
+
 print(floor, round_down(8.9))
 ```
 
@@ -197,14 +211,19 @@ Expected output
 upper 8
 ```
 
-Line 1 binds the function to `round_down`. Line 3 assigns `"upper"`
-to `floor` for the location. **Change `8.9` to `-8.9`.** Which integer
-fits the mathematical definition of floor?
+The alias `round_down` names the function. The assignment
+`floor = "upper"` names the location. With `from math import floor`
+instead, the assignment would replace the function with a string. Calling `floor(8.9)`
+would then raise `TypeError`.
+
+**Try a negative number.** For `8.9`, both `int` and `round_down` give
+`8`. Add `print(int(-8.9), round_down(-8.9))` to the cell. Which operation
+rounds toward zero?
 
 | Operation | Result | Why |
 |---|---:|---|
-| Drop the fraction | `-8` | This is greater than `-8.9`. |
-| Take the floor | `-9` | The largest integer no greater than `-8.9` is `-9`. |
+| `int(-8.9)` drops the fraction toward zero | `-8` | This is greater than `-8.9`. |
+| `round_down(-8.9)` takes the floor | `-9` | The largest integer no greater than `-8.9` is `-9`. |
 
 **Two imports, one name.** If both modules export a function under the
 same name, the last direct import wins. Use module prefixes when the
@@ -215,36 +234,47 @@ source matters, or distinct aliases when the roles matter.
 
 The `is` operator checks whether two names refer to the same object.
 Predict both printed lines. Change only `limit` to `25` and rerun.
-Then comment out line 5 and rerun. Watch which line of output changes.
+Then comment out `shorten = "local label"` and rerun. Watch which line of output changes.
 :::
 
 ```{code-cell} python
+# Import the module and one of its functions separately.
 import textwrap as tw
 from textwrap import shorten
 
 limit = 14
+# Give the local name shorten a new value.
 shorten = "local label"
+
+# Compare the two names before calling the function.
 print(shorten is tw.shorten)
 print(tw.shorten("Early morning train", width=limit))
 ```
 
-| After line | What `shorten` means in this cell | What `tw.shorten` means |
-|---|---|---|
-| 2 | The imported function | The same function |
-| 5 | The string `"local label"` | The original function |
-| 7 | Still the string | The function just called |
+Expected output
 
-The first run prints `False` and `Early [...]`. Assigning a string to
+```text
+False
+Early [...]
+```
+
+| Just after | What `shorten` means in this cell | What `tw.shorten` means |
+|---|---|---|
+| `from textwrap import shorten` | The imported function | The same function |
+| `shorten = "local label"` | The string `"local label"` | The original function |
+| The call to `tw.shorten(...)` | Still the string | The function just called |
+
+Assigning a string to
 `shorten` changes the local name. The function remains available through
 `tw.shorten`. At width 25, the second line becomes `Early morning train`.
-With line 5 commented out, both names still refer to the same function,
+With the assignment commented out, both names still refer to the same function,
 so the first line changes to `True`.
 
 ### Read the two names in a keyword argument
 
-After `import textwrap as tw`, consider the call
-`tw.shorten(message, width=limit)`. Python looks up `limit`
-in the caller and passes its value to the parameter named `width`.
+After `import textwrap as tw`, set `message = "Early morning train"`
+and `limit = 14`. Consider the call `tw.shorten(message, width=limit)`.
+Python looks up `limit` in the caller and passes its value to the parameter named `width`.
 The two names can even be spelled the same way.
 
 <div class="syntax-strip" role="group" aria-label="The keyword width names a parameter of shorten. The width on the right is a local variable whose value is 14.">
@@ -252,7 +282,7 @@ The two names can even be spelled the same way.
 <div class="syntax-key"><span class="syntax-iterate">Left · parameter of shorten</span><span class="syntax-select">Right · value from the caller</span></div>
 </div>
 
-For `message = "Early morning train"`, the call returns `"Early [...]"`.
+With the same message, the call returns `"Early [...]"`.
 Rename the local variable to `limit` and change the argument to
 `width=limit`. The result stays the same. Change only the right side to
 `limit + 5` and the entire 19-character message fits. The local value
@@ -281,11 +311,13 @@ Keep PEX1 in its own repository.
 
 ## Reusing a rule across files
 
-### Start with a working program
+(start-with-a-working-program)=
+### Record the original behavior before refactoring
 
-A signboard reserves 18 characters for a notice beside the location
-label. When the notice is too long, the final `…` counts toward that
-limit. Predict which words of `"West gate closed today"` will fit.
+A larger signboard has a separate space for the location, `Hall A`, and
+room for 18 characters of notice text. The board uses just one character,
+`…`, to mark omitted words. How much of `"West gate closed today"` can a
+passenger read?
 
 Save this original `signboard.py` in an empty folder in VS Code.
 Live Code uses this same starting version for the first import check.
@@ -295,23 +327,29 @@ Live Code uses this same starting version for the first import check.
 ```{code-cell} python
 from textwrap import shorten
 
+
 def summary(message):
+    # Fit the message into one line, including the ellipsis.
     return shorten(message, width=18, placeholder="…")
 
 
 today = "West gate closed today"
+
+# Try a short notice and one that exceeds the width.
 for text in ["Open", today]:
     line = summary(text)
     print("Hall A ·", line)
 ```
 
-Run `python signboard.py` in the terminal from that folder. Keep both
-lines of output for comparison.
+Expected output
 
 ```text
 Hall A · Open
 Hall A · West gate closed…
 ```
+
+Run `python signboard.py` in the terminal from that folder. Keep both
+lines of output for comparison.
 
 `summary` returns a string. The loop adds the location and prints it.
 `"Open"` fits as written. In the second notice, `"West gate closed"`
@@ -339,11 +377,11 @@ to the width. Changing the location label affects only the signboard.
 ## Refactoring with tests
 
 In {ref}`Lesson 6 <l06-extract-one-reusable-function>`, you moved a repeated
-calculation into a function. Now a
-second program needs a function you already have. A **refactor** makes
-the function easier to share while keeping the signboard’s output
-the same. First establish what works. Then make one change at a time
-so you can trace an unexpected result to the edit that caused it.
+calculation into a function. Now the email digest needs to use `summary`
+without printing the signboard’s `Hall A` lines. The **refactor** should
+let you share that function and keep the signboard working. Record what
+the signboard prints today. After each edit, compare both lines with
+that record so you can tell which edit caused any difference.
 
 <div class="l04-map refactor-process" role="group" aria-label="Five steps for refactoring with a return path after a failed check">
 <div class="refactor-steps">
@@ -392,32 +430,47 @@ strings returned by `summary` separately from the location the loop adds.
 | `"Gate closes at noon"` | 19 | `"Gate closes at…"` |
 | `"West gate closed today"` | 22 | `"West gate closed…"` |
 
-**Set up the checks.** Restore the original loop, then save these
-**characterization tests** in `check_notices.py` beside `signboard.py`.
+**Set up the checks in VS Code.** In `signboard.py`, use `["Open", today]`
+as the loop’s input so you can compare the two original display lines.
+Save these **characterization tests** in `check_notices.py` beside `signboard.py`.
 
-- **On import**, Python runs the file’s **top-level statements**.
+- **On the first import**, Python runs the file’s **top-level statements**.
   Even `from signboard import summary` loads the whole module. The
   `def` defines `summary` and the loop below it runs immediately.
 - **On the call**, `check_summary(summary)` passes the function itself,
   as in {ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`.
-  Each assertion calls it through the parameter `summarize`.
+  Inside `check_summary`, the name `summarize` now refers to `summary`.
+  For example, `summarize("Open")` runs the original `summary` function.
 
-In {ref}`Live Code <browser-live>`, run the checks directly. Predict
-what the original `signboard.py` will print on the first import.
+In {ref}`Live Code <browser-live>`, the cell imports its own copy of the
+original `signboard.py`. Predict what that file will print on the first
+import, then run the cell.
 
 ```{code-cell} python
 from signboard import summary
 
 
 def check_summary(summarize):
+    # Check a short message and one that just fits.
     assert summarize("Open") == "Open"
     assert summarize("Gate closes at six") == "Gate closes at six"
+
+    # Check the first length over the limit and a longer message.
     assert summarize("Gate closes at noon") == "Gate closes at…"
     assert summarize("West gate closed today") == "West gate closed…"
 
 
+# Pass the function itself so the checks can call it.
 check_summary(summary)
 print("Four checks passed")
+```
+
+Expected output on the first import
+
+```text
+Hall A · Open
+Hall A · West gate closed…
+Four checks passed
 ```
 
 <figure class="lesson-flow">
@@ -429,7 +482,7 @@ print("Four checks passed")
 </ol>
 </figure>
 
-**Repeat in Live Code.** Only the last line repeats. The same browser
+**Run the same cell again in Live Code.** Only the last line repeats. The same browser
 session reuses the imported module. Each new terminal run starts a
 fresh interpreter and prints all three lines.
 
@@ -441,14 +494,16 @@ and rerun the checks from the terminal for each width.
 | `17` | Both original notices still look right. The 18-character notice loses `six`. |
 | `19` | The 19-character notice now keeps `noon`. A different assertion fails. |
 
-**Restore `width=18` and rerun the checks** before continuing.
+Set `width=18` again in `signboard.py`. Run `python check_notices.py`
+to confirm that all four checks pass before you refactor.
 
 [SWEBook §15.2 · Characterization Tests](https://www.swebook.org/chapters/15-maintenance-evolution/index.html#152-characterization-tests)
 explains why recording what a program does is useful even when the
 requirements are incomplete. An observed result can still be wrong.
 If you discover a defect, handle the repair as a separate change.
 
-### Give the width a name
+(give-the-width-a-name)=
+### Replace a literal with a named constant
 
 Start with **Replace Magic Literal**. In `signboard.py`, add
 `DEFAULT_WIDTH = 18` below the import. Change only the width argument
@@ -456,10 +511,12 @@ in `summary` to `width=DEFAULT_WIDTH`. The uppercase name marks a
 constant by convention. Python still allows reassignment.
 
 ```python
+# Give the character limit a name shared by all callers.
 DEFAULT_WIDTH = 18
 
 
 def summary(message):
+    # Read the current limit each time the function runs.
     return shorten(message, width=DEFAULT_WIDTH, placeholder="…")
 ```
 
@@ -486,10 +543,12 @@ The next change is **Move Function**. Create `notices.py` beside
 ```python
 from textwrap import shorten
 
+# Share one width limit.
 DEFAULT_WIDTH = 18
 
 
 def summary(message):
+    # Leave labels to the caller.
     return shorten(
         message,
         width=DEFAULT_WIDTH,
@@ -504,6 +563,8 @@ def summary(message):
 import notices
 
 today = "West gate closed today"
+
+# Format each notice for display.
 for text in ["Open", today]:
     line = notices.summary(text)
     print("Hall A ·", line)
@@ -538,15 +599,18 @@ inputs. Inspect the files as well. There should be one definition of
 a copy in each file could pass every output check today and still
 require two edits when the rule changes.
 
-### Which file supplies the width?
+(which-file-supplies-the-width)=
+### Look up global names in the defining module
 
 On the second pass through the loop, `text` holds `"West gate closed today"`.
 The call `notices.summary(text)` gives the function one argument. Inside
 `summary`, the parameter `message` refers to that same string.
 
-The width comes from a different lookup. Each file has its own
-**namespace**. Python looks up `DEFAULT_WIDTH` in `notices.py` because that is where `summary`
-was defined.
+Where does Python get the width if the caller supplies only a message?
+Each module keeps its own names in a **namespace**. Since `summary`
+was defined in `notices.py`, Python looks there for `DEFAULT_WIDTH`.
+A variable with the same spelling in `signboard.py` belongs to a
+different namespace.
 
 Compare two edits. One adds `DEFAULT_WIDTH = 22` below the import in
 `signboard.py`. The other changes the existing assignment in `notices.py`.
@@ -571,16 +635,23 @@ characters. Every caller then gets the wider setting.
 ### Change a shared rule in one place
 
 Use the refactored program with `DEFAULT_WIDTH = 18` in `notices.py`.
-Add `digest.py` in the same folder. Its entire job here
-is to print a bullet and one summary. Run this caller in Live Code
-to import the `notices.py` shown above. For VS Code, keep both files
-together in your scratch folder.
+The caller below prints a bullet and one summary. In Live Code it
+imports the supplied `notices.py`. To compare both displays in VS Code,
+save the caller as `digest.py` beside `signboard.py` and `notices.py`.
 
 ```{code-cell} python
 import notices
 
 text = "West gate closed today"
+
+# Reuse the shared rule on a display with a different prefix.
 print("*", notices.summary(text))
+```
+
+Expected output
+
+```text
+* West gate closed…
 ```
 
 Both callers now import `notices`. Only `notices` needs to import
@@ -592,7 +663,8 @@ signboard.py  ──┐
 digest.py     ──┘
 ```
 
-Run `python signboard.py` and `python digest.py`. Then suppose the
+In the VS Code terminal, run `python signboard.py` and `python digest.py`.
+Then suppose the
 displays need a mark that works without the ellipsis character. In
 `notices.py`, change only `placeholder="…"` to `placeholder=" [...]"`.
 Predict which words still fit, then rerun both commands.
@@ -615,11 +687,13 @@ For the longer message, work backward from the width limit.
 </figure>
 
 **Check the meaning too.** Both displays lost the word `closed`.
-When status matters, `"Closed: West gate"` saves the whole message
-in 17 characters.
+If the board already shows today’s date, `"Closed: West gate"` keeps
+the location and status in 17 characters. Otherwise the reader still
+needs to know when the closure applies.
 
-This is **information hiding**. Both callers depend on the same
-interface, `summary(message)`, which returns a string that fits.
+The displays can share a rule without knowing how it works. This design
+principle is called **information hiding**. Both callers depend on the
+same interface, `summary(message)`, which returns a string that fits.
 The width, omission mark and choice of library stay inside `notices.py`.
 Changing the email bullet requires editing only `digest.py`.
 
@@ -642,7 +716,9 @@ Run `python check_notices.py` with the new mark. The assertion for
 `"Gate closes [...]"`. During a refactor, investigate that difference
 before proceeding. For a new requirement, confirm the intended display
 with the person who requested it before changing the expected results.
-Restore `placeholder="…"` and rerun the four checks to finish the exercise.
+To verify that the refactor preserves the original display, put
+`placeholder="…"` back in `notices.py` and run `python check_notices.py`.
+All four checks should pass.
 
 ## Importing a class and a constant
 
@@ -656,7 +732,9 @@ separate operations.
 
 The `Counter` class creates a specialized dictionary that counts how
 often each distinct item occurs in an iterable. Each item becomes a
-key, so it must be hashable. Its count becomes the value.
+key, so Python must be able to use it as a dictionary key. The
+one-character strings here meet that requirement. Each count becomes
+the corresponding value.
 
 The `string` module provides the constant `digits`, the string
 `"0123456789"`. Follow the difference between what gets counted and
@@ -675,7 +753,10 @@ what gets printed.
 from collections import Counter
 from string import digits
 
+# Count every character, including any letters.
 counts = Counter("9A29")
+
+# Report digits in numeric order, regardless of input order.
 for char in digits:
     if char in counts:
         print(char, counts[char])
@@ -688,8 +769,11 @@ Expected output
 9 2
 ```
 
-Line 4 includes `"A"` in the counts. **Line 5 sets the report order**
-because the loop visits only the characters in `digits`.
+Read the first row as “the digit 2 appears once.” The loop over `digits`
+visits `"0"` and `"1"` first. The condition `if char in counts` skips printing them
+because neither is a key in `counts`. When
+`char` reaches `"2"`, `counts[char]` is `1`. The counter also holds
+`"A"`, but the loop never visits it because `digits` contains only digits.
 
 A `Counter` has a useful rule for a missing key. Reading `counts["0"]`
 returns `0` without adding a key, so `"0" in counts` is still `False`.
@@ -723,16 +807,20 @@ just before the first `print` and run again. Compare the two layouts.
 ```{code-cell} python
 from textwrap import TextWrapper
 
+# Store two different width settings for the same message.
 narrow = TextWrapper(width=8)
 wide = TextWrapper(width=16)
 message = "West gate closed today"
+
+# Compare the lists of lines from the two wrappers.
 print(narrow.wrap(message))
 print(wide.wrap(message))
+
+# Join the narrow lines into one string with line breaks.
 print(narrow.fill(message))
 ```
 
-The first two lists show the line breaks chosen for each width.
-Printing the string from `narrow.fill(message)` displays four lines.
+Expected output
 
 ```text
 ['West', 'gate', 'closed', 'today']
@@ -743,18 +831,28 @@ closed
 today
 ```
 
+At width 8, even `West gate` needs nine characters once you count the
+space. Each word ends up on its own line. At width 16, `West gate closed`
+fits exactly. Printing the string from `narrow.fill(message)` displays
+the four narrow lines.
+
 **After the width change**, only `narrow` has a new setting.
-`wide` was already 16 characters wide.
+`wide` was already 16 characters wide. Now both calls to `wrap` return
+the same two lines, and `print(narrow.fill(message))` displays them on
+separate lines. `fill` supplies the newline character between them.
 
 | What the caller needs | Method | Result at width 16 |
 |---|---|---|
 | Lines to group into pages | `wrap` | `['West gate closed', 'today']` |
 | A block of text to print | `fill` | `"West gate closed\ntoday"` |
 
-**Which notice uses the fewest lines?** In
+**Which notice uses the fewest lines?** For an eight-character screen,
+set `narrow.width = 8` and use `len(narrow.wrap(message))` to measure
+how many lines each notice needs. In
 {ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, the
 highest score won. Here the fewest lines win. Ties still go to the
-earlier entry.
+earlier entry. On the 8-character display, compare A, `West gate closed
+today`, with B, `West gate`, and C, `Gate open`.
 
 <figure class="lesson-flow">
 <figcaption>Track the winning notice as well as its length</figcaption>
@@ -765,7 +863,9 @@ earlier entry.
 </ol>
 </figure>
 
-Could a test that checks only the length detect a different winner?
+A check of the winning line count alone would accept either B or C.
+To detect a tie resolved in the wrong order, check that B wins. A strict
+`<` comparison keeps B because C has exactly as many lines.
 
 **Read `list[list[str]]` from the outside in**, as in
 {ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`.
@@ -773,7 +873,9 @@ The outer list holds pages. Each page holds lines. Each line is a string.
 
 In {ref}`Lesson 9 on complete windows <l09-complete-windows>`, a short
 final slice could be unusable. Here a partially filled page still belongs
-on the screen. How many pages do five lines need when a screen holds two?
+on the screen. With two lines per page, five lines need three pages.
+For lines A through E, the result is `[["A", "B"], ["C", "D"], ["E"]]`.
+The last page still holds a list, even with just one line.
 
 <p class="l01-practice"><strong>Try P11.2</strong> · In <code>practice/lesson11.md</code>, group wrapped lines into pages.</p>
 
@@ -799,6 +901,7 @@ module. The guard checks whether Python is running the file directly
 Append these lines after the definitions in `notices.py`.
 
 ```python
+# Let Python run the demonstration only on a direct launch.
 if __name__ == "__main__":
     print(summary("Closed: West gate"))
 ```
@@ -814,9 +917,10 @@ without creating another script.
 | `python -c "import notices"` | `"notices"` | No output. The function is available, but the demonstration is skipped. |
 | `python signboard.py` | `"notices"` | Only the two `Hall A` lines from the caller appear. |
 
-A second import by the same name in the same process normally reuses
-the loaded module. If you edit a module while a Python interpreter is
-open, restart it before testing the change.
+If the interpreter has already loaded `notices`, a second `import notices`
+normally reuses that copy. Editing the width on disk and importing again
+can leave you testing the old value. Restart the interpreter and check
+`notices.DEFAULT_WIDTH` before comparing the two displays.
 
 In HW3, `from practice.lesson11 import preview` finds the function in
 `practice/lesson11.py`. The dot separates the folder name from the
@@ -847,11 +951,13 @@ The function in `textwrap` is named `shorten`. Both attempts below use
 ```{code-cell} python
 import textwrap
 
+# Both attempts deliberately use short instead of shorten.
 try:
     print(textwrap.short("Open", width=10))
 except AttributeError:
     print("AttributeError at the attribute lookup")
 
+# Try to import the missing name directly.
 try:
     from textwrap import short as fit
     print(fit("Open", width=10))
@@ -859,29 +965,32 @@ except ImportError:
     print("ImportError at the direct import")
 ```
 
+Expected output
+
 ```text
 AttributeError at the attribute lookup
 ImportError at the direct import
 ```
 
-The module loads on line 1. Line 4 fails when Python looks for `short`
-on that module. The first handler lets the second attempt run. Line 9
-fails during the direct import, before Python can bind `fit` or run
-line 10. With the spelling corrected, both calls print `Open`.
+The module loads successfully. The lookup `textwrap.short` fails
+because the function’s name is `shorten`. The first `except` block
+catches `AttributeError` so Python can continue. The direct import
+fails earlier, before Python can bind `fit` or call it. Correct both
+spellings to `shorten` and both calls print `Open`.
 
 ### Match the exception to the cause
 
-Try each row in a fresh script beside `notices.py`. Run the setup first,
-then the failing statement. An import from a previous experiment could
+Try each row in a fresh script beside `notices.py`. Where a row says
+“after,” run that setup statement first. An earlier import could
 otherwise hide a missing name.
 
-| Setup | Failing statement | Diagnosis and fix |
+| Symptom | Likely cause | How to check |
 |---|---|---|
-| None | `import notcies` | **ModuleNotFoundError**. Correct the spelling to `notices` and check that the files are in the same folder. |
-| None | `from notices import preview` | **ImportError**. The module exists but defines `summary`. Import that name. |
-| `import notices` | `notices.preview("Hi")` | **AttributeError**. Inspect `dir(notices)` and use `notices.summary("Hi")`. |
-| `from notices import summary` | `notices.summary("Hi")` | **NameError**. Only `summary` was bound. Call `summary("Hi")` directly. |
-| `summary = "Hi"` | `summary("Open")` | **TypeError**. `type(summary)` shows a string. Choose another name for the string and import the function. |
+| `ModuleNotFoundError` at `import notcies` | The module name is misspelled or the file is missing. | Look for `notices.py` beside the script. Try `import notices`. |
+| `ImportError` at `from notices import preview` | The module defines a different name. | Open `notices.py` and compare the requested name with `def summary(...):`. |
+| `AttributeError` at `notices.preview("Hi")` after `import notices` | The module has no `preview` attribute. | Inspect `dir(notices)` for `summary`. Try `notices.summary("Hi")`. |
+| `NameError` at `notices.summary("Hi")` after `from notices import summary` | Only the name `summary` was bound. | Try `summary("Hi")` directly. |
+| `TypeError` at `summary("Open")` after `summary = "Hi"` | A string replaced the function. | Check `type(summary)`. Rename the string and import the function again. |
 
 ### Check which file Python loaded
 
@@ -893,6 +1002,7 @@ folder.
 
 ```python
 import textwrap
+# Show the file Python actually imported.
 print(textwrap.__file__)
 ```
 
@@ -947,7 +1057,10 @@ highest count first. Equal counts stay in order of first appearance.
 from collections import Counter
 
 log = "9A29"
+# Count each distinct character in the log.
 counts = Counter(log)
+
+# Ask for the two most frequent characters and their counts.
 print(counts.most_common(2))
 ```
 
@@ -961,12 +1074,14 @@ Both `"A"` and `"2"` occur once. Only one place remains after
 `"9"`, and `"A"` arrived first. A frequency report with this tie
 rule can depend on the order of the input.
 
-**Try it.** Change the log to `"92A9"`. Which part of the report changes even though all the counts stay the same?
+**Try it.** Change the log to `"92A9"`. Which part of the report changes
+even though all the counts stay the same?
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The second pair becomes `('2', 1)`. If the engineer needs **all**
+The report becomes `[('9', 2), ('2', 1)]`. Moving `"2"` ahead of `"A"`
+breaks the tie in favor of `"2"`. If the engineer needs **all**
 codes tied for second place, stopping after two pairs could hide a
 relevant code. Call `counts.most_common()` to inspect the full ranking.
 

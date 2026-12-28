@@ -54,12 +54,12 @@ Here `df` is a pandas DataFrame and `s` is one column, such as
 | Table dimensions and first rows | `df.shape`, `df.head()` | Whether the first few rows are typical |
 | Inferred column types | `df.dtypes` | Whether every value in a text column has the same meaning |
 | Missing values per column | `df.isna().sum()` | Whether a text code represents an absent value |
-| Every row with a repeated key | `df.duplicated(["day", "session"], keep=False)` | Whether repeats are legitimate readings |
+| Flag repeated keys | `df.duplicated(["day", "session"], keep=False)` marks every occurrence of a repeated day and session, including the first. | Whether repeats are legitimate readings |
 | Frequency of each category | `s.value_counts(dropna=False)` | Whether every expected category is represented |
 | Range and middle half of the data | `s.describe()`, `s.quantile([0.25, 0.75])` | Whether an extreme value is an error |
 | Middle value | `s.median()` | Whether one observation represents a whole shift or a single hour |
 | Recorded values | `s.dropna()` | Whether excluded records represent a different population |
-| Exclude a labeled observation | `s.drop(index="Sat")` | Whether the label identifies exactly one observation |
+| Exclude a labeled observation | `s.drop(index="Sat")` removes rows labeled `"Sat"` from the result. | Whether Saturday is an index label or a value in a column |
 | Round a number | `round(rate, 2)` | The rounded number may display fewer than two decimal places. |
 
 For numeric data, `describe()` reports the nonmissing count, mean,

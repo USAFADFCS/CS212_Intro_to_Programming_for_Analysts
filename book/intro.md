@@ -51,7 +51,7 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [24 · Visualization](lesson24.ipynb) | Explore a relationship and explain a finding with a chart | HW6 notebook and script |
 | [25 · Unfamiliar APIs](lesson25.ipynb) | Read an interface, test a default and challenge a recommendation | PEX2 code review |
 | [26 · Interactive applications](lesson26.ipynb) | Connect a tested figure function to user controls | Check 6 |
-| [27 · Testing and debugging analytical software](lesson27.ipynb) | Judge supplied code, isolate a fault and verify a repair | Finish HW6 |
+| [27 · Responsible AI in software development](lesson27.ipynb) | Choose what to delegate, test an AI proposal and verify a repair | Finish HW6 |
 | [28 · Data programming studio](lesson28.ipynb) | Filter trips to and from a state, run a peer trial and rehearse PA3 | HW6 due before class |
 | [29 · Programming Assessment 3](lesson29.md) | Testable content and assessment workflow | PA3, then PEX3 · Staff the travel desk |
 

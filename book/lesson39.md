@@ -24,7 +24,7 @@
 
 | Term | Meaning | Example |
 |---|---|---|
-| Caller | Code that asks a function to do work | A status report calls `range_margin()`. |
+| Caller | Code that asks a function to do work | A status report calls `range_margin(35, 26, 10)`. From 35 miles of range, subtracting the 26-mile trip and 10-mile reserve gives the caller `-1`. |
 | Contract | Inputs a component accepts and behavior it promises | The calculation takes three whole-mile distances and returns a signed margin in miles. |
 | Dependency | Something a component needs to run correctly | The report imports the calculation from `dispatch.py`. |
 | Regression | Previously working behavior that breaks after a change | A measured range of zero starts appearing as missing. |
@@ -40,8 +40,8 @@ the current program can already handle.
 
 In an unfamiliar project, start with the run command in the README
 and search the code for a displayed message. In this example, searching
-for `"Meets reserve"` leads to `range_status()` in `report.py`. That
-function calls `range_margin()` in a separate module.
+for `"Meets reserve"` leads to the definition of `range_status` in
+`report.py`. Its call to `range_margin` takes three arguments.
 
 <!-- module: studio39/report.py -->
 

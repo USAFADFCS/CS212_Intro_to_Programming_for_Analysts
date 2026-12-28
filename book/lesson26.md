@@ -28,50 +28,41 @@ provided Python quick reference.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **User interface** | The part of a program a person sees and operates | A notebook with controls and a chart |
-| **Widget** | One control or display in the interface | A checkbox or a box that displays a result |
-| **Label** | Text that tells the user what a choice means | A dropdown displays the label *Group A*. |
-| **Value** | The setting passed to the program | Selecting “Group A” sends the string `"A"`. |
-| **State** | The values that describe the application at this moment | The user selected group A and checked the box. |
-| **Event** | Something the interface notices | Someone clears the checkbox. |
-| **Callback** | A function another part of the program calls in response to an event | A change to the checkbox triggers a new chart. |
-| **Validation** | Checking whether a request follows the input rules | Reject an unknown group code. |
-| **Empty result** | A valid request that selects no rows | The chosen group exists but contains no records yet. |
+| **User interface** | The part of a program a person sees and operates | A weather app lets you select a date and see that day’s temperature graph. |
+| **Widget** | One control or display in an interface | An ipywidgets slider in a notebook lets you change the preview from 5 rows to 10 without editing the code. |
+| **Label** | Text that tells a person what a choice or input means | A box labeled “Range (km)” tells you to enter a distance in kilometers. |
+| **Value** | The setting the program reads | A dropdown menu can display “Colorado Springs” on screen while its `.value` gives Python the airport code `"COS"`. |
+| **State** | The values describing the application at this moment | A map remembers the selected city and zoom level. Changing the zoom can leave the city unchanged. |
+| **Event** | Something the interface notices | Clearing a checkbox changes its value from `True` to `False`. The widget can notify a function watching that setting. |
+| **Callback** | A function another part of the program calls in response to an event | Connect your `redraw` function to a day selector. When you select Tuesday, the interface calls it to update the graph. |
+| **Validation** | Checking whether a request follows the input rules | A form accepts whole numbers from 1 to 10. Entering `"3.5"` should prompt the user to enter a whole number. |
+| **Empty result** | A valid request that selects no rows | A station accepts a search for Sunday. If the sensor was off all Sunday, the result has zero readings. |
 
 ### Keywords, functions and methods
 
-The `ipywidgets` package provides notebook controls. In this reference,
-`widgets` is the short name from `import ipywidgets as widgets`.
-A **dropdown** offers a list of choices. A **checkbox** supplies
-`True` or `False`. A **text box** supplies a string, even if someone
-enters digits. Read the current setting through the widget’s `.value`
-attribute.
-
-- `choices` holds pairs such as `("All hours", "A")`. The user sees the label and the program receives the value.
-- `available` lists the permitted values. The string `text` holds what the user typed.
-- `control` is one widget. The dictionary `controls` maps each callback parameter name to its widget.
-
-| Expression | How to read it |
+| Expression | Example and effect |
 |---|---|
-| `for label, value in choices:` | Unpack each pair into a name to display and a value to use. |
-| `"A" in available` | Test whether the available choices include `"A"`. |
-| `if not text.isdecimal():` | Take this branch if the string is empty or contains anything other than decimal digits. |
-| `widgets.Dropdown(options=choices)` | Create a dropdown. The keyword argument `options` supplies its choices. |
-| `widgets.Checkbox(value=True)` | Create a checkbox that starts checked. |
-| `widgets.Text(value="3", description="Limit")` | Set the initial text to `"3"` and the label to “Limit.” |
-| `control.value` | Read the current setting without calling a method. |
+| `for label, value in choices:` | With `choices = [("North", "N")]`, Python unpacks the pair into `label = "North"` and `value = "N"` before running the loop body. |
+| `"km" in ["m", "km"]` | Returns `True` because `"km"` is one of the permitted units. |
+| `if not text.isdecimal():` | `isdecimal()` requires at least one character and accepts only decimal digits. With `text = "3.5"`, the dot makes the test return `False`, so `not` sends Python into the branch. With `text = "3"`, Python skips it. |
+| `widgets.Dropdown(options=pairs)` | With `import ipywidgets as widgets` and `pairs = [("East", "E"), ("West", "W")]`, this creates a menu. Choosing “West” sets its value to `"W"`. |
+| `widgets.Checkbox(value=True)` | After `import ipywidgets as widgets`, this creates a checked box. Clearing it changes its `.value` to `False`. |
+| `widgets.Text(value="3", description="Limit")` | After `import ipywidgets as widgets`, this creates a text box labeled “Limit” containing the string `"3"`. |
+| `control.value` | If `control` is an ipywidgets text box displaying 12, its value is `"12"`. Convert the string to a number before doing arithmetic. |
 
 Recall {ref}`how Lesson 9 passed a function to a test <l09-passing-a-function-and-calling-it>`.
-Writing `refresh` hands over the function itself. Writing `refresh()`
-calls the function immediately. Notebook controls use this distinction
-to run a callback whenever a value changes.
+With a callback, you pass a function to the interface. The interface
+decides when to call it.
 
 | Expression | Who calls the function and what happens |
 |---|---|
-| `return fig` | A chart function gives its caller a figure to check or show. |
-| `widgets.interactive_output(show, controls)` | The library calls `show` at setup and on each change, passing current control values by parameter name. An output widget captures the display. |
-| `control.observe(refresh, names="value")` | Register `refresh` to receive a description of each change to this control’s value. |
-| `display(control)` | Ask the notebook to show the control. |
+| `return fig` | In a chart function, if `fig` is a Plotly figure, the caller receives that figure. The caller can check its data before displaying it. |
+| `widgets.interactive_output(show, {"n": slider})` | After `import ipywidgets as widgets`, the key `"n"` connects the widget `slider` to the parameter `n` in `show(n)`. The library calls `show` at setup and on each change. At 5 it calls `show(n=5)` and captures the display in an output widget. |
+| `box.observe(refresh, names="value")` | For an ipywidgets checkbox `box`, this registers your function `refresh(change)`. Toggling the box makes the widget call `refresh` with details of the change, including the new value. |
+| `display(control)` | After `from IPython.display import display`, pass a notebook widget named `control` to show it. For example, a checkbox appears as a clickable box. |
+
+See {ref}`how a chart gets both current settings <l26-connect-two-controls-in-vs-code>`
+and {ref}`how a widget reports a change <l26-read-the-supplied-notebook-callback>`.
 
 (setup-26)=
 ## Install ipywidgets
@@ -96,7 +87,8 @@ Use a scratch notebook for the widget examples. The browser cells
 run the Python calculations without needing a notebook control.
 
 (l26-review-widgets)=
-## Let someone ask the next question
+(let-someone-ask-the-next-question)=
+## Choose inputs for an interactive figure
 
 <figure class="lesson-fork">
 <figcaption>What does the reader want to change?</figcaption>
@@ -116,11 +108,16 @@ one measurement at the indicated hour.
 | This morning | 13 | 20 | 18 |
 | Previous morning | 16 | 14 | 17 |
 
-For a briefing on this morning alone, the peak is 20 at 09:00.
-A researcher checking the same hour on other mornings needs a way
-to select a day. What should happen to the point at 09:00 when the
-researcher selects **Previous morning**? Follow the request through
-four parts of the program.
+For a briefing on this morning alone, a labeled chart can show the
+peak of 20 at 09:00. For two mornings the crew can compare the lines
+in Lesson 24. Now imagine a researcher choosing days from a month of
+recordings. Drawing every line at once makes an individual reading
+hard to find. A dropdown lets the researcher choose a day without
+editing the code.
+
+Start with the two mornings above. What should happen to the 09:00
+point when the researcher selects **Previous morning**? Follow the
+request through four parts of the program.
 
 <figure class="lesson-flow">
 <figcaption>One click, four handoffs</figcaption>
@@ -157,12 +154,16 @@ pairs in the same order before you build the control.
 :::{admonition} Browser experiment A · Inspect control values
 :class: experiment
 
-Predict which value reaches the function when a person chooses Previous
-morning. Then change just that label to `"Yesterday"`.
+Predict which value the dropdown would send for Previous morning.
+Run the loop, then change only `"Previous morning"` to `"Yesterday"`.
+Which part of the second line changes?
 :::
 
 ```{code-cell} python
+# Pair each label on screen with the code the program will use.
 choices = [("This morning", "today"), ("Previous morning", "prior")]
+
+# Unpack each pair to compare the label with its stored value.
 for label, value in choices:
     print(label, "sends", value)
 ```
@@ -174,16 +175,18 @@ This morning sends today
 Previous morning sends prior
 ```
 
-Each pass through the loop unpacks one pair. The second label can
-change to `"Yesterday"` while `value` stays `"prior"`. The new line
-reads `Yesterday sends prior`. A lookup keyed by `"prior"` still
-works. Changing the code to `"Yesterday"` as well would break it.
+On the second pass, Python assigns `"Previous morning"` to `label`
+and `"prior"` to `value`. After the edit the second line reads
+`Yesterday sends prior`. The archive can still look up `"prior"`.
+Changing the second item to `"yesterday"` as well would ask for a
+key the archive lacks.
 
 ### Rebuild the choices from the original data
 
-A selection is valid only if it belongs to the **current** list of
-options. After a day change, rebuild the hour choices from the
-original archive and use `in` to check the selected hour.
+Suppose the researcher also wants to select one hour. A day change
+can make that hour unavailable. Rebuild the hour choices from the
+original archive and use `in` to check the current selection before
+trying to display a reading.
 
 Try a shorter test archive in which yesterday’s logger missed a
 reading. The researcher starts with 09:00 selected.
@@ -197,13 +200,17 @@ reading. The researcher starts with 09:00 selected.
 :::{admonition} Browser experiment B · Keep a valid selection
 :class: experiment
 
-For this short archive, predict when the selected hour 9 will be
-available. Include a morning when the sensor was offline.
+The loop checks today, the previous morning, an offline day and
+today again. Predict which checks for hour 9 will succeed.
 :::
 
 ```{code-cell} python
+# Store the available hours separately for each day.
 hours = {"today": [8, 9, 10], "prior": [8, 10], "offline": []}
+
+# Check whether the 09:00 choice is still valid.
 for day in ["today", "prior", "offline", "today"]:
+    # Look up the choices again each time the day changes.
     available = hours[day]
     print(day, available, 9 in available)
 ```
@@ -218,11 +225,18 @@ today [8, 9, 10] True
 ```
 
 `hours["prior"]` gives `[8, 10]`, so `9 in available` is false.
-The previous day offers two other choices. The offline day offers
-none. Taking `available[0]` without checking for an empty list
-would raise `IndexError`.
+The previous day offers 08:00 and 10:00. Ask the researcher to pick
+one or follow the application’s rule for choosing a replacement. On the offline day there are
+no choices, so clear the selection. Taking `available[0]` would raise
+`IndexError`.
 
-Change the previous day to `[8, 9, 10]`. The second check now gives
+The loop always tests `9`. It does not change the selected hour.
+Suppose the researcher switches to 08:00 when yesterday’s 09:00
+reading is unavailable. When the researcher returns to today, the
+application needs to check the current choice, 08:00, against
+today’s hours.
+
+In `hours`, change the list for `"prior"` to `[8, 9, 10]`. The second check now gives
 `True`. The last check succeeds in both versions because each lookup
 starts from the complete archive. A list of available options and the
 user’s current choice are two separate pieces of state.
@@ -230,9 +244,11 @@ user’s current choice are two separate pieces of state.
 (l26-widget-callback)=
 ### Replay a request without a notebook
 
-**Test all three outcomes before wiring the controls.** Restore both
-complete mornings from Lesson 24. `readings(day)` checks the keys
-using `day not in archive` and returns `(hour, particles per litre)` pairs.
+**Test all three outcomes before connecting the controls.** The next
+cell includes both complete mornings from Lesson 24. The function
+`readings(day)` checks the day code and returns every hour and reading
+for that day as a list of pairs. Because it takes a string, a test can send an unknown
+code even if the dropdown prevents a user from choosing one.
 
 <figure class="lesson-fork">
 <figcaption>Does the archive contain this day code?</figcaption>
@@ -253,25 +269,30 @@ Review {ref}`Lesson 7 on reporting invalid input <l07-raise-an-exception-when-a-
 :::{admonition} Browser experiment C · Valid, empty, invalid, restored
 :class: experiment
 
-Predict what the loop will print for `"offline"` and `"?"`. Then
-replace the first `"today"` in the loop with `"prior"` and track
-the value at hour 9.
+Predict what the loop will print for `"offline"` and `"?"`. Run it,
+then replace the first `"today"` in the `for day` line with `"prior"`.
+Compare the 09:00 readings in the first and last lines of output.
 :::
 
 ```{code-cell} python
 def readings(day):
+    # Keep each hour paired with its measurement.
     archive = {
         "today": [(8, 13), (9, 20), (10, 18)],
         "prior": [(8, 16), (9, 14), (10, 17)],
         "offline": [],
     }
+
+    # Reject unknown days. A known day can have an empty list.
     if day not in archive:
         raise ValueError("Unknown day")
     return archive[day]
 
+# After an empty or invalid selection, try a valid one again.
 for day in ["today", "offline", "?", "today"]:
     try:
         print(readings(day))
+    # Report the bad request so the next selection can still run.
     except ValueError as error:
         print(error)
 ```
@@ -285,11 +306,12 @@ Unknown day
 [(8, 13), (9, 20), (10, 18)]
 ```
 
-The key `"offline"` exists. Its empty list reports a genuine absence
-of observations. The key `"?"` is missing. The function raises an
-exception and the caller decides how to report it. The next request
-starts over. Switching the first request to `"prior"` changes the
-middle pair to `(9, 14)`. The final request still has `(9, 20)`.
+The key `"offline"` exists, so `return archive[day]` gives an empty
+list. The key `"?"` is missing, so `readings` raises `ValueError`.
+Because the `try` and `except` are **inside** the loop, the caller
+can print `Unknown day` and still handle the fourth request.
+Switching the first request to `"prior"` changes its middle pair to
+`(9, 14)`. The final request still has `(9, 20)`.
 
 ## Update the display when an input changes
 
@@ -312,24 +334,33 @@ sets the trace’s drawing mode to `"markers"` alone.
 
 In a VS Code scratch notebook, copy the `readings` function from
 experiment C and run that definition first. The browser and VS Code
-have separate Python sessions. Then run this cell. Predict which
-values can change if you change only `connect`.
+have separate Python sessions. Leave this notebook open. You’ll add
+`trend`, then a callback named `show`, then the widgets. Start by
+checking which values can change if you change only `connect`.
 
 ```python
 import plotly.express as px
 
 def trend(hours, values, title, connect):
+    # Build a new figure from the hours and their readings.
     fig = px.line(
         x=hours, y=values, markers=True, title=title,
         labels={"x": "Hour", "y": "Particles per litre"},
     )
+
+    # Keep the same data when switching to points alone.
     if not connect:
         fig.update_traces(mode="markers")
+
+    # Use the same scales across selections so heights are comparable.
     fig.update_xaxes(dtick=1)
     fig.update_yaxes(range=[0, 25])
     return fig
 
+# Try the chart function before connecting any controls.
 chart = trend([8, 9, 10], [13, 20, 18], "This morning", True)
+
+# Check the drawing mode and values before showing the plot.
 print(chart.data[0].mode, chart.data[0].y.tolist())
 chart.show()
 ```
@@ -342,14 +373,16 @@ lines+markers [13, 20, 18]
 
 <div class="book-plot" data-chart="today-line"><div class="plot-view" aria-label="This morning. Three connected readings of 13, 20 and 18 particles per litre at 08:00, 09:00 and 10:00.">This morning · (8, 13), (9, 20), (10, 18) with a connecting line</div></div>
 
-Now change just the last argument to `False` and rerun.
+In `chart = trend(...)`, change the last argument to `False` and rerun the notebook cell.
 
 ```text
 markers [13, 20, 18]
 ```
 
-Only the line disappears. Its segments helped compare consecutive
-hours. The markers alone emphasize that the sensor took three readings.
+The mode changes from `lines+markers` to `markers`. The same three
+heights remain in `chart.data[0].y` because `connect` controls only
+how the trace is drawn. The isolated markers make it clear the sensor
+took just three readings.
 
 `dtick=1` spaces hour marks one hour apart. The shared vertical range
 keeps the two mornings comparable. It fits this small archive. If a
@@ -359,9 +392,11 @@ you could hide the very point the researcher needs to see.
 (l26-connect-two-controls-in-vs-code)=
 ### Connect two controls in VS Code
 
-Write the callback in the same notebook and call it with ordinary
-Python arguments first. Keep the `try` block around the lookup alone.
-A plotting error should never be reported as an unknown day.
+Write `show(day, connect)` in the same notebook. Test it first with
+ordinary Python arguments so you can check the chart before adding
+controls. The dictionary `names` translates a day code into a chart
+title. Keep the `try` block around `readings(day)` alone so a plotting
+error cannot be mistaken for an unknown day.
 
 | What happened? | Action in `show` |
 | --- | --- |
@@ -378,6 +413,7 @@ A plotting error should never be reported as an unknown day.
 Which calls reach the chart function?
 
 ```python
+# Translate stored day codes into readable chart titles.
 names = {
     "today": "This morning",
     "prior": "Previous morning",
@@ -385,18 +421,25 @@ names = {
 }
 
 def show(day, connect):
+    # Handle an unknown day before trying to plot any data.
     try:
         pairs = readings(day)
     except ValueError as error:
         print(error)
         return
+
+    # A valid choice can have no data.
     if not pairs:
         print("No readings for this selection")
         return
+
+    # Split the pairs into coordinates without changing their order.
     hours = [hour for hour, value in pairs]
     values = [value for hour, value in pairs]
-    trend(hours, values, names[day], connect).show()
+    chart = trend(hours, values, names[day], connect)
+    chart.show()
 
+# Exercise the callback directly with three different requests.
 show("prior", False)
 show("offline", False)
 show("?", False)
@@ -411,13 +454,18 @@ No readings for this selection
 Unknown day
 ```
 
-Only the first call draws a chart. The 09:00 point is now at 14.
-The next two calls print one message each. The three direct calls
-leave their outputs in this cell for comparison.
+For `show("prior", False)`, the two comprehensions turn `(9, 14)`
+into the second entry of each list. The chart places 14 at 09:00
+and uses `names["prior"]` for the title. The `"offline"` call reaches
+`if not pairs:` because an empty list is false. The `"?"` call reaches
+`except`. Both return before the chart function runs. The cell keeps
+all three outputs visible for comparison.
 
-**Connect the widgets.** The dictionary `names` stores code first,
-label second. The list comprehension reverses each pair for the
-dropdown, starting with `("This morning", "today")`.
+**Connect the widgets.** The callback `show(day, connect)` decides
+what to display. The final `.show()` in its body is a method on the
+returned Plotly figure. It draws that figure. The dictionary `names`
+stores code first, label second. The list comprehension reverses
+each pair for the dropdown, starting with `("This morning", "today")`.
 `interactive_output` takes a function and a dictionary. Its keys
 name the function parameters. Its values are the widget objects.
 
@@ -426,19 +474,29 @@ name the function parameters. Its values are the widget objects.
 | `day` | `morning` dropdown | `"today"` |
 | `connect` | `line` checkbox | `True` |
 
-The library reads each widget’s `.value` and calls `show` once at
-setup. Each later change replaces just the contents of the output
-widget, using **both** current values. Run this cell in the same
-scratch notebook.
+At setup, `interactive_output` reads each widget’s `.value` and calls
+`show(day="today", connect=True)`. Clearing the checkbox triggers
+`show(day="today", connect=False)`. Even though only one setting
+changed, the callback receives **both** current settings. The output
+widget `result` replaces the previous chart with whatever `show`
+displays. Run this cell in the same scratch notebook.
 
 ```python
 import ipywidgets as widgets
 from IPython.display import display
 
+# Put the visible label first in every dropdown option.
 choices = [(label, code) for code, label in names.items()]
 morning = widgets.Dropdown(options=choices, description="Morning")
 line = widgets.Checkbox(value=True, description="Connect readings")
-result = widgets.interactive_output(show, {"day": morning, "connect": line})
+
+# The dictionary keys must match the callback parameters.
+controls = {"day": morning, "connect": line}
+
+# Let ipywidgets call show at setup and after either value changes.
+result = widgets.interactive_output(show, controls)
+
+# Place both controls and the output area in the notebook.
 display(morning, line, result)
 ```
 
@@ -453,11 +511,14 @@ chart matches the first `trend` plot above, with a line through
 | Clear the checkbox | `("today", False)` | Only the connecting line disappears. |
 | Select Previous morning | `("prior", False)` | The title changes and 9 a.m. now shows 14. |
 | Select Offline day | `("offline", False)` | The message replaces the entire chart. |
-| Restore This morning and check the box | `("today", True)` | The first chart returns. |
+| Restore This morning | `("today", False)` | The three points return without lines. |
+| Check the box | `("today", True)` | The first chart returns. |
 
-Pause after the third row and inspect both values in another cell.
+Pause after selecting **Previous morning**, with the box still clear.
+Inspect both values in another cell.
 
 ```python
+# Inspect the values sent to the callback.
 print(morning.value, line.value)
 ```
 
@@ -472,20 +533,22 @@ If the control values are correct, call `show("prior", False)` directly.
 <figure class="lesson-fork">
 <figcaption>Does the direct call show the expected result?</figcaption>
 <div>
-<div><strong>Yes, but the widget is wrong</strong><span>Inspect the connection between controls and display.</span></div>
-<div><strong>No, both are wrong</strong><span>Inspect the callback and the inputs it receives.</span></div>
+<div><strong>Yes, but the widget is wrong</strong><span>Check that <code>day</code> maps to <code>morning</code> and <code>connect</code> maps to <code>line</code>. Rerun the setup if you redefined <code>show</code>.</span></div>
+<div><strong>No, both are wrong</strong><span>Check for <code>(9, 14)</code> in <code>readings("prior")</code>. If the pair is there, trace it through <code>show</code> and <code>trend</code>.</span></div>
 </div>
 </figure>
 
-A labeled chart is easy to share for a single morning. Controls help
-a researcher compare mornings while changing one choice at a time.
-Keep the scale fixed so values remain comparable across clicks.
+For a side-by-side comparison of two mornings, keep both series
+visible as in Lesson 24. For exploring an archive, use the selector
+and keep the scale fixed across clicks. A researcher can then tell
+whether a point moved because the reading changed.
 
 [ipywidgets · Controlling the layout of interact](https://ipywidgets.readthedocs.io/en/stable/examples/Using%20Interact.html)
 
-**Predict the effect of one control change.** The researcher wants to
-compare mornings using only readings up to a chosen hour. Try this
-idea in Live Code. Leave the two notebook controls as they are.
+### Predict the effect of one control change
+
+The researcher wants to compare mornings using only readings up to
+a chosen hour. In this Live Code cell, three variables stand in for the controls.
 `through` is the last hour to include. The expression `hour <= through`
 keeps a reading taken exactly at that hour.
 
@@ -505,21 +568,31 @@ keeps values through the cutoff.
 | 09:00 | 2 | 1 segment | 0 |
 | 10:00 | 3 | 2 segments | 0 |
 
-Read `points - 1 if connect else 0` as one fewer segment than points when connected, otherwise zero.
+Read `points - 1 if connect else 0` as a
+{ref}`conditional expression <l04-conditional>`. Python tests `connect` first.
+If it is true, three points need two segments, one from 8 to 9 and
+one from 9 to 10. If it is false, the result is zero for either cutoff.
 
 ```{code-cell} python
+# Keep the complete measurements available for the next request.
 archive = {
     "today": [(8, 13), (9, 20), (10, 18)],
     "prior": [(8, 16), (9, 14), (10, 17)],
 }
+
+# These settings stand in for user choices.
 day = "today"
 through = 10
 connect = True
 
+# Select the points before counting the line segments.
 values = [value for hour, value in archive[day] if hour <= through]
 points = len(values)
 peak = max(values)
+# Each connection joins a pair of adjacent points.
 segments = points - 1 if connect else 0
+
+# Inspect what would appear on the chart.
 print("Points", points)
 print("Peak", peak)
 print("Segments", segments)
@@ -534,8 +607,9 @@ Segments 2
 ```
 
 The starting request shows all three readings. The peak is 20 and
-two segments join the three markers. For each edit below, identify
-the line that uses the changed setting. Keep all earlier edits in effect.
+two segments join the three markers. In the activity below, each change
+builds on the last. Predict which result will change and find the line
+of Python that calculates it.
 
 <div id="rooftop-controls" class="predict-change" data-context="Rooftop" role="group" aria-label="Predict which result changes in the rooftop chart">
 <div class="predict-source">
@@ -577,12 +651,14 @@ the line that uses the changed setting. Keep all earlier edits in effect.
 </div>
 </div>
 
-**Check it in code.** Set `connect = False`, run the cell, then set
-`through = 9` and run again. Switch to `day = "prior"` and check the
-peak before restoring `connect = True`. Now try `through = 10`. This
-time all three results change. Restoring the 10:00 reading of 17
-gives three points, a peak of 17 and two segments. A callback needs
-to recompute every result that depends on the current settings.
+**Check it in code.** To reproduce the last step, run the cell with
+`day = "prior"`, `through = 9` and `connect = True`. You should see
+two points, a peak of 16 and one segment. Now change only `through`
+to `10`. Why do all three numbers change?
+
+Including the 10:00 reading of 17 gives three points, a peak of 17
+and two segments. A callback needs to recompute every result that
+depends on the current settings.
 
 ### Transfer the decisions to airport and hour choices
 
@@ -603,27 +679,31 @@ deciding what to accept.
 
 <p class="l01-practice"><strong>Try P26.1</strong> · In <code>practice/lesson26.md</code>, validate an airport choice.</p>
 
-Airport events in the table are scheduled arrivals and departures.
-A widget event is a change a user makes to the interface. Several
-airport events may lead to the same choice of hour. For COS the list
-`[12, 8, 12]` has two distinct hours. A control needs the actual
-choices. A set removes repeats and makes no promise about display order.
+Here the word **event** has two meanings. A scheduled arrival or
+departure is an airport event. Changing the dropdown is a widget
+event. At COS, two airport events share the noon support hour, so
+`[12, 8, 12]` gives the dropdown just two choices. A set removes
+repeats and makes no promise about display order.
 Review {ref}`distinct values in Lesson 4 <l04-set-membership-and-duplicates>`
 and {ref}`returning an ordered result in Lesson 14 <l14-keep-the-original-order-or-sort-in-place>`.
 
 <p class="l01-practice"><strong>Try P26.2</strong> · In <code>practice/lesson26.md</code>, find the hours available for one airport.</p>
 
 Start with 08:00 selected at COS, then change the airport to DEN.
-Which hours remain? Read the practice rule for how the program
-should respond if the previous hour disappears or no hours remain.
+Only 12:00 remains available. Read the practice rule for what happens
+to the selection on the way back to COS. Distinguish the hour the
+user chose at the start from the one currently selected.
 
 <p class="l01-practice"><strong>Try P26.3</strong> · In <code>practice/lesson26.md</code>, decide what happens to a selected hour after the airport changes.</p>
 
 (l26-read-the-supplied-notebook-callback)=
 ### Read the supplied notebook callback
 
-**HW6 homework** · In practice you picked one hour. Now compare
-**all qualifying hours** at one airport. Open `flight_app.ipynb`.
+A callback can update several outputs at once. Instead of selecting
+one hour, a coordinator wants to compare **all qualifying hours** at
+one airport. A minimum
+number of scheduled events lets the coordinator set aside hours with
+very few observations. Open `flight_app.ipynb` in HW6.
 
 | Control | What it selects |
 | --- | --- |
@@ -631,13 +711,18 @@ should respond if the previous hour disappears or no hours remain.
 | Direction | **All**, **Arrival** or **Departure** |
 | Minimum | How many scheduled events an hour needs |
 
-Find `refresh`. It clears previous results, shows errors and updates
-several outputs. `observe` registers it for changes to the `"value"`
-attribute. The widget passes a description of each change.
-`def refresh(change=None)` also allows a call with no argument.
+Find the function `refresh` and the airport dropdown, `airport`.
+The call to `observe` registers `refresh` for changes to the dropdown’s
+`"value"` attribute. When the coordinator chooses another airport,
+the widget passes a description of that change to `refresh`. The
+default in `def refresh(change=None)` also lets the notebook call
+the function with no argument to draw the first report.
 
 ```python
+# Ask the widget to call refresh when the selected airport changes.
 airport.observe(refresh, names="value")
+
+# Draw once before the first change.
 refresh()
 ```
 
@@ -646,9 +731,12 @@ refresh()
 | `airport.observe(refresh, names="value")` | None yet. The control now knows which function to call later. |
 | `refresh()` | The first report or status message appears immediately. |
 
-After registration, changing the airport triggers another call. If
-the initial call were missing, the output could stay blank until
-the first change.
+`interactive_output` calls its function at setup. Here `observe`
+waits for a change. Without the explicit `refresh()`, the display could stay blank until
+the first change. The notebook also registers `refresh` on the
+direction and minimum controls. The minimum box sets
+`continuous_update=False`. Type a complete number and press Enter
+so the callback receives the new text.
 
 <figure class="lesson-fork">
 <figcaption>What information disappears during conversion?</figcaption>
@@ -658,8 +746,10 @@ the first change.
 </div>
 </figure>
 
-A digit check also accepts zero and decimal digits from other writing
-systems. Use the written rules for legal spellings and values. Revisit
+The string `"0"` passes `.isdecimal()`, yet zero is an invalid
+minimum for this report. Decimal digits from other writing systems
+can also pass. Check the assignment’s rules for both the spelling
+and the value. Revisit
 {ref}`Lesson 7’s conversion example <l07-what-does-a-successful-conversion-prove>`.
 
 <figure class="lesson-flow">
@@ -671,9 +761,14 @@ systems. Use the written rules for legal spellings and values. Revisit
 </ol>
 </figure>
 
-The notebook owns the widgets. Tests can replay a request with ordinary function arguments.
+The notebook reads the widgets. A test can pass the same table,
+airport code and minimum text directly to `update_panel`. If the
+notebook reports a problem with the minimum, check the direct call
+as well. The notebook catches a `ValueError` from either preparation
+step, so the message alone cannot tell you which call failed.
 
-### Apply it to the flight report
+(apply-it-to-the-flight-report)=
+### Keep the data, labels and highlights in sync
 
 When a coordinator switches from arrivals to departures, the table,
 title, chart and {ref}`Lesson 25’s check for tied peaks <l25-test-a-recommendation-before-adopting-it>`
@@ -699,9 +794,10 @@ of scheduled events in the selected view.
 </ol>
 </figure>
 
-**What if you reversed the order?** Six arrivals and five departures
-each fall short of ten in their separate views. Filtering first would
-erase both rows. Apply the minimum to the group the user asked to see.
+Only **All** retains 08:00. With **Arrival** selected, the callback
+compares 6 with 10. With **Departure**, it compares 5 with 10.
+Filtering those two rows separately before combining them would
+erase an hour that qualifies with 11 events in the combined view.
 
 After saving the Lesson 24–26 functions, run the preview from the top.
 
@@ -715,13 +811,13 @@ After saving the Lesson 24–26 functions, run the preview from the top.
 (diagnose-a-notebook-interface)=
 ## Troubleshooting
 
-| Symptom | What to check | How to verify the repair |
+| Symptom | Likely cause | How to check |
 |---|---|---|
-| A widget prints as text | Run the cell in a VS Code notebook with the Jupyter extension and the course kernel. | Run the two-control example. Look for a dropdown and checkbox. |
-| Nothing appears until the first click | Register the observer, then make the initial call. | Restart and run all cells without touching a control. |
-| A label still describes the previous choice | Compare the current control values with the rows sent to the chart. | Switch the airport and switch back. Check both the label and bars. |
-| One action produces duplicate output | A setup cell may have attached several observers to a reused control. | Restart the kernel, run the cells once in order and try one change. |
-| A saved edit has no effect | An earlier import may still be in memory. | Save the module, restart the kernel and run all cells. Compare a direct call with the displayed result. |
+| A widget prints as text | The current session cannot display notebook controls. | Run the two-control example in a VS Code notebook with the Jupyter extension and course kernel. Look for a dropdown and checkbox. |
+| Nothing appears until the first click | The setup registers an observer but never calls `refresh()`. | Restart and run all cells without touching a control. Call `refresh()` once and check whether the figure appears. |
+| A label still describes the previous choice | The callback updated the data but reused an old title. | Switch airports and back. Compare the current control value with the title and bars after each change. |
+| One action produces duplicate output | A setup cell attached several observers to one control. | Restart the kernel, run the cells once in order and try one change. |
+| A saved edit has no effect | The kernel still holds an earlier import. | Save the module, restart the kernel and run all cells. Compare a direct call with the displayed result. |
 
 ## Assignments and submission
 
@@ -743,9 +839,11 @@ if you worked without help.
 
 Commit and push your homework. **HW6 is due before class at Lesson 28.**
 
-**Next lesson** · [Testing and debugging analytical software](lesson27.ipynb) asks whether every part
-of a display uses the same rows. You’ll test a change that updates the
-bars while the title still describes the previous selection.
+**Next lesson** · [Responsible AI in software development](lesson27.ipynb)
+asks how to check an AI suggestion about a report. When a control
+changes, the bars can change while the displayed total stays the same.
+You’ll predict the result from the input rows and use an independent
+test to decide whether the suggestion fits the evidence.
 
 (l26-beyond)=
 ## Beyond the Lesson
@@ -769,20 +867,26 @@ when requested.
 ```python
 import ipywidgets as widgets
 
+# Look up a reading by day and then by hour.
 survey = {
     "today": {8: 13, 9: 20, 10: 18},
     "prior": {8: 16, 9: 14, 10: 17},
 }
 
 def report(day, hour):
+    # Use the two settings passed in by the controls.
     print(day, hour, survey[day][hour], "particles per litre")
 
+# Wait for a button click before running the report.
 panel = widgets.interact_manual(
     report, day=["today", "prior"], hour=[8, 9, 10]
 )
 ```
 
-**Predict** which reading stays visible while you change both controls.
+In `survey[day][hour]`, the first lookup selects a morning’s
+dictionary and the second selects a reading. For example,
+`survey["prior"][9]` gives 14. **Predict** which reading stays visible
+while you change both controls before pressing the button again.
 
 | Action | Output below the button |
 |---|---|

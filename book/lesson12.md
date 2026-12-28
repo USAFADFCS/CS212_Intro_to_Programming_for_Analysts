@@ -30,16 +30,16 @@ you checked for each call.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Class** | A type that defines what its objects can do | `Pen` defines how a drawing pen responds to `draw`. |
-| **Instance** | One object of a particular class | `red = Pen("red")` creates a pen and assigns it to `red`. |
-| **Instance attribute** | A value stored on one object and accessed with a dot | `red.distance` records the distance drawn by one pen. |
-| **Class attribute** | A value defined on the class that instances can share | `Pen.style` sets the default line style for pens. |
-| **State** | The values an object remembers between calls | A pen starts at zero and keeps the distance it has drawn. |
-| **Method** | A function defined on a class that you can call through an object | `red.draw(6)` asks the red pen to draw. |
-| **Encapsulation** | Keeping state together with the operations that maintain it | A pen updates its own distance each time a tool calls `draw`. |
-| **Receiver** | The object that receives a method call | The receiver in `red.draw(6)` is the object named `red`. |
-| **Alias** | A second name for the same object | After `selected = red`, either name reaches the same pen. |
-| **Invariant** | A condition that holds after initialization and after each operation | For a pen starting at zero, total distance is at least the absolute value of its position. |
+| **Class** | A type that defines what its objects can do | Python’s `list` class gives every list the ability to add items with `append` and remove them with `pop`. |
+| **Instance** | One object of a particular class | `first = list()` and `second = list()` create two separate lists. Adding an item to `first` leaves `second` empty. |
+| **Instance attribute** | A value stored on one object and accessed with a dot | If your `Timer` class stores elapsed seconds on each timer, `clock.seconds` can be `12` while another timer still reads `0`. |
+| **Class attribute** | A value defined on the class that instances can share | Define `unit = "km"` in your `Route` class. Instances such as `Route()` can read that default unless they have their own `unit`. |
+| **State** | The values an object remembers between calls | A counter starts at 0. Call its `increment()` method twice and it remembers 2 for the next call. |
+| **Method** | A function defined on a class that you can call through an object | With `names = ["Jo"]`, `names.append("Mo")` changes the list to `["Jo", "Mo"]` and returns `None`. |
+| **Encapsulation** | Keeping state together with the operations that maintain it | A bank account’s `withdraw` method checks the balance before subtracting funds. The caller requests an amount and the account enforces the limit. |
+| **Receiver** | The object that receives a method call | With `city = "Denver"`, the string stored in `city` receives the call `city.upper()`. It returns `"DENVER"` and leaves `city` unchanged. |
+| **Alias** | A second name for the same object | Set `a = [2]` and `b = a`. After `b.append(3)`, both names refer to the list `[2, 3]`. |
+| **Invariant** | A rule that holds when an object is created and after each operation | A 24-hour clock keeps its hour between 0 and 23. Advancing one hour from 23 brings it back to 0. |
 
 (l12-how-python-calls-dunder-methods)=
 ### How Python calls dunder methods
@@ -65,22 +65,24 @@ A call like `red.draw(-6)` is **explicit**. You name the method
 
 ### Class syntax and special methods
 
+When you call an instance method, Python supplies the object as the
+first argument. By convention the method calls that parameter `self`.
+
 | Syntax | How to read it |
 |---|---|
-| `class Pen:` | Define the type `Pen`. Indent the class body. |
-| `def __init__(self, color):` | Initialize a newly created pen using the supplied color. |
-| `self.color = color` | Save the argument on the current pen. |
-| `self.notes: list[str] = []` | Create an empty list on this instance. The annotation describes the items the list will hold. |
-| `def draw(self, delta):` | Define an instance method with one argument supplied by the caller. |
-| `self.draw(delta)` | Call another method on the same instance. Python supplies `self`. |
-| `Pen.style = "dashed"` | Set the default on the class. |
-| `blue.style = "dotted"` | Give this instance its own setting. |
-| `type(red) is Pen` | Check whether the exact class of `red` is `Pen`. |
-| `selected is red` | Check whether both names refer to the very same object. |
-| `def __str__(self):` | Return a string describing the current object for `str(brush)` and `print(brush)`. |
+| `class Timer:` | Start defining your own type called `Timer`. Indent the methods and attributes that belong to the class. |
+| `def __init__(self, color):` | Inside your `Badge` class, this defines the initializer. When you call `Badge("red")`, Python passes the new badge as `self` and `"red"` as `color`. |
+| `self.color = color` | In an instance method, if `color` holds `"blue"`, this saves `"blue"` on the current object for later calls. |
+| `self.notes: list[str] = []` | In `__init__`, create a separate empty list for each object. The type hint says the list should hold strings. |
+| `def move(self, delta):` | Define a method in your `Robot` class. In `bot.move(6)`, Python supplies the robot `bot` as `self` and assigns `6` to `delta`. |
+| `self.reset()` | Inside a timer method, ask the same timer to run its `reset` method, for example to clear its elapsed time. |
+| `Line.style = "dashed"` | Set the default on your `Line` class. Lines without a style of their own now use `"dashed"`. |
+| `badge.color = "red"` | Give the object named `badge` its own color. Other badges keep their colors. |
+| `type(items) is list` | With `items = [3]`, the exact type is `list`, so the expression gives `True`. |
+| `a is b` | With `a = []` and `b = a`, this gives `True`. Creating `b` with a separate `[]` gives `False` even though both lists are empty. |
+| `def __str__(self):` | In your `Timer` class, return text such as `"12 s"` from this method. Python uses it when you print a timer or call `str` on it. |
 
-`class`, `def` and `is` are Python keywords. `self` is a parameter
-name by convention. Python recognizes the exact spelling of each special
+`class`, `def` and `is` are Python keywords. Python recognizes the exact spelling of each special
 method. If you write `_init_` with only one underscore on each side,
 Python treats it as an ordinary method. In the first example,
 `Pen("red")` would then raise `TypeError` because the class has no
@@ -95,14 +97,18 @@ each `TextWrapper` remembered its own width. This time you will write
 the class. What should each object remember between calls?
 
 A drawing program records how far a pen travels along a line. The sign
-of `delta` gives the direction. A stroke of `-6` moves six units left
-and adds six to the total distance. For one pen and one calculation,
+of `delta` gives the direction. A stroke of `-6` moves six units left.
+`abs(-6)` gives the length of that stroke, `6`, so the total distance
+increases by six no matter which way the pen moves. For one pen and one calculation,
 independent variables are enough.
 
 ```python
+# Track color and distance separately.
 color = "red"
 distance = 0
 delta = -6
+
+# Count the length in either direction.
 distance += abs(delta)
 print(color, distance)
 ```
@@ -121,6 +127,7 @@ class that defines the update as a method.
 
 ```python
 def draw(pen, delta):
+    # Update the pen record.
     pen["distance"] += abs(delta)
 
 
@@ -128,6 +135,8 @@ red = {
     "color": "red",
     "distance": 0
 }
+
+# Move left and check distance.
 draw(red, -6)
 print(red["distance"])
 ```
@@ -140,13 +149,17 @@ whose value is a number.
 
 ```python
 class Pen:
+    # Set the color and distance.
     def __init__(self, color):
         self.color = color
         self.distance = 0
 
     def draw(self, delta):
+        # Include leftward travel.
         self.distance += abs(delta)
 
+
+# Creating a pen calls __init__.
 red = Pen("red")
 red.draw(-6)
 print(red.distance)
@@ -160,15 +173,18 @@ itself to text.
 ::::
 
 Both programs print `6`. A second stroke of `2` brings either total to
-`8`. Both designs keep the arithmetic in one place.
+`8`. Both designs keep the arithmetic in one place. Now add a blue pen.
+With the dictionary shown here, you must remember to include
+`"distance": 0` or the first stroke raises `KeyError`. With `Pen("blue")`,
+`__init__` supplies the starting distance every time.
 
 - **Dictionary and function** · A good fit for processing existing records.
 - **Class** · Useful when you repeatedly create independent objects
   that need a valid starting state and shared rules for updates.
 
 **Encapsulation** gives the pen responsibility for updating its state.
-The caller supplies the signed movement. The pen decides how to count
-it. Python still allows `red.distance = -20`. This direct assignment
+The caller supplies `-6`. The pen uses `abs` to add six units of
+distance. Python still allows `red.distance = -20`. This direct assignment
 bypasses the rule and creates an invalid total.
 
 (l12-design)=
@@ -215,9 +231,13 @@ The diagram lists the arguments a caller supplies, so `self` is implicit.
 </div>
 </div>
 
-The class describes every pen. The values on the right describe one
-pen at one moment. The next examples isolate individual parts of the
-design. Experiment C puts the movement rules together.
+The diagram distinguishes an operation from its result. `draw(6)`
+returns a position. `draw_out_and_back(6)` returns `None` even though
+the pen travels 12 units. The sample instance shows the values after
+`draw(6)` and `draw(-4)`. Each example below defines just the part of `Pen`
+it needs. Running a new `class Pen:` definition gives the name `Pen` to
+a new class. Start with fresh instances in each example. Experiment C
+puts the movement rules together.
 
 [SWEBook §6.3.1 · Representing a class](https://www.swebook.org/chapters/06-design-and-architecture/index.html#631-representing-a-class)
 
@@ -265,9 +285,10 @@ argument type for you at runtime.
 
 <div class="syntax-strip" role="group" aria-label="red dot draw of 6 invokes Pen draw with red as self and 6 as delta."><code><span class="syntax-result">red</span>.<span class="syntax-iterate">draw</span>(<span class="syntax-select">6</span>)<br>Pen.<span class="syntax-iterate">draw</span>(<span class="syntax-result">red</span>, <span class="syntax-select">6</span>)</code><div class="syntax-key"><span class="syntax-result">receiver bound to self</span><span class="syntax-iterate">method on the class</span><span class="syntax-select">signed movement</span></div></div>
 
-These are two ways to make **one** call. In the first form Python
-supplies the receiver as the first argument. In the second you supply
-it explicitly. Running both lines draws twice.
+Use `red.draw(6)` to tell the red pen to draw. Python supplies `red`
+as the first argument, `self`. The second form, `Pen.draw(red, 6)`,
+shows where that argument goes. Either line draws once.
+Running both draws twice and adds 12 to the same pen’s distance.
 
 **Trace `result = red.draw(6)` on a fresh pen.** The distance-only
 method reaches the end of its body. Check both effects.
@@ -278,7 +299,9 @@ method reaches the end of its body. Check both effects.
 
 **Without parentheses**, `red.draw` gives a **bound method** that
 remembers the receiver. Save `stroke = red.draw` and call `stroke(-4)`
-later. The stroke still goes to the red pen.
+later. The stroke still goes to the red pen, bringing its distance from
+6 to 10. Writing `stroke = red.draw(-4)` would draw immediately and
+store `None`. A later `stroke(-4)` would then raise `TypeError`.
 
 [Python tutorial §9.3.4 · Method objects](https://docs.python.org/3.11/tutorial/classes.html#method-objects)
 
@@ -321,10 +344,11 @@ changes the selection.
 <div role="status" aria-atomic="true">After selected.draw(6), red and selected both name Pen 1. Its distance is 6. Pen 2 is still at zero.</div>
 </div>
 
-A call like `selected.draw(6)` **mutates** the object. Every name for
-that object now gives the same distance. The last statement **rebinds**
-the name `selected`. Neither pen moves, and the eight units already
-drawn stay with the red pen.
+The call `selected.draw(6)` **mutates** the red pen, so both `red.distance`
+and `selected.distance` become `6`. After `red.draw(2)` both read `8`.
+The last statement **rebinds** `selected` to the blue pen. Now
+`selected.distance` reads `0`. The eight units already drawn still belong
+to the red pen.
 
 [Python tutorial §9.1 · Names and objects](https://docs.python.org/3.11/tutorial/classes.html#a-word-about-names-and-objects)
 
@@ -342,19 +366,34 @@ distances and the identity test. Then change `selected = red` to
 ```{code-cell} python
 class Pen:
     def __init__(self, color):
+        # Start a separate distance count for each pen.
         self.color = color
         self.distance = 0
 
     def draw(self, delta):
+        # Count the length even for a move to the left.
         self.distance += abs(delta)
 
+
+# Create two pens and choose one to draw with.
 red = Pen("red")
 blue = Pen("blue")
 selected = red
+
+# Follow the same pen through two different names.
 selected.draw(6)
 red.draw(2)
+
+# Compare the distances and check object identity.
 print(red.distance, blue.distance, selected.distance)
 print(selected is red)
+```
+
+Expected output
+
+```text
+8 0 8
+True
 ```
 
 | After statement | `red.distance` | `blue.distance` | `selected.distance` |
@@ -363,8 +402,7 @@ print(selected is red)
 | `selected.draw(6)` | 6 | 0 | 6 |
 | `red.draw(2)` | 8 | 0 | 8 |
 
-The first run prints `8 0 8` and `True`. The two eights describe
-one pen. After the edit, the first stroke goes to blue and the
+The two eights describe one pen. `True` confirms that both names refer to it. After the edit, the first stroke goes to blue and the
 second goes to red. You should see `2 6 6` and `False`.
 
 Restore `selected = red` and add `selected = blue` just before the two
@@ -406,18 +444,33 @@ and rerun. Compare the last pair with the diagram.
 
 ```{code-cell} python
 class Pen:
+    # Use this style unless the pen has its own.
     style = "solid"
 
     def __init__(self, color):
         self.color = color
 
+
 red = Pen("red")
 blue = Pen("blue")
+
+# Look up the starting style through both pens.
 print(red.style, blue.style)
+
+# Change one instance, then change the class default.
 blue.style = "dotted"
 print(red.style, blue.style)
+
 Pen.style = "dashed"
 print(red.style, blue.style)
+```
+
+Expected output
+
+```text
+solid solid
+solid dotted
+dashed dotted
 ```
 
 | After statement | Source of `red.style` | Source of `blue.style` | Printed pair |
@@ -442,16 +495,21 @@ created after the change would start with `"dashed"`.
 
 A blank drawing pad needs its own collection of notes. Predict how
 many lists the two calls to `Pad()` create and which list changes
-when line 7 appends a note.
+when `a.notes.append("outline")` adds a note.
 
 ```{code-cell} python
 class Pad:
     def __init__(self):
+        # Prepare storage for notes.
         self.notes = []
+
 
 a = Pad()
 b = Pad()
+
+# Add a note through just one of the two pads.
 a.notes.append("outline")
+
 print(a.notes, b.notes)
 ```
 
@@ -461,24 +519,28 @@ Expected output
 ['outline'] []
 ```
 
-Each call to `__init__` evaluates `[]` again. Writing
-`self.notes: list[str] = []` on line 3 also creates a fresh list for
+Each call to `__init__` evaluates `[]` again.
+Writing `self.notes: list[str] = []` in `__init__` also creates a fresh list for
 each pad. The hint describes the intended contents. The assignment creates
 the attribute. Writing only `self.notes: list[str]` would leave it
 without a value, so the later `append` would raise `AttributeError`.
 
 Even before the append,
 `a.notes is b.notes` is `False`. Now replace the entire class definition
-with these two lines and keep the remaining statements unchanged.
+with the class below and keep the remaining statements unchanged.
 
 ```python
 class Pad:
+    # Create the list when Python defines the class.
     notes = []
 ```
 
-The class body creates **one** list. Both lookups find it on the
-class. The call to `append` changes that list, so both pads show
-`['outline']`. Compare the two operations below.
+Now `a is b` is `False` and `a.notes is b.notes` is `True`. Python
+created the list once when it ran the class body. The two pads share
+that list, so appending through `a.notes` makes `['outline']` visible
+through `b.notes` too. To compare the two operations below, replace the
+line `a.notes.append("outline")` with the second operation and rerun the
+cell. Defining `Pad` again creates a fresh class list.
 
 | Operation | Effect with a shared class list |
 |---|---|
@@ -489,7 +551,8 @@ class. The call to `append` changes that list, so both pads show
 
 Suppose a pad starts with notes from a draft. Should clearing the draft
 also erase the pad? A live view of the draft should reflect the change.
-An independent pad should keep its starting notes.
+An independent pad should keep its starting notes. Giving every pad
+its own `notes` attribute leaves a choice about who can edit the list.
 
 Compare these assignments inside `__init__`. Both store an instance
 attribute. The difference is which list that attribute names.
@@ -500,27 +563,44 @@ attribute. The difference is which list that attribute names.
 | `self.notes = notes.copy()` | A new outer list with the same items | The pad keeps the starting notes. |
 
 `clear()` removes every item from the existing list. Predict the two
-printed lists, then change the assignment to use `notes.copy()`.
+printed lists. Then change `self.notes = notes` to `self.notes = notes.copy()`
+and compare the lists again.
 
 ```{code-cell} python
 class Pad:
     def __init__(self, notes):
+        # Store the list that the caller supplied.
         self.notes = notes
+
 
 draft = ["outline", "shade"]
 pad = Pad(draft)
+
+# Change the list through the caller’s name.
 draft.clear()
+
+# Compare the two views after the edit.
 print(draft)
 print(pad.notes)
 ```
 
-The first run prints `[]` twice. Both names reach the list that
-`clear()` emptied. With the copy, `draft` still prints as `[]` but
+Expected output
+
+```text
+[]
+[]
+```
+
+Both calls display the contents of one list. Calling
+`draft.clear()` removes the notes visible through `pad.notes` too. With the copy, `draft` still prints as `[]` but
 `pad.notes` prints as `['outline', 'shade']`. A shallow copy is enough
 for these strings. A list of mutable objects would still share its
 elements with the original.
 
-To remove and keep just one item, use `pop`. Each row below starts
+A drawing tool can display the note you just completed with
+`print(notes.pop(0))`. The inner call removes and returns the item at
+index `0`. The outer call prints the returned text. Omitting the index
+removes the last item. Each row below starts
 with a fresh `notes = ["outline", "shade", "label"]`.
 
 | Expression | Returned item | List afterward |
@@ -531,7 +611,9 @@ with a fresh `notes = ["outline", "shade", "label"]`.
 
 An index outside the list raises `IndexError`. On an empty list even
 `pop()` raises it. Check whether the list has an item before removing
-one if an empty list is an expected input.
+one if an empty list is an expected input. With the original shared
+list, `pad.notes.pop()` before `draft.clear()` would return `"shade"`
+and leave both `draft` and `pad.notes` holding just `"outline"`.
 
 [Python tutorial §5.1 · More on lists](https://docs.python.org/3.11/tutorial/datastructures.html#more-on-lists)
 · [Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
@@ -539,9 +621,18 @@ one if an empty list is an expected input.
 (swe-l12)=
 ## Updating and displaying an object's state
 
+The drawing program also lets you change the width of a brush. If each
+control checks the width separately, one might allow zero while another
+rejects it. Put the check on the object that stores the width.
+
 A brush starts three pixels wide. A slider and a keyboard shortcut can
 both request a new width. Each supplies an integer. The brush accepts
 positive widths and keeps its last valid width if it rejects a request.
+
+The single leading underscore in `_width` signals an internal attribute.
+Callers use `resize` to request a change. That gives the brush a chance
+to reject an invalid width before storing it.
+
 Predict what each call to `resize` returns and what the brush displays
 afterward.
 
@@ -551,6 +642,7 @@ class Brush:
         self._width = 3
 
     def resize(self, width):
+        # Check the request before assigning a new width.
         if width <= 0:
             return False
         self._width = width
@@ -559,8 +651,13 @@ class Brush:
     def __str__(self):
         return f"Brush {self._width} px"
 
+
 brush = Brush()
+
+# Python uses the brush's __str__ method to get the text to display.
 print(brush)
+
+# Compare the return value with the width after each request.
 for width in [5, 0]:
     accepted = brush.resize(width)
     print(accepted, str(brush))
@@ -587,13 +684,17 @@ width. Follow that width through the two requests.
 </ol>
 </figure>
 
+If the display went back to 3 after the failed request, the brush would
+have lost a valid change. Testing a rejection *after* a success catches
+that mistake.
+
 **Change the second request from 0 to 1.** One pixel is the smallest
 valid width. The last line becomes `True Brush 1 px`.
 
 **Information hiding** lets both controls use `resize` and `str` while
-`Brush` decides how to store the width. The underscore in `_width`
-signals that callers should leave it alone. Python permits direct access,
-so `brush._width = 0` skips the check and produces `Brush 0 px`.
+`Brush` decides how to store the width. A leading underscore is a
+convention. Python still permits `brush._width = 0`, which skips the check. The next `print(brush)` would
+display `Brush 0 px`.
 
 See [SWEBook §6.2.1 · The modularity principle](https://www.swebook.org/chapters/06-design-and-architecture/index.html#621-the-modularity-principle).
 
@@ -645,35 +746,52 @@ of the position with the sign of the distance.
 class Pen:
     def __init__(self, color):
         self.color = color
+        # Start at the origin with no distance traveled.
         self.position = 0
         self.distance = 0
 
     def draw(self, delta):
+        # Use the sign for position and the length for distance.
         self.position += delta
         self.distance += abs(delta)
         return self.position
 
     def draw_out_and_back(self, delta):
+        # Apply the usual drawing rule to both legs of the trip.
         self.draw(delta)
         self.draw(-delta)
 
     def __str__(self):
         return f"at {self.position}, drew {self.distance}"
 
+
 pen = Pen("red")
 positions = []
+
+# Save each return value in the order of the moves.
 for delta in [6, -4, 0]:
     positions.append(pen.draw(delta))
+
+# Compare the recorded positions with the final state.
 print(positions)
 print(pen)
 ```
 
-The original run prints `[6, 2, 2]` followed by `at 2, drew 10`.
+Expected output
+
+```text
+[6, 2, 2]
+at 2, drew 10
+```
+
+The list records three positions. Moving back four units changes position 6
+to 2 while increasing the total distance to 10.
 With `-9`, the result becomes `[6, -3, -3]` followed by
-`at -3, drew 15`. Lines 8–9 update two attributes of one object.
+`at -3, drew 15`. `draw` updates two attributes of one object.
 Adding `-9` to position 6 takes the pen three units left of zero.
 Adding `abs(-9)` to the distance counts all nine units traveled.
-Line 10 returns just the position, which the caller saves on line 22.
+`return self.position` sends back only the position. The caller saves
+that value in the `positions` list.
 
 ### Call one method from another
 
@@ -682,12 +800,16 @@ In `draw_out_and_back`, both calls to `self.draw` use the same pen.
 The first stroke uses `delta` and the return stroke uses its opposite.
 The rule for updating the two measurements stays in `draw`.
 
-Try the next lines below the class in experiment C. Start with a fresh
-pen so its position and distance are both zero.
+In experiment C, keep the `Pen` class and replace the code below it
+with these lines. The new pen starts with position and distance both zero.
 
 ```python
 pen = Pen("red")
+
+# Use one call to make both moves.
 result = pen.draw_out_and_back(6)
+
+# Compare what came back with what changed on the pen.
 print(result)
 print(pen)
 ```
@@ -697,9 +819,9 @@ print(pen)
 | `self.draw(6)` | 6 | 6 |
 | `self.draw(-6)` | 0 | 12 |
 
-The first `print` displays `None`. Each `draw` returns a position, but
-`draw_out_and_back` uses only the changes to the pen. It reaches the
-end without a `return`. The next line prints `at 0, drew 12`. If the
+The first `print` displays `None`. The two calls to `draw` return `6`
+and `0`. `draw_out_and_back` ignores those return values and reaches
+the end without a `return` of its own. The next line prints `at 0, drew 12`. If the
 pen had started at position 4 with distance 4, the same call would
 leave it at position 4 with distance 16.
 
@@ -718,14 +840,19 @@ and replace the code below it with this test.
 
 ```python
 pen = Pen("red")
+
+# Check a move away from the starting point.
 position = pen.draw(6)
 assert position == 6
 assert pen.distance == 6
+
+# After reversing direction, check both stored measurements.
 position = pen.draw(-4)
 assert position == 2
 assert pen.position == 2
 assert pen.distance == 10
 
+# Keep the old distance to check that it never decreases.
 previous = pen.distance
 pen.draw(-3)
 assert pen.distance >= previous
@@ -751,8 +878,10 @@ incorrect update subtracts four from the distance instead of adding it.
 | Distance did not decrease | `10 >= 6` passes | `2 >= 6` fails |
 
 The last two rows evaluate each rule separately at the second stroke.
-Python stops at the first failed assertion. Restore `abs(delta)` to
-run the entire test again.
+If you saw only the final position and distance, the pair `(2, 2)`
+would look reasonable for a single short stroke. The earlier distance
+of 6 rules it out on this trip. Python stops at the first failed
+assertion. Restore `abs(delta)` to run the entire test again.
 
 [SWEBook §10.1.4 · Evaluating a test result](https://www.swebook.org/chapters/10-testing/index.html#1014-test-oracles-evaluating-the-response-to-a-test)
 explains how an exact expected result and a general property can
@@ -762,10 +891,10 @@ catch different mistakes.
 
 ### Save a reference or a snapshot
 
-The caller in experiment C keeps a list of positions. Suppose you want
+The original loop in experiment C saved each position. Suppose you want
 to reconstruct what the pen showed after the first stroke. Compare
-two ways of recording that moment, each starting with a fresh pen
-from experiment C.
+two ways of recording that moment. In experiment C, keep the `Pen` class
+and try each example in place of the test below it.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -777,6 +906,8 @@ from experiment C.
 ```python
 pen = Pen("red")
 pen.draw(6)
+
+# Save a reference to the pen.
 saved = pen
 pen.draw(-4)
 print(saved.position)
@@ -790,6 +921,8 @@ This prints `2`. Both names still reach the same pen.
 ```python
 pen = Pen("red")
 pen.draw(6)
+
+# Save the current position.
 saved = pen.position
 pen.draw(-4)
 print(saved)
@@ -799,26 +932,29 @@ This prints `6`. The saved integer still describes the first stroke.
 :::
 ::::
 
-The right-hand example works because integers are immutable. A pair
-of integers in a tuple can preserve two measurements at once. A tuple
-containing a changing pen would still refer to that pen. Saving the
-same pen after every stroke would make all entries show its final
-state. Record the values at the time of each stroke to preserve a
-history.
+Why does the saved position stay at `6`? Integers are immutable.
+The second stroke assigns a new integer to `pen.position` and leaves
+`saved` bound to the original integer.
+
+For a history of both measurements, start with `history = []` and run
+`history.append((pen.position, pen.distance))` after each stroke. The
+result is `[(6, 6), (2, 10)]`. With `history.append(pen)`, both entries
+refer to the same pen. Reading either entry’s position at the end of the
+drawing would give `2`.
 
 <p class="l01-practice"><strong>Try P12.3</strong> · In <code>practice/lesson12.md</code>, record a cursor trail and check that each move contributes one snapshot.</p>
 
 ## Troubleshooting
 
-| Symptom | What to inspect |
-|---|---|
-| A constructor rejects the arguments you supplied | Check the spelling and indentation of `__init__` and the order of parameters after `self`. |
-| A method gets one more argument than expected | Check whether its definition includes `self` and whether the caller passed the receiver twice. |
-| An attribute is missing after construction | Check for an assignment to a local variable where you needed `self.name`. |
-| Changing one object appears to change another | Test `a is b` first. If the objects differ, check whether their mutable attributes refer to one shared object. |
-| A change to the class default has no effect | Look for an instance attribute with the same name. |
-| Printing an object reports that `__str__` returned `None` | Return a string from the method. A `print` call alone produces no string for the caller. |
-| The return value looks right but the next call fails | Trace the stored attributes immediately before and after each call. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| Construction rejects the supplied arguments | Python missed the initializer or the arguments differ from its signature. | Check the spelling and indentation of `__init__`. Match the arguments to the parameters after `self`. |
+| A method gets an extra argument | The call supplies the receiver twice or the definition omits `self`. | Compare `red.draw(6)` with `def draw(self, delta):`. Python supplies `red` for `self`. |
+| An attribute is missing after construction | The initializer assigned a local variable. | Look for `color = color` where you wanted `self.color = color`. |
+| Changing one object changes another | Two names share an object or two instances share a list. | For two pads, compare `a is b` and `a.notes is b.notes`. |
+| A class default changes but one instance looks the same | The instance has its own setting. | Look for `blue.style = ...` and compare `blue.style` with `Pen.style`. |
+| Printing an object reports that `__str__` returned `None` | The method prints text or reaches the end without returning it. | Check that every path through `__str__` returns a string. |
+| The result looks right but the next call fails | The method left inconsistent state. | Trace position and distance before and after a forward stroke and a backward stroke. |
 
 **Diagnose shared notes.** Two distinct pads can share one list.
 If `a is b` is `False` but `a.notes is b.notes` is `True`, inspect
@@ -866,10 +1002,15 @@ class Pad:
         self.notes = []
 
     def __len__(self):
+        # Use the number of notes as the size of the pad.
         return len(self.notes)
 
+
+# Compare length and truth value for an empty pad.
 pad = Pad()
 print(len(pad), bool(pad))
+
+# Repeat both checks after adding a single note.
 pad.notes.append("outline")
 print(len(pad), bool(pad))
 ```
@@ -889,8 +1030,8 @@ The same object first reports zero notes and then one. The test
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The second line remains `1 True`. The stored note happens
-to be empty, but the **list** still has one item. If you need to check
+The second line remains `1 True`. Compare `len("")`, which is `0`,
+with `len([""])`, which is `1`. `Pad.__len__` counts list entries. If you need to check
 whether a pad was supplied at all, use `pad is not None` so an empty
 pad passes that check.
 

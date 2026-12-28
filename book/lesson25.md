@@ -11,7 +11,11 @@ kernelspec:
 
 # Lesson 25 · Learning an unfamiliar API
 
-**Complete the controlled PEX2 code review first.**
+**Complete the controlled PEX2 code review first.** During the 20-minute
+individual review, use only the assigned excerpts, question data and
+provided Python quick reference. Type your answers in the response
+document. Keep the book and repository closed until the review ends.
+No code execution, AI or collaboration is permitted.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -27,15 +31,15 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **API** (application programming interface) | Public operations a library or object provides | String methods on a pandas Series |
-| **Receiver** | Object on which a method is called | `codes.str` in `codes.str.contains(...)` |
-| **Signature** | Parameter names, order and defaults | `case=True` makes matching case sensitive by default. |
-| **Contract** | Expected inputs, result and behavior at the boundaries | Return a flag at each input label, including missing codes. |
-| **Literal** | Text interpreted exactly as written | A dot in a printed part number |
-| **Regular expression** | Pattern in which some characters have special meanings | `.` can match a single character. |
-| **Adapter** | Code that translates one interface into another | Convert a mask of matching rows into a list of record IDs. |
-| **Default** | A setting used when the caller omits an argument | `regex=True` in a pandas string search |
-| **Counterexample** | Input on which two plausible implementations disagree | `"AB1"` when searching for `"A.1"` |
+| **API** (application programming interface) | The public operations a library or object offers and how to call them | Python’s string API includes `upper()`. Calling `"den".upper()` returns `"DEN"`. |
+| **Receiver** | Object on which a method is called | In `"Gate".lower()`, the string `"Gate"` receives the request and the method returns `"gate"`. |
+| **Signature** | The parameters a function accepts, their order and any default values | In `def total(prices, tax=0):`, you must provide prices. If you omit `tax`, the function uses zero. |
+| **Contract** | Expected inputs, result and behavior at the boundaries | A function that returns the first element of a list promises to return `None` for `[]`. A caller can rely on that behavior when no records arrive. |
+| **Literal** | Text that a search should match exactly | A literal search for `"v1.2"` finds those four characters in `"v1.2 beta"` and rejects `"v1x2"`. |
+| **Regular expression** | A search pattern in which some characters have special meanings | In the pattern `v1.2`, the dot can stand for one character. Both `"v1.2"` and `"v1x2"` match. |
+| **Adapter** | Code that translates one interface into another | A package returns a speed in meters per second. An adapter multiplies 10 by 3.6 to give a dashboard the 36 km/h it expects. |
+| **Default** | A setting used when the caller omits an argument | With `def greet(name="Guest"):`, calling `greet()` uses `"Guest"` for the name. |
+| **Counterexample** | One input that disproves a claim | The claim “sorting always changes a list” fails for `[1, 2]`. Its values are already in order. |
 
 ### Keywords, functions and methods
 
@@ -45,18 +49,14 @@ from `import pandas as pd`. Recall the special method `__init__` from
 `pd.__name__` and `pd.__version__` are module attributes containing
 strings. Read them without parentheses.
 
-Here `obj` is the object you want to inspect, `codes` is a Series of
-text labels and `result` is the value returned by a call. For example,
-`result = codes.str.contains("X")` checks each label for the letter X.
-
-| Inspection target | Tool | What the result tells you |
+| Inspection target | Tool | Example and effect |
 |---|---|---|
-| Import and alias | `import pandas as pd` | The keywords `import` and `as` load a module and give it a local name. |
-| Installed package | `pd.__name__`, `pd.__version__` | Check the module name and match the documentation version. |
-| Result type and dimensions | `type(result)`, then `result.shape` for a table or array | Identify the object first. A Series has one dimension and a DataFrame has two. |
-| Available attribute | `hasattr(obj, "name")` | `True` says the attribute is available. It may be data or a method. |
-| Callable object | `callable(obj)` | A callable may still require arguments. |
-| Accepted arguments | `help(codes.str.contains)` | Pass the method itself to `help` to see parameters, defaults, return type and examples. |
+| Import and alias | `import pandas as pd` | Python loads pandas and binds it to the name `pd`, so `pd.Series([4])` creates a Series with one value. |
+| Installed package | `pd.__name__`, `pd.__version__` | After `import pandas as pd` in the course environment, these attributes give `"pandas"` and `"2.2.3"`. Use the version to choose the matching documentation. |
+| Result type and dimensions | `type(result)`, `result.shape` | If `result` is a pandas Series containing `True` and `False`, the first expression identifies the Series class. The second gives `(2,)`, one dimension with two entries. |
+| Available attribute | `hasattr(codes, "name")` | For an unnamed pandas Series `codes`, the result is `True`. The attribute exists even though `codes.name` is `None`. |
+| Callable object | `callable(codes.str.contains)` | For a text Series `codes`, `.str` provides string operations. The search method `contains` is callable, so the result is `True`. Testing the Series itself with `callable(codes)` gives `False`. |
+| Accepted arguments | `help(codes.str.contains)` | For a text Series `codes` in pandas, pass the method itself to `help`. Python displays documentation including the `regex` option without running a search. |
 
 ### Read a method chain
 
@@ -65,28 +65,30 @@ kind of value. With a text column, `.str` provides string methods.
 With timestamps, `.dt` provides date and time operations.
 
 As in {ref}`Lesson 11 on method calls <l11-locate-the-operation-before-making-the-call>`,
-you can refer to a method before calling it. Python lets you pass
-that method to another function. Stop at
-`codes.str.contains` to give `help` the method itself. Add parentheses
-and arguments to run the search and get its result.
+you can refer to a method before calling it. Suppose the pandas Series
+`codes` holds two text labels, `"X1"` and `"B2"`. Stop at `codes.str.contains`
+to give `help` the method itself. Add parentheses and an argument to
+search both labels.
 
-| Expression | Meaning |
+| Expression | Example and effect |
 |---|---|
-| `codes.str` | The string accessor for a Series named `codes` |
-| `codes.str.contains` | A method you can inspect with `help` |
-| `codes.str.contains("X")` | A call that searches each entry for the pattern `"X"` |
-| `result.tolist()` | Collect the resulting values in order, leaving their index labels behind. |
+| `codes.str` | For a pandas Series `codes` holding text, this accessor gives you string operations. For example, `codes.str.lower()` turns `"X1"` into `"x1"` in the returned Series. |
+| `codes.str.contains` | For a pandas Series `codes` of text, this gives the search method. Save it as `find = codes.str.contains` to call it later with `find("X")`. |
+| `codes.str.contains("X")` | For a pandas Series `codes` with `"X1"` at ID 53 and `"B2"` at ID 11, pandas tests each string and returns a Series with `True` at 53 and `False` at 11. |
+| `result.tolist()` | For a pandas Series `result` with `True` at ID 53 and `False` at ID 11, this returns `[True, False]` in row order. The list omits the IDs. |
 
 A **keyword argument** identifies a parameter by name.
-In `codes.str.contains("A.1", regex=False)`, the first argument supplies
-the search text. The second changes how the method interprets punctuation.
-Look up the default before you decide whether to leave it out.
+In `codes.str.contains("v1.2", regex=False)`, the first argument supplies
+the search text. The keyword `regex=False` makes the dot a literal
+period. Without that option, pandas uses a {ref}`regular expression <l25-read-a-signature-alongside-its-documentation>` by default. The dot can then match the x in `"v1x2"`.
 
 (l25-review-apis)=
 ## Evaluate an unfamiliar operation
 
-Start with the answer the caller needs. Identify the object you have,
-read the method’s signature, then try one input where two plausible
+In Lesson 24, a chart could look reasonable even when you swapped
+its axes. A library call can also succeed and answer the wrong
+question. Write down the answer your caller needs before reading the
+method’s signature. Then choose an input where two plausible
 interpretations give **different** results.
 
 In a simulated flight test, a technician needs the IDs of sensor pods
@@ -101,8 +103,9 @@ These are training labels, with one row per pod.
 | 27 | `a.1` | The first character is lowercase. |
 | 19 | `None` | The description is missing. |
 
-The technician wants `[53]` for this sample. A search method might give
-four yes-or-no answers instead. Plan how to connect those two results.
+The technician wants `[53]` for this sample. A search method might
+give you `[True, False, False, False]`. To recover pod 53, you need
+the IDs in the same order as those four decisions.
 
 | Step | Decision to make | Evidence in the pod example |
 |---|---|---|
@@ -139,6 +142,7 @@ Check your VS Code notebook before changing packages.
 ```{code-cell} python
 import pandas as pd
 
+# Check the loaded module and look for the Series text accessor.
 print(pd.__name__)
 print(hasattr(pd.Series, "str"))
 ```
@@ -154,9 +158,11 @@ If Live Code shows a PyArrow warning on the first pandas import,
 look below it for the printed result.
 
 - **Module** · `pd` is a local alias. The module’s `__name__` stays `"pandas"`.
-- **Object** · A Series provides `.str` for string operations on each value. Replace `pd.Series` with `pd.DataFrame` to see `False`. For `pods`, first select a text column such as `pods["description"]`.
+- **Object** · A Series provides `.str` for string operations on each value. Replace `pd.Series` with `pd.DataFrame` to see `False`. If a DataFrame called `pods` holds the export, select `pods["description"]` to get a Series before using `.str`.
 
-The method’s parameters determine how a search treats the dot.
+Finding `.str` settles where to look. The next question is how the
+search treats the dot in `"A.1"`. It could mean a printed period or
+stand for a character such as the B in pod 11’s `"AB1"`.
 
 (l25-read-a-signature-alongside-its-documentation)=
 ### Read a signature alongside its documentation
@@ -169,7 +175,10 @@ show help for the returned Series.
 ```python
 import pandas as pd
 
+# A text Series gives access to pandas string methods.
 codes = pd.Series(["A.1", "AB1", None])
+
+# Pass the method itself so Python displays its documentation.
 help(codes.str.contains)
 ```
 
@@ -183,9 +192,10 @@ contains(pat, case: 'bool' = True, flags: 'int' = 0,
          na=None, regex: 'bool' = True)
 ```
 
-In `case: 'bool' = True`, `case` is the parameter, `'bool'` hints at
-the type and `True` is the default. To override it, write `case=False`
-in the call. Leave out the type hint.
+The parameter `pat` has no default, so you must supply a search
+pattern. In `case: 'bool' = True`, `case` is the parameter, `'bool'`
+hints at the type and `True` is the default. To ignore capitalization,
+write `case=False` in the call. Leave out the type hint.
 
 Open [Series.str.contains for pandas 2.2.3](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.str.contains.html).
 Scan the page in this order.
@@ -221,17 +231,20 @@ decision per pod.
 :::{admonition} Browser experiment A · Probe the default
 :class: experiment
 
-Use all four descriptions in table order. For now we need just the flags. Run once with
-`case=True` and `regex=True`. Set `regex=False` and compare the second
-flag. Keep that setting, change `case` to `False` and compare the third
-flag. Leave `na=False` throughout.
+Run the cell as written. Set `regex=False` and rerun. Compare the
+second flag, for `"AB1"`. Keep `regex=False` and change `case` to `False`.
+What happens to the third flag, for `"a.1"`?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
+# Include punctuation, a letter, a change of case and a gap.
 codes = pd.Series(["A.1", "AB1", "a.1", None])
+
+# Search for a pattern and treat missing labels as nonmatches.
 found = codes.str.contains("A.1", case=True, na=False, regex=True)
+
 print(found.tolist())
 ```
 
@@ -253,20 +266,28 @@ first run. Read each output position against one rule.
 The middle row matches the technician's rule. With `regex=False` the
 dot must be an actual dot, so `"AB1"` drops out. Leaving `case=True`
 also excludes `"a.1"`. The third row accepts the lowercase code.
-An exact match alone would pass all three tests, which is why the near
-miss and the lowercase example matter.
+If you tried only `"A.1"`, all three searches would pass. The near
+miss `"AB1"` exposes the punctuation rule. The lowercase `"a.1"`
+exposes the capitalization rule.
 
-**Which search would notice the edit?** Run both searches on the
-same descriptions. Each flag is Boolean. Its contribution to `.sum()`
-is 1 for true and 0 for false. A count tells you how many pods
-matched. Keep the flags if you also need the IDs.
+**Which search would notice a correction to pod 11?** Run both
+searches on the original descriptions first. In this cell, the Series index holds
+the pod IDs. Each search keeps that index, and `.sum()` adds one
+for every `True`.
+Keep the flags as well as the count so you can trace a difference
+back to a specific pod.
 
 ```{code-cell} python
 import pandas as pd
 
+# Keep each pod ID as the row label for its description.
 codes = pd.Series(["A.1", "AB1", "a.1", None], index=[53, 11, 27, 19])
+
+# Change one option and keep the test inputs fixed.
 pattern = codes.str.contains("A.1", regex=True, na=False)
 literal = codes.str.contains("A.1", regex=False, na=False)
+
+# Count the true flags returned by each search.
 print("Pattern", pattern.sum())
 print("Literal", literal.sum())
 ```
@@ -321,65 +342,17 @@ description while keeping both searches fixed.
 </div>
 </div>
 
-Reproduce the first edit in the cell. When both counts are 2, would
-that single test establish that the searches mean the same thing?
-Restore `"AB1"` to test your answer.
+In the Live Code cell, change pod 11’s `"AB1"` to `"A.1"` and rerun.
+Both counts are now 2. Does that prove the two searches use the same
+rule? Compare those counts with the original 2 and 1. Replacing
+`"AB1"` removed the only description on which the searches disagreed.
 
 ## Adapt a result to its caller
 
-The technician wants pod IDs in the original order. A method can
-return one flag per row, several columns per row or a single value.
-Check the result’s shape before using it to retrieve the IDs. First
-inspect a second field in the pod log. Then use the flags from the
-description search to build the list of IDs.
-
-### Watch for a change in shape
-
-`Hill:IR` names the infrared channel at Hill. `Gate:RF` names the radio
-channel at Gate. The technician needs site and channel separately.
-`partition(":")` splits at the first colon and keeps the separator.
-
-<figure class="lesson-fork">
-<figcaption>Where do the three parts go?</figcaption>
-<div>
-<div><strong>Default</strong><span>Three columns in a DataFrame. Check <code>.shape</code>.</span></div>
-<div><strong><code>expand=False</code></strong><span>One tuple per row of a Series. Read the first with <code>.iloc[0]</code>.</span></div>
-</div>
-</figure>
-
-Predict both lines for these two labels.
-
-```{code-cell} python
-import pandas as pd
-
-labels = pd.Series(["Hill:IR", "Gate:RF"])
-print(labels.str.partition(":").shape)
-print(labels.str.partition(":", expand=False).iloc[0])
-```
-
-Expected output
-
-```text
-(2, 3)
-('Hill', ':', 'IR')
-```
-
-By default, `partition` expands each label into three columns of a
-DataFrame. The separator occupies the middle column. Two input labels
-therefore produce shape `(2, 3)`. With `expand=False`, the method instead
-returns a Series of tuples. `.iloc[0]` retrieves the first tuple by position.
-
-| Input | Before `:` | Separator | After `:` |
-|---|---|---|---|
-| `"Hill:IR"` | `"Hill"` | `":"` | `"IR"` |
-| `"Gate:RF"` | `"Gate"` | `":"` | `"RF"` |
-| `"Gate:RF:2"` | `"Gate"` | `":"` | `"RF:2"` |
-| `"Ramp"` | `"Ramp"` | `""` | `""` |
-
-Only the first colon acts as the separator, so `"RF:2"` stays
-together. The labels `"Ramp:"` and `"Ramp"` both have an empty channel.
-Check the middle component to distinguish them. It contains `":"`
-for `"Ramp:"` and `""` when there is no separator.
+The search returns one flag per description. The technician needs
+the IDs of the pods to pull, in source order. A small function can
+keep the pandas options and the selection rule together so that
+other code can ask for IDs in a single call.
 
 ### Translate rows into identifiers
 
@@ -395,6 +368,7 @@ snippets from left to right, starting with this Series.
 ```python
 import pandas as pd
 
+# Use pod IDs as row labels, including repeated descriptions.
 codes = pd.Series(["A.1", "AB1", "A.1"], index=[53, 11, 27])
 ```
 
@@ -406,9 +380,9 @@ codes = pd.Series(["A.1", "AB1", "A.1"], index=[53, 11, 27])
 :class-card: comparison-card
 
 ```python
-mask = codes.str.contains(
-    "A.1", regex=False, na=False
-)
+# Treat the dot as punctuation.
+mask = codes.str.contains("A.1", regex=False, na=False)
+
 print(mask.tolist())
 ```
 
@@ -418,13 +392,15 @@ Python output
 [True, False, True]
 ```
 
-One decision per description.
+The first and third descriptions contain a printed dot. The middle one contains B.
 :::
 :::{grid-item-card} What the caller requests
 :class-card: comparison-card
 
 ```python
+# Keep only the matching IDs.
 ids = codes.index[mask].tolist()
+
 print(ids)
 ```
 
@@ -434,7 +410,7 @@ Python output
 [53, 27]
 ```
 
-Only the IDs with true flags remain.
+Positions 0 and 2 in `codes.index` hold 53 and 27. Those IDs tell the technician which pods to retrieve.
 :::
 ::::
 
@@ -444,6 +420,13 @@ position order. In this example, `mask` comes directly from `codes`
 and no rows move in between. If the Series may have been reordered,
 use `codes.loc[mask].index` to align the flags by their unique labels
 before reading the selected IDs.
+
+For example, keep the original `mask` and set `ordered = codes.sort_index()`.
+The new order is `[11, 27, 53]`. `ordered.index[mask]` takes the
+first and third positions and gives IDs 11 and 53, including a pod
+with `"AB1"`. `ordered.loc[mask].index` follows the original labels
+and gives IDs 27 and 53 in the new order. For the technician’s list,
+keep the original order throughout.
 
 :::{admonition} Browser experiment B · Change the labels
 :class: experiment
@@ -458,10 +441,16 @@ appear in the first printed list. Then change the index to
 import pandas as pd
 
 def flagged_pods(codes, marker):
+    # Search for the exact text, treating gaps as nonmatches.
     hit = codes.str.contains(marker, regex=False, na=False)
+
+    # Read the matching IDs from the index in input order.
     return codes.index[hit].tolist()
 
+# Give two different pods the same description.
 pods = pd.Series(["A.1", "AB1", "A.1"], index=[53, 11, 27])
+
+# Compare the returned IDs with the original descriptions.
 print(flagged_pods(pods, "A.1"))
 print(pods.tolist())
 ```
@@ -494,7 +483,7 @@ Expected output
 For a second example, see labels and masks on page 1 of the
 {download}`CS 212 pandas reference <downloads/pandas-cheat-sheet.pdf>`.
 
-**Positions 0 and 2 match. What should travel back to the technician?**
+**Positions 0 and 2 match. Which pod IDs should the technician see?**
 
 | Return | Before relabeling | After relabeling |
 | --- | --- | --- |
@@ -513,52 +502,10 @@ carry the same mark. Only their IDs tell the technician which to pull.
 </ol>
 </figure>
 
-Document whether the caller should expect those repeats.
-
-### Check how a parser represents failure
-
-The technician has the IDs. Before reporting how long each selected
-pod ran, check its start and end timestamps. What should the report
-do if the end date reads `2025-02-29`?
-
-Read the **Raises** and **Returns** sections together. Recall
-{ref}`the leap-year test in Lesson 22 <l22-parse-dates>`. Passing
-that impossible date to `pd.to_datetime` with `errors="raise"`
-interrupts the call. With `errors="coerce"` the result is a missing
-timestamp. Keep the pod ID so the technician can investigate why
-the duration is missing.
-
-### Check which units a method returns
-
-Subtracting two valid timestamps gives a `Timedelta`, an interval.
-Suppose pod 53 ran from 08:00:00 one day until 08:00:01 the next.
-Build that interval directly with `pd.Timedelta(days=1, seconds=1)`.
-Which result includes the 86,400 seconds in the full day?
-
-Use the method `.total_seconds()` for the entire interval and the
-attribute `.seconds` for the seconds component after counting full days.
-
-```{code-cell} python
-import pandas as pd
-
-delta = pd.Timedelta(days=1, seconds=1)
-print(delta.total_seconds())
-print(delta.seconds)
-```
-
-Expected output
-
-```text
-86401.0
-1
-```
-
-The first result includes the full day. The attribute
-`delta.seconds` gives only the one second left after counting full
-days. The two answers agree for a short interval of whole seconds,
-which makes a longer interval a useful test.
-
-[pandas · Total seconds in an interval](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Timedelta.total_seconds.html)
+For example, if the first and last rows both describe pod 53, the
+same two flags would return `[53, 53]`. Document whether the caller
+should expect repeated IDs. Before accepting the adapter, check the
+word **anywhere** in the technician’s request.
 
 ### Separate a prefix from a search
 
@@ -578,9 +525,14 @@ under a new rule that requires the mark at the beginning of the code.
 ```{code-cell} python
 import pandas as pd
 
+# Place the marker at different positions in the text.
 labels = pd.Series(["A.1-X", "C-A.1", "A-1"])
+
+# Compare the starting position with all positions.
 prefix = labels.str.startswith("A.1")
 anywhere = labels.str.contains("A.1", regex=False)
+
+# Show both tests side by side for each description.
 print(pd.DataFrame({"prefix": prefix, "anywhere": anywhere}))
 ```
 
@@ -606,6 +558,11 @@ Only the second label's expected flag changes, from `True` to `False`.
 For either rule, include `na=False` when missing descriptions are
 possible.
 
+**Must the entire label match?** Use `labels == "A.1"` to compare
+each complete string with the marker. All three labels give `False`.
+Even `"A.1-X"` has extra characters. The dot has no special meaning
+in an equality test.
+
 ### Document the decision
 
 A useful note tells the next programmer enough to reproduce the
@@ -619,34 +576,153 @@ def flagged_pods(codes, marker):
     The Series index holds pod IDs. Ignore missing descriptions.
     Preserve repeated IDs when more than one row matches.
     """
+
+    # Use a literal search and explicitly exclude missing labels.
     hit = codes.str.contains(marker, regex=False, na=False)
+
+    # Filter the index so each match keeps its original ID.
     return codes.index[hit].tolist()
 ```
 
-The docstring describes the matching rule but leaves the empty
-marker unspecified. With `marker=""`, every nonmissing description
-matches. A blank search could send the technician every pod with
-a description. If the technician must supply a mark, have the caller
-reject an empty string before searching and document that precondition.
+What happens if the technician leaves the search box blank? The
+docstring says nothing about an empty marker. With `marker=""`,
+every nonmissing description matches. If the technician must supply a
+mark, have the caller reject an empty string before searching and
+document that requirement.
 
-### Leave a small contract at the boundary
+(watch-for-a-change-in-shape)=
+### Check whether an option changes the result type
+
+A second field on each selected pod describes its site and channel.
+`Hill:IR` names the infrared channel at Hill. `Gate:RF` names the radio
+channel at Gate. The technician needs site and channel separately.
+For a Series named `labels`, `labels.str.partition(":")` splits
+each entry at the first colon. The result has three parts, the
+site, the separator itself and the channel. The `expand` option
+determines where those parts appear.
+
+<figure class="lesson-fork">
+<figcaption>Where do the three parts go?</figcaption>
+<div>
+<div><strong>Default</strong><span>Three columns in a DataFrame. Check <code>.shape</code>.</span></div>
+<div><strong><code>expand=False</code></strong><span>One tuple per row of a Series. Read the first with <code>.iloc[0]</code>.</span></div>
+</div>
+</figure>
+
+Predict both lines for these two labels.
+
+```{code-cell} python
+import pandas as pd
+
+# Each label has a site and a sensor type separated by a colon.
+labels = pd.Series(["Hill:IR", "Gate:RF"])
+
+# Split at the first colon with and without expansion.
+columns = labels.str.partition(":")
+tuples = labels.str.partition(":", expand=False)
+
+# Check the table dimensions and inspect the first tuple.
+print(columns.shape)
+print(tuples.iloc[0])
+```
+
+Expected output
+
+```text
+(2, 3)
+('Hill', ':', 'IR')
+```
+
+By default, `partition` expands each label into three columns of a
+DataFrame. The separator occupies the middle column. Two input labels
+therefore produce shape `(2, 3)`. With `expand=False`, the method instead
+returns a Series of tuples. `.iloc[0]` retrieves the first tuple by position.
+
+| Input | Before `:` | Separator | After `:` |
+|---|---|---|---|
+| `"Hill:IR"` | `"Hill"` | `":"` | `"IR"` |
+| `"Gate:RF"` | `"Gate"` | `":"` | `"RF"` |
+| `"Gate:RF:2"` | `"Gate"` | `":"` | `"RF:2"` |
+| `"Ramp"` | `"Ramp"` | `""` | `""` |
+
+Only the first colon acts as the separator, so `"RF:2"` stays
+together. The labels `"Ramp:"` and `"Ramp"` both have an empty channel.
+Check the middle component to distinguish them. It contains `":"`
+for `"Ramp:"` and `""` when there is no separator.
+
+### Check how a parser represents failure
+
+The technician also needs to know how long each selected pod ran.
+Check its start and end timestamps. What should the report
+do if the end date reads `2025-02-29`?
+
+Read the **Raises** and **Returns** sections together. Recall
+{ref}`the leap-year test in Lesson 22 <l22-parse-dates>`. Passing
+that impossible date to `pd.to_datetime` with `errors="raise"`
+interrupts the call. With `errors="coerce"` the result is a missing
+timestamp. Keep the pod ID so the technician can investigate why
+the duration is missing.
+
+### Check which units a method returns
+
+Subtracting two valid timestamps gives a `Timedelta`, an interval.
+Suppose pod 53 ran from 08:00:00 one day until 08:00:01 the next.
+Build that interval directly with `pd.Timedelta(days=1, seconds=1)`.
+Which result includes the 86,400 seconds in the full day?
+
+Use the method `.total_seconds()` for the entire interval and the
+attribute `.seconds` for the seconds component after counting full days.
+
+```{code-cell} python
+import pandas as pd
+
+# Choose an interval that spans a whole day plus one second.
+delta = pd.Timedelta(days=1, seconds=1)
+
+# Compare the total duration with the seconds attribute.
+print(delta.total_seconds())
+print(delta.seconds)
+```
+
+Expected output
+
+```text
+86401.0
+1
+```
+
+The method counts 24 × 60 × 60 + 1 = 86,401 seconds. The attribute
+`delta.seconds` gives the one second left after counting full days.
+Replace `days=1` with `days=0`. Both results now describe the same
+duration, `1.0` and `1` seconds. A test confined to short runs would
+miss the lost day.
+
+[pandas · Total seconds in an interval](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Timedelta.total_seconds.html)
+
+(leave-a-small-contract-at-the-boundary)=
+### Specify the adapter’s inputs and outputs
 
 The technician’s report pairs a pod ID with its test duration in
 **minutes**. The search adapter already supplies the IDs. A second
 adapter can take each valid interval and divide `delta.total_seconds()`
 by 60. Give the result a name that carries its unit, such as
 `elapsed_minutes`, so every chart and report uses the same conversion.
-For a 90-second interval the adapter should deliver 1.5 minutes. A whole-minute display may round for
-the reader, but rounding in the adapter would lose the half minute for
-every other caller.
+For a 90-second interval the adapter should deliver 1.5 minutes.
+A whole-minute display may round for the reader. Rounding in the
+adapter would lose the half minute for every other caller.
 
 (l25-preview-standardscaler)=
 ## Read the documentation for a new package
 
 **Instructor demonstration · No installation for this lesson.**
 The technician has located the pods and checked their timestamps.
-How unusual are the readings? The same technique helps you compare
-vehicles in different units in {ref}`Lesson 31 <setup-31>`.
+Pod 53 also measures vibration amplitude in millimetres. How far
+is a new reading from the average of two earlier tests?
+A `StandardScaler` object stores the reference mean and a measure
+of spread called the **standard deviation**. You can then express
+a new reading’s distance from the mean in standard deviations.
+You’ll use this idea to compare measurements in different units
+in {ref}`Lesson 31 <setup-31>`.
 
 | Measurement | Distance from the reference mean in standard deviations |
 | --- | --- |
@@ -668,9 +744,8 @@ remembers between calls.
 | Attributes | `mean_` and `scale_` hold one reference value per column after fitting. The final underscore belongs to the name. | Inspect the first entry of each with `[0]`. |
 | `transform(X)` return value | For these lists, the method returns an array with the input dimensions. | Read `[0, 0]` as row zero, column zero. |
 
-Use the same flight test. Pod 53 measures vibration amplitude in
-millimetres. The technician has two reference readings and one
-later observation.
+The technician uses runs A and B to establish the reference for
+pod 53. Run C supplies a new reading to compare against it.
 
 | Run | Role | Amplitude (mm) |
 |---|---|---:|
@@ -678,18 +753,25 @@ later observation.
 | B | Reference | 4 |
 | C | New observation | 5 |
 
-Only A and B set the reference. The mean is 3. Both values are one
-unit from 3, so the scale used here is 1. Subtract 3 and divide by 1.
+The reference mean is (2 + 4) ÷ 2 = 3 mm. Both readings are exactly
+1 mm from the mean, so the scale used by `StandardScaler` is 1 mm.
+The call to `fit` saves those two numbers. Each call to `transform`
+subtracts the saved mean and divides by the saved scale.
 Predict the results for 2, 4 and a new measurement of 5.
 
 ```python
 from sklearn.preprocessing import StandardScaler
 
+# Fit one feature using two reference observations.
 reference = [[2], [4]]
 scaler = StandardScaler()
 scaler.fit(reference)
+
+# Inspect the learned center and scale, then transform the inputs.
 print(scaler.mean_[0], scaler.scale_[0])
 print(scaler.transform(reference).tolist())
+
+# Transform another point with the current fitted scale.
 print(scaler.transform([[5]])[0, 0])
 ```
 
@@ -709,9 +791,15 @@ Instructor demonstration output
 </ol>
 </figure>
 
-**Change one call.** Insert `scaler.fit([[5]])` before the last line.
-The mean shifts to 5 and the result to `0.0`. The call succeeds even
-though the comparison changed. Remove the extra fit and rerun.
+**Predict a change to the demonstration.** What would happen if the
+instructor inserted `scaler.fit([[5]])` before the last line?
+That second `fit` replaces the reference with a single reading of 5.
+The mean is now 5 and there is no spread. For a constant column,
+`StandardScaler` uses a scale of 1, so the result is (5 − 5) ÷ 1 =
+`0.0`. The new observation is now compared with itself. Using the
+original reference gave `2.0` for the same observation. Two
+reference readings illustrate the calculation. More evidence would
+be needed to call a vibration unusual for this pod.
 
 **Check the input shape.**
 
@@ -722,9 +810,9 @@ though the comparison changed. Remove the extra fit and rerun.
 (l25-test-a-recommendation-before-adopting-it)=
 ## Test a recommendation before adopting it
 
-**Apply the same review to the HW6 travel desk.** The technician
-needed every matching pod ID. The desk analyst needs every matching
-hour. Recall that an affected event is an arrival or departure
+When several inputs can tie, check how many answers the caller
+needs. The technician needed every matching pod ID. A travel desk
+analyst needs every matching hour. Recall that an affected event is an arrival or departure
 that was interrupted or at least 15 minutes late.
 
 **Requirement** · Highlight every hour tied for the largest affected
@@ -742,7 +830,8 @@ a change in order and three defending your decision.
 > Use `idxmax()`. It gives you every hour tied for the largest count.
 
 (predict-the-users-answer-2-minutes)=
-### Predict the user’s answer
+(predict-the-users-answer)=
+### Distinguish positions, labels and values
 
 | Local support hour | 07:00 | 08:00 | 09:00 |
 |---|---:|---:|---:|
@@ -762,7 +851,8 @@ if the data arrive in reverse order? Decide whether the caller needs a
 count, one label or a collection of labels.
 
 (read-the-contract-3-minutes)=
-### Read the contract
+(read-the-contract)=
+### Check the documented tie rule for idxmax()
 
 Read [pandas 2.2.3 · Series.idxmax](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.idxmax.html).
 Find the rule for equal values. A Series has a value and an index label
@@ -772,10 +862,11 @@ method promise? Predict the type as well as the value before you run it.
 <p class="l01-practice"><strong>Try P25.1</strong> · In <code>practice/lesson25.md</code>, probe which label the operation returns.</p>
 
 (change-only-the-order-4-minutes)=
-### Change only the order
+(change-only-the-order)=
+### Test whether row order changes the result
 
-A **probe** isolates one behavior. Reverse whole rows, keeping each
-count with its hour. Recall {ref}`Lesson 17 on keeping labels aligned <swe-l17>`.
+Here a **probe** is a small test of one behavior. Reverse whole rows,
+keeping each count with its hour. Recall {ref}`Lesson 17 on keeping labels aligned <swe-l17>`.
 
 - **First after reversal** · Hour 9 moves to position 0 with its 12 affected events.
 - **Last after reversal** · Hour 7 still has 8 affected events.
@@ -788,9 +879,9 @@ each order before opening the self-check.
 :::{dropdown} Self-check after P25.2
 
 The desk needs the hours 8 **and** 9. The maximum count is 12 in both
-runs. The method returns the first label whose value reaches that maximum,
-so it returns 8 in the original order and 9 after reversal. It followed its
-documented rule both times.
+runs. `idxmax()` returns a single index label, the first one whose
+value reaches that maximum. The label is 8 in the original order and
+9 after reversal. The method followed its documented rule both times.
 
 Change the count at hour 9 to 11. Hour 8 is now the only leader, so the
 method returns 8 in both orders. That easier case can check the value of
@@ -798,7 +889,8 @@ one label. It cannot show whether a second leader would be preserved.
 :::
 
 (decide-and-defend-3-minutes)=
-### Decide and defend
+(decide-and-defend)=
+### Evaluate the method against the requirement
 
 Accept, revise or reject the recommendation for this caller. Cite one
 line of evidence. State a different requirement for which the recommendation
@@ -816,13 +908,13 @@ different question from the one the user asked.
 (diagnose-an-unfamiliar-call)=
 ## Troubleshooting
 
-| Symptom | First check | A small test to isolate the cause |
+| Symptom | Likely cause | How to check |
 |---|---|---|
-| Module cannot be imported | Interpreter and installed version | Run `import sys` and `print(sys.executable)` in both Python sessions. Compare the paths. |
-| Attribute missing | Receiver and type | Inspect one column and the table separately. |
-| Unexpected keyword | Installed method's signature | Compare `help(method)` to the documentation version. |
-| Unexpected number of columns | Output representation | Change only the expansion option on a two-row sample. |
-| Plausible but wrong result | Units, row labels, ties and defaults | Supply one case where two interpretations disagree. |
+| A module imports in the terminal but fails in the notebook | The two sessions use different Python environments. | Run `import sys` and `print(sys.executable)` in both sessions. Compare the paths. |
+| The `.str` attribute is missing | The search received a table instead of a text Series. | Check `type` on the table and on the selected column. |
+| A method rejects a keyword | The installed version has a different signature. | Compare `help(method)` with the documentation for the installed version. |
+| Splitting text gives an unexpected number of columns | The `expand` setting changed the result type. | Change only `expand` on a two-row sample. Compare `type` and `.shape`. |
+| A search for `"A.1"` finds extra records | The search treated the dot as part of a pattern. | Test `"AB1"` with `regex=True` and `regex=False`. |
 
 :::{dropdown} Optional example · Why do two charts change together?
 
@@ -834,9 +926,12 @@ look up the range option. Predict which printed value will change.
 ```python
 import plotly.express as px
 
+# Keep a record of the bar heights and the first axis range.
 fig = px.bar(x=["Gate", "Hill", "Ramp"], y=[18, 21, 24])
 fig.update_yaxes(range=[0, 30])
 print(fig.data[0].y.tolist(), fig.layout.yaxis.range)
+
+# Change the axis and check whether the data changed.
 fig.update_yaxes(range=[15, 30])
 print(fig.data[0].y.tolist(), fig.layout.yaxis.range)
 ```
@@ -848,7 +943,9 @@ Notebook output
 [18, 21, 24] (15, 30)
 ```
 
-The axis limits change. All three measurements stay fixed.
+The second call to `update_yaxes` changes the lower limit from
+0 to 15 on the existing figure. The trace still holds all three
+measurements, `[18, 21, 24]`.
 
 Suppose a colleague wants both scales on screen at once. Recall
 {ref}`Lesson 12 on aliases <l12-trace-a-method-call-through-an-alias>`. If you write `trial = fig`, changing
@@ -860,7 +957,10 @@ Try these lines in the next cell of the same scratch notebook.
 ```python
 from copy import deepcopy
 
+# Copy the whole figure so the trial can be inspected separately.
 trial = deepcopy(fig)
+
+# Compare the stored y values on the original and its copy.
 print(list(fig.data[0].y))
 print(list(trial.data[0].y))
 ```
@@ -873,16 +973,16 @@ Notebook output with Plotly 7.2.0
 ```
 
 The first line shows the three heights. Here `np.int64` denotes a
-NumPy integer. The second lists dictionary keys,
+NumPy integer. The second lists two dictionary keys,
 `"dtype"` and `"bdata"`. Plotly has stored the numbers in an encoded
 form. A caller expecting three numbers can no longer read them
 the same way. Other figures can behave differently.
 
-Investigate another option in the notebook. Can Plotly’s `Figure`
-constructor start from an existing figure? Test two promises. You
-should still be able to read the same three heights from both figures.
-Changing the vertical range on the new figure alone should leave
-`fig.layout.yaxis.range` at `(15, 30)`.
+For this chart in Plotly 7.2.0, try `import plotly.graph_objects as go`
+and `trial = go.Figure(fig)`. Check two promises separately.
+
+1. Compare `fig.data[0].y.tolist()` and `trial.data[0].y.tolist()`. Both should give `[18, 21, 24]`. This catches a change in how the heights are stored.
+2. Run `trial.update_yaxes(range=[0, 30])`. Check that `fig.layout.yaxis.range` remains `(15, 30)`. This catches an alias such as `trial = fig`.
 :::
 
 ## Assignments and submission
@@ -912,66 +1012,85 @@ your graded work.
 
 **Next lesson** · [Interactive analytical applications](lesson26.ipynb) begins with **Check 6**.
 Review how to trace a CSV field through a transformation, read a supplied
-method signature and choose an input that exposes a default.
+method signature and choose an input that exposes a default. After
+the check, you’ll connect a user’s selection to a function and trace
+which results need to change.
 
 (l25-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-25">
-<summary><strong>Can you check a call without running it?</strong><span>Optional · Ungraded · 3 min</span></summary>
+<summary><strong>Can a closer match be a worse suggestion?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-The technician wants sensor pod 53 to take a reading every quarter
-second. That’s 250 milliseconds. Before sending a command, check
-whether the API accepts the proposed arguments.
+A flight test tool reads measurements from sensor pod 53. When a
+technician requests an unknown field, the tool suggests a similar name.
+Here is one record from the pod.
 
-`inspect.signature(configure)` reads the
-{ref}`parameter list <l25-read-a-signature-alongside-its-documentation>`.
-The bare `*` makes `interval_ms` **keyword-only**. You must name it
-in the call. The signature’s `bind` method tries to match each argument
-to a parameter. If the match fails, it raises `TypeError`.
+| `pod_id` | `altitude_m` | `speed_mps` |
+|---:|---:|---:|
+| 53 | 2400 | 135 |
 
-**Predict** whether either attempt will print `Sending command`.
+Two requests fail. In `altitdue_m`, the technician swapped the **u**
+and **d**. In `altitude_km`, the technician wants kilometers.
+The pod reports altitude in meters.
+
+Python’s `difflib` module includes `get_close_matches`. It compares
+the **spelling** of a requested name with a list of choices.
+`n=1` asks for at most one suggestion. The `cutoff` is the minimum
+similarity score, from 0 to 1. A score of 1 means the strings match
+exactly. An empty list means no choice reached the cutoff.
+
+**Predict** which requests will receive a suggestion at `0.90`.
 
 ```{code-cell} python
-import inspect
+from difflib import get_close_matches
 
-def configure(pod_id, *, interval_ms):
-    print("Sending command", pod_id, interval_ms)
+# Use the valid column names as candidates for a close match.
+fields = ["pod_id", "altitude_m", "speed_mps"]
+cutoff = 0.90
 
-sig = inspect.signature(configure)
-try:
-    sig.bind(53, 250)
-except TypeError:
-    print("Check the arguments")
-
-plan = sig.bind(53, interval_ms=250)
-print(plan.arguments)
+# Request the closest name only if it meets the cutoff.
+for name in ["altitdue_m", "altitude_km"]:
+    matches = get_close_matches(name, fields, n=1, cutoff=cutoff)
+    print(name, "->", matches)
 ```
 
 Expected output
 
 ```text
-Check the arguments
-{'pod_id': 53, 'interval_ms': 250}
+altitdue_m -> ['altitude_m']
+altitude_km -> ['altitude_m']
 ```
 
-The first attempt supplies two positional arguments. Only `pod_id`
-accepts one. The second attempt names the interval, so `plan.arguments`
-shows the assignment. Neither attempt runs the body of `configure`.
+<figure class="lesson-fork">
+<figcaption>Both requests point to <code>altitude_m</code>. What should the tool do?</figcaption>
+<div>
+<div><strong>Spelling error</strong><span>Confirm the intended field. The technician can use the reading of 2,400 meters directly.</span></div>
+<div><strong>Different units</strong><span>Confirm the requested units. Divide 2,400 by 1,000 to report 2.4 kilometers.</span></div>
+</div>
+</figure>
 
-**Try it.** Replace `interval_ms=250` with `interval_ms=0.25`. Will
-`bind` catch the change in units?
+**Try it.** Raise `cutoff` to `0.95`. Which suggestion survives?
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The dictionary now shows `'interval_ms': 0.25`. The arguments still
-fit the signature. A quarter of a millisecond is one thousandth
-of the requested interval. Check the units in the documentation
-and test the conversion separately.
+```text
+altitdue_m -> []
+altitude_km -> ['altitude_m']
+```
+
+The real typo scores 0.90. The request for kilometers scores about
+0.952 because deleting just the `k` produces `altitude_m`.
+The stricter cutoff keeps the suggestion that needs a unit conversion.
+Using the suggested value unchanged would report 2,400 km for an
+altitude of just 2.4 km.
+
+A similarity score can help you find a field to look up. Check its
+meaning and units in the API documentation before using the value.
 
 </details>
 
-[Python · Signature.bind](https://docs.python.org/3.11/library/inspect.html#inspect.Signature.bind)
+[Python · difflib.get_close_matches](https://docs.python.org/3.11/library/difflib.html#difflib.get_close_matches)
 
 </details>

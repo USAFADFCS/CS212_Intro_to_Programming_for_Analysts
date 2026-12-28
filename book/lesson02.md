@@ -26,53 +26,75 @@ kernelspec:
 | Term | Meaning | Example |
 |---|---|---|
 | **Expression** | Code that produces a value | `18 + 26` evaluates to `44`. |
-| **Operator** | A symbol or keyword that acts on values | In `18 + 26`, the `+` operator adds two integers. |
-| **Assignment** | Giving a name to a value | `total = 18 + 26` assigns `44` to `total`. |
-| **Boolean** | One of the two values of type `bool` | `True` or `False` |
-| **Condition** | An expression that determines whether to run a block of code | `total > 0` is true when `total` is `44`. |
-| **Branch** | One possible path through a decision | With `total = 44`, Python runs the indented code under `if total > 0:`. |
+| **Operator** | A symbol or keyword that acts on values | In `3 * 60`, the `*` operator multiplies two integers to produce `180`. |
+| **Assignment** | Giving a name to a value | `total = 6 + 4` assigns `10` to `total`. A later `print(total)` displays `10`. |
+| **Boolean** | A value that represents truth or falsehood | `6 > 4` gives `True`. Reversing the comparison to `6 < 4` gives `False`. |
+| **Condition** | An expression that determines whether to run a block of code | With `total = 5`, the condition in `if total > 0:` is true, so Python runs the indented block. With `total = 0`, Python skips it. |
+| **Branch** | One possible path through a decision | A program prints `"empty"` if the count is zero and `"ready"` otherwise. With a count of 3, it prints `"ready"`. |
 | **Function** | A named operation you can call | `abs(-6)` returns `6`. |
 
 ### Keywords and built-in functions
 
-Python reserves **keywords** for the language itself. A **built-in** is
-a name Python makes available without an import.
+Python reserves **keywords** such as `if` for the language itself. A
+**built-in** is a name Python makes available without an import.
 
-| Keywords | How to read them |
-|---|---|
-| `if`, `elif`, `else` | `if` tests the first condition. Each `elif` tests another condition if no earlier branch ran. The `else` branch runs if all conditions were false. |
-| `and`, `or`, `not` | Require both conditions, accept either one, or reverse a truth value. |
-| `is` | Tests whether two expressions refer to the same object. Use `type(value) is int` to require exactly the built-in integer type. |
-| `def`, `return` | Define a function and send a result back to its caller. |
-| `True`, `False`, `None` | The first two are Boolean values. `None` represents the absence of a value. |
+| Keywords | How to read them | Example and effect |
+|---|---|---|
+| `if`, `elif`, `else` | Select the first matching branch. | For `x = 0`, `if x < 0:` fails and `elif x == 0:` succeeds. Python runs the second block and skips `else`. |
+| `and`, `or`, `not` | Combine or reverse truth values. | `True and False` gives `False`. `True or False` and `not False` both give `True`. |
+| `is` | Test whether two expressions refer to the same object. | With `result = None`, `result is None` gives `True`. A result of `0` gives `False`. |
+| `def`, `return` | Define a function and send a result to its caller. | Put `return 2 * n` in the indented body of `def double(n):`. Calling `double(4)` gives `8`. |
+| `True`, `False`, `None` | Distinguish a Boolean answer from an absent result. | `3 > 2` gives `True` and `3 < 2` gives `False`. A function that reaches the end without a `return` automatically gives its caller `None`. |
 
-| Built-in or expression | Purpose | Printed result |
+| Built-in or expression | Purpose | Return value or display |
 |---|---|---|
 | `abs(-6)` | Find the distance from zero. | `6` |
 | `type("18")` | Identify the type of the value. | `<class 'str'>` |
 | `type("18") is int` | Check whether the exact type is `int`. | `False` |
-| `isinstance("18", int)` | Check whether the value is an instance of `int` or one of its subclasses. | `False` |
-| `help(isinstance)` | Look up how to call a function. | Signature and documentation |
+| `isinstance("18", int)` | Check for an integer or a more specialized kind of integer (a subclass). | `False` |
+| `help(isinstance)` | Look up how to call a function. | Prints the signature and documentation. Returns `None`. |
 
 (l02-read-a-function-s-documentation-with-help)=
 ### Read a function’s documentation with `help()`
 
+If you remember the name `isinstance` but forget which argument
+goes first, you can look up the order directly in Python.
+
 A function’s **signature** tells you how to call it. Its **docstring**
 describes what it does. Python lets you pass a function as an argument
 just as you can pass a number or a string. In `help(isinstance)`, the
-name `isinstance` refers to the function itself. On line 5 the parentheses
-in `isinstance(value, int)` tell Python to call it and use its result.
+name `isinstance` refers to the function itself. In `isinstance(value, int)`,
+the parentheses tell Python to call it.
+
+Read the last two checks from the inside out. `type(value) is int` asks
+whether the exact type is `int`. `isinstance(value, int)` also accepts
+specialized kinds of integers. In both checks, `int` names a type.
+Writing `int(value)` would ask Python to convert the value instead.
 
 ```{code-cell} python
+# Look up the function without calling it.
 help(isinstance)
+
+# Change this value to compare the two checks.
 value = "18"
+
+# Compare the exact type with the broader isinstance check.
 print(type(value))
 print(type(value) is int)
 print(isinstance(value, int))
 ```
 
+Signature from the help text, followed by the three printed results
+
+```text
+isinstance(obj, class_or_tuple, /)
+<class 'str'>
+False
+False
+```
+
 Find `isinstance(obj, class_or_tuple, /)` near the top of the help text.
-Read the call on line 5 against that signature. If the difference
+Compare `isinstance(value, int)` with that signature. If the difference
 between `isinstance` and `isinstance(...)` is unclear, revisit
 {ref}`Lesson 1 on a function and its result <l01-reading-a-function-call>`.
 
@@ -82,20 +104,23 @@ between `isinstance` and `isinstance(...)` is unclear, revisit
 | `class_or_tuple` | `int` is the type to check against. |
 | `/` | Supply the preceding arguments in order, without naming them. Leave the slash out of the call. |
 
-Compare `help(isinstance)` with `help(isinstance("18", int))`. In the
-second expression Python runs the inner call first, so you get help on
-the Boolean result `False`. Restore line 1 before continuing.
+Compare `help(isinstance)` with `help(isinstance("18", int))`. The first
+requests documentation for the `isinstance` function. In the second,
+Python evaluates the inner call first, producing `False`. Consequently,
+`help()` displays documentation for the `bool` type.
 
 ### Checking an exact type
 
-Line 3 prints `<class 'str'>`. The quotes around `"18"` make it a
-string even though both characters are digits. Line 4 checks the
-**exact type**. The call `type(value)` returns a type object and `is`
-checks whether that object is `int`. Use `==` to compare values.
+The quotes around `"18"` make it a string even though both characters
+are digits. Both integer checks give `False`. The operator `is` asks
+whether two expressions refer to the same object. Here `type(value)`
+gives `str`, a different type from `int`. Use `==` to compare values,
+as in `value == "18"`.
 
-Change only line 2. Try `value = 18` and then `value = True`.
+Run the cell above with `value = 18`, then with `value = True`.
+For which input do the two checks disagree?
 
-| Value | Line 3 · `type(value)` | Line 4 · `type(value) is int` | Line 5 · `isinstance(value, int)` |
+| Value | `type(value)` | `type(value) is int` | `isinstance(value, int)` |
 |---|---|---|---|
 | `"18"` | `<class 'str'>` | `False` | `False` |
 | `18` | `<class 'int'>` | `True` | `True` |
@@ -103,8 +128,10 @@ Change only line 2. Try `value = 18` and then `value = True`.
 
 Python treats `bool` as a specialized kind of `int` (a **subclass**).
 Use `type(value) is int` when an integer is required and a Boolean
-would be a mistake. Use `isinstance` when the type and its subclasses
-are all acceptable.
+would be a mistake. For example, a station status of `True` could pass
+an `isinstance` check and count as `1` in a sum. That would introduce
+a reading nobody measured. Use `isinstance` when the type and its
+subclasses are all acceptable.
 
 [Python · `help()`](https://docs.python.org/3.11/library/functions.html#help)
 · [`type()`](https://docs.python.org/3.11/library/functions.html#type)
@@ -126,6 +153,7 @@ the value and type of each sum.
 :class-card: comparison-card
 
 ```python
+# Use two strings as inputs.
 first = "18"
 second = "26"
 print(first + second)
@@ -137,6 +165,7 @@ print(first + second)
 :class-card: comparison-card
 
 ```python
+# Use two integers as inputs.
 first = 18
 second = 26
 print(first + second)
@@ -146,9 +175,13 @@ print(first + second)
 :::
 ::::
 
-For two strings, `+` joins the text in order. For two integers, `+` adds
+For two strings, `+` joins the text in order. `print` leaves off the
+quotes, so a display of `1826` can look like a measurement. For two integers, `+` adds
 their values. Mixing the two in `"18" + 26` raises `TypeError`. Inspect
-both operands if a calculation fails or produces a surprising result.
+the types of both **operands**, the values on either side of `+`.
+If the station sends both readings as text, `int(first) + int(second)`
+gives `44`. Converting the joined text with `int(first + second)`
+gives the integer `1826` because the join has already happened.
 
 Decide what the digits represent before converting them. If `"018"`
 is a count, `int("018")` gives the number `18` for arithmetic. If it is
@@ -165,7 +198,8 @@ followed by **addition and subtraction**. Multiplication and division
 share a level. Addition and subtraction also share a level. Work left
 to right within each of those pairs.
 
-The mean of 18 and 26 is their **sum divided by two**. The bold
+The weather station needs a mean temperature. For 18°C and 26°C,
+the mean is their **sum divided by two**. The bold
 operation in each expression shows what Python calculates first.
 
 <div class="l02-math" role="group" aria-label="Without parentheses, Python halves 26. With parentheses, Python halves the sum of 18 and 26.">
@@ -173,9 +207,11 @@ operation in each expression shows what Python calculates first.
 <div><strong>Parentheses first</strong><code><b>(18 + 26)</b> / 2</code><code>44 / 2</code><b>22.0</b></div>
 </div>
 
-The first expression halves only `26` and adds `18`. Its result, `31.0`,
-is larger than both inputs. The second expression halves `44`, giving
-`22.0`. That is exactly four away from each input.
+You can rule out `31.0` before checking the arithmetic. A mean of two
+temperatures has to fall between them, and 31°C exceeds both. In the
+first expression Python halves only `26`. The parentheses in the second
+make Python halve the sum, `44`, giving `22.0`. That’s exactly 4°C from
+each reading.
 
 :::{admonition} Browser experiment A · Check the midpoint
 :class: experiment
@@ -188,17 +224,31 @@ rerunning. Check how far each result is from each input.
 :tags: [experiment]
 first = 18
 second = 26
+
+# Compare what gets divided in each expression.
 print("Divide the second value:", first + second / 2)
 print("Divide the sum:", (first + second) / 2)
 ```
 
-With `-6` and `26`, both results now lie between the inputs. Line 3
+Expected output
+
+```text
+Divide the second value: 31.0
+Divide the sum: 22.0
+```
+
+With the original readings, only `22.0` can be the midpoint. After you
+change `first` to `-6`, both results lie between the inputs. Dividing only `26`
 gives `7.0`, which is 13 away from `-6` and 19 away from `26`.
-Line 4 gives `10.0`, which is 16 away from each. Checking both
+Dividing the sum gives `10.0`, which is 16 away from each. Checking both
 distances catches a mistake that a range check alone would miss.
 
 (l02-division-floor-division-and-remainder)=
 ### Division, floor division and remainder
+
+Suppose a report groups readings into sets of four. With nine readings,
+you can fill two groups and have one reading left over. Use `9 // 4`
+for the number of complete groups and `9 % 4` for the leftover count.
 
 For two integers, `/` gives a floating-point quotient. Floor division
 `//` gives the greatest integer less than or equal to the quotient.
@@ -216,20 +266,36 @@ The built-in `divmod(a, b)` returns both results in a **tuple**, an
 ordered group of values. The first number is `a // b` and the second
 is `a % b`.
 
-**A negative dividend.** On a number line, −9 lies between −12 and −8,
+**A negative dividend.** A count of readings cannot be negative, but a
+temperature can. To locate −9°C in bands four degrees wide, find the
+multiple of 4 at the bottom of its band. On a number line, −9 lies between −12 and −8,
 two multiples of 4. Floor division rounds −2.25 down to −3. Starting at
 −3 × 4 = −12, move three places to the right to reach −9. That makes
-the remainder 3.
+the remainder 3. The reading is three degrees above the band’s lower
+edge, −12°C. Dropping the fraction from −2.25 would put the edge at
+−8°C, above the reading.
 
 ```{code-cell} python
 value = -9
 divisor = 4
+
+# Get the floor quotient and remainder together.
 print(divmod(value, divisor))
+# Rebuild the original number from the two parts.
 print((value // divisor) * divisor + value % divisor)
 ```
 
-Try all three inputs. Line 3 gives the quotient and remainder.
-Line 4 uses them to reconstruct the original number.
+Expected output
+
+```text
+(-3, 3)
+-9
+```
+
+Run the cell with `value = -9`, then change only `value` to `9` and `8`
+in turn. `divmod` gives the floor quotient and remainder. The next expression multiplies
+the quotient by the divisor, then adds back the remainder. In each run
+you should recover the number you started with.
 
 | `value` | `divmod(value, 4)` | Quotient times divisor plus remainder |
 |---|---|---|
@@ -252,8 +318,8 @@ parentheses to `18 // (4 * 2)` gives `2`.
 
 A comparison produces a Boolean. `=` assigns a value to a name, while
 `==` checks whether two values are equal. A weather station reports
-a temperature `t` in degrees Celsius. Set `t = 20` and compare the
-results of `>` and `>=` at that exact value.
+a temperature `t` in degrees Celsius. For `t = 20`, compare the results
+of `>` and `>=` in the table.
 
 | Condition | Expression | Result |
 |---|---|---|
@@ -272,21 +338,38 @@ spaces and return to the previous indentation level to end the block.
 (l02-type-hints)=
 ### Type hints and a guard clause
 
-A station reports **degrees above a reference temperature**. At or below
-the reference, the excess is zero. Above it, the excess is the difference.
 A **guard clause** handles a special case at the start of a function.
 Once the guard returns a value, Python skips the rest of the function.
+
+Write `name: type` to describe an input and `-> type` to describe the
+expected result. For example, `temp: float` describes a temperature
+that can include a fractional part.
+
+A station reports **degrees above a reference temperature**. For example,
+the operator needs to know how far a reading exceeds 20°C. At or below
+the reference, the excess is zero. Above it, the excess is the difference.
 Trace each call until its first `return`.
 
 ```{code-cell} python
 def degrees_above(temp: float, reference: float) -> float:
+    # Stop early when the reading does not exceed the reference.
     if temp <= reference:
         return 0.0
+
+    # Calculate how far above the reference the reading is.
     return temp - reference
 
 
+# Compare readings below and above the reference temperature.
 print(degrees_above(18.0, 20.0))
 print(degrees_above(26.0, 20.0))
+```
+
+Expected output
+
+```text
+0.0
+6.0
 ```
 
 Line 1 is the **function header**. The **parameters** `temp` and
@@ -296,26 +379,27 @@ the types the caller should supply and the type the function should return.
 
 | Type hint | How to read it |
 |---|---|
-| `temp: float` | The caller should supply a temperature as a floating-point number. |
+| `temp: float` | The function expects a temperature in degrees Celsius. A value such as `26.0` matches the `float` hint. |
 | `-> float` | The function should return a floating-point number. |
 | `int \| float` | Either an integer or a floating-point number is acceptable. |
 
-- **Below** · `18.0` triggers the guard on line 3 and returns `0.0`.
-- **Above** · `26.0` reaches the subtraction on line 4 and returns `6.0`.
-- **Exactly equal** · Try `20.0` as the first argument. The `<=` test
-  succeeds. Set a breakpoint on line 3 to confirm that the guard runs.
-  Subtraction would give the same answer here.
+- **Below** · `18.0` triggers the guard and returns `0.0`.
+- **Above** · `26.0` reaches the subtraction and returns `6.0`.
+- **Exactly equal** · In the first call, change `18.0` to `20.0`. The guard
+  returns `0.0`, but subtraction would give the same answer. To see which
+  line runs, copy the example into VS Code and set a breakpoint on `return 0.0`.
 
 **Python does not enforce type hints when the function runs.** A
 mismatch alone raises no error. The hints do not convert an argument
 or the result. An editor such as VS Code can use them to warn you.
 
-Try these changes separately, restoring the original code between runs.
+Try each change separately. Which one runs without an error?
+Which operation fails in the other case?
 
 | Change | What happens | Why |
 |---|---|---|
 | Replace `return 0.0` with `return "below"`. | The first call prints `below`. | Python returns the string even though the hint says `-> float`. |
-| Call `degrees_above("26", 20.0)`. | Line 2 raises `TypeError`. | Python accepts the call. The comparison `"26" <= 20.0` fails because Python cannot order a string and a number. |
+| In the second `print`, replace `26.0` with `"26"`. | The guard raises `TypeError`. | Python accepts the call. The comparison `"26" <= 20.0` fails because Python cannot order a string and a number. |
 
 [Python tutorial · Function annotations](https://docs.python.org/3.11/tutorial/controlflow.html#function-annotations)
 
@@ -328,32 +412,47 @@ or if its **mean temperature is at least 20°C**. Otherwise it files the
 report automatically. The station records the sum of the temperatures
 as `total` and the number of readings as `count`.
 
-**Short-circuit evaluation** means Python tests the left condition first
-and skips the right one when the result is already settled.
+In the table, `left` and `right` stand for two comparisons. Python tests
+`left` first. If that’s enough to decide the result, Python skips `right`.
+This is **short-circuit evaluation**.
 
 | Expression | Skip the right condition when… | Why |
 |---|---|---|
 | `left or right` | `left` is true | One true condition is enough. |
 | `left and right` | `left` is false | Both conditions must be true. |
 
-With no readings, `total / count` would divide by zero. Trace line 3
+With no readings, `total / count` would divide by zero. Trace the `or` expression
 from left to right to see whether Python reaches the division.
 
 ```{code-cell} python
+# Store the temperature sum and the number of readings.
 total = 0
 count = 0
+
+# Check for an empty report before comparing the mean with 20 °C.
 needs_review = count == 0 or total / count >= 20
+
+# Reverse the review flag to decide whether to file automatically.
 print("Needs review:", needs_review)
 print("File automatically:", not needs_review)
 ```
 
+Expected output
+
+```text
+Needs review: True
+File automatically: False
+```
+
 Python tests `count == 0` first. It gets `True`, which is enough to make
-the entire `or` expression true. **Python skips the division.** Line 4
-prints `Needs review: True`. On line 5, `not` reverses the Boolean
-value, so the program prints `File automatically: False`.
+the entire `or` expression true. **Python skips the division.** A report that
+needs review cannot be filed automatically. The second `print` uses
+`not` to reverse the Boolean value.
 
 Set `total = 44` and try `count = 2`, then `count = 3`.
-Both times the first comparison is false, so the mean decides the result.
+Two readings of 18°C and 26°C give a total of 44. A third reading of 0°C
+leaves that total unchanged. The first comparison is false in both cases,
+so the change in the mean decides which report needs review.
 
 | Total | Count | `count == 0` | `total / count >= 20` | `needs_review` |
 |---|---|---|---|---|
@@ -371,7 +470,7 @@ must reach 20°C.
 :::{admonition} Browser experiment B · Skip division when the count is zero
 :class: experiment
 
-Predict which part of line 3 runs with `count = 0`. Run the cell.
+Predict which part of the `and` expression runs with `count = 0`. Run the cell.
 Then set `total = 44` and compare `count = 2` with `count = 3`.
 :::
 
@@ -379,8 +478,16 @@ Then set `total = 44` and compare `count = 2` with `count = 3`.
 :tags: [experiment]
 total = 0
 count = 0
+
+# Check both the number of readings and the temperature threshold.
 high_mean = count > 0 and total / count >= 20
 print("High mean:", high_mean)
+```
+
+Expected output
+
+```text
+High mean: False
 ```
 
 | Total | Count | `count > 0` | Mean calculation | `high_mean` |
@@ -392,17 +499,19 @@ print("High mean:", high_mean)
 At zero readings both programs skip the same division. The `or`
 expression stops at `True` because either reason is enough for review.
 The `and` expression stops at `False` because both conditions must hold
-for a high mean.
+for a high mean. Now try `total = 40` and `count = 2` in both cells.
+Both flags become `True` because the mean is exactly 20°C and `>=`
+includes that endpoint.
 
 | For two comparisons `A` and `B` | If `A` is false | If `A` is true |
 |---|---|---|
 | `A or B` | Evaluate `B` and use its result. | Skip `B`. The result is `True`. |
 | `A and B` | Skip `B`. The result is `False`. | Evaluate `B` and use its result. |
 
-Set `count = 0` again. Reverse the comparisons on line 3 so it reads
-`high_mean = total / count >= 20 and count > 0`. Python attempts the
-division first and raises `ZeroDivisionError` before it can check the
-count. Put the guard first to make the calculation safe.
+In experiment B, set `count = 0` and reverse the comparisons to get
+`high_mean = total / count >= 20 and count > 0`. This time, expect
+`ZeroDivisionError`. Python attempts the division before it checks the
+count. The original order protects the division by checking `count > 0` first.
 
 [Python · Boolean operations](https://docs.python.org/3.11/library/stdtypes.html#boolean-operations-and-or-not)
 
@@ -415,7 +524,8 @@ count. Put the guard first to make the calculation safe.
 
 This report calls a reading **warm** starting at 20°C and **hot** starting
 at 30°C. That puts exactly 20°C in the warm range and exactly 30°C in
-the hot range.
+the hot range. An **inclusive** endpoint belongs to the range. An
+**exclusive** endpoint falls outside it.
 
 <div class="l02-bands" role="group" aria-label="Cool below 20 degrees, warm from 20 up to but excluding 30, hot at 30 and above.">
 <div><strong>Cool</strong><code>t &lt; 20</code><span>19.9°C</span></div>
@@ -475,10 +585,12 @@ At 22°C only the lower threshold is met. Both programs assign `"warm"`.
 
 - **Separate decisions** · Line 3 assigns `"hot"`. The second `if` on line 4
   runs too, so line 5 overwrites the label with `"warm"`.
-- **One chain** · Line 1 succeeds. Python runs line 2 and skips the rest.
+- **One chain** · `30 >= 30` is true. Python assigns `"hot"` and skips the `elif` and `else` branches.
 
-Try **19.9**, **20** and **29.9**. The programs agree at all three temperatures.
-Only testing below the upper boundary would miss this error.
+Try **19.9**, **20** and **29.9**. Both versions give `cool`, `warm` and
+`warm`, respectively. At **31** the separate tests make the same mistake
+as at 30. Every hot temperature also meets `t >= 20`, so testing only
+below 30 would miss the error.
 
 Use a chain for one category. Choose separate `if` statements when two
 actions can both apply, such as issuing a heat alert and requesting a
@@ -496,13 +608,22 @@ the more specific message.
 ```{code-cell} python
 connection = "offline"
 maintenance = True
+
+# A scheduled outage has its own message.
 if maintenance:
     message = "scheduled maintenance"
 elif connection == "offline":
     message = "connection unavailable"
 else:
     message = "ready"
+
 print(message)
+```
+
+Expected output
+
+```text
+scheduled maintenance
 ```
 
 `maintenance` already holds a Boolean, so `if maintenance:` tests it
@@ -521,15 +642,20 @@ to check their order.
 
 ### Follow the arguments into a function
 
+The station uses the same mean for a status display and a report.
+Putting the calculation in `average` lets both callers use the same rule.
+
 The code that calls a function is its **caller**. To assign `mean`,
 Python first evaluates the expression on the right of `=`. Here that
 means running `average` and waiting for its return value.
 
 ```python
 def average(first: float, second: float) -> float:
+    # Add the two readings before dividing their sum.
     return (first + second) / 2
 
 
+# Save the number the function sends back.
 mean = average(18, 26)
 ```
 
@@ -543,7 +669,10 @@ The `def` statement defines `average`. The parentheses in `average(18, 26)`
 start a call. Python matches positional arguments to parameters from left
 to right. It runs the indented body and replaces the call in the expression
 with the returned value. Calling `average(18)` leaves `second` without
-a value, so Python raises `TypeError` before the body runs.
+a value, so Python raises `TypeError` before the body runs. The original
+call succeeds with integers. Division by `2` produces the float `22.0`,
+which the caller saves in `mean`. Add `print(mean)` after the assignment
+to display it.
 
 ### Positional and keyword arguments
 
@@ -563,11 +692,20 @@ Predict the sign of each difference before running these calls.
 def temperature_change(
     initial: int | float, final: int | float
 ) -> int | float:
+    # Keep the sign so we can tell warming from cooling.
     return final - initial
 
 
+# Each call uses the first argument as the initial temperature.
 print(temperature_change(18, 23))
 print(temperature_change(18, 12))
+```
+
+Expected output
+
+```text
+5
+-6
 ```
 
 Each call gets its own local names. With **positional arguments**, the
@@ -580,8 +718,9 @@ arguments in the first call and compare the signs.
 | `18, 12` | `12 - 18` | `-6` · cooler |
 | `23, 18` | `18 - 23` | `-5` · cooler |
 
-Both orders satisfy the type hints. `abs(-5)` and `abs(5)` both give `5`.
-Use the absolute value only if you can discard the direction of change.
+Both orders satisfy the type hints. If you want to know whether the air
+cooled, keep the sign. If you only need the size of the change, `abs(-5)`
+and `abs(5)` both give `5`.
 
 **Keyword arguments** assign values by parameter name. Try both orders
 when two numbers have different roles but the same type.
@@ -611,30 +750,40 @@ Compare the line that prints the number in each run.
 ```{code-cell} python
 :tags: [experiment]
 def average(first, second):
+    # Calculate the mean inside the function.
     mean = (first + second) / 2
     print(mean)
 
+# Inspect what the caller gets from the function.
 result = average(18, 26)
 print("Caller received:", result)
 ```
 
-| Line 3 | Output from inside `average` | Value assigned to `result` | Output from line 6 |
+Expected output
+
+```text
+22.0
+Caller received: None
+```
+
+| Statement in `average` | Output from inside `average` | Value assigned to `result` | Output from the caller |
 |---|---|---|---|
 | `print(mean)` | `22.0` | `None` | `Caller received: None` |
 | `return mean` | No output | `22.0` | `Caller received: 22.0` |
 
 When execution reaches the end of a function without returning a value,
 Python supplies `None`. With `return mean`, the caller can use the number in another
-calculation. After the repair, only line 6 displays the mean. Adding
+calculation. After the repair, only the caller displays the mean. Adding
 `print(result >= 20)` now prints `True` because `result` holds `22.0`.
 The original version would try to compare `None` with `20` and raise
 `TypeError`.
 
 (l02-return-a-mean-and-a-label-together)=
-### Return a mean and a label together
+(return-a-mean-and-a-label-together)=
+### Pack and unpack a tuple return value
 
-A weather report needs both the mean temperature and its category.
-Like `divmod`, the function returns a single tuple. The hint
+A single function call can give the caller several related values.
+Like `divmod`, a function you write can return them as a tuple. The hint
 `tuple[float, str]` says the first value is a floating-point number and
 the second is text.
 
@@ -643,38 +792,56 @@ the second is text.
   two values by position. For example, `quotient, remainder = divmod(9, 4)`
   assigns `2` to `quotient` and `1` to `remainder`.
 
-Before running the example, predict the label for readings of 18°C
-and 26°C. Trace the value assigned to `mean` before following the branches.
+A weather report needs both the mean temperature and its category.
+Classify the mean so that the number and label agree. Predict the label
+for readings of 18°C and 26°C. Trace the value of `mean` before following
+the branches.
 
 ```{code-cell} python
 def report(first: float, second: float) -> tuple[float, str]:
+    # Calculate the mean of the two temperature readings.
     mean = (first + second) / 2
+
+    # Check the highest temperature threshold first.
     if mean >= 30:
         label = "hot"
     elif mean >= 20:
         label = "warm"
     else:
         label = "cool"
+
+    # Pack the mean and its label into one tuple.
     return mean, label
 
 
+# Unpack the two values in the order the function returned them.
 temperature, category = report(18, 26)
 print(temperature, category)
+```
+
+Expected output
+
+```text
+22.0 warm
 ```
 
 <figure class="lesson-flow">
 <figcaption>Follow <code>report(18, 26)</code></figcaption>
 <ol>
 <li><strong>Classify</strong><span>The mean is <code>22.0</code>, so the label is <code>"warm"</code>.</span></li>
-<li><strong>Pack · line 9</strong><span>Return one tuple, <code>(22.0, "warm")</code>.</span></li>
-<li><strong>Unpack · line 12</strong><span><code>temperature</code> gets <code>22.0</code>. <code>category</code> gets <code>"warm"</code>.</span></li>
+<li><strong>Pack · line 14</strong><span>Return one tuple, <code>(22.0, "warm")</code>.</span></li>
+<li><strong>Unpack · line 18</strong><span><code>temperature</code> gets <code>22.0</code>. <code>category</code> gets <code>"warm"</code>.</span></li>
 </ol>
 </figure>
 
-Line 13 prints `22.0 warm`. Try `print(report(18, 26))` to see the tuple itself.
+`print(temperature, category)` displays `22.0 warm`. Add `print(report(18, 26))` to see the
+whole tuple, `(22.0, 'warm')`. Both calls return the same pair. The first `print`
+shows the values separately because the assignment already unpacked them.
 
-**Test the boundary with `report(28, 32)`.** The mean is exactly 30.0.
-Change `>=` to `>` on line 3 and run the same call.
+**Test the boundary.** Change the unpacking line to
+`temperature, category = report(28, 32)`. Run the cell and check the
+label beside `30.0`. Then change only `if mean >= 30:` to `if mean > 30:`
+and compare that label on the next run.
 
 - `>=` accepts 30. The first branch gives `(30.0, "hot")`.
 - `>` rejects 30. The `elif` gives `(30.0, "warm")`.
@@ -693,14 +860,14 @@ Start with one input whose answer you know. Use the
 before the first calculation, comparison or function call that could
 explain the discrepancy. Inspect the values and their types.
 
-| Symptom | Where to look | What to try |
+| Symptom | Likely cause | How to check |
 |---|---|---|
-| `SyntaxError` on a condition | The comparison and the end of the line | Check for `==` when testing equality and a final colon. |
-| `TypeError` before the first line of a function runs | The call | Match each argument to a parameter. Check for a missing or extra value. |
-| `TypeError` inside a calculation | The operands | Inspect both types. Convert text where a numeric quantity enters the program. |
-| A sensible number but the wrong answer | Order of operations | Calculate one intermediate value by hand and compare it with Python’s. |
-| A wrong label exactly at a cutoff | The endpoints and the order of the tests | Try just below, exactly at and just above the cutoff. Trace every assignment. |
-| `None` for some inputs | The path through the function | Check which `return` runs for that input. Look for a path that reaches the end. |
+| `SyntaxError` on a condition | Missing colon or `=` used for equality | Check the final colon and use `==` to compare values. |
+| `TypeError` before the function body runs | The arguments do not match the parameters. | Match each argument to the header. Look for missing, extra or repeated arguments. |
+| `TypeError` during arithmetic | One operand is text. | Inspect both types. Check where each numeric input is converted. |
+| A plausible but wrong mean | Division applies to only one term. | Hand-calculate the sum. Compare `a + b / 2` with `(a + b) / 2`. |
+| Wrong label at a cutoff | A comparison excludes equality or a later branch overwrites the label. | Trace assignments just below, at and just above the cutoff. |
+| `None` for some inputs | A path reaches the end without returning a value. | Step through a failing input. Which `return` executes? |
 
 ## Assignments and submission
 
@@ -729,8 +896,10 @@ for any integer angle, even a negative one.
 
 ```{code-cell} python
 def turn(heading, change):
+    # Wrap the new heading into the range 0 through 359 degrees.
     return (heading + change) % 360
 
+# Compare a right turn with a left turn across north.
 print(turn(359, 4))
 print(turn(2, -7))
 ```
@@ -742,8 +911,11 @@ Expected output in degrees
 355
 ```
 
-The first sum is 363, one full turn plus 3°. The second is −5,
-which lands at the same point on the compass as 355°. Think of a
+Turning right from 359° takes one degree to reach north and three more
+to reach 3°. Turning left from 2° takes two degrees to reach north and
+five more to reach 355°. The second sum, −5, describes that same heading.
+The floor-division rule gives the same answer. Writing −5 as
+`(-1) * 360 + 355` puts the remainder in the required range. Think of a
 clock face with 360 marks. The hand can cross north in either direction.
 
 **Try it.** Change the first call to `turn(359, 721)`. Where does the aircraft point?

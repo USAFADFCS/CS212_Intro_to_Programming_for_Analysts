@@ -21,72 +21,73 @@ kernelspec:
 5. Evaluate and improve the solution for correctness, reproducibility, readability, and maintainability.
 :::
 
-**HW6 was due before class.** Leave the submitted commit unchanged.
-Use your local HW6 folder for the {ref}`travel desk studio <l28-studio>`
-with a partner (70 minutes). Then work alone on the
-{ref}`PA3 rehearsal <l28-pa3-self-check>` (28 minutes). Keep practice local.
-
 (l28-review-tools)=
 ## Vocabulary and review tools
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Unit of observation** | What one row represents | A row can describe one reading or a whole day of readings. |
-| **Contract** | What a function accepts and promises to return | A filter keeps the original columns even if no rows qualify. |
-| **Schema** | The expected column names and data types | A recorder ID is text so `005` keeps both zeros. |
-| **Boundary** | A value at which a decision can change | A reading exactly at the required minimum. |
-| **Regression test** | A check for the return of a known defect | Replay the input that exposed a missing row. |
-| **Key** | A field or combination of fields used to identify a record or make a match | An ID identifies a reading. Its group code links it to a rule. |
-| **Cardinality** | How many rows on one side can match rows on the other | In a many-to-one lookup, several readings can share one rule. |
-| **Multiplicity** | How many times an item occurs | The ID 8 occurs twice in `[8, 3, 8]`. |
-| **Filter** | A rule that keeps or removes entire rows | Keep rows with positive values. |
-| **Aggregation** | Combining observations into a summary | Calculate one mean for each day. |
-| **Audit trail** | Evidence explaining how a result was produced | Keep each excluded record’s ID and the reason for exclusion. |
-| **Interface** | What a caller supplies and what it gets back | Pass a table and a minimum value. Get a table of qualifying rows. |
-| **Callback** | A function called in response to an event | Selecting a new minimum updates the report. |
-| **Trace** | A plotted data series and the instructions for drawing it | One line trace pairs times with readings. |
-| **Round trip** | Writing data and reading it back | Check that a CSV preserves the intended columns and codes. |
+| **Unit of observation** | What one row represents | A log has one row per flight. An aircraft that flies three times has three rows. A summary by aircraft gives it one row. |
+| **Contract** | What a function accepts and promises to return | A function selects scores above a cutoff. Even if none qualify, the caller should receive a table with the promised `name` and `score` columns. |
+| **Schema** | The expected column names and data types | A table requires text for `sensor_id` and an integer for `count`. The row `"005", 8` preserves both zeros in the ID. |
+| **Boundary** | A value at which a decision can change | A rule accepts a battery level of at least 20%. At exactly 20%, `20 >= 20` accepts it and `20 > 20` rejects it. |
+| **Regression test** | A check for the return of a known defect | After repairing a function that dropped readings of zero, keep a test that checks `[0, 4]` still produces two readings. |
+| **Key** | A field or combination of fields used to identify a record or make a match | Flight ID `"F17"` appears in a schedule and a gate assignment. Matching that ID connects the departure time to its gate. |
+| **Cardinality** | How many rows on one side can match rows on the other | Three readings share one sensor ID. All three match a single row in an equipment table. This is a many-to-one match. |
+| **Multiplicity** | How many times an item occurs | ID `8` occurs twice in `[8, 3, 8]`. Converting the list to a set loses that count. |
+| **Filter** | A rule that keeps or removes entire rows | Filtering for speeds above 50 km/h keeps a row recording 60 km/h and removes one recording 45 km/h. |
+| **Aggregation** | Combining observations into a summary | Runs lasting 3 and 7 minutes have a mean duration of 5 minutes. |
+| **Audit trail** | Evidence explaining how a result was produced | A log entry says “Skipped sample 007 because its time was missing.” You can look up sample 007 to check that decision. |
+| **Interface** | What a caller supplies and what it gets back | For a function you write to convert distances, `km_to_m(1.5)` takes kilometers and returns `1500` meters. |
+| **Callback** | A function a library or program calls in response to an event | Connect a function to a notebook slider. When the user selects 10, the widget calls the function to show a ten-row preview. |
+| **Trace** | One plotted data series and the instructions for drawing it | A Plotly line chart showing temperatures in two cities can use one trace per city so either line can be hidden. |
+| **Round trip** | Writing data and reading it back | Save ID `"007"` to a CSV file, then read it back as text. Check that both leading zeros survived. |
 
 ### Keywords, functions and methods
 
-`if`, `return` and `assert` are Python keywords. A function can use
-`if` to choose a result and `return` to pass it to its caller. The
-caller can use `assert` in a test to check the result. In the table,
-`df` is a DataFrame, `s` is a Series and `fig` is a Plotly figure.
-The lookup table `rules` gives one rule per group. A Boolean Series
-called `mask` holds one decision per row. The list `ids` holds the row IDs.
-
-| Expression | How to read the result |
+| Expression | Example and effect |
 |---|---|
-| `return result` | Give the caller the value of `result`. A function that only prints returns `None`. |
-| `assert actual == expected` | For two numbers, fail the test if the values differ. |
-| `s.isna()` | Flag each missing entry. A measured zero is present. |
-| `df.merge(rules, on="group", how="left")` | Keep each left row and attach every rule matching its group. A repeated key on the right can multiply rows. |
-| `df.loc[mask]` | Keep the rows marked true by a Boolean Series. |
-| `df.empty` | True if either axis has length zero. A row of missing measurements is still a row. |
-| `len(df) - df["value"].count()` | Subtract the number of recorded values from the row count to find how many are missing. |
-| `s.is_unique` | `False` means a value repeats. Repeated lookup keys can give one observation several matches. |
-| `s.map(limits)` | Look up each value in the dictionary `limits`. Keep the row labels. |
-| `set(ids)` and `Counter(ids)` | A set keeps distinct IDs. A `Counter` also records how often each ID occurs. |
-| `s.astype(str)` | Convert the values to strings for display and keep their index labels. |
-| `s.where(mask, replacement)` | Keep each value where the mask is true and substitute the replacement where it is false. |
-| `len(fig.data)` | Count the traces. An empty trace counts as one trace, even with no points. |
-| `fig.data[0].x` and `fig.data[0].y` | If a trace exists, inspect the first trace’s horizontal and vertical values in plotting order. |
-| `fig.layout.yaxis.title.text` | Check the displayed axis title against the quantity and units in the data. |
+| `if count == 0:` | For `count = 0`, Python runs the indented block. A function can handle an empty input there before calculating a mean. |
+| `return result` | Inside a function with `result = 5`, this ends the call and sends `5` back to the caller. Printing `5` alone would leave the caller with `None` at the end of the function. |
+| `assert actual == expected` | In a test with `actual = 2` and `expected = 3`, the comparison fails and Python raises `AssertionError`. |
+| `s.isna()` | For a pandas Series `s` containing `[0, None]`, the result is a Series with `[False, True]`. Zero is a measurement. |
+| `df.merge(rules, on="group", how="left")` | For pandas tables `df` and `rules`, each row in `df` gets every matching rule. One row for group A with two rules becomes two rows. A row with no match stays in the result. |
+| `df.loc[mask]` | For a two-row pandas DataFrame `df` with `mask = [False, True]`, the result contains just the second row, with its original index label. |
+| `df.empty` | A pandas DataFrame `df` with one row and one column gives `False` even if its only value is missing. An axis must have length zero for `empty` to be `True`. |
+| `df["value"].isna().sum()` | If the `"value"` column of a pandas DataFrame `df` holds `[2, None, 0]`, `isna()` marks only the middle entry as `True`. Summing the flags counts one missing measurement. |
+| `s.is_unique` | A pandas Series `s` of IDs `[8, 3, 8]` gives `False`. ID 8 occurs twice and could produce two matches in a lookup. |
+| `s.map({"A": 60, "B": 90})` | A pandas Series `s` containing `["B", "A"]` produces a new Series with `[90, 60]`. The original row labels stay attached. |
+| `set(ids)` and `Counter(ids)` | For `ids = [8, 3, 8]`, the set contains 8 and 3. After `from collections import Counter`, `Counter(ids)[8]` gives the frequency `2`. |
+| `s.astype(str)` | For a pandas Series `s` holding the integers `[3, 5]`, this returns a Series of strings `["3", "5"]` with the same index labels. |
+| `s.where(s <= 5, 0)` | For a pandas Series `s` containing `[3, 8]`, `where` keeps each value that passes the test and replaces the rest with `0`. Both rows remain, with values `[3, 0]`. |
+| `len(fig.data)` | A Plotly figure `fig` with one empty trace gives `1`. This counts plotted series even if a series has no points. |
+| `fig.data[0].x` and `fig.data[0].y` | For a Plotly figure `fig` whose first trace joins `(0, 4)` to `(1, 12)`, the horizontal values are 0 and 1. The vertical values are 4 and 12 in that order. |
+| `fig.layout.yaxis.title.text` | For a Plotly figure `fig` with the vertical axis titled “Speed (km/h)”, this returns `"Speed (km/h)"`. A test can check the units before display. |
 
-**Read a function boundary.** One function selects rows. Its caller
-can inspect those rows before calculating a total. With values 2, 5
-and 8 and a minimum of 5, predict which labels reach the caller.
+**How to use this studio.** HW6 was due before class. Leave the
+submitted commit unchanged. Work with a partner in your local HW6
+folder for the {ref}`travel desk studio <l28-studio>` (70 minutes).
+Then work alone on the {ref}`PA3 rehearsal <l28-pa3-self-check>`
+(28 minutes). The wind tunnel examples below are a reference you
+can revisit at the step where you need them.
+
+**Can you catch a mistake before it reaches the total?** A function
+keeps readings at or above a minimum. The caller adds them. Suppose
+readings `a`, `b` and `c` are 2, 5 and 8. With a minimum of 5, which
+labels should the caller receive?
 
 ```{code-cell} python
 import pandas as pd
 
 def select(frame, minimum):
+    # Test each row and keep the ones that meet the minimum.
     mask = frame["value"] >= minimum
     return frame.loc[mask]
 
+# Include a reading exactly at the minimum.
 data = pd.DataFrame({"value": [2, 5, 8]}, index=["a", "b", "c"])
 chosen = select(data, 5)
+
+# Check which rows contributed before trusting the sum.
 print(chosen.index.tolist())
 print(chosen["value"].sum())
 ```
@@ -104,9 +105,11 @@ look below it for the printed result.
 - **Original `>=`.** Rows b and c contribute 5 and 8 for a total of 13.
 - **Try `>`.** Row b disappears and the total falls to 8. The wrong selection is visible before the addition because you can inspect the IDs.
 
-**Optional reference.** The next four sections follow recordings from a
-wind tunnel test. Use them when you need help with a pipeline, a join,
-a filter or a chart. The studio links to each example where it applies.
+This is the same review you made in {ref}`Lesson 27 <l27-review-supplied-code>`.
+Predict the result from the rule, inspect the first stage that can
+break it and repeat your check after a change. Here you can catch
+the loss of `b` even if you have yet to write the function that
+summarizes the rows.
 
 (l28-pipeline)=
 ## Design the pipeline before coding
@@ -118,9 +121,10 @@ each function makes one decision and returns evidence the next
 function can use. A total duration alone cannot tell you which
 recording exceeded its limit. See {ref}`Lesson 23’s pipeline trace <l23-trace-one-row-and-one-decision>`.
 
-In a simulated Air Force wind tunnel exercise, cadets record airflow
-past a model wing. Which recordings need shortening for playback at
-the test review? Which need investigation?
+In a simulated Air Force wind tunnel exercise, cadets record the sound
+of air flowing past a model wing. They have a limited time to play the
+audio at a briefing. Which recordings need shortening? Which need
+investigation before anyone can play them?
 
 <figure class="lesson-flow">
 <figcaption>What does the team need to know about each recording?</figcaption>
@@ -131,8 +135,11 @@ the test review? Which need investigation?
 </ol>
 </figure>
 
-**Two meanings of series.** The `series` column holds test codes.
-Selecting that column gives you a pandas `Series`.
+The first table lists the recording attempts. Its `series` column
+identifies the group of wind tunnel tests, A or B. The second table
+sets a different playback limit for each group. In Python, selecting
+the `series` column gives you a pandas `Series`, just like selecting
+any other single column.
 
 | `clip` | `series` | `seconds` |
 |---|---|---:|
@@ -145,8 +152,7 @@ Selecting that column gives you a pandas `Series`.
 | A | 60 |
 | B | 90 |
 
-An exact fit is allowed. Compare each recorded duration with its own
-limit. Clip `007` needs an excerpt because 68 − 60 = **8 seconds over**.
+Each clip gets its own time allowance. A clip that fills its slot exactly can play in full. Clip `007` needs an excerpt because 68 − 60 = **8 seconds over**.
 Clip `008` needs a measurement. Clip `009` fits the limit but provides
 no audio to play. Keep that zero in a summary of recorded durations
 and flag the empty recording for the team.
@@ -161,11 +167,10 @@ and flag the empty recording for the team.
 
 ### Trace one record across the functions
 
-An **interface** specifies the inputs and result at a function
-boundary. For a playback review, one function looks up the limit
-using a series code. The next computes excess time from two numbers
-in seconds. Keep the clip ID at both boundaries so a reviewer can
-find the recording. Follow clip `007`, a 68-second recording in
+A function’s **interface** tells the caller what to pass in and what
+to expect back. Here the caller looks up the limit by series code,
+then passes two numbers to `excess`. The caller keeps the clip ID
+so it can identify the recording when it reports the answer. Follow clip `007`, a 68-second recording in
 series A, through the two decisions.
 
 <div class="syntax-strip" role="group" aria-label="The reader preserves text ID 007 and series A. A lookup supplies 60 seconds. The comparison finds eight seconds over the limit.">
@@ -173,17 +178,21 @@ series A, through the two decisions.
 <div class="syntax-key"><span class="syntax-iterate">ID, series, seconds</span><span class="syntax-result">ID, seconds, limit</span><span class="syntax-select">ID, seconds over</span></div>
 </div>
 
-The series is needed until the lookup supplies the limit. For
-series A, the limit is 60 seconds. To calculate the amount over
-the limit, subtract the limit from the duration and use zero if
-the difference is negative. Change only the series to B. The same
-68 seconds now fits within 90 seconds, so the excess falls to zero.
+The diagram shows the information the caller keeps at each step.
+For series A, the limit is 60 seconds. For series B, it’s 90.
+The loop below tries the same 68-second clip under both rules so
+you can see what a change in the series code would do.
+`max(0, seconds - limit)` reports zero whenever the clip fits.
 
 ```{code-cell} python
 def excess(seconds, limit):
+    # Report only the seconds beyond the limit.
     return max(0, seconds - limit)
 
+# Each series has its own limit in seconds.
 limits = {"A": 60, "B": 90}
+
+# Keep the duration fixed while changing its series.
 for series in ["A", "B"]:
     limit = limits[series]
     print("007", series, excess(68, limit))
@@ -197,17 +206,19 @@ Expected output
 ```
 
 - **Try an exact fit.** Change A’s limit to 68 in the dictionary. Its excess falls to zero and B’s stays the same. The caller chooses the limit, so a new rule changes the table alone. `excess` works with numbers.
-- **Try a missing duration.** Clip `008` takes a different path. Validation records its ID and “missing duration” before any arithmetic. Filling the gap with zero would report an empty recording without changing the row count.
+- **What about a missing duration?** Keep it out of `excess`. Clip `008` takes a different path. Validation records its ID and “missing duration” before any arithmetic. Filling the gap with zero would report an empty recording without changing the row count.
 
-### Preserve information at the first read
+(preserve-information-at-the-first-read)=
+### Preserve identifiers and missing values when reading CSV
 
 The CSV stores the clip IDs as three characters each. Compare the last
-two durations. One is unknown and one is a measured zero.
+two durations. The question mark means the length is unknown. The zero means the recorder measured zero seconds.
 
 <!-- sample: lesson28_clips.csv -->
 
-Open the file directly in {ref}`Live Code <browser-live>`. In VS Code,
-download the CSV and run the script from its folder.
+The cell can read this CSV directly in {ref}`Live Code <browser-live>`.
+To try it in VS Code, save the CSV beside your script and run the script
+from that folder.
 
 `dtype={"clip": str}` tells the reader to keep the ID as text.
 `na_values=["?"]` gives it an extra marker for a missing value.
@@ -217,17 +228,25 @@ zeros. Count the measurements that will contribute before dividing.
 :::{admonition} Browser experiment A · Preserve leading zeros
 :class: experiment
 
-Predict the IDs, the two counts and the mean. Run the cell, then remove
-the `dtype` argument and compare the IDs.
+Predict the clip IDs, the number of measured durations, the total
+number of rows and the mean duration. Run the cell. Remove the
+`dtype` line and rerun it. Which IDs change?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
-d = pd.read_csv("lesson28_clips.csv", dtype={"clip": str}, na_values=["?"])
-print(d["clip"].tolist())
-print(d["seconds"].count(), len(d))
-print(d["seconds"].mean())
+# Preserve leading zeros in IDs and treat a question mark as missing.
+clips = pd.read_csv(
+    "lesson28_clips.csv",
+    dtype={"clip": str},
+    na_values=["?"],
+)
+
+# Compare the IDs, the number of measured durations and the row count.
+print(clips["clip"].tolist())
+print(clips["seconds"].count(), len(clips))
+print(clips["seconds"].mean())
 ```
 
 Expected output
@@ -240,7 +259,7 @@ Expected output
 
 **Read the three output lines.**
 
-1. **IDs.** Line 3 reads `clip` as text, preserving the leading zeros.
+1. **IDs.** `dtype={"clip": str}` reads `clip` as text, preserving the leading zeros.
 2. **Counts.** Reading `?` as missing leaves two measured durations in three records.
 3. **Mean.** Clip `009` contributes its zero. The result is (68 + 0) ÷ 2 = 34 seconds.
 
@@ -254,7 +273,7 @@ need a separate rule about code width to know.
 | Replace missing durations with zero | `68 / 3 ≈ 22.67` | All three clips, with an assumed duration for `008` |
 | Drop all zero values as well as missing ones | `68 / 1 = 68` | Only `007`, the one positive measurement |
 
-**Try** `print(d["seconds"].fillna(0).mean())` at the end of the cell.
+**Try** `print(clips["seconds"].fillna(0).mean())` at the end of the cell.
 The total stays at 68 seconds while the divisor grows from two to three.
 
 **Report the evidence.** “Two of the three clips had recorded
@@ -263,7 +282,7 @@ durations. Their mean was 34 seconds.”
 Keep the ID and reason for exclusion together. If someone sorts
 the log, `008` still needs a measurement even if it moves to row one.
 
-**Separate missing data from bad data.** A later file contains these
+**Separate missing data from bad data.** Suppose the next export contains these
 raw fields. The recorder accepts nonnegative whole seconds and uses
 `?` for an unknown duration. Check the spelling and range first.
 
@@ -278,8 +297,8 @@ Converting every unreadable field to a missing number would make
 `010` and `011` look alike. Keep the raw field beside its ID until
 you can explain the validation failure.
 
-**Count the clips needing each action.** Return to the original
-three recordings.
+**Count the clips needing each action.** The next cell recreates
+clips `007`, `008` and `009` with their original durations.
 
 1. **Find the limit.** Every series here has a known limit. `.map()` attaches it to each row.
 2. **Identify missing values.** Pandas stores `None` as `NaN` in this numeric column. Use `.isna()`. The two numeric comparisons both give `False` for `NaN`.
@@ -288,12 +307,18 @@ three recordings.
 ```{code-cell} python
 import pandas as pd
 
-clips = pd.DataFrame({
+# Include both a missing duration and a measured zero.
+clips_data = {
     "series": ["A", "A", "B"],
     "seconds": [68, None, 0],
-}, index=["007", "008", "009"])
+}
+clips = pd.DataFrame(clips_data, index=["007", "008", "009"])
+
+# Match each recording to the limit for its series.
 limits = clips["series"].map({"A": 60, "B": 90})
 seconds = clips["seconds"]
+
+# Adding the True values counts rows meeting each condition.
 print("missing", seconds.isna().sum())
 print("empty", (seconds == 0).sum())
 print("over", (seconds > limits).sum())
@@ -307,10 +332,11 @@ empty 1
 over 1
 ```
 
-Only `008` lacks a measurement. Only `009` has a measured zero.
-Only `007` exceeds its playback limit. Because no rule is missing,
-the team can interpret every measured duration. A missing rule would
-need its own check before the comparison.
+All three counts are 1, but they refer to different recordings.
+Ask for the missing duration of `008`, investigate the empty recording
+`009` and shorten `007`. If a series had no playback limit, a comparison
+against the missing limit could quietly return `False`. Check for
+missing rules before promising that every clip fits.
 
 **Predict the next review.** Series A allows 60 seconds and B allows
 90. Follow one edit at a time. Each change carries forward in this
@@ -356,17 +382,18 @@ exercise, independently of the Live Code cell.
 </div>
 </div>
 
-**Verify the boundary in pandas.** Replace `None` with `60` above,
-then change the first `"A"` in the input list to `"B"`. The counts
-should be 0 missing, 1 empty and 0 over. Leave the recordings alone
-and change `>` to `>=`. The over-limit count rises to 1 because the
-new comparison flags the exact fit at `008`. Restore `>` to enforce
-the stated rule.
+**Verify the boundary in pandas.** In `clips_data`, replace `None`
+with `60` and change the first `"A"` in the series list to `"B"`.
+Run the cell. The counts should be 0 missing, 1 empty and 0 over.
+Then change only `seconds > limits` to `seconds >= limits` and rerun.
+The over-limit count rises to 1 because the new comparison flags
+`008`. That clip fits exactly, so the original `>` matches the rule.
 
-### Test the output at the other end
+(test-the-output-at-the-other-end)=
+### Verify a CSV export by reading it back
 
-Return to the original log. Clip `007` lasted 68 seconds, eight
-seconds over the limit for series A. The editor wants a file listing
+The export example uses the original clip `007`. It lasted 68 seconds,
+eight seconds over the limit for series A. The editor wants a file listing
 each clip to shorten and its **original duration**. The next tool
 expects exactly two columns, `clip` and `seconds`. Will pandas include
 the row index as a third field?
@@ -374,10 +401,18 @@ the row index as a third field?
 ```{code-cell} python
 import pandas as pd
 
-d = pd.DataFrame({"clip": ["007"], "seconds": [68]})
+# Start with a text ID that includes leading zeros.
+clips = pd.DataFrame({"clip": ["007"], "seconds": [68]})
 target = "lesson28_export.csv"
-d.to_csv(target, index=False)
-print(pd.read_csv(target).columns.tolist())
+
+# Control whether pandas writes the row index as an extra column.
+clips.to_csv(target, index=False)
+
+# Inspect the saved columns and then the raw text.
+reloaded = pd.read_csv(target)
+
+print(reloaded.columns.tolist())
+
 with open(target) as saved:
     print(saved.read(), end="")
 ```
@@ -393,21 +428,24 @@ clip,seconds
 <figure class="lesson-flow">
 <figcaption>Check the file that reaches the editor</figcaption>
 <ol>
-<li><strong>Write · line 5</strong><span>Replace <code>lesson28_export.csv</code>. Use <code>index=False</code> to omit row labels.</span></li>
-<li><strong>Read · line 6</strong><span>Reopen the file. The two column names should be <code>clip</code> and <code>seconds</code>.</span></li>
+<li><strong>Write · <code>to_csv</code></strong><span>Replace <code>lesson28_export.csv</code>. Use <code>index=False</code> to omit row labels.</span></li>
+<li><strong>Read · <code>read_csv</code></strong><span>Reopen the file. The two column names should be <code>clip</code> and <code>seconds</code>.</span></li>
 <li><strong>Inspect the text</strong><span>The last two output lines show the header and the original duration in <code>007,68</code>.</span></li>
 </ol>
 </figure>
 
-Line 6 checks column names only. To check the reloaded IDs, pass
-`dtype={"clip": str}` to `read_csv` to preserve the zeros.
+The last two lines of the original output show the raw file.
+To see what pandas read back,
+add `print(reloaded["clip"].tolist())` at the end of the cell. The
+default reader gives `[7]`. With `pd.read_csv(target, dtype={"clip": str})`,
+the same file gives `['007']`.
 
-**Try each change on line 5.**
+**Try each change to the export call separately.**
 
 | Change | Saved header | What the reader sees |
 |---|---|---|
-| `d.to_csv(target)` | `,clip,seconds` | A leading comma marks the unnamed index. Pandas calls the extra field `Unnamed: 0`. |
-| `d.iloc[:0].to_csv(target, index=False)` | `clip,seconds` | The slice stops before position 0. Both columns survive even with no rows. A blank file would lose their names. |
+| `clips.to_csv(target)` | `,clip,seconds` | A leading comma marks the unnamed index. Pandas calls the extra field `Unnamed: 0`. |
+| `clips.iloc[:0].to_csv(target, index=False)` | `clip,seconds` | The slice stops before position 0. Both columns survive even with no rows. A blank file would lose their names. |
 
 If the index carries an important identifier, give it a name and make
 it an explicit column before export.
@@ -427,9 +465,11 @@ to compare IDs before and after the join.
 Count one row per matching pair. Two partners give two rows. No
 partner gives none.
 
-**Predict the matches.** The shorter briefing allows 45 seconds for A
-and 90 for B. Test clips X and Y should each appear once. The rule
-file has a typo. How often will each ID appear?
+**Predict the matches.** For a shorter briefing, the team cuts the
+series A limit from 60 to 45 seconds and keeps B at 90. Use two
+new clips to isolate the lookup from the duration calculation.
+Clips X and Y should each appear once. Someone entered the second
+rule under the wrong letter. How often will each clip ID appear?
 
 | `clip` | `series` |
 |---|---|
@@ -451,9 +491,21 @@ rule's series from A to B and predict which printed line changes.
 ```{code-cell} python
 import pandas as pd
 
-clips = pd.DataFrame({"clip": ["X", "Y"], "series": ["A", "B"]})
-rules = pd.DataFrame({"series": ["A", "A"], "limit": [45, 90]})
+# Build one row per recording.
+clips = pd.DataFrame({
+    "clip": ["X", "Y"],
+    "series": ["A", "B"],
+})
+# Give one series two possible limits.
+rules = pd.DataFrame({
+    "series": ["A", "A"],
+    "limit": [45, 90],
+})
+
+# Compare the identities as well as the number of rows.
 linked = clips.merge(rules, on="series")
+
+# Check how many rows survived and which clips they represent.
 print(len(clips), len(linked))
 print(linked["clip"].tolist())
 ```
@@ -472,11 +524,13 @@ Expected output
 | Output IDs | `["X", "X"]` | `["X", "Y"]` |
 
 The extra match for X and the lost match for Y cancel in the row
-count. Line 6 prints `2 2` both times.
-Only line 7 changes when you correct the rule for B.
+count. Both versions print `2 2`. Only the list of IDs changes
+when you correct the rule for B.
 
-Restore the original rules and add `how="left"` to the merge. X appears
-twice, once with each limit. The third row keeps Y with a missing limit,
+**What would a left join reveal?** In `rules`, give both limits the
+key `"A"` again. Add `how="left"` to `clips.merge(...)` and append
+`print(linked[["clip", "limit"]])` to the cell. Now X appears twice,
+once with each limit. The third row keeps Y with `NaN` for its limit,
 so you can see which series lacks a rule.
 
 ### Inspect each match before trusting a total
@@ -507,7 +561,8 @@ clip IDs** survived the join.
 
 A left join makes a missing match visible. It still allows two rules
 to match X. Correcting the rule key solves both problems in this
-example. A separate check is needed to detect an incorrect limit.
+example. If the corrected table gave X a limit of 450 seconds, every ID
+would match once. Check the limit as well as the IDs.
 
 ### Compare counts, membership and order
 
@@ -530,8 +585,11 @@ of its position.
 ```{code-cell} python
 from collections import Counter
 
+# Use the same two labels with different frequencies.
 a = ["A", "A", "B"]
 b = ["A", "B", "B"]
+
+# Sets check membership. Counters also check repetitions.
 print(set(a) == set(b), Counter(a) == Counter(b))
 ```
 
@@ -541,12 +599,13 @@ Expected output
 True False
 ```
 
-Line 5 first asks whether both reports use the same codes. The sets
-contain A and B. `Counter` then compares how often each code occurs.
+`set(a) == set(b)` tests whether the reports use the same codes.
+Both sets contain A and B. `Counter` then compares how often each code occurs.
 A occurs twice in `a` but only once in `b`.
 
-Set `b = ["B", "A", "A"]`. Both checks now pass. A direct list
-comparison still fails because the first codes differ. Compare lists
+Set `b = ["B", "A", "A"]` and add `print(a == b)`. The set and
+count checks now pass. The list comparison gives `False` because
+the first codes differ. Compare lists
 when the caller needs the original order. Compare counts when the
 caller can accept the same entries in any order.
 
@@ -561,13 +620,17 @@ caller can accept the same entries in any order.
 
 ### Check the inputs and the joined result
 
-**Before the join**, require a unique rule key and a match for every
-observed series. **After the join**, check what the code actually
+**Before the join**, require each rule key to appear once and every
+observed series to have a match. **After the join**, check what the code actually
 produced. A correct input file alone cannot guarantee a correct merge.
 
-1. Run experiment B’s inner join with `X → A, Y → B` and `A → 45, A → 90`.
-2. Append one group of tests at a time. Run each assertion separately if an earlier failure stops execution.
-3. Read `clips["series"].isin(keys)` as one flag per clip. The flags are `[True, False]` because B has no match. `.all()` asks whether every flag is true.
+1. In experiment B, use both A rules and the original inner join, `linked = clips.merge(rules, on="series")`. Check for `['X', 'X']`. A left join would also keep Y and change the test results.
+2. Insert the **Before joining** block just above the assignment to `linked` and the **After joining** block just below it.
+3. Run the cell. Python stops at the first failed assertion. Comment out just that `assert` line and rerun. Repeat until you have seen all four checks.
+
+Read `clips["series"].isin(keys)` as one flag per clip. The flags are
+`[True, False]` because B has no match. `.all()` asks whether every
+flag is true.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -577,11 +640,12 @@ produced. A correct input file alone cannot guarantee a correct merge.
 :class-card: comparison-card
 
 ```python
+# Use the series names as lookup keys.
 keys = rules["series"]
+
+# Check uniqueness and coverage separately.
 assert keys.is_unique
-assert clips["series"].isin(
-    keys
-).all()
+assert clips["series"].isin(keys).all()
 ```
 
 The first assertion raises `AssertionError` because A repeats.
@@ -591,7 +655,10 @@ Run the second separately. It fails because B lacks a rule.
 :class-card: comparison-card
 
 ```python
+# Read the clip IDs in the order returned by the merge.
 ids = linked["clip"].tolist()
+
+# Check the row order and look for clips with no assigned limit.
 assert ids == clips["clip"].tolist()
 assert linked["limit"].notna().all()
 ```
@@ -605,14 +672,19 @@ a limit, so the final assertion passes when run separately.
 `.notna().all()` checks the limits of the rows that survived.
 It never sees the absent Y.
 
+Re-enable the commented assertions so each change below tests all four
+conditions. Make the edits in order.
+
 | Edit the rules and rerun | What to expect | What the edit tests |
 |---|---|---|
 | Correct the second key to B. | Both groups of assertions pass. | Each clip gets one match. |
 | Change only 45 to 450. | The assertions still pass. | Check that X received the required **45 seconds**. A present limit can be wrong. |
 | Restore 45 and reverse the two corrected rules. | X still needs 45 because it belongs to A. | Position-based pairing would give X the 90 seconds for B. |
 
-Check **both** the number of matches per clip and the actual limit.
-Either check alone can send a clip to the wrong editing queue.
+For this two-clip example, `assert linked["limit"].tolist() == [45, 90]`
+checks the values in the expected X, Y order. Run it alongside the ID
+check. The faulty join also returns limits 45 and 90, but it gives
+both to X.
 
 **In an application**, report an invalid series to the person who can
 fix the file. Reserve assertions for tests. Python can skip them when
@@ -629,8 +701,9 @@ of any duration over 90 seconds. Which operation meets that need?
 - **Filter.** Remove rows that fail the condition.
 - **Replace.** Keep the rows and change the values at those positions.
 
-Compare both on three clips at, above and below the limit, as in
-{ref}`Lesson 27 <l27-replace>`.
+In {ref}`Lesson 27 <l27-replace>`, dropping an unresolved kit could
+hide an inspection. The same choice matters here. Use three new
+series B clips at, above and below the playback limit.
 
 | Clip | K | L | M |
 |---|---:|---:|---:|
@@ -642,7 +715,9 @@ dictionary. The clip IDs become keys.
 ```python
 import pandas as pd
 
+# Use clip IDs as labels so each duration stays identifiable.
 s = pd.Series([90, 104, 61], index=["K", "L", "M"])
+
 print(s.to_dict())
 ```
 
@@ -672,7 +747,9 @@ Python output
 :class-card: comparison-card
 
 ```python
+# Select entire entries using the numeric limit.
 visible = s[s <= 90]
+
 print(visible.to_dict())
 ```
 
@@ -686,10 +763,10 @@ K and M remain. The result no longer has an entry for L.
 :class-card: comparison-card
 
 ```python
+# Prepare display text but compare the original numbers.
 view = s.astype(str)
-visible = view.where(
-    s <= 90, "edit"
-)
+visible = view.where(s <= 90, "edit")
+
 print(visible.to_dict())
 ```
 
@@ -710,21 +787,27 @@ numeric duration before formatting it for display.
 :::{admonition} Browser experiment C · Keep the labels visible
 :class: experiment
 
-Predict the dictionary when `reveal` is false and again when it is true.
-Then set `reveal` back to `False`, change the condition to `seconds > 90`
-and compare the clips labeled `"edit"`.
+Predict the dictionary for `labels(duration, False)` and run the cell.
+Try `labels(duration, True)` to reveal every duration. Switch back to
+`False` so the `if not reveal` block runs. Now replace `seconds <= 90`
+with `seconds > 90`. Which labels change from the first run?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
 def labels(seconds, reveal):
+    # Create text labels without changing the original durations.
     view = seconds.astype(str)
+
+    # Use the original numbers to decide which text to hide.
     if not reveal:
         view = view.where(seconds <= 90, "edit")
     return view
 
+# Try durations at, above and below the limit.
 duration = pd.Series([90, 104, 61], index=["K", "L", "M"])
+
 print(labels(duration, False).to_dict())
 ```
 
@@ -740,13 +823,13 @@ Expected output
 | Reveal all | `"90"` | `"104"` | `"61"` |
 | Keep `seconds > 90` | `"edit"` | `"104"` | `"edit"` |
 
-**Which edit changes K?**
-
-- Changing `<=` to `>` reverses which clips display `"edit"`.
-- Changing `<=` to `<` affects only K, the exact fit.
+**Can you change just K?** Compare `seconds < 90` with the original
+`seconds <= 90`. Only K sits exactly on the limit, so only K changes
+from `"90"` to `"edit"`. Reversing the comparison to `>` flipped all
+three decisions.
 
 **Verify the source.** Append `print(duration.to_dict())`. The output
-`{'K': 90, 'L': 104, 'M': 61}` shows that line 4 created separate text
+`{'K': 90, 'L': 104, 'M': 61}` shows that `astype(str)` created separate text
 for display. A callback can reuse the original numbers on every change.
 
 [pandas · Converting a Series with `astype`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.astype.html) · [Conditional replacement with `Series.where`](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.where.html)
@@ -755,8 +838,9 @@ Counting the original readings gives three measurements. Filtering to
 `seconds <= 90` leaves two. The display with `"edit"` still has three
 entries because replacing a value keeps its row.
 
-If the editor needs a shorter list of clips to cut, which operation
-would remove the two clips that already fit?
+**What if the editor wants only clips that need a cut?** Filter the
+original measurements with `duration[duration > 90]`. Only L remains, at 104 seconds.
+The briefing needs all three labels. The editing queue needs only L.
 
 (l28-figure)=
 ## Test the data a figure actually shows
@@ -775,19 +859,30 @@ tunnel reference.
 | 0 | 4 |
 | 1 | 12 |
 
-**Predict the slope.** The chart should rise by 12 − 4 = 8 dB.
+**Predict the change.** The chart should rise by 12 − 4 = 8 dB over one second.
 Reversing just the levels gives the same number of readings and
 an 8 dB fall.
 
-1. Read each comprehension in {ref}`Lesson 5’s reading order for a list comprehension <l05-read-a-comprehension-in-execution-order>`. The loop `for time, value in points` unpacks a pair. The expression before `for` selects one value.
-2. Run both readings. Replace `(1, 12)` with `(1, None)`. What does the length check accept?
+Read `for time, value in points` first, as in
+{ref}`Lesson 5 on list comprehensions <l05-read-a-comprehension-in-execution-order>`.
+Each pass unpacks a time and its sound level. The expression before
+`for` chooses which one to keep in each list.
+
+Run the cell with both measurements. Replace `(1, 12)` with `(1, None)`.
+Will the length check catch the missing reading?
 
 ```{code-cell} python
+# Each pair holds a time and a sound level.
 name = "reading"
 points = [(0, 4), (1, 12)]
+
+# Build the horizontal and vertical coordinates in matching order.
 times = [time for time, value in points]
 values = [value for time, value in points]
+
+# Check that every time has a corresponding value.
 assert len(times) == len(values)
+
 print(name, values)
 ```
 
@@ -797,11 +892,11 @@ Expected output
 reading [4, 12]
 ```
 
-Lines 3 and 4 visit the same points in the same order. The edited cell
+Both comprehensions visit the same points in the same order. The edited cell
 prints `reading [4, None]`. A missing reading still occupies a position,
 so both lists have length two.
 
-Restore the original points and reverse only `values` before line 5.
+Restore the original points and insert `values.reverse()` just before the assertion.
 The length check passes again, but the reading at time 0 is now 12.
 To keep each measurement with its time, reorder whole pairs before
 building the two lists.
@@ -811,7 +906,10 @@ building the two lists.
 Recall {ref}`Lesson 24’s graph objects <l24-customize-one-trace-with-graph-objects>`.
 The figure holds the chart. A trace holds a series of marks. In a
 scratch notebook with the course kernel, start with 4 dB at time 0
-and 12 dB at 1 second.
+and 12 dB at 1 second. The test uses `zip(trace.x, trace.y, strict=True)`
+to pair each time with its plotted level. Converting those pairs to a list
+forces Python to check both sequences all the way to the end. If one ends
+early, `strict=True` raises `ValueError`.
 
 | Build the figure | Inspect the result |
 |---|---|
@@ -821,16 +919,24 @@ and 12 dB at 1 second.
 ```python
 import plotly.graph_objects as go
 
+# Keep the times in seconds and the sound levels in decibels.
 name = "reading"
 times = [0, 1]
 values = [4, 12]
+
+# Draw one series with lines and markers, then label both axes.
 fig = go.Figure()
 fig.add_trace(go.Scatter(
     x=times, y=values, name=name, mode="lines+markers"
 ))
 fig.update_layout(xaxis_title="Time (s)", yaxis_title="Level (dB)")
+
+# Check the actual trace rather than just the input lists.
 trace = fig.data[0]
+
 print(trace.name, list(trace.y))
+
+# Pair coordinates in plotting order and check the displayed units.
 assert list(zip(trace.x, trace.y, strict=True)) == [(0, 4), (1, 12)]
 assert fig.layout.yaxis.title.text == "Level (dB)"
 fig.show()
@@ -851,9 +957,8 @@ values on the figure itself.
 | Use `y=values[::-1]` in `go.Scatter`. | The first assertion sees `(0, 12)` where it expected `(0, 4)`. |
 | Restore the values and shorten the y-axis title to `"Level"`. | The pairs pass. The second assertion catches the missing unit. |
 
-Both checks work without a chart window. With `strict=True`, `zip`
-raises `ValueError` if one sequence ends early. Otherwise it could
-silently ignore an extra reading.
+Both checks work without a chart window. A shorter list of levels would
+stop the strict pairing check before Python reached the title check.
 
 [Plotly · Graph objects and Figure structure](https://plotly.com/python/graph-objects/)
 
@@ -870,6 +975,10 @@ below before connecting any controls.
 | 0 | `(0, 4)` and `(1, 12)` | Two markers joined by a line |
 | 2 | None | An explanation that the interval contains no samples |
 | 1 | `(1, 12)` | One marker, with the old message gone |
+
+**Why test in this order?** Starting with an empty interval would
+never expose a chart left over from a previous request. Finishing
+with one point checks whether the empty message disappears too.
 
 **Optional VS Code rehearsal.** Write a function that accepts the
 points and start time and returns the corresponding figure.
@@ -889,18 +998,23 @@ start control using the {ref}`Lesson 26 widget example <l26-connect-two-controls
 If the control fails, inspect the parameter name and selected value.
 
 (l28-studio)=
-## Studio · Filter by the state at the other end
+(studio-filter-by-the-state-at-the-other-end)=
+## Studio · Filter events by a related airport attribute
 
-**Ungraded studio · Work locally in HW6.** Each row describes a scheduled
-arrival or departure at a local airport.
+**Ungraded studio · Work locally in HW6.** The wind tunnel examples
+used clip IDs to check the result of a lookup. Here the ID follows a
+flight event. One row describes a scheduled arrival or departure at
+a local airport. Two events can share a flight or a support hour.
 
 - **Read** `practice/lesson28.md`.
 - **Edit only** `practice/lesson28.py`.
 - **Use** the supplied `report.py` even if earlier homework functions are unfinished.
 
-The Colorado Springs (COS) coordinator supports both legs of a trip
-to Texas. Hold the local desk at **COS**. Select **TX** for the
-state at the other end, whether the team is arriving or departing.
+A team flies from Colorado Springs to Texas and back. The Colorado
+Springs coordinator needs to see both the send-off and the pickup.
+Keep **COS** selected as the local airport and choose **TX** for
+the state at the other end. For departures that’s the destination.
+For arrivals it’s the origin.
 
 | Flight | Event at COS | State at the other end | Visible at COS with TX selected |
 |---|---|---|---|
@@ -911,8 +1025,14 @@ state at the other end, whether the team is arriving or departing.
 In the third case, changing TX to All makes the arrival visible again.
 The chart, table and headline should all reflect that change.
 
-**Studio plan** · Trace one request for 15 minutes, implement the change
-for 30 minutes, then swap seats and test for 25 minutes.
+<figure class="lesson-flow">
+<figcaption>Plan the 70-minute studio</figcaption>
+<ol>
+<li><strong>Trace · 15 min</strong>Predict the event IDs for two selections before running the program.</li>
+<li><strong>Implement · 30 min</strong>Check the join, selection and display separately.</li>
+<li><strong>Swap seats · 25 min</strong>Test a change, an empty result and a return to the original selection.</li>
+</ol>
+</figure>
 
 (trace-one-request-15-minutes)=
 ### Trace one request
@@ -973,7 +1093,8 @@ See {ref}`how to test a figure <l28-figure>` for a worked comparison.
 <p class="l01-practice"><strong>Try P28.3</strong> · In <code>practice/lesson28.md</code>, return the chart and headline for the same selection.</p>
 
 (swap-seats-and-try-to-break-it-25-minutes)=
-### Swap seats and try to break it
+(swap-seats-and-try-to-break-it)=
+### Test the interface with a partner
 
 After the break, open `practice/studio28.ipynb`, select your HW6 kernel
 and choose **Restart Kernel and Run All**. Have a partner use the
@@ -983,8 +1104,8 @@ controls. Keep COS selected for the first four requests.
 “The number of bars stayed the same, so the selection failed.”
 
 - **One bar means one hour.** Predict which events belong to it. Check the hour label, count and contributing IDs.
-- **Same hours, different count.** A change from 6 to 4 refutes the claim even if the number of bars stays fixed.
-- **Same count, different IDs.** Two groups of six can still contain different events.
+- **Same hours, different count.** Suppose six events at 07:00 are affected, four of them on Texas routes. The bar stays at 07:00 while its height falls from 6 to 4. That change is correct.
+- **Same height, different events.** Now try a different hour with four affected Texas events and two on-time Colorado events. Choosing TX leaves the height at 4. The scheduled count falls from 6 to 4. Check the headline as well.
 
 | State | What to inspect |
 |---|---|
@@ -999,12 +1120,12 @@ of at least 15 minutes counts once per event, even if two conditions apply.
 
 ## Troubleshooting
 
-| Studio symptom | What to check |
-|---|---|
-| The controls are missing. | Run the cell containing `request("COS", "TX")`. Change the state in that call and compare the table, message and trace values. |
-| A join keeps the row count but changes the total. | A lost event and a duplicate can cancel in the count. Compare how often each ID occurs on either side of the join. |
-| Old bars remain after selecting TEST. | Inspect the table sent to the figure. An empty table with old bars points to a display problem. A table with rows points to an earlier stage. |
-| An edit seems to have no effect. | Save the Python file, restart the kernel and run all cells. Replay the same choices. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| The controls are missing. | The notebook may have failed to display the widgets. | Run `request("COS", "TX")` directly. Change the state in that call and compare the table, message and trace values. |
+| A join keeps the row count but changes the total. | A lost event and a duplicate can cancel in the count. | Compare how often each event ID occurs before and after the join. |
+| Old bars remain after selecting TEST. | The filter kept rows or the display reused an earlier figure. | Inspect the table passed to the figure. If it is empty, check the display. If it contains rows, check the filter. |
+| An edit seems to have no effect. | The notebook is using an earlier import. | Save the Python file, restart the kernel and run all cells. Replay the same choices. |
 
 Record one input that would expose the failure again. Run
 `python check.py --practice 28` from the HW6 root before leaving the studio.
@@ -1021,7 +1142,9 @@ Make your prediction before reading the reasoning table.
 For this independent rehearsal, use a new wind tunnel recording log.
 Each row represents one recording attempt. The code identifies the
 **recorder**, so the same code can appear on several attempts.
-A second table should assign each recorder to one room.
+A second table should assign each recorder to one room. The three
+rows for `005` are separate attempts, so a repeated recorder code in
+this log is expected. A repeated code in the room table is a problem.
 
 | Recorder | Elapsed seconds |
 |---|---:|
@@ -1054,6 +1177,7 @@ for `005`. Compare the correct report with one that lost this row.
 Both totals are zero. Checking the row count catches the lost attempt.
 If the row remained but the value went missing, the row count would
 still be one and the count of recorded times would fall to zero.
+Check all three quantities when the distinction changes your decision.
 
 ### Pick a skill to rehearse
 
@@ -1118,7 +1242,7 @@ The 90 minutes include submission. PEX3 opens after PA3 closes.
 A second reviewer adds warning labels to the
 {ref}`wind tunnel recordings <l28-pipeline>`. Clip `007` ran long
 and has background noise. Clip `008` lacks a duration. A new clip,
-`010`, has no warnings. Each clip starts with one **list** of labels.
+`014`, has no warnings. Each clip starts with one **list** of labels.
 
 `.explode("warning")` gives each list item a row and repeats the clip
 ID beside it. An empty list leaves one row with a missing value.
@@ -1130,11 +1254,16 @@ Will all three counts agree?
 ```{code-cell} python
 import pandas as pd
 
+# Include clips with several warnings, one warning and no warnings.
 clips = pd.DataFrame({
-    "clip": ["007", "008", "010"],
+    "clip": ["007", "008", "014"],
     "warning": [["long", "noise"], ["untimed"], []],
 })
+
+# Expand each warning list while keeping its clip ID.
 rows = clips.explode("warning", ignore_index=True)
+
+# Compare the row count, recorded warnings and distinct clip IDs.
 print(rows.to_string(index=False))
 print("Rows", len(rows))
 print("Warnings", rows["warning"].count())
@@ -1148,14 +1277,14 @@ clip warning
  007    long
  007   noise
  008 untimed
- 010     NaN
+ 014     NaN
 Rows 4
 Warnings 3
 Clips 3
 ```
 
 The first two rows refer to **one clip**. The last row preserves
-`010` without adding a warning. Recall the
+`014` without adding a warning. Recall the
 {ref}`three counting questions <l20-count-records-measurements-or-categories>`.
 Here `count()` skips the missing value, while `nunique()` counts
 `007` only once.
@@ -1166,7 +1295,7 @@ count changes?
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The result becomes **4 rows, 4 warnings, 3 clips**. Clip `010`
+The result becomes **4 rows, 4 warnings, 3 clips**. Clip `014`
 already had a row. A label now occupies the empty cell. The two
 `"noise"` entries describe separate recordings, so both warnings count.
 

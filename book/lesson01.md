@@ -23,6 +23,33 @@ kernelspec:
 </ol>
 </div>
 
+:::{admonition} Lesson objectives
+:class: learning-objectives
+
+1. Configure and use the CS212 Python development environment in VS Code to run and debug Python programs.
+2. Execute a basic Git workflow using clone, pull, status, add, commit, and push.
+3. Interpret repository status and commit history to determine the current state of a project.
+4. Distinguish appropriate uses of Python scripts and Jupyter notebooks in an analytical workflow.
+:::
+
+### Vocabulary and Python syntax
+
+| Term | Meaning | Example |
+|---|---|---|
+| **Interpreter** | Runs your Python code | When you run `print(2 + 3)`, the interpreter evaluates the sum and displays `5`. |
+| **Script** | A file of instructions for a repeatable run | Save `print(60 * 3)` in `seconds.py`. Each time you run `python seconds.py` in the terminal, the script displays `180`. |
+| **Notebook** | A document that stores editable code, output and notes in cells | Plot the temperatures at two stations in separate cells. Keep both plots visible and note which station saw the cold front first. |
+| **Repository** | A project and its recorded history | In a Git repository, `git log` lists saved versions called commits. You can find the last version of a script that worked. |
+
+| Python syntax | What to expect |
+|---|---|
+| `#` starts a **comment** | In `limit = 5  # minutes`, Python assigns `5` to `limit`. Python ignores the note after `#`, but the reader knows the units. |
+| `minutes = 6` | Give the name `minutes` the value `6`. A script displays nothing yet. |
+| `print(minutes)` | With `minutes = 6`, display `6` in the terminal. |
+| `minutes > 5` | If the delay is `minutes = 6`, this comparison gives `True`. |
+
+**Where to work**
+
 In CS 212 you’ll write programs to answer analytical questions. Early in the
 course you’ll implement and test small functions. Later you’ll combine them
 into programs that load data, compare alternatives and present results.
@@ -34,17 +61,8 @@ into programs that load data, compare alternatives and present results.
 | GitHub | Check which version you submitted and read its history. |
 
 Use the {download}`Python quick reference (PDF) <downloads/python-quick-reference.pdf>`
-to look up syntax as you write and debug functions. For a check or
+to look up function syntax as you write and debug code. For a check or
 programming assessment, use only the reference named in its instructions.
-
-:::{admonition} Lesson objectives
-:class: learning-objectives
-
-1. Configure and use the CS212 Python development environment in VS Code to run and debug Python programs.
-2. Execute a basic Git workflow using clone, pull, status, add, commit, and push.
-3. Interpret repository status and commit history to determine the current state of a project.
-4. Distinguish appropriate uses of Python scripts and Jupyter notebooks in an analytical workflow.
-:::
 
 (install-vscode)=
 ## Development environment
@@ -113,15 +131,15 @@ HW1/
     └── lesson01.py         Practice code
 ```
 
-The terminal’s **working directory** is the folder it currently uses.
-A **relative path** starts there. From the HW1
-root, `lesson01.py` and `practice/lesson01.py` identify different files.
-The editor tab may show only the filename. Check the path above the code
-before you edit.
+Both Python files are named `lesson01.py`. Check the path above the code
+before you edit. A **relative path** tells you how to reach a file from
+the terminal’s current folder, called its **working directory**. From the
+HW1 root, `lesson01.py` points to the graded file. The path
+`practice/lesson01.py` points to the practice file.
 
 In the Command Palette, choose **Python: Select Interpreter** and select
-Python 3.11.4. Open **Terminal → New Terminal**. The terminal is where
-you type shell commands. Run these from the HW1 root.
+Python 3.11.4. Open **Terminal → New Terminal**. The **shell** reads the
+commands you type in the terminal. Run these from the HW1 root.
 
 | Command | What to look for |
 |---|---|
@@ -147,8 +165,11 @@ python -m ruff --version
 python -m ruff check practice/lesson01.py
 ```
 
-The second command should report `ruff 0.14.0`. Using `python -m` runs
-the named tool with the same interpreter you use for your program.
+The first command uses `pip`, Python’s package installer. The `==` in
+`ruff==0.14.0` asks for that exact version. The second command should
+report `ruff 0.14.0`. In all three commands, `python -m` runs the named
+tool with the same interpreter you use for your program.
+
 **Ruff** checks style and common mistakes. **The local checker** runs
 your code and compares its results with expected answers. A file can
 pass a style check and still calculate the wrong result.
@@ -172,23 +193,25 @@ the Python prompt, then use `exit()` to return to the shell.
 ```python
 import sys
 
+# Check which version and copy of Python the terminal is running.
 print(sys.version)
 print(sys.executable)
 ```
 
-Look for the version number at the start of `sys.version`. The second
-call prints the program’s path, `sys.executable`.
-Compare that path with the interpreter selected in VS Code. Two installations can have the same version and
-different packages. The browser has its own Python environment, so
-running this example there tells you about the browser.
+The first line of output starts with the version number. The second gives the path
+to the interpreter running in your terminal. Compare that path with the
+one you selected in VS Code. If the paths differ, the editor may find
+Ruff while the terminal reports `No module named ruff`. Even two copies
+of Python 3.11.4 can have different packages. Run this check in VS Code
+because the browser has its own Python environment.
 
-| Symptom | What to check first |
-|---|---|
-| Windows says Python was not found | Close **all** VS Code windows. Install or confirm Python in Self Service Client. Reopen VS Code, select the interpreter and open a new terminal. |
-| `can't open file 'check.py'` or `not a git repository` | Reopen the cloned folder containing `README.md` and `check.py`. Start a new terminal there. |
-| `No module named ruff` | Compare interpreter paths. Run the Ruff install above using the Python that will run the check. |
-| `SyntaxError` when you enter a shell command | Look for `>>>`. Leave the Python prompt with `exit()` and try again in the terminal. |
-| The result ignores your latest edit | Check the path, save with **Ctrl+S** and rerun the command for that file. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| Windows cannot find Python. | Python is missing or the terminal still uses the old settings. | Close **all** VS Code windows. Verify the installation in Self Service Client. Reopen VS Code, select the interpreter and try `python` in a new terminal. |
+| `can't open file 'check.py'` or `not a git repository` | The terminal opened outside your repository. | Open the cloned folder containing `README.md` and `check.py`. Start a new terminal there. |
+| `No module named ruff` | The interpreter running the check lacks Ruff. | Compare `sys.executable` with the selected interpreter. Run the Ruff install above with the Python that runs the check. |
+| A shell command gives `SyntaxError`. | Python treated the command as code. | Look for `>>>`. Use `exit()` and try again at the shell prompt. |
+| A recent edit has no effect. | The file is unsaved or a different copy ran. | Compare the file path with the command. Press **Ctrl+S** and rerun. |
 
 [VS Code · Python environments](https://code.visualstudio.com/docs/python/environments)
 · [Course packages and browser help](workspace.md)
@@ -263,52 +286,84 @@ operations mean for that object. Compare `minutes = 6` and `label = "6"`.
 | `bool` · truth value | `True` | `6 > 3` | `True` |
 
 **Printed values can hide their types.** A file supplies a trip duration
-as text. Compare the values on the first line of output with their types
-on the second. Predict the result of multiplying each by three.
+as text. Here `int(raw)` converts that text to a whole number. `type()`
+tells you what kind of value you have. Predict what you’ll see when you
+print the original and converted values, then multiply each by three.
 
 ```{code-cell} python
+# The trip duration arrives as text.
 raw = "6"
+
+# Convert the text to an integer for calculations.
 minutes = int(raw)
+
+# Compare the displayed values and their types.
 print(raw, minutes)
 print(type(raw), type(minutes))
+
+# Apply the same operator to the text and the integer.
 print(raw * 3, minutes * 3)
 ```
 
-The first line displays `6 6`. The second identifies `str` and `int`.
-The last displays `666 18` because multiplication repeats a string but
-multiplies numbers. `int(raw)` created an integer and left the string
-bound to `raw` unchanged.
+Expected output
 
-Change `raw` to `"06"`. The leading zero matters in a label such as
-a route ID. It disappears when you convert the label to a number. Decide
-whether you need a label or a quantity before converting.
+```text
+6 6
+<class 'str'> <class 'int'>
+666 18
+```
+
+The two sixes look identical until you check their types. Multiplication
+repeats the string `"6"` three times and triples the integer `6`. The
+conversion `int(raw)` left the original text in `raw` unchanged.
+
+Change `raw` to `"06"`. The first line now displays `06 6` and the last
+shows `060606 18`. If `06` identifies a route, keep the label intact.
+If it measures minutes, convert it before adding up trip times.
 
 [Python tutorial · Numbers](https://docs.python.org/3.11/tutorial/introduction.html#numbers)
 · [Text](https://docs.python.org/3.11/tutorial/introduction.html#text)
 
 ### Assignment records the result of a calculation
 
-Three trips take six minutes each. After calculating a total, you learn
-that each trip actually took eight minutes.
+Python evaluates the expression on the right of `=` once, when it runs
+the assignment. The name on the left keeps the resulting value.
+
+You estimate six minutes per trip. After calculating a total for three
+trips, you learn that each trip actually took eight minutes.
 
 :::{admonition} Browser experiment A · A revised estimate
 :class: experiment
 
-Predict both outputs. Run the cell, then move `minutes = 8` above the
-multiplication and run it again. For a third run, restore the original
-order and start with `minutes = "6"`. Track the value and type of
-`minutes` when Python evaluates the multiplication.
+Before each run, predict both printed values. What value and type does
+`minutes` have when Python multiplies it by `trips`?
+
+1. Run the cell as written.
+2. Move `minutes = 8` just above `total = minutes * trips` and run again.
+3. Move `minutes = 8` back below the multiplication. Change the first
+   assignment to `minutes = "6"` and run again.
 :::
 
 ```{code-cell} python
 :tags: [experiment]
+# Estimate the total for three trips using minutes per trip.
 minutes = 6
 trips = 3
 total = minutes * trips
+
+# A correction arrives after the first estimate.
 minutes = 8
 
+# Compare the time per trip with the total you calculated.
 print(minutes)
 print(total)
+```
+
+Expected output
+
+```text
+8
+18
 ```
 
 | Just after this statement | `minutes` | `trips` | `total` |
@@ -317,8 +372,8 @@ print(total)
 | `total = minutes * trips` | 6 | 3 | 18 |
 | `minutes = 8` | 8 | 3 | 18 |
 
-The original program displays `8` and `18`. The assignment to `total`
-runs once. Changing `minutes` later leaves that result in place.
+In the original order, assigning `8` to `minutes` leaves `total` at `18`.
+Recalculating `total` **after** the correction would give `8 * 3`, or `24`.
 
 Moving the correction before the multiplication gives `8` and `24`.
 Starting with `"6"` in the original order gives `8` and `666` because
@@ -328,8 +383,10 @@ This same issue can leave a {ref}`notebook result <l01-books>` out of date.
 (l01-reading-a-function-call)=
 ### Reading a function call
 
-A **function** groups instructions under a name. It can send a result
-back to the code that called it. Match each piece below to the example.
+A **function** groups instructions under a name. Put the travel calculation
+in a function and call it each time an estimate changes to get a fresh total.
+The **caller** is the code that asks the function to run and receives its
+result. Match each piece below to the example.
 
 | Look for | What it does |
 |---|---|
@@ -340,10 +397,15 @@ back to the code that called it. Match each piece below to the example.
 | `f"..."` | Creates an **f-string**. Python inserts the value of each expression in braces into the text. |
 
 ```python
+# Define a function that calculates total travel time.
 def trip_minutes(minutes: int, trips: int) -> int:
+    # Send the calculated number of minutes back to the caller.
     return minutes * trips
 
+# Call the function and save its return value.
 duration = trip_minutes(6, 3)
+
+# Insert the saved duration into the message.
 print(f"Travel time: {duration} min")
 ```
 
@@ -361,8 +423,11 @@ You get `<class 'function'>` and `<class 'int'>`. The name `trip_minutes`
 refers to the function itself. Parentheses after a name request a call,
 even when the parentheses are empty.
 
+Change the call to `trip_minutes(8, 3)`. Now the multiplication runs with
+`8` and `3`, so the report reads `Travel time: 24 min`.
+
 The name `duration` tells the reader what the calculation produces.
-A comment starts with `#` and can explain a choice the numbers alone
+A comment can explain a choice the numbers alone
 cannot convey. For instance, a round trip counts as two trips here.
 
 ```python
@@ -378,16 +443,27 @@ provides a value that another calculation can use.
 
 ```{code-cell} python
 def show_minutes(minutes, trips):
+    # Display the travel time in the terminal.
     print(minutes * trips)
 
 
 def trip_minutes(minutes, trips):
+    # Send the travel time back to the caller.
     return minutes * trips
 
 
+# Save what the caller receives from each function.
 shown = show_minutes(6, 3)
 returned = trip_minutes(6, 3)
+
 print(f"Caller received {shown} and {returned}")
+```
+
+Expected output
+
+```text
+18
+Caller received None and 18
 ```
 
 | Call | What the function displays | What the caller receives |
@@ -395,8 +471,9 @@ print(f"Caller received {shown} and {returned}")
 | `show_minutes(6, 3)` | `18` from `print` | `shown` gets `None` because the function ends without a `return` statement. |
 | `trip_minutes(6, 3)` | Nothing | `returned` gets the integer `18`. |
 
-That explains the second line of output, `Caller received None and 18`.
-A checker that calls the function receives its **return value**.
+The checker compares the **return value** with the expected answer.
+If you print `18` inside the function and let it end there, the checker
+receives `None`, even though you see the right number on the screen.
 
 **Add a five-minute stop.** Try `print(returned + 5)` at the bottom of
 the cell. You should see `23`. Replacing `returned` with `shown` raises
@@ -418,9 +495,11 @@ indented sample call only when they match.
 
 ```python
 def trip_minutes(minutes, trips):
+    # Calculate the total for any caller, including another script.
     return minutes * trips
 
 
+# Run the example only when Python starts this file directly.
 if __name__ == "__main__":
     print(trip_minutes(6, 3))
 ```
@@ -454,6 +533,7 @@ line in the same block will never run.
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:
     """Return the total travel time in minutes."""
+    # Stop here until the function has an implementation.
     raise NotImplementedError
 ```
 
@@ -493,10 +573,14 @@ Traceback (most recent call last):
 TypeError: can only concatenate str (not "int") to str
 ```
 
-Read this traceback from the bottom up. The last line identifies an
-incompatible operation. Line 2 shows where Python discovered it.
-Line 4 shows how the text `"6"` reached the function. Decide where a
-text reading should become a number, then rerun the failing input.
+Read this traceback from the bottom up. *Concatenate* means to join text
+end to end. On line 2, `minutes` is a string, so `+` expects more text.
+Instead, `stop` is the integer `3`. Look one call back to line 4 to see
+where the string `"6"` came from. If `with_stop`
+expects numbers, convert the text as you read it. Calling
+`with_stop(int("6"), 3)` adds the two integers and returns `9`.
+Converting the stop to text instead would produce `"63"`, a logic error.
+
 [Python · Reading errors](https://docs.python.org/3.11/tutorial/errors.html)
 
 ### Breakpoints and variables
@@ -507,8 +591,9 @@ number to set a **breakpoint**, then press **F5**. Choose **Python File**
 if prompted. The highlighted line is the statement Python will execute
 **next**.
 
-In the simulation, predict the value and type of `total` before using
-**Step Over**. The red dot marks the breakpoint.
+In the simulation, the red dot marks the breakpoint. Before you click
+**Step Over**, predict the value and type that will appear for `total`
+after line 3 runs.
 
 <div class="l01-demo" data-debug-demo role="group" aria-label="Simulated debugger paused at a breakpoint on line 3">
 <div class="l01-panes">
@@ -526,31 +611,46 @@ In the simulation, predict the value and type of `total` before using
 
 **Variables** shows the names available in the current call. Use
 `type(minutes)` in the **Debug Console** while paused to inspect a type.
-Here the program runs successfully even though text repetition produced
-the wrong result.
+At the breakpoint, `total` has no value yet. After one step it holds
+`"666"` of type `str`. The first sign of trouble was visible before
+line 3 ran. The quotes around `"6"` in **Variables** show why Python
+repeated text. Starting with the integer `6` would give `18`.
 
 (l01-following-a-call-into-a-helper)=
 ### Following a call into a helper
 
-An arrival is late when its delay **exceeds** the cutoff. A delay of 9
-minutes should be late with a cutoff of 8. This program prints `On time`.
+A **helper** is a function that does part of another function’s work.
+When you call a helper with positional arguments, their order determines
+which value each parameter receives.
+
+An arrival is late when its delay **exceeds** the cutoff. The comparison
+`delay > cutoff` already produces `True` or `False`, so `is_late` can
+return it directly. In the caller, `if late:` runs the indented `return`
+when `late` is true. Otherwise Python continues to `return "On time"`.
+
+A delay of 9 minutes should be late with a cutoff of 8. This program prints `On time`.
 Trace the values `9` and `8` from the call on line 12 through the
-helper call on line 6. The order of the arguments determines which
-value the helper treats as the delay.
+call to `is_late` on line 6. Which number does the helper use as the delay?
 
 ```{code-cell} python
 def is_late(delay, cutoff):
     return delay > cutoff
 
-
+# Use the helper to choose an arrival label.
 def arrival_label(delay, cutoff):
     late = is_late(cutoff, delay)
     if late:
         return "Late"
     return "On time"
 
-
+# Trace a nine-minute delay with an eight-minute cutoff.
 print(arrival_label(9, 8))
+```
+
+Output before the repair
+
+```text
+On time
 ```
 
 Each function call has its own **frame**, which contains its local names
@@ -558,10 +658,10 @@ and values. The **call stack** shows the active calls. When the helper
 runs, the caller waits. Select a frame in VS Code to inspect that call’s
 variables.
 
-The simulation starts at the breakpoint on the call to `is_late` in
-`delay.py`. The three lines appear in execution order with their original
-line numbers. Try **Step Into** and compare the two frames. Use **Step Out**
-to inspect the result in the caller. Restart and take **Step Over** instead.
+The simulation shows three lines from `delay.py` in the order Python
+runs them. **Step Into** takes you from line 6 to line 2. Compare `delay`
+in the two frames. Use **Step Out** to see the value of `late` on line 7.
+Then choose **Restart** and **Step Over** to reach line 7 in one step.
 
 <div class="l01-demo l01-stack" data-frame-demo role="group" aria-label="Trace the original delay.py call with reversed arguments">
 <div class="l01-pane">
@@ -605,9 +705,11 @@ Watch how the first argument becomes the helper’s `delay`.
 | `is_late(cutoff, delay)` | `8 > 9` | `False` |
 | `is_late(delay, cutoff)` | `9 > 8` | `True` |
 
-Change only the call to `is_late(delay, cutoff)` in the runnable example.
-Verify that the label changes to `Late`. **Try equal inputs.** At 8 and 8,
-both versions give the same answer. That case cannot reveal a swap.
+In `arrival_label`, change the helper call to `is_late(delay, cutoff)`.
+Run the cell again and verify that the label changes to `Late`.
+**Try equal inputs.** With `arrival_label(8, 8)`,
+both versions return `On time` because `8 > 8` is false. That case
+checks the cutoff rule, but only unequal inputs can reveal the swap.
 
 [VS Code · Debug controls](https://code.visualstudio.com/docs/debugtest/debugging)
 · [Python debugger](https://code.visualstudio.com/docs/python/debugging)
@@ -616,16 +718,24 @@ both versions give the same answer. That case cannot reveal a swap.
 
 ### A debugging routine
 
-1. Pick one small input and write down the expected result.
-2. Reproduce the problem with the saved file. Read the traceback if there is one.
-3. Pause just before the first calculation you suspect. Check names, values and types.
-4. Step until the first disagreement with your prediction. Trace the value back to its source.
-5. Make one change. Rerun the original input and a second case that could behave differently.
+<figure class="lesson-flow">
+<figcaption>Find the first place the program disagrees with you</figcaption>
+<ol>
+<li><strong>Predict</strong><span>Choose a small input and work out the expected result by hand.</span></li>
+<li><strong>Reproduce</strong><span>Run the saved file. Read the traceback if there is one.</span></li>
+<li><strong>Inspect</strong><span>Pause before the calculation you suspect. Check names, values and types.</span></li>
+<li><strong>Trace</strong><span>Step to the first unexpected value. Follow it back to its source.</span></li>
+<li><strong>Retest</strong><span>Change one thing. Rerun your case and a second case that could behave differently.</span></li>
+</ol>
+</figure>
 
 (l01-git)=
 ## Git and GitHub
 
 ### Commits and project history
+
+Suppose the report looks right on your computer but GitHub still shows
+the old cutoff. How far did your edit get?
 
 A **commit** records a snapshot of a project, a message and a link to
 its history. A **branch** is a name for a line of development. These
@@ -656,10 +766,11 @@ If either setting is missing, follow [Git’s identity setup](https://git-scm.co
 
 ### Everyday commands and VS Code equivalents
 
-Git already has a version of `report.py` in the example project’s history.
-Git calls this a **tracked file**. Open
-**Source Control** with **Ctrl+Shift+G**. Choose either the terminal
-command or the corresponding action.
+The commands below use `report.py` from the cutoff example. Git already
+has a version in the project’s history, so it calls this a **tracked file**.
+In HW1, substitute the path to the file you changed, such as
+`lesson01.py` for graded work. To use the equivalent VS Code actions, open
+**Source Control** with **Ctrl+Shift+G**.
 
 | Goal | Terminal | VS Code |
 |---|---|---|
@@ -683,8 +794,9 @@ for the editor workflow.
 (l01-follow-one-saved-change-through-a-push)=
 ### Follow one saved change through a push
 
-A report starts with `limit = 8`. You save 10 and stage the file. Then
-you try 12 and save again. You commit the staged change and push.
+The report flags a delay when `delay > limit`. It starts with `limit = 8`.
+You save 10 and stage the file. Then you try 12 and save again.
+You commit the staged change and push.
 
 Follow `limit` through the five steps. At the end, compare the cutoff on
 GitHub with the one in the working file. Use an **11-minute delay** to
@@ -717,9 +829,10 @@ Changes not staged for commit:
     modified:   report.py
 ```
 
-Each entry compares a different pair of versions. In a **diff**, a
-minus sign marks the earlier line and a plus sign marks the replacement.
-The two views below show only the changed lines.
+The first entry tells you what would go into a commit right now. The
+second tells you what would stay behind. Read the two **diffs** below
+from left to right. A minus sign marks the earlier line and a plus sign
+marks its replacement.
 
 <div class="l01-compare" role="group" aria-label="The staged edit changes 8 to 10. The additional unstaged edit changes 10 to 12.">
 <div><strong>git diff --staged</strong><pre><code>-limit = 8
@@ -739,7 +852,9 @@ c452042 Set the initial cutoff
 After **5 · Push**, GitHub has the cutoff of 10, so an 11-minute delay
 is late. The local working file has 12, so the same arrival is on time.
 The last edit is still unstaged. If you intend to keep 12, stage that
-version, review the diff, commit and push again.
+version, review `git diff --staged`, commit and push again. If you had
+staged the file a second time just before **4 · Commit**, that first push
+would already have sent 12.
 
 [Pro Git · Recording changes](https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository)
 · [VS Code · Staging and committing](https://code.visualstudio.com/docs/sourcecontrol/staging-commits)
@@ -767,22 +882,34 @@ latest commit ID and file contents to confirm your work arrived.
 
 ### Common Git problems
 
-| Symptom | What to do |
-|---|---|
-| I committed but GitHub looks unchanged. | Check `git status` and `git log --oneline -3`. Push any intended pending commit. Check the assigned repository and branch in the browser. |
-| I edited a file after staging it. | Compare both diffs. Stage the file again if you want the later edits included. |
-| I staged the wrong file. | Choose **−** beside it under **Staged Changes**. This unstages the file and preserves your local edits. Verify with `git status`. |
-| Git cannot find a repository. | Open the cloned HW1 folder and a fresh terminal there. Check `git remote`. |
-| Git asks who I am. | Configure your [author identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity) and retry the commit. |
-| GitHub rejected my push. | Read the message. For a permissions error, verify your account and assignment URL. If Git reports a conflict or diverging history, keep your files and ask your instructor for help before proceeding. Avoid force-pushing. |
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| A commit is missing on GitHub. | It is still local or you are viewing another branch. | Compare `git status` and `git log --oneline -3` with the assigned repository and branch. Push any intended pending commit. |
+| One file appears under both changes lists. | You edited it after staging. | Compare `git diff` with `git diff --staged`. Stage the file again to include the later edits. |
+| The wrong file is staged. | You selected an extra file. | Review `git diff --staged`. Choose **−** beside the file to unstage it while keeping local edits. Verify with `git status`. |
+| Git cannot find a repository. | The terminal is outside the clone. | Open the cloned HW1 folder and run `git remote` in a fresh terminal there. |
+| Git asks who you are. | Git lacks a name or email for the commit. | Check your [author identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity) and retry the commit. |
+| GitHub rejects a push. | Your account lacks access or the histories differ. | Read the message. For permissions, verify the account and assignment URL. For conflicts or diverging history, keep your files and ask your instructor before proceeding. Avoid force-pushing. |
 
 (l01-books)=
 ## Scripts and notebooks
 
 ### Choosing a tool for an analytical question
 
-Before you publish a weekly report, you need to **choose a cutoff**. Once you
-choose one, you need to **apply the same rule** to each week’s data.
+A weekly report flags an arrival when its delay exceeds a cutoff. How much
+does the choice of cutoff change the count? Hold the delays fixed at 7, 9,
+11 and 14 minutes so you can tell what caused the difference.
+
+| Cutoff in minutes | Delays above the cutoff | Late arrivals |
+|---:|---|---:|
+| 8 | 9, 11, 14 | 3 |
+| 10 | 11, 14 | 2 |
+| 12 | 14 | 1 |
+
+Raising the cutoff from 8 to 10 changes the label for the 9-minute delay.
+You can investigate that one arrival while keeping the counts in view.
+Once your team agrees on a cutoff, you need to repeat the calculation
+on a different set of arrivals each week.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -803,21 +930,31 @@ test it and reuse it next week.
 **Compare the counts at 8, 10 and 12 minutes.**
 
 A notebook (`.ipynb`) lets you run one block of code (**cell**) at a time.
-Call the same function with each cutoff, compare plots and explain your choice.
+Keep the counts in one cell’s output. In another cell, inspect which
+arrivals changed labels. Write your explanation beside the results.
 :::
 ::::
 
-You can use both in one project. Put a tested calculation in a script,
-then call it from a notebook to compare alternatives. In HW1, the checker
-calls your functions with different inputs. Starting in **Lesson 20**,
+You can use both in one project. Put the counting function in `report.py`,
+then use `import report` in a notebook in the same folder. That way the
+notebook and the weekly report use the same rule for deciding which
+arrivals are late.
+
+In HW1, the checker calls your functions with different inputs. Starting in **Lesson 20**,
 you’ll also use Jupyter notebooks in VS Code to explore data and explain
 what you find. For this experiment, the browser is enough.
 
 ### Notebook state and stale output
 
-Each **cell** contains a block of code or text. The **kernel** is the
-running Python session that keeps values between code cells. The output
-under a cell records what happened the last time you ran that cell.
+When you run a code **cell**, the notebook sends its code to the **kernel**,
+the program running your Python session. The kernel executes the code,
+sends output back to the notebook and keeps names and values in memory.
+That lets you reuse the same arrivals in several comparisons without
+reloading the data.
+
+The text you see in the editor, the values in memory and the output on
+the page can disagree. Editing a cell changes the text. Running it can
+change values in memory. The output under each cell records its own last run.
 
 Cell 2 needs `limit` from Cell 1. The `try` block attempts the comparison.
 If the kernel has no name `limit`, Python raises `NameError`. The
@@ -826,39 +963,55 @@ If the kernel has no name `limit`, Python raises `NameError`. The
 :::{admonition} Browser experiment B · Recalculate a 9-minute delay
 :class: experiment cutoff-pair
 
-Run both cells in order. Change the cutoff from 8 to 10 and rerun **only
-Cell 1**. Compare the new cutoff with the displayed answer under Cell 2.
-Then rerun Cell 2 and compare the two outputs.
+Run both cells in order. Change the cutoff from 8 to 10. Predict what the
+kernel will remember and what Cell 2 will show after you rerun **only
+Cell 1**. Then rerun Cell 2 to check the new cutoff.
 :::
 
 ```{code-cell} python
 :tags: [experiment]
-# Cell 1
+# Cell 1 sets the cutoff in the kernel.
 limit = 8
 print("Cutoff in minutes:", limit)
 ```
 
 ```{code-cell} python
 :tags: [experiment]
-# Cell 2
+# Cell 2 checks a nine-minute delay.
 delay = 9
+
+# Use the cutoff currently stored in the kernel.
 try:
     print("Late?", delay > limit)
 except NameError:
+    # Explain how to set the missing value.
     print("Run Cell 1 first to set the cutoff.")
+```
+
+Expected output from the two cells in order, with the original cutoff
+
+```text
+Cutoff in minutes: 8
+Late? True
 ```
 
 | Cells run | Cutoff in memory | Output under Cell 2 |
 |---|---:|---|
 | Both cells with the original cutoff | 8 | `Late? True` |
+| Edit Cell 1 without running it | 8 | `Late? True` |
 | Only Cell 1 after the edit | 10 | `Late? True` from the earlier run |
 | Cell 2 again | 10 | `Late? False` |
 
-The comparison runs only when you execute Cell 2. If `limit` still
-holds a value from an earlier run, the name exists. The error handler
-cannot tell whether that value is current. Before sharing a notebook,
-use **Restart Kernel and Run All** to check that the cells reproduce
-your results in order. You’ll study error handling in Lesson 7.
+The first comparison was `9 > 8`. The kernel can remember `10` while
+Cell 2 still shows the answer to that earlier question. Running Cell 2
+again evaluates `9 > 10`, which is false. The error handler can detect
+a missing name. It cannot detect a cutoff left over from an earlier run.
+
+Before sharing a notebook, use **Restart Kernel and Run All**. Restarting
+clears the names in memory. Running the cells in order checks whether
+the notebook itself supplies everything needed to reproduce the results.
+If you ran Cell 2 alone after a restart, you would see the reminder
+`Run Cell 1 first to set the cutoff.` You’ll study error handling in Lesson 7.
 
 ## Assignments and submission
 
@@ -873,16 +1026,18 @@ lesson and task numbers. Prefix the ID with `P` for ungraded practice.
 | This lesson | `python check.py --practice 1` | `python check.py --lesson 1` |
 | Entire homework | Practice is separate. | `python check.py` |
 
-For example, `--task 1.1` checks the first graded task. In the lesson practice check,
-the first group must pass before the report checks run. Look
-for **3/3** on each group. You verify Git activity yourself. For graded
+For example, `python check.py --task 1.1` checks the first graded task.
+When you run the whole lesson’s practice check, the first group must
+pass before the report checks run.
+Look for **3/3** on each group. You verify Git activity yourself. For graded
 homework, the local examples help you find problems before submission.
 Private checks can use other inputs covered by the assignment requirements.
 
 ### Submit and verify
 
 1. Run the graded lesson check and complete the entries in `DOCUMENTATION.md`.
-2. Inspect the staged changes, commit the files and push. Compare the
+2. Stage the files you intend to submit. Review `git diff --staged`,
+   commit the files and push. Compare the
    commit ID on GitHub with the one shown by `git log --oneline -1`.
    Open the submitted file and verify the code.
 3. If you record the verified **code commit** in a later documentation

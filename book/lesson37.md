@@ -39,10 +39,10 @@ the course kernel. Save your work locally. There is no new submission.
 
 | Tool | How to read it |
 |---|---|
-| `max(trials, key=...)` | Return the entire trial whose key is largest. |
+| `max(scores, key=scores.get)` | With `scores = {"A": 8, "B": 5}`, Python compares the scores and returns the winning name `"A"`. Use `max(scores.values())` if you need the score `8` itself. |
 | `np.linspace(18, 24, 8)` | Generate eight evenly spaced values, including both endpoints. |
-| `profiler.runcall(f, x)` | Run `f(x)` under a profiler and return the result of `f`. |
-| `timeit.repeat(f, number=3, repeat=5)` | Return five times in seconds. Each time covers three calls to `f`. |
+| `profile.runcall(f, x)` | With `profile = cProfile.Profile()` after `import cProfile`, `profile.runcall(sum, [2, 3])` records the work and returns `5`. |
+| `timeit.repeat(f, number=3, repeat=5)` | After `import timeit`, pass a function `f` that takes no arguments. Python returns five elapsed times in seconds, each covering three calls to `f`. |
 
 (setup-37)=
 ### Install Bayesian Optimization for the notebook

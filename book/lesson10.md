@@ -14,23 +14,24 @@
 
 ## Assessment scope
 
-Use the {ref}`Lesson 9 PA1 self-check <l09-pa1-self-check>` before the
-assessment. Each skill below links to a worked example. Pick one and
-predict how its result would change with a different input. Close
-these pages before the timer starts.
+Start with the {ref}`PA1 self-check in Lesson 9 <l09-pa1-self-check>`.
+Use the links below to revisit any skill that gave you trouble.
+In a worked example, change one input and predict the new result.
+Trace the line that explains the difference. Close the example and
+the TeachBook before the timer starts.
 
 | Skill | What you should be able to do |
 |---|---|
-| {ref}`Expressions and decisions <l02-inclusive-and-exclusive-endpoints>` | Choose operators, evaluate a condition and handle equality at a boundary. |
-| {ref}`Iteration and collections <l05-current-and-best-values>` | Track state across records, work with strings and select a structure for the result. |
-| {ref}`Functions and files <l08-follow-the-three-calls>` | Return the required values, read a CSV header and combine records by key. |
-| {ref}`Testing and debugging <l09-run-the-same-tests-before-and-after-a-repair>` | Derive expected results from the requirements. Test a supplied function before repairing it, then rerun the same tests. |
+| {ref}`Expressions and decisions <l02-inclusive-and-exclusive-endpoints>` | Choose operators, evaluate a condition and handle equality. For a minimum of 5, explain whether 5 qualifies. |
+| {ref}`Iteration and collections <l05-current-and-best-values>` | Track state across records and choose a collection. For example, count how often each name appears in a list of strings. |
+| {ref}`Functions and files <l08-follow-the-three-calls>` | Read a CSV header, combine records by key and return the requested result. Explain how two rows for one ID affect its total. |
+| {ref}`Testing and debugging <l09-run-the-same-tests-before-and-after-a-repair>` | Derive expected results from the requirements. Try a short input that exposes a defect, then check it again after the repair. |
 | {ref}`Maintainability <setup-01>` (5 points) | Choose meaningful names, write useful comments or docstrings and use consistent formatting. |
 
 ## Before the timer starts
 
-1. Open the assigned PA1 repository in VS Code. Confirm that Python
-   3.11.4, Ruff and the supplied checker are available.
+1. Open your assigned PA1 repository in VS Code. From its top folder,
+   confirm that Python 3.11.4, Ruff and the supplied checker are available.
 2. Open the {download}`provided Python quick reference <downloads/python-quick-reference.pdf>`.
    This PDF is the only authorized reference. Close the TeachBook and
    other references before you begin.
@@ -40,21 +41,25 @@ these pages before the timer starts.
 
 ## Work and submission
 
-The **90 minutes include submission**. Edit only **`pa1.py`** and
-**`cases.csv`**. Keep the supplied function signatures. Return results
-from your functions. Do not prompt for input or print answers.
-Read each task’s input guarantees before deciding which errors to handle.
+**The 90 minutes include submission.**
 
-1. **Check one task.** Save your work and run `python check.py --task N`,
-   replacing `N` with the task number. Compare the expected and actual
-   results for the same input. Rerun that task after a repair.
-2. **Check your expectations against the README.** In Task 4 the checker
-   runs your tests against the original function and your repair. Your
-   tests and your repair can agree on the same wrong answer. In Task 5
-   the checker verifies the format of `cases.csv` and flags inconsistent
-   labels. Verify each expected label and your coverage of the rules.
-3. **Check the complete submission.** Run the following commands from
-   the PA1 repository root.
+- **Edit only** `pa1.py` and `cases.csv`. Keep the supplied function signatures.
+- **Read the input guarantees.** Check which cases the caller can send
+  before deciding which errors to handle. Return results from your
+  functions. Do not prompt for input or print answers.
+- **Check one task.** Save and run `python check.py --task N` from the
+  repository root, replacing `N` with the task number. Compare the expected
+  and actual results on the same input. Rerun that task after a repair.
+
+**What does a passing check tell you?**
+
+| Check | What to verify yourself |
+|---|---|
+| Task 4 runs your tests against the original function and your repair. | Derive each expected result from the written rule. A test and a repair can agree on the same wrong answer. |
+| Task 5 checks the format of `cases.csv` and flags inconsistent labels. | Compare each label with the rule in the README and check which cases you covered. |
+
+**Check the complete submission.** Run the checker, then check style
+and formatting from the PA1 repository root.
 
 ```sh
 python check.py
@@ -70,36 +75,31 @@ python -m ruff format --check pa1.py
 </ol>
 </figure>
 
-The latest commit may show changes to only one file.
+If you committed `pa1.py` first and `cases.csv` later, the latest
+commit’s list of changes may show only `cases.csv`. Open the file list
+on the submitted branch to verify that both files are there and contain
+your final edits.
 
 ## After PA1
 
-Your instructor will release **PEX1** after PA1 closes. Use the PEX1
-repository for that work.
+**PEX1 · Mission data validation and readiness reports** opens after PA1
+closes. Work in the PEX1 repository. Its `README.md` gives the requirements
+for each task. You can run, test and debug your program as you develop it.
 
-**PEX1 · Mission data validation and readiness reports.** A readiness
-report can look convincing even when an invalid count slipped through.
-Open the PEX1 `README.md` and read the shared rules. Which decisions
-require the original text? Which require a number?
+In {ref}`Lesson 7 <l07-what-does-a-successful-conversion-prove>`, `"3"` and
+`"03"` represented the same number. Once both are integers, you can no
+longer tell which spelling you received. As you read a rule, decide
+whether you need the original text or just its numeric value.
 
-| Before the Lesson 12 checkpoint | What to try |
+| Skill to reuse | What to try |
 |---|---|
-| {ref}`Check the original text <l07-what-does-a-successful-conversion-prove>` | Predict whether the same count written two ways should pass the same checks. Compare your prediction with the rules. |
-| {ref}`Test supplied code <l09-passing-a-function-and-calling-it>` | Lesson 9 passed one function to a test. The PEX1 checker passes a collection of functions as `api`. Call the one you need through `api` and check your prediction for each call. |
-| {ref}`Trace consecutive records <l08-close-a-visit-and-add-its-minutes>` | Follow two records by hand. What must the program still remember when the next record arrives? |
-
-At the checkpoint, demonstrate count validation, one accepted record
-and one rejected record. Run a completed test pair and explain which
-condition changed. You can do this with functions and `assert`.
-PEX1 requires neither classes nor pytest.
-
-Lesson 11 will help you trace calls across files. For Task 4,
-predict how to order two equally large shortages. Lesson 14 covers
-ordering tied records just before the submission deadline.
+| {ref}`Test a function passed to you <l09-passing-a-function-and-calling-it>` | Each paired test calls the same function twice through the supplied `api`. Choose two inputs that differ in one useful way and predict each result before running the test. |
+| {ref}`Trace consecutive records <l08-close-a-visit-and-add-its-minutes>` | Trace two records by hand. After the first, write down what the next decision needs. Use that information to predict the second result. |
+| {ref}`Explain a tie <l05-current-and-best-values>` | Compare two equal shortfalls. What decides which one appears first? Lesson 14 develops this ordering technique. |
 
 | Lesson | PEX1 milestone |
 |---|---|
-| 12 | Checkpoint |
+| 12 | Ungraded check-in. Aim to show count validation, one accepted and one rejected record, and a completed test pair. |
 | 15 | Code due before class |
 | 17 | Controlled code review |
 
@@ -116,13 +116,26 @@ Each preflight check records `True` for a pass and `False` for a
 failure. The monitor can also receive an empty list if it loses
 contact with the aircraft.
 
-`any(results)` asks whether at least one value is true.
-`all(results)` asks whether every value is true. Think about
-what evidence would make each one stop looking.
+How should the monitor distinguish a failed check from a lost connection?
+Read the two calls as questions about the results received.
+
+| Call | Question | When can the answer be decided early? |
+|---|---|---|
+| `any(results)` | Did at least one check pass? | The first `True` settles it. |
+| `all(results)` | Did every check pass? | The first `False` settles it. |
+
+Predict both answers for the empty list. Each line below prints the
+input followed by the answers in the same order as the table.
 
 ```python
-for results in [[True, True], [True, False], []]:
-    print(results, any(results), all(results))
+# Try groups with different combinations of passing checks.
+cases = [[True, True], [True, False], []]
+
+for results in cases:
+    # Ask whether at least one check passed and whether every check passed.
+    any_passed = any(results)
+    all_passed = all(results)
+    print(results, any_passed, all_passed)
 ```
 
 Expected output
@@ -133,11 +146,14 @@ Expected output
 [] False True
 ```
 
-For an empty list, `any` finds no pass and `all` finds no failure.
-The last `True` by itself cannot tell you whether the monitor
-received any results.
+For `[True, False]`, `any` succeeds on the first check. `all` has to
+reach the second check to discover the failure. For `[]`, `any` finds
+no pass and returns `False`. `all` finds no failure and returns `True`.
+If the monitor used `all(results)` alone to display a green light, it
+would show green both for two passes and for a lost connection.
 
-**Try it.** Add `[False, False]` as a fourth case. Which answer distinguishes it from the empty list?
+**Try it.** Add `[False, False]` to `cases` as a fourth list.
+Which answer distinguishes two failures from a lost connection?
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
@@ -149,6 +165,6 @@ is mandatory, also verify that each required check reported.
 
 </details>
 
-[Python · all and any](https://docs.python.org/3.11/library/functions.html#all)
+Python reference · [`any()`](https://docs.python.org/3.11/library/functions.html#any) and [`all()`](https://docs.python.org/3.11/library/functions.html#all)
 
 </details>

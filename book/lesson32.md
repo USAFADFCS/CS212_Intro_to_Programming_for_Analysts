@@ -328,17 +328,22 @@ charge and scheduled miles. Smaller values indicate more similar trips.
 The second number is the training trip’s actual return charge.
 Each of the three nearest neighbors gets one vote.
 
-Python compares tuples from left to right. Here all distances differ,
-so `sorted(trips)[:3]` takes the three smallest distances. If two
-distances tied, Python would compare return charges next. To keep
-charge out of that choice, sort by distance alone with
-`sorted(trips, key=lambda trip: trip[0])`. Equal distances then keep
-their input order.
+**Choose neighbors by distance.** In `key=lambda trip: trip[0]`,
+the <a href="lesson14.html#read-a-lambda-as-a-short-function">lambda expression</a> returns just
+the distance. Python sorts the whole pairs by that number and `[:3]`
+takes the first three. Ties keep their input order. Without `key`,
+Python would break ties using the return charge, the outcome we are
+trying to predict.
 
 ```{code-cell} python
 trips = [(0.3, 24), (0.1, 16), (0.7, 28), (0.2, 20), (0.4, 12)]
-nearest = sorted(trips)[:3]
+
+# Select neighbors by distance before reading their return charges.
+nearest = sorted(trips, key=lambda trip: trip[0])[:3]
+
+# Each selected charge below 20 percent casts one warning vote.
 votes = [charge < 20 for distance, charge in nearest]
+
 print(nearest)
 print(votes)
 print(sum(votes) > len(votes) / 2)
@@ -357,6 +362,11 @@ trips to the front.
 Only one of the three returned low, so the classifier predicts adequate
 charge. Change the pair `(0.2, 20)` to `(0.2, 19)`, keeping the cutoff
 at 20%. The same three neighbors now vote two to one for a warning.
+
+**Check a tie.** With the original charges, change the last pair from
+`(0.4, 12)` to `(0.3, 12)`. The third spot is now a tie. The distance
+key keeps the earlier `(0.3, 24)`. Using `sorted(trips)[:3]` would select
+`(0.3, 12)` instead and turn the vote into a warning.
 
 ### Fit the preprocessing on training trips
 
@@ -404,6 +414,8 @@ Each Boolean array has one entry per trip. In `actual & ~flags`,
 `~` flips each warning flag and `&` combines the conditions for
 the same trip. A `True` result means the vehicle returned low and
 the model gave no warning. Summing those flags counts the misses.
+The baseline `np.zeros(len(charge), dtype=bool)` creates one `False`
+per trip, so it never sends a warning.
 
 :::{admonition} Browser experiment C · Compare a warning policy with a baseline
 :class: experiment

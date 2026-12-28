@@ -42,8 +42,8 @@ the course kernel. Save your work locally. There is no new submission.
 
 | Python | Use |
 |---|---|
-| `np.array([air, slab])` | Store the two temperatures in a fixed order and apply arithmetic to both. |
-| `enumerate(outside, start=1)` | Pair each reading with the number of the interval it drives. |
+| `np.array([air, slab])` | After `import numpy as np`, use `air = 18` and `slab = 20` to store both temperatures in that order. Index 0 always refers to the air in this model. |
+| `enumerate(outside, start=1)` | With `outside = [4, 7]`, the loop receives `(1, 4)` and `(2, 7)`. The first interval starts at time zero. |
 | `np.random.default_rng(seed)` | Start a fresh generator before producing a weather sequence. |
 | `np.allclose(a, b, rtol=0, atol=1e-6)` | Check numerical agreement to within one millionth in each component. |
 
@@ -324,8 +324,11 @@ the start of each run.
 
 ### Replay a sequence with a seed
 
-The example generator draws three synthetic outdoor temperatures centered
-at 4 °C with a standard deviation of 1 °C. Predict which lists match.
+In `rng.normal(4, 1, 3)`, the arguments give the mean (4 °C), standard
+deviation (1 °C) and number of simulated outdoor readings (3).
+The result is a NumPy array. The call `.round(1)` rounds each reading
+to one decimal place and `.tolist()` converts the array to a Python list.
+Predict which lists match.
 
 ```{code-cell} python
 import numpy as np

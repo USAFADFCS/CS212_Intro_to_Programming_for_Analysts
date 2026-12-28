@@ -23,6 +23,48 @@ kernelspec:
 5. Diagnose common indexing, typing, and selection errors.
 :::
 
+## Vocabulary and pandas syntax
+
+| Term | Meaning | Example |
+|---|---|---|
+| **Series** | A one-dimensional collection of labeled values | In a pandas Series with labels `"Mon"` and `"Tue"` and values `[4, 7]`, you can look up Tuesday’s value by its label and get `7`. |
+| **DataFrame** | A table of rows and columns | A pandas DataFrame might store one row per flight with a text column `"airport"` and a numeric column `"delay"`. |
+| **Axis** | A direction in a table | In a table of daily temperatures, averaging down each column gives one mean per station. Averaging across each row gives one mean per day. |
+| **Index** | The ordered labels on an axis | If the row labels are `42, 17, 1`, the first row has label `42`. |
+| **Position** | A zero-based offset in the current order | With row labels `42, 17, 1`, position `1` selects the second row, labeled `17`. |
+| **Shape** | The size of each dimension | A table of three flights with two columns, departure and arrival, has shape `(3, 2)`. |
+| **Scalar** | A single value | Reading the temperature in one cell gives a single value such as `15.2`. |
+| **dtype** | The data type used to store values in a Series | A pandas Series of whole counts such as `12` and `5` can have the integer dtype `int64`. |
+| **NaN** | A floating-point value meaning “not a number” | If a rain gauge misses an hour, pandas can store `NaN` for that reading. A measured `0` means no rain fell. |
+| **Boolean mask** | One true or false decision per item | For scores `[12, 5]`, the mask for scores below 10 is `[False, True]`. Applying the mask keeps only `5`. |
+| **Alignment** | Matching values to records by their labels | When you assign a Series of scores labeled Jo, Li to a table ordered Li, Jo, pandas automatically matches the row labels so Jo gets Jo’s score. |
+
+### Reading pandas expressions
+
+Page 1 of the {download}`CS 212 pandas reference (PDF) <downloads/pandas-cheat-sheet.pdf>`
+shows two ways to reach a light reading. Compare `.loc` for labels with
+`.iloc` for positions, then predict what sorting changes.
+
+Python programmers commonly use `import pandas as pd` to give the
+package a short name. A method call such as `table.head(2)` uses
+parentheses. Selection with `table.iloc[:2]` uses brackets. Both
+return the first two rows of a DataFrame called `table`.
+
+| Expression | What to look for |
+|---|---|
+| `pd.Series([4, 7], index=["A", "B"])` | After `import pandas as pd`, build a Series that pairs label `"A"` with `4` and `"B"` with `7`. |
+| `pd.DataFrame({"km": [5]}, index=["A"])` | After `import pandas as pd`, create a one-row table with row label `"A"`, column `"km"` and value `5`. |
+| `pd.read_csv("lesson17_exhibits.csv", index_col="id")` | After `import pandas as pd`, read the {ref}`exhibit file <l17-read-a-table-from-csv>` into a DataFrame. The `id` field supplies row labels, so ID `42` labels the first row. |
+| `df.head(2)` | For a DataFrame `df` with ten rows, return a two-row preview. Omitting the argument returns the first five. |
+| `df.index` and `df.columns` | For a DataFrame `df` with row `"Mon"` and column `"rain"`, these attributes give the row labels and column names, respectively. |
+| `df.shape` and `df.dtypes` | For a DataFrame `df` with two rows and one integer column, these attributes give `(2, 1)` and a Series listing the column’s integer type. |
+| `df["speed"]` | For a DataFrame `df` with one `"speed"` column, select that column as a Series. It keeps the original row labels. |
+| `df.loc[7, "city"]` | If row label `7` of a DataFrame `df` has `"Denver"` in column `"city"`, the label lookup returns `"Denver"` regardless of row position. |
+| `df.iloc[1, 0]` | In a DataFrame `df` whose first column holds `"A"`, then `"B"`, this returns `"B"`. Counting starts at zero on both axes. |
+| `s.isna()` and `s.notna()` | For a Series `s` with `[0, None]`, the two Boolean Series give `[False, True]` for missing values and `[True, False]` for recorded values. |
+| `flags.sum()` and `flags.any()` | For a Boolean Series `flags` with `[False, True, True]`, the sum is `2` because each true value counts as one. At least one is true, so `any()` returns `True`. |
+
+
 (setup-17)=
 ## Install pandas
 
@@ -30,10 +72,11 @@ After the review, open HW4 in VS Code. Select your course interpreter,
 open a new terminal and run these commands. If you installed this version
 of NumPy in Lesson 4, pip will reuse it.
 
-The second command runs a short Python program. It imports pandas
-under the name `pd` and reads `pd.__version__`. Like a module’s
-`__name__`, this is an attribute containing text. You can read it
-without calling a method.
+The first command installs the two libraries for the selected interpreter.
+The second runs the Python statements inside the quotes and exits. The
+semicolon separates the import from the call to `print`. You can read
+`pd.__version__` without parentheses because the module stores the
+version as text.
 
 ```sh
 python -m pip install numpy==2.4.6 pandas==2.2.3
@@ -45,60 +88,19 @@ separate browser environment. The first pandas import there may display
 a PyArrow warning. Look below it for the table. These exercises run
 without installing PyArrow.
 
-## Vocabulary and pandas syntax
-
-| Term | Meaning | Example |
-|---|---|---|
-| **Series** | A one-dimensional collection of labeled values | A visitor count for each exhibit ID |
-| **DataFrame** | A table of rows and columns | Gallery names and visitor counts for the same exhibits |
-| **Axis** | One dimension along which to select data | A table has a row axis and a column axis. |
-| **Index** | The ordered labels on an axis | The row labels `42, 17, 1` identify exhibits. |
-| **Position** | A zero-based offset in the current order | Row position 1 is the second row |
-| **Shape** | The size of each dimension | `(3, 2)` means three rows and two columns |
-| **Scalar** | A single value | The name `"Glass"` in one cell |
-| **dtype** | The data type used to store values in a Series | `float64` stores floating-point numbers. |
-| **NaN** | A floating-point value meaning “not a number” | pandas can use `NaN` for an unrecorded count. |
-| **Boolean mask** | One true or false decision per item | A flag on every exhibit indicating whether its count is below 10 |
-| **Alignment** | Matching values to records by their labels | A selection flag stays with its exhibit ID when rows move. |
-
-### Reading pandas expressions
-
-Page 1 of the {download}`CS 212 pandas reference (PDF) <downloads/pandas-cheat-sheet.pdf>`
-shows two ways to reach a light reading. Compare `.loc` for labels with
-`.iloc` for positions, then predict what sorting changes.
-
-By convention, `import pandas as pd` gives the pandas module the short
-name `pd`. In this table, `exhibits` is a DataFrame with one row per
-exhibit. The assignment `counts = exhibits["visitors"]` selects a
-Series and gives it the variable name `counts`.
-
-| Expression | What to look for |
-|---|---|
-| `pd.Series(values, index=ids)` | Pair the first value with the first ID, the second with the second ID and so on. |
-| `pd.DataFrame(data)` | Build a table from a dictionary of columns or a sequence of rows. |
-| `pd.read_csv(path, index_col="id")` | Read a table and use the ID field to label rows. |
-| `exhibits.head()` | Inspect up to five rows. Pass a number to change the preview size. |
-| `exhibits.index` and `exhibits.columns` | Read the row and column labels in their current order. |
-| `exhibits.shape` and `exhibits.dtypes` | Inspect dimensions and column types. These are attributes, so omit parentheses. |
-| `exhibits["visitors"]` | Select the column by its name. |
-| `exhibits.loc[rows, cols]` | Select by labels or a labeled Boolean mask. |
-| `exhibits.iloc[rows, cols]` | Select by integer positions or a positional Boolean array. |
-| `counts.isna()` and `counts.notna()` | The first flags missing entries. The second flags recorded values. |
-| `flags.sum()` and `flags.any()` | For Boolean flags, count the true entries or ask whether at least one is true. Both give a single result. |
-
-A method call such as `exhibits.head(2)` takes arguments in parentheses.
-The selection `exhibits.iloc[:2]` takes a slice in brackets. Both
-return the first two rows. The slice starts at position 0 and stops
-before position 2.
-
 ## Read the axes before the values
 
 ### Count data columns separately from the index
 
-A museum records a visitor count for each exhibit. An exhibit’s ID stays
-with it when the report changes order. Its position may change. Here,
-exhibit ID 1 identifies Textiles, while position 1 identifies Maps,
-the second row.
+A curator wants to follow up on exhibits with fewer than ten visitors.
+Two mistakes would send the curator to the wrong gallery. A broken
+counter could look like a count of zero, or a change in report order
+could move a count away from its exhibit name.
+
+Keep each gallery name and count together in one DataFrame row.
+Use the exhibit ID as the row label so the curator can still find that
+gallery after sorting. Here, ID 1 identifies Textiles, while position 1 identifies
+Maps, the second row.
 
 The exhibit IDs form the index. The position column below helps you
 count rows. The DataFrame itself has just two data columns.
@@ -112,7 +114,50 @@ count rows. The DataFrame itself has just two data columns.
 The frame's shape is `(3, 2)` because each of the three exhibits has
 two data fields, `gallery` and `visitors`. The Maps counter recorded zero.
 The Textiles counter went offline. Replacing that missing count with
-zero would claim that nobody visited.
+zero would claim that nobody visited. Only Maps belongs on the curator’s
+list so far. Textiles needs a counter check.
+
+Use `pd.DataFrame(data, index=ids)` to build the gallery table.
+Each list in `data` supplies one column. The first entry in every
+list belongs to the first ID. Use `None` for the missing report.
+
+Read `exhibits["visitors"]` as “select one column.” That gives a Series
+with an exhibit ID beside each count. Its `.isna()` method marks
+missing values. The final `flags.tolist()` keeps just the flags in
+row order, leaving the IDs out of the printed list.
+
+```python
+import pandas as pd
+
+# Keep the IDs, visitor counts and gallery names in matching order.
+ids = [42, 17, 1]
+values = [18, 0, None]
+data = {"gallery": ["Glass", "Maps", "Textiles"], "visitors": values}
+
+# Use the IDs as row labels instead of numbering rows from zero.
+exhibits = pd.DataFrame(data, index=ids)
+
+# Mark each missing value in the visitor column.
+counts = exhibits["visitors"]
+flags = counts.isna()
+
+# Compare the flags with the original rows.
+print(exhibits)
+print(flags.tolist())
+```
+
+Expected output
+
+```text
+     gallery  visitors
+42     Glass      18.0
+17      Maps       0.0
+1   Textiles       NaN
+[False, False, True]
+```
+
+Only the last flag is `True`. Textiles has a missing count (`NaN`).
+The middle flag is `False` because zero is a recorded value.
 
 If you create this table without specifying an index, pandas labels
 the rows `0, 1, 2`. The labels and positions then happen to agree.
@@ -121,18 +166,29 @@ Using the exhibit IDs makes the distinction visible.
 ### Build a labeled column
 
 Start with just the gallery names. Give the Series the exhibit IDs as
-its index. The two lists must be the same length. Predict which name
-you get by looking up ID 17 and which you get at position 1.
+its index. The two lists must be the same length. Use `names.loc[label]`
+to look up an ID and `names.iloc[position]` to count from zero.
+Predict which name you get for ID 17 and which you get at position 1.
 
 ```python
 import pandas as pd
 
+# Pair each gallery name with its own ID.
 names = pd.Series(["Glass", "Maps", "Textiles"], index=[42, 17, 1])
+
+# Compare a label lookup with a position lookup.
 print(names.loc[17])
 print(names.iloc[1])
 ```
 
-Both print `Maps`. The second name in the list received the second
+Expected output
+
+```text
+Maps
+Maps
+```
+
+Both lookups select the second name because it received the second
 label, 17. Change only the first lookup to `names.loc[1]`. It now
 prints `Textiles` because 1 labels the third gallery. The second
 lookup still prints `Maps`.
@@ -152,8 +208,7 @@ from `csv.reader` with `next` and converted individual fields in a loop.
 Here `pd.read_csv` uses the header for column names and infers a type
 for each column.
 
-The last record
-in this file ends in a comma. That leaves the visitor field empty.
+The last record in this file ends in a comma. That leaves the visitor field empty.
 Compare the last two records. The Maps gallery reported zero visitors.
 The Textiles gallery sent no count. The preview shows each CSV field
 as text, before pandas chooses column types.
@@ -180,6 +235,10 @@ look below it for the table and counts.
 </ol>
 </figure>
 
+The Series `exhibits.dtypes` pairs each column name with a data
+type. Calling `.to_dict()` on it makes those pairs easy to inspect
+as a Python dictionary.
+
 **What does `exhibits["visitors"].isna().sum()` count?** The brackets
 select visitor counts. Then `isna()` turns each count into a missing-value
 flag. The final `sum()` counts true flags, so the result measures
@@ -196,16 +255,33 @@ Compare the shape, missing count and type of the `visitors` column.
 ```{code-cell} python
 import pandas as pd
 
+# Ask pandas to take row labels from the id field.
 exhibits = pd.read_csv("lesson17_exhibits.csv", index_col="id")
+
+# Compare the preview with the dimensions of the full table.
 print(exhibits.head())
 print("Shape", exhibits.shape)
+
+# Check the whole table, even when the preview is short.
 print("Column types", exhibits.dtypes.to_dict())
 print("Missing counts", exhibits["visitors"].isna().sum())
 ```
 
+Expected output
+
+```text
+     gallery  visitors
+id
+42     Glass      18.0
+17      Maps       0.0
+1   Textiles       NaN
+Shape (3, 2)
+Column types {'gallery': dtype('O'), 'visitors': dtype('float64')}
+Missing counts 1
+```
+
 Both runs give shape `(3, 2)`. The `id` field labels the rows, leaving
-`gallery` and `visitors` as the two data columns. The call to `to_dict()`
-pairs each column name with its data type. Read `dtype('O')` beside
+`gallery` and `visitors` as the two data columns. Read `dtype('O')` beside
 `gallery` as `object`, a storage type that can hold Python strings.
 
 | Last visitor field | Values in `visitors` | dtype | Recorded | Missing |
@@ -215,7 +291,9 @@ pairs each column name with its data type. Read `dtype('O')` beside
 
 With the empty field, pandas uses a floating-point column so it can
 store `NaN` alongside the two counts. With three whole numbers, pandas
-infers an integer column.
+infers an integer column. In that second file both Maps and Textiles
+qualify for the visit review. Treat the two files as different reports.
+A blank alone gives you no reason to enter a zero.
 
 ### Trace a chain of pandas operations
 
@@ -230,16 +308,19 @@ steps when you need to inspect an intermediate value.
 | `missing.sum()` | `1` | One missing count across the whole column |
 | `missing.any()` | `True` | At least one count is missing |
 
-In the second run, filling the empty field with zero makes the last
+In `lesson17_zero.csv`, the recorded zero makes the last
 flag `False`. The sum is now `0` and `missing.any()` is `False`.
 The length `len(counts)` stays at three, while `counts.count()` rises
-from two recorded values to three. This is the same pattern as counting
-successful searches in Lesson 14. Each `True` contributes one.
+from two recorded values to three. Compare the two operations carefully.
+`counts.count()` counts recorded measurements, including zero.
+`missing.sum()` counts `True` flags, just as in Lesson 14’s search
+example. Here each `True` means one measurement is absent.
 
 **Before converting a single reading**, test for missing data with
 `pd.isna(value)`. A truth test like `if value:` would discard a valid
-zero. Equality is unreliable too. For `NaN`, even `value == value` is
-`False`.
+zero. With the floating-point values in this file it would also keep
+`NaN`, since `bool(float("nan"))` is `True`. Equality is unreliable
+too. For `NaN`, even `value == value` is `False`.
 
 | Reading | `pd.isna(value)` | What happens with `int(value)`? |
 |---|---|---|
@@ -266,6 +347,7 @@ Predict what happens to the number of dimensions in each result.
 :class-card: comparison-card
 
 ```python
+# Select one column as a Series.
 names = exhibits["gallery"]
 print(names.shape)    # (3,)
 print(names.index.tolist())
@@ -278,6 +360,7 @@ The result has an index and one dimension. The comma in `(3,)` marks a tuple wit
 :class-card: comparison-card
 
 ```python
+# Keep a one-column DataFrame.
 table = exhibits[["gallery"]]
 print(table.shape)    # (3, 1)
 print(table.columns.tolist())
@@ -288,9 +371,10 @@ A list of labels keeps the column axis, even with just one column.
 :::
 ::::
 
-The two choices read the same values. Choose a Series to work with one
-measurement per row. Choose a DataFrame when a caller needs a table
-with named columns, even if only one column remains.
+The two selections contain the same names. Which one can you pass to
+a function that reads `table.columns`? The DataFrame keeps the column
+label `"gallery"` on its own axis. A Series has only the row axis, so
+`names.columns` would raise `AttributeError`.
 
 ### Build a table from records
 
@@ -308,6 +392,7 @@ column labels and the shape before moving the IDs into the index.
 ```python
 import pandas as pd
 
+# Supply one list per column.
 data = {
     "id": [3, 9],
     "wing": ["East", "West"]
@@ -323,9 +408,12 @@ The keys become column labels. The first items in the lists form the first row.
 ```python
 import pandas as pd
 
+# Supply one tuple per row.
 records = [
     (3, "East"), (9, "West")
 ]
+
+# Name the fields in order.
 wings = pd.DataFrame(
     records,
     columns=["id", "wing"]
@@ -336,23 +424,33 @@ Each tuple forms one row. The names in `columns` match the fields in tuple order
 :::
 ::::
 
-Both versions start with shape `(2, 2)`. Run these lines after either
-version to use the IDs as labels.
+Both versions start with shape `(2, 2)`. The call `wings.set_index("id")`
+returns a new table with the IDs as row labels. Predict how many data
+columns remain, then run these lines after either version.
 
 ```python
+# Move the IDs out of the data columns and into the row labels.
 wings = wings.set_index("id")
 print(wings.index.name, wings.index.tolist())
 print(wings.shape, wings.columns.tolist())
 ```
 
-The output is `id [3, 9]` and then `(2, 1) ['wing']`. The call to
-`set_index` returns a new DataFrame. If you omit `wings =`, the name
+Expected output
+
+```text
+id [3, 9]
+(2, 1) ['wing']
+```
+
+The IDs now label the two rows, leaving `wing` as the only data
+column. If you omit `wings =`, the name
 `wings` still refers to the original two-column table.
 
 (l17-recover-numbers-from-a-text-column)=
 ### Recover numbers from a text column
 
-A visitor log uses `"?"` to mark a missing duration. The entries in
+The museum also logs the length of individual visits in minutes. A
+visitor log uses `"?"` to mark a missing duration. The entries in
 the log are strings, so a numerical comparison such as `minutes < 10`
 would raise `TypeError`. Use `pd.to_numeric` to parse the numbers.
 Predict which entries survive conversion and how many observations
@@ -362,7 +460,11 @@ remain. Compare `"0"` with `"?"`.
 import pandas as pd
 
 minutes = pd.Series(["12", "?", "8", "0"])
+
+# Mark text that cannot become a number as missing.
 numeric = pd.to_numeric(minutes, errors="coerce")
+
+# Compare the converted values, missing flags and recorded count.
 print(numeric.tolist())
 print(numeric.isna().tolist())
 print(numeric.count())
@@ -376,13 +478,15 @@ Expected output
 3
 ```
 
-On line 4, `errors="coerce"` makes an unparseable entry missing in
+The argument `errors="coerce"` makes an unparseable entry missing in
 the result. The original `minutes` Series still holds the text.
-The mask on line 6 marks the position of `"?"` with `True`.
-The count on line 7 still includes zero.
+The mask from `numeric.isna()` marks the position of `"?"` with `True`.
+The result of `numeric.count()` still includes zero.
 
-Change `"8"` to `"8 min"`. You now have two missing values, although
-only one was missing in the source.
+Change `"8"` to `"8 min"`. The final count drops from 3 to 2.
+You now have two missing values, although only one was missing in the
+source. To find out why, inspect the original strings before doing any
+calculations with the converted numbers.
 
 Recall {ref}`Lesson 4’s NumPy masks <l04-boolean-masks-and-shared-storage>`.
 Each position gets a flag. A pandas Series also keeps a label with
@@ -425,6 +529,9 @@ you need one decision per row. A Boolean mask supplies those decisions.
 (l17-read-row-and-column-selectors-from-left-to-right)=
 ### Read row and column selectors from left to right
 
+Use the original `exhibits` table from experiment A, with IDs `[42, 17, 1]`
+and columns `gallery` and `visitors`. Find the gallery for exhibit 1.
+
 <div class="syntax-strip" role="group" aria-label="Use loc with a row label followed by a column label. The first selects exhibit ID 1 and the second selects the gallery field.">
 <code>exhibits.<span class="syntax-iterate">loc</span>[<span class="syntax-result">1</span>, <span class="syntax-select">"gallery"</span>]</code>
 <div class="syntax-key"><span class="syntax-iterate">label lookup</span><span class="syntax-result">row selector</span><span class="syntax-select">column selector</span></div>
@@ -443,24 +550,41 @@ ID 1 and position 1 identify different rows.
 :class-card: comparison-card
 
 ```python
-exhibits.loc[1, "gallery"]
-# 'Textiles'
+# Select by label.
+print(exhibits.loc[1, "gallery"])
 
-exhibits.loc[42:17, "gallery"]
-# Glass, Maps
+# Include both endpoint labels.
+part = exhibits.loc[42:17, "gallery"]
+print(part.tolist())
 ```
 
-The label slice includes both endpoints in the current index order.
+Expected output
+
+```text
+Textiles
+['Glass', 'Maps']
+```
+
+The label slice includes ID 42 and ID 17. Follow the order of rows in
+the table, even when the ID numbers decrease.
 :::
 :::{grid-item-card} Count positions with iloc
 :class-card: comparison-card
 
 ```python
-exhibits.iloc[1, 0]
-# 'Maps'
+# Count positions from zero.
+print(exhibits.iloc[1, 0])
 
-exhibits.iloc[0:2, 0]
-# Glass, Maps
+# Stop before position 2.
+part = exhibits.iloc[0:2, 0]
+print(part.tolist())
+```
+
+Expected output
+
+```text
+Maps
+['Glass', 'Maps']
 ```
 
 Positions start at zero and exclude the slice stop, as in Python lists.
@@ -473,8 +597,10 @@ The IDs are ordered `[42, 17, 1]`. **Two paths reach the same first two rows.**
   are adjacent in the table.
 - **Positions** · `0:2` takes positions 0 and 1. It stops before 2.
 
-Each example above returns a Series with the original IDs. Use
-`exhibits.iloc[:2]` to keep both data columns.
+Each **slice** above stores a Series with the original IDs in `part`.
+`part.tolist()` returns just its values as a Python list. The
+single-cell lookups return individual strings. Use `exhibits.iloc[:2]`
+to keep both data columns in a DataFrame.
 
 **Change the order below.** `report = exhibits.loc[order]` selects all
 columns in the requested row order and leaves `exhibits` unchanged.
@@ -512,15 +638,34 @@ separately.
 ```{code-cell} python
 import pandas as pd
 
+# Pair each row with a distinct exhibit ID.
 exhibits = pd.DataFrame(
-    {"gallery": ["Glass", "Maps", "Textiles"], "visitors": [18, 0, None]},
+    {
+        "gallery": ["Glass", "Maps", "Textiles"],
+        "visitors": [18, 0, None],
+    },
     index=[42, 17, 1],
 )
+
+# Choose the order of the rows by exhibit ID.
 order = [42, 17, 1]
 report = exhibits.loc[order]
+
+# Compare label 1 with position 1 in the same table.
 print(report)
 print("ID 1", report.loc[1, "gallery"])
 print("Second row", report.iloc[1, 0])
+```
+
+Expected output
+
+```text
+     gallery  visitors
+42     Glass      18.0
+17      Maps       0.0
+1   Textiles       NaN
+ID 1 Textiles
+Second row Maps
 ```
 
 The list `order` controls which exhibit occupies each position. Both
@@ -546,14 +691,22 @@ where the target label and position differ.
 ### Predict the shape of a selection
 
 For unique labels, a single label removes that axis from the result.
-A list of labels keeps the axis, even if the list contains just one
-label. A slice also keeps the axis. Apply the rule to the row and
-column separately for two seating zones labeled `"N"` and `"S"`.
+A list of labels or a slice keeps the axis even if it selects just one
+row or one column. Suppose a museum event planner
+needs the number of seats in zone S for a calculation, then a one-row
+table for a report. Apply the rule separately to the row selector and
+the column selector.
 
 ```{code-cell} python
 import pandas as pd
 
-zones = pd.DataFrame({"floor": [2, 1], "seats": [8, 12]}, index=["N", "S"])
+# Give each zone its own floor and seat count.
+zones = pd.DataFrame(
+    {"floor": [2, 1], "seats": [8, 12]},
+    index=["N", "S"],
+)
+
+# Compare a single cell with two ways to select a row.
 print(zones.loc["S", "seats"])
 print(zones.loc["S"].shape)
 print(zones.loc[["S"]].shape)
@@ -567,24 +720,28 @@ Expected output
 (1, 2)
 ```
 
-| Line | Selector | Result |
+| Expression | Selector | Result |
 |---|---|---|
-| 4 | One row label and one column label | The scalar `12` |
-| 5 | One row label | A Series indexed by `floor` and `seats` |
-| 6 | A list containing one row label | A frame with one row and both columns |
+| `zones.loc["S", "seats"]` | One row label and one column label | The scalar `12` |
+| `zones.loc["S"]` | One row label | A Series indexed by `floor` and `seats` |
+| `zones.loc[["S"]]` | A list containing one row label | A frame with one row and both columns |
 
-**Try `zones.loc[["S", "N", "S"], ["seats"]]`.** The row selector
-sets the order and repeats `"S"`. Predict what changing the brackets
-around the column name will do.
+**Compare two shapes.** Add `print(zones.loc[["S", "N", "S"], ["seats"]].shape)`
+to the cell. The row selector sets the order and repeats `"S"`. Predict the
+new shape if you replace `["seats"]` with `"seats"`, then try the change.
 
 - **`["seats"]`** keeps a one-column DataFrame of shape `(3, 1)`.
 - **`"seats"`** returns a Series of shape `(3,)`.
 
+Both selections contain 12, 8 and 12 seats in that order. Adding the
+selected values would give 32 seats. The two zones together
+hold just 20. The extra 12 came from selecting zone S a second time.
+
 **Check that labels are unique.** A table can contain repeated labels.
 In the original `zones`, `zones.index.is_unique` is `True`. After the
-selection above, the result has two rows labeled `"S"`. Looking up
-`"S"` in that result finds both rows. A single label can now return a
-table because it identifies more than one record.
+selection `report = zones.loc[["S", "N", "S"], ["seats"]]`,
+`report.index.is_unique` is `False`. The single label in `report.loc["S"]`
+selects both S rows, so the result is a DataFrame of shape `(2, 1)`.
 
 [pandas · Selecting a subset](https://pandas.pydata.org/pandas-docs/version/2.2.3/getting_started/intro_tutorials/03_subset_data.html) · [Duplicate labels](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/duplicates.html)
 
@@ -594,8 +751,8 @@ table because it identifies more than one record.
 
 ### Build a mask from a comparison
 
-A curator needs the galleries with a **recorded visitor count below
-10**. Break the rule into conditions you can inspect separately.
+Return to the curator’s request for galleries with a **recorded visitor
+count below 10**. Break the rule into conditions you can inspect separately.
 The first checks whether the counter reported a value. The second
 compares that value to 10. A row must satisfy both.
 
@@ -619,8 +776,11 @@ a NumPy array and a pandas Series represent the same decisions.
 ```python
 import numpy as np
 
+# Check one item at a time.
 counts = [18, 0, 7]
 print([n < 10 for n in counts])
+
+# Compare the entire array.
 a = np.array(counts)
 print((a < 10).tolist())
 ```
@@ -633,9 +793,12 @@ Both give `[False, True, True]`. Each flag corresponds to a position.
 ```python
 import pandas as pd
 
+# Label counts by exhibit ID.
 counts = pd.Series(
     [18, 0, 7], index=[42, 17, 1]
 )
+
+# Show each ID with its flag.
 print((counts < 10).to_dict())
 ```
 
@@ -656,9 +819,10 @@ exhibit ID. These operators combine or reverse the flags for each ID.
 | <code>present &#124; small</code> | At least one flag is true. |
 | `~present` | The count is missing. The `~` operator reverses each flag. |
 
-When writing the comparisons directly, group each one in parentheses,
-as in `(counts >= 5) & (counts < 10)`. Otherwise Python evaluates `&`
-before the comparisons. Python's `and` and `or` require a single truth
+Suppose the curator wants to see only galleries with 5 through 9 visitors.
+For a Series containing `[18, 0, 7]`, `(counts >= 5) & (counts < 10)`
+gives `[False, False, True]`. Only the 7 at Textiles meets both conditions.
+Group each comparison in parentheses so Python evaluates it before `&`. Python's `and` and `or` require a single truth
 value from the first Series. A Series can hold both true and false
 flags, so pandas raises `ValueError`.
 
@@ -667,30 +831,48 @@ flags, so pandas raises `ValueError`.
 
 In this table the Textiles count is missing again. A fourth gallery
 has exactly 10 visitors. Predict its flag, then change `<` to `<=`.
-Compare the selected IDs. Finally, restore `<` and try
-`keep = counts.isna() | (counts < 10)` to include missing reports.
+Compare the selected IDs. For a third run, replace the entire `keep`
+assignment with `keep = counts.isna() | (counts < 10)`. Which IDs now
+appear on the follow-up list?
 :::
 
 ```{code-cell} python
 import pandas as pd
 
+# Include both a missing report and a reading at the cutoff.
 exhibits = pd.DataFrame(
-    {"gallery": ["Glass", "Maps", "Textiles", "Prints"],
-     "visitors": [18, 0, None, 10]},
+    {
+        "gallery": ["Glass", "Maps", "Textiles", "Prints"],
+        "visitors": [18, 0, None, 10],
+    },
     index=[42, 17, 1, 26],
 )
+
+# Require a recorded count below the cutoff.
 counts = exhibits["visitors"]
 keep = counts.notna() & (counts < 10)
+
+# Inspect the decisions before examining the selected rows.
 print("Decisions", keep.to_dict())
 print(exhibits.loc[keep])
 ```
 
-The list on line 5 uses Python's `None` for the unrecorded count.
-In this numeric column pandas represents it as `NaN`. On line 9,
-`counts.notna()` rejects that row. At Maps the recorded zero passes
-both conditions.
+Expected output
 
-**Keep the flags or apply them?** Line 10 shows all four decisions,
+```text
+Decisions {42: False, 17: True, 1: False, 26: False}
+   gallery  visitors
+17    Maps       0.0
+```
+
+The `"visitors"` list uses Python’s `None` for the unrecorded count.
+In this numeric column pandas represents it as `NaN`.
+`counts.notna()` rejects that row. At Maps the recorded zero passes
+both conditions. In this `float64` column, `NaN < 10` also gives
+`False`. Writing `notna()` makes the requirement for a recorded
+count explicit.
+
+**Keep the flags or apply them?** `keep.to_dict()` shows all four decisions,
 `{42: False, 17: True, 1: False, 26: False}`.
 
 <figure class="lesson-flow">
@@ -709,8 +891,9 @@ both conditions.
 | Missing count or recorded count below 10 | `[17, 1]` | The new rule includes missing reports. |
 
 The third policy uses `|`, so either condition can admit a row. Textiles
-qualifies through `isna()` and Maps qualifies through `< 10`. Restoring
-the strict comparison excludes Prints. The visitor counts stay intact.
+qualifies through `isna()` and Maps qualifies through `< 10`. This is a
+list for follow-up. Calling it a list of low visitor counts would
+misrepresent the missing reading. The visitor counts stay intact.
 
 **Are you checking the values or the index?**
 
@@ -727,7 +910,9 @@ the strict comparison excludes Prints. The visitor counts stay intact.
 (swe-l17)=
 ### Keep a mask aligned when rows move
 
-The museum sends exhibits with fees below 7 to a reviewer.
+The museum also reviews exhibits with admission fees below 7 dollars.
+Suppose one employee flags the exhibits and another reverses the report
+order before applying the flags.
 **Reordering the display must preserve which IDs qualify.**
 Counting the selected rows could miss a swap.
 
@@ -742,19 +927,34 @@ Counting the selected rows could miss a swap.
 
 Predict the new order of the qualifying IDs. The first selection keeps
 the labels on the mask. The second uses `to_numpy()` to keep only the
-flags in their original order.
+flags in their original order. Both expressions end with `.index.tolist()`
+to recover the selected IDs as a Python list. Check both its length
+and which IDs it contains.
 
 ```{code-cell} python
 import pandas as pd
 
+# Mark low fees before changing the order of the rows.
 fees = pd.Series([8, 4, 6], index=["A", "B", "C"])
 low = fees < 7
+
+# Reverse the order while keeping each fee with its label.
 reordered = fees.iloc[::-1]
+
+# Apply the original mask in two ways after the order changes.
 by_id = reordered.loc[low].index.tolist()
 by_position = reordered.iloc[low.to_numpy()].index.tolist()
 
+# Check both the number and the identities of the selected items.
 for selected in [by_id, by_position]:
     print(selected, len(selected) == 2, set(selected) == {"B", "C"})
+```
+
+Expected output
+
+```text
+['C', 'B'] True True
+['B', 'A'] True False
 ```
 
 | Selection | IDs displayed | Two rows | Correct IDs |
@@ -762,8 +962,8 @@ for selected in [by_id, by_position]:
 | `by_id` | `['C', 'B']` | `True` | `True` |
 | `by_position` | `['B', 'A']` | `True` | `False` |
 
-The two methods start from the same three flags. Trace which flag
-each record receives when the order changes.
+Both methods return two IDs, yet only the first keeps B and C.
+Trace which of the three original flags each record receives.
 
 | Position after reversal | ID and fee | Flag matched by ID | Original flag at this position |
 |---|---|---|---|
@@ -771,15 +971,17 @@ each record receives when the order changes.
 | 1 | B, 4 | True | True, previously B |
 | 2 | A, 8 | False | True, previously C |
 
-On line 6, `.loc` **aligns** the mask with the reordered Series by
-matching each decision to its ID. On line 7, `.iloc` uses a positional
+`.loc` **aligns** the mask with the reordered Series by
+matching each decision to its ID. `.iloc` uses a positional
 array of flags. The original flag for C at position 2 now admits A,
-even though A's fee is 8.
+even though A's fee is 8. At position 0, A’s old `False` drops C.
+Losing one exhibit and gaining another leaves the row count unchanged.
 
-**Check each promise separately.** For this reversed display, append
-two assertions. Both pass.
+**Check each promise separately.** Add these two assertions after the
+loop, with no indentation. Both pass silently for this reversed display.
 
 ```python
+# Check the selected IDs first and their order second.
 assert set(by_id) == {"B", "C"}
 assert by_id == ["C", "B"]
 ```
@@ -793,15 +995,16 @@ describes testing a property that should survive a change to the input.
 Here, reordering rows may change the order of the result while preserving
 which exhibits qualify.
 
-**Try a different order.** Change line 5 to
+**Try a different order.** Replace `reordered = fees.iloc[::-1]` with
 `reordered = fees.iloc[[1, 2, 0]]`. The display now reads B, C, A.
 
 | Step | Labeled mask | Positional flags | Selected by position |
 |---|---|---|---|
 | Keep the original mask | B, C | `[False, True, True]` | C, A |
-| Add `low = reordered < 7` just after line 5 | B, C | `[True, True, False]` | B, C |
+| Add `low = reordered < 7` after reordering | B, C | `[True, True, False]` | B, C |
 
-The first assertion still passes. Change the second to expect
+The membership assertion still passes. The order assertion now fails
+because C no longer comes before B. Change it to expect
 `["B", "C"]` to reflect the new display order. Rebuilding the flags
 after moving the rows brings positions and labels back into agreement.
 
@@ -809,14 +1012,14 @@ after moving the rows brings positions and labels back into agreement.
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Check or repair |
+| Symptom | Likely cause | How to check |
 |---|---|---|
 | `KeyError` at `exhibits.loc["17"]` | The label is an integer or the IDs are still a data column. | Inspect `exhibits.index.tolist()`. Use `.loc[17]` for the integer ID. |
 | `IndexError` at `exhibits.iloc[3]` | A three-row table ends at position 2. | Inspect `exhibits.shape` after filtering. A slice such as `.iloc[:4]` returns the available rows. |
 | A Series appears where a table was expected | A single label removed an axis. | Use `exhibits[["gallery"]]` and check for shape `(3, 1)` in experiment A. |
 | A numeric comparison raises `TypeError` | Text remains in a measurement column. | Check the column’s `dtype` and the original entries that become missing after conversion. |
 | A truth value is ambiguous | An `if`, `and` or `or` tried to evaluate a Series as one decision. | Combine row decisions with `&` or <code>&#124;</code>. To test whether any row passes, use `if keep.any():`. |
-| A mask selects the wrong IDs | The rows moved after a positional mask was created. | Keep the labels on the mask with `.loc` or rebuild it in the current order. |
+| A mask selects the wrong IDs | The rows moved after a positional mask was created. | Compare the selected IDs with `.loc` using the labeled mask. Rebuild positional flags after reordering. |
 
 **Distinguish empty input from an empty result.** For a Boolean Series
 `keep`, `len(keep)` counts the decisions and `keep.sum()` counts the
@@ -860,13 +1063,17 @@ table and supplies a fresh row index.
 ```{code-cell} python
 import pandas as pd
 
+# Use the ID as a row label when building the table.
 exhibits = pd.DataFrame({
     "id": [42, 17],
     "gallery": ["Glass", "Maps"]
 }).set_index("id")
 
+# Compare the records before and after making the ID a data column.
 plain = exhibits.to_dict("records")
 labels = exhibits.reset_index().to_dict("records")
+
+# Inspect the same gallery in each result.
 print(plain[1])
 print(labels[1])
 ```
@@ -888,7 +1095,7 @@ Keep the DataFrame when you still need to select or compare columns.
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-No. The second line now matches the first. `drop=True` discards
+No. Both lines now show `{'gallery': 'Maps'}`. `drop=True` discards
 the old index when it creates the new one. The original `exhibits`
 still has its index, so you can repeat the export without dropping it.
 

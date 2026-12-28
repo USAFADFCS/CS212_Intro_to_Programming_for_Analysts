@@ -126,7 +126,10 @@ ORDER BY miles DESC, trip_id ASC
 
 The table storing the data keeps all four rows. The result has two.
 Here is the same calculation on a pandas DataFrame. Trace the rows
-with `vehicle_id` equal to `"A"` before tracing the sort.
+with `vehicle_id` equal to `"A"` before tracing the sort. Each entry
+in `ascending=[False, True]` applies to the column in the same position.
+The final line uses `to_numpy()` to take just the table values and
+`tolist()` to display one Python list per row.
 
 ```{code-cell} python
 import pandas as pd
@@ -138,7 +141,7 @@ trips = pd.DataFrame({
 })
 rows = trips.loc[trips["vehicle_id"] == "A", ["trip_id", "miles"]]
 ordered = rows.sort_values(["miles", "trip_id"], ascending=[False, True])
-print(ordered.values.tolist())
+print(ordered.to_numpy().tolist())
 ```
 
 Expected output

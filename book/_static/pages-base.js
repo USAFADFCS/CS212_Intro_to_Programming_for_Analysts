@@ -1860,3 +1860,83 @@ document.addEventListener("DOMContentLoaded", () => {
   host.append(ui);
   host.classList.add("trace-ready");
 });
+
+// Lesson 27 · Keep the same cases and recorded comparisons as the classroom replay.
+document.addEventListener("DOMContentLoaded", () => {
+  if (!document.getElementById("claim-title")) return;
+  const $ = id=>document.getElementById(id);
+  function activate(group,what,doUpdate) {
+    const buttons=Array.from($(group).querySelectorAll('button'));
+    function apply(button){
+      for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+      doUpdate(Number(button.dataset[what]));
+    }
+    for(const b of buttons)b.addEventListener('click',()=>apply(b));
+    apply(buttons.find(b=>b.getAttribute('aria-pressed')==='true'));
+  }
+  const cases = {"early": {"latest": "11:59 fail", "eligible": "08:00 pass and 11:59 fail", "expected": "11:59 fail", "actual": "11:59 fail", "ok": true}, "cross": {"latest": "12:15 fail", "eligible": "12:00 pass", "expected": "12:00 pass", "actual": "No eligible record", "ok": false}, "late": {"latest": "15:00 pass", "eligible": "No eligible record", "expected": "No eligible record", "actual": "No eligible record", "ok": true}};
+  const markChoice=(group,clicked)=>{
+    for(const b of $(group).querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===clicked));
+  };
+  const voteNotes={
+    yes:"The assistant named relevant tests and reported their results. Inspect the inputs before relying on its conclusion.",
+    wait:"Which records did those tests use? Check whether the examples cover the claim about a later rerun.",
+    no:"Give the developer an input that demonstrates the problem. Check which cases the assistant already ran."
+  };
+  for (const button of $("vote").querySelectorAll('button'))button.onclick=()=>{
+    markChoice("vote",button);
+    $("checks").hidden=false;
+    $("reaction").className="result";
+    $("reaction").textContent=voteNotes[button.dataset.vote];
+    $("testResult").replaceChildren();
+    markChoice("newcase",null);
+  };
+  for(const button of $("newcase").querySelectorAll('button'))button.onclick=()=>{
+    markChoice("newcase",button);
+    const key=button.dataset.case;
+    const record=cases[key];
+    const explanation={
+     early:"Both inspections fall before noon. Each method keeps the 11:59 failure. This checks a reinspection, but tells you little about a later rerun.",
+     cross:"At noon this kit counted as a pass. By 16:00 the proposed method has discarded that pass. The later failure should have no effect on the noon report. Hold the change and save this case as a regression test.",
+     late:"Both inspections happened after noon. Each method finds no eligible record. Try a kit that already had a result when the report first ran."
+    };
+    $("testResult").innerHTML='<div class="cols trace"><div><strong>Assistant’s method</strong><p>Keep the latest inspection</p><b>'+record.latest+'</b><p>Then apply the cutoff</p><b>'+record.actual+'</b></div><div><strong>Supervisor’s rule</strong><p>Apply the cutoff</p><b>'+record.eligible+'</b><p>Then take the latest</p><b>'+record.expected+'</b></div></div><div class="result"><b class="'+(record.ok?'green':'red')+'">'+(record.ok?'The test passes. ':'The test fails. ')+'</b>'+explanation[key]+'</div>';
+  };
+
+
+  activate('clock','time',t=>{
+   const values=[[540,'09:00','FAIL'],[720,'12:00','PASS'],[735,'12:15','FAIL']];
+   const top=values.filter(r=>r[0]<=t).at(-1);
+   $('timeline').innerHTML=values.map(r=>'<tr><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+(top===r?'<b class="green">Latest eligible</b>':r[0]>t?'After cutoff':'Superseded')+'</td></tr>').join('');
+   $('reason').textContent=t===719?'Do not count it. The only available reading is the failed check at 09:00.':t===720?'Count it once. The rule includes the passing check at exactly noon.':'Do not count it. At this later cutoff the latest result is a rejection.';
+  });
+  const logs={"candidate": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nFAIL dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 24\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 1), ('B', 4)]", "repaired": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nPASS dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 0\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 4), ('B', 1)]", "conflict": "STOP Conflicting latest records for 01A01 at minute 720. Ask the data owner."};
+  function evidence(){
+   const v=$('version').value, all=$('depth').value==='full', issue=v==='conflict';
+   $('depth').disabled=issue;
+   const lines=logs[v].split('\n');
+   const visible=issue||all?lines:lines.filter(x=>x.includes('row counts')||x.includes('overall totals')||x.startsWith('Totals (CSV'));
+   $('trace').innerHTML='<pre></pre>';
+   $('trace').querySelector('pre').textContent=(issue?'python manage.py validate --conflict':'python manage.py check '+v)+'\n'+visible.join('\n');
+   $('verdict').textContent='Choose a decision based on the evidence you can see.';
+  }
+  function answer(release){
+   const v=$('version').value, all=$('depth').value==='full';
+   const canProceed=v==='repaired'&&all;
+   const why=v==='conflict'?'The latest inspections conflict. Tell the agent to preserve both records and stop. Ask the data owner which result has priority.':!all?'Matching totals can conceal swapped counts. Ask the agent to compare every station and lot in each saved file with the independent reference.':v==='candidate'?'The CSV matches. The dashboard gives four passes to Summit B. Ask the agent to trace those two lots through the display and stop before editing.':'All 240 rows in each file match the reference. Ask the agent for the change summary and the comparison log. The supervisor decides whether to release this run.';
+   $('verdict').textContent=(release===canProceed?'Supported. ':canProceed?'A recommendation is supported. ':'Evidence is insufficient. ')+why;
+  }
+  $('version').onchange=evidence;$('depth').onchange=evidence;$('approve').onclick=()=>answer(true);$('hold').onclick=()=>answer(false);evidence();
+
+  const checksByHook={"check": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nPASS dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 0\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 4), ('B', 1)]", "rebuild": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nFAIL dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 24\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 1), ('B', 4)]"};
+  for (const button of $("hooks").querySelectorAll('button'))button.onclick=()=>{
+    markChoice("hooks",button);
+    const mode=button.dataset.hook, fresh=mode==='rebuild';
+    const lines=checksByHook[mode].split('\n').filter(s=>s.includes("dashboard rows")||s.startsWith("Incorrect or missing")||s.startsWith("Display ")||s.startsWith("CSV "));
+    const log=document.createElement("pre");
+    log.textContent=(fresh?'python manage.py build candidate\n':'')+'python manage.py check candidate\n'+lines.join('\n');
+    const note=document.createElement("div");note.className='result';
+    note.textContent=fresh?'The build used the edited code. The check caught 24 mismatches. The new dashboard gives lot B four passes instead of one.':'The old dashboard still passes. The check read the saved files without executing the changed code. This result tells you nothing about the edit.';
+    $("hook-result").replaceChildren(log,note);
+  };
+});
