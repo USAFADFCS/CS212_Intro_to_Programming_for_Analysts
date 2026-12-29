@@ -212,40 +212,50 @@ can appear on both sides of the comparison.
 <div class="syntax-key"><span class="syntax-result">Observed result</span><span class="syntax-iterate">Comparison</span><span class="syntax-select">Expected result</span></div>
 </div>
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Suppose the function reports one sheet for every job. Predict which test catches the mistake for nine labels. The loop calls both tests directly and reports each result in order.
 
-:::{grid-item-card} A check that misses an undercount
-:class-card: comparison-card
+```{code-cell} python
+def sheets(labels):
+    # Deliberately undercount a job that needs two sheets.
+    return 1
 
-```python
+
 def test_count():
     # Check for a positive count.
     assert sheets(9) > 0
-```
 
-A count of 1 or 9 would pass this assertion, even though both are wrong.
-:::
-:::{grid-item-card} A check for the exact count
-:class-card: comparison-card
 
-```python
 def test_partial_sheet():
     # Check the exact count.
     assert sheets(9) == 2
+
+
+# Catch each failure so both checks get a turn.
+for test in [test_count, test_partial_sheet]:
+    try:
+        test()
+        print("passed")
+    except AssertionError:
+        print("failed")
 ```
 
-If `sheets(9)` returns `1`, the test name points to the partial sheet
-and the comparison shows that one sheet is missing.
-:::
-::::
+Expected output
 
-In `printing.py`, temporarily replace the body of `sheets` with
-`return 1`. The left-hand check would pass because 1 is positive.
-Rerun `test_printing.py` with pytest to see the right-hand check
-fail because 1 differs from 2. Set the body back to `return labels // 8 + 1`
-so you can test the original defect on other inputs.
+```text
+passed
+failed
+```
+
+A positive answer such as 1 or 9 passes `test_count`. Only the second
+test checks the exact number of sheets. The loop catches `AssertionError`
+so you can see both outcomes.
+
+**Try the same defect with pytest.** In the scratch folder, temporarily
+replace the body of `sheets` in `printing.py` with `return 1`. Rerun
+`test_printing.py` to see pytest report the mismatch between 1 and 2.
+Set the body back to `return labels // 8 + 1` so you can test the original
+defect on other inputs.
+
 This deliberate change is a small example of
 [mutation testing](https://www.swebook.org/chapters/10-testing/index.html#1015-mutation-testing-grading-your-suite).
 It checks whether a test would detect a specific faulty implementation.
@@ -436,45 +446,55 @@ The five sheet checks share one calculation and differ only in their
 inputs and expected counts. Pytest can attach a table of those cases to
 one test using a **decorator**. First trace a simpler decorator called
 `register`. It adds a function to a list so another part of the program
-can run it later. Both versions assume `register` is already defined.
+can run it later. The list starts empty.
 
 A decorator runs when Python reaches the definition. Read
-`@register` above `def check():` as an instruction to pass the newly
-defined function to `register` and bind its return value to `check`.
+`@register` above `def decorated():` as an instruction to pass the newly
+defined function to `register` and bind its return value to `decorated`.
 Follow the two versions below. In each, `register` gets the function
-itself. The body of `check` waits for a call.
+itself. Each function body waits for a call.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+checks = []
 
-:::{grid-item-card} Pass the function explicitly
-:class-card: comparison-card
 
-```python
+def register(function):
+    # Save a reference to the function for later use.
+    checks.append(function)
+    return function
+
+
 def check():
-    print("Checking")
+    print("Explicit call")
 
 # Save what register returns.
 check = register(check)
-```
-:::
-:::{grid-item-card} Apply a decorator
-:class-card: comparison-card
 
-```python
+
 # Register at definition time.
 @register
-def check():
-    print("Checking")
+def decorated():
+    print("Decorator")
+
+
+# Check the list before running the saved functions.
+print(len(checks))
+for function in checks:
+    function()
 ```
-:::
-::::
+
+Expected output
+
+```text
+2
+Explicit call
+Decorator
+```
 
 A decorator can return the original function or a different object.
-The return value determines what the name `check` means afterward.
+The return value determines what each name means afterward.
 
-In the complete example, predict whether the first output will be
+Now register just one function. Predict whether the first output will be
 `Checking` or the number of registered functions.
 
 ```{code-cell} python
@@ -957,17 +977,43 @@ same list? True
 The assignment `jobs = []` creates the list on the class. Both instances find it through
 `self.jobs`.
 
-Replace `jobs = []` with an initializer. Keep the existing `submit` method
-below it. The start of the class should now look like this.
+Move the empty list into `__init__`. Predict what printer B shows after
+A receives the same job twice.
 
-```python
+```{code-cell} python
 class Printer:
     def __init__(self):
         # Give each new printer its own empty queue.
         self.jobs = []
+
+    def submit(self, job):
+        # Only add a job if the queue does not contain it yet.
+        if job not in self.jobs:
+            self.jobs.append(job)
+        return len(self.jobs)
+
+
+a, b = Printer(), Printer()
+
+# Submit one job twice and inspect both return values.
+print(a.submit(41))
+print(a.submit(41))
+
+# Inspect both queues even though only A received a job.
+print("A", a.jobs, "B", b.jobs)
+print("same list?", a.jobs is b.jobs)
 ```
 
-Each construction now creates a separate list. Rerun the cell. Printer
+Expected output
+
+```text
+1
+1
+A [41] B []
+same list? False
+```
+
+Each construction now creates a separate list. Printer
 A shows `[41]`, printer B shows `[]` and the identity test prints `False`.
 The second submission to A leaves its queue unchanged because the
 job ID is already present.
@@ -982,7 +1028,7 @@ to separate the starting state from the operation you are testing.
 2. **Act** on the object. Submit 41 again and save the return value.
 3. **Assert** the outcome. Check the returned count and the remaining queue.
 
-In `test_printer.py`, put the repaired `Printer` class above these tests.
+In `test_printer.py`, copy just the repaired `Printer` class above these tests. Leave the demonstration calls in the browser.
 
 ```python
 def test_duplicate_job_is_recorded_once():

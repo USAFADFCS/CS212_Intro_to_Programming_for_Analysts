@@ -1,3 +1,14 @@
+---
+jupytext:
+  text_representation:
+    extension: .md
+    format_name: myst
+kernelspec:
+  display_name: Python 3
+  language: python
+  name: python3
+---
+
 # Lesson 29 · Programming Assessment 3
 
 **90 minutes · Individual · 100 points · USAFA GenAI Level 0**
@@ -184,17 +195,19 @@ project file is larger.
 | E | Departure | 08:15 |
 
 The slider sets a **preview size**. Does lowering it discard events
-from the source? First test the table operation without a browser.
+from the source? First test the table operation on its own.
 Here `rows = 3` stands in for the slider’s return value. Predict
 both the visible IDs and the two lengths.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Represent each arrival or departure as one row.
 flights = pd.DataFrame({
     "event": ["A", "B", "C", "D", "E"],
-    "direction": ["Arrival", "Departure", "Arrival", "Arrival", "Departure"],
+    "direction": [
+        "Arrival", "Departure", "Arrival", "Arrival", "Departure"
+    ],
     "support": ["07:05", "07:12", "07:40", "08:10", "08:15"],
 })
 
@@ -314,7 +327,7 @@ time of 5 minutes. Visiting C offers no faster route to D. When D comes
 out next at 6 minutes, no remaining route can improve that time because
 each road adds a nonnegative cost.
 
-**Try Dijkstra’s algorithm in a fresh VS Code file.** `heapq` keeps
+**Try Dijkstra’s algorithm in Python.** `heapq` keeps
 the smallest entry ready to remove. Each entry stores total minutes,
 the current site and the route so far. Python compares the minutes
 first, then the site letters if the times tie.
@@ -324,7 +337,7 @@ first, then the site letters if the times tie.
 keeps the fastest time found so far for each site. A new route can
 improve that time while the older route is still in the queue.
 
-```python
+```{code-cell} python
 from heapq import heappop, heappush
 
 # Each site lists its neighbors and the travel time in minutes.

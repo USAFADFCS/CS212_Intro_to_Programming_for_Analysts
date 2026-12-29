@@ -126,7 +126,7 @@ with an exhibit ID beside each count. Its `.isna()` method marks
 missing values. The final `flags.tolist()` keeps just the flags in
 row order, leaving the IDs out of the printed list.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Keep the IDs, visitor counts and gallery names in matching order.
@@ -170,7 +170,7 @@ its index. The two lists must be the same length. Use `names.loc[label]`
 to look up an ID and `names.iloc[position]` to count from zero.
 Predict which name you get for ID 17 and which you get at position 1.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Pair each gallery name with its own ID.
@@ -332,44 +332,45 @@ too. For `NaN`, even `value == value` is `False`.
 
 ### Select a column or a table
 
-Append either snippet to experiment A. Both select the same three
+Both expressions select the same three
 gallery names from `exhibits`. The outer brackets tell pandas to make
 a selection. In `exhibits["gallery"]`, you supply one label. In
 `exhibits[["gallery"]]`, the inner brackets build a list of labels.
 Think of `columns = ["gallery"]` followed by `exhibits[columns]`.
 Predict what happens to the number of dimensions in each result.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+import pandas as pd
 
-:::{grid-item-card} One Series
-:class-card: comparison-card
+# Keep the IDs, visitor counts and gallery names in matching order.
+ids = [42, 17, 1]
+values = [18, 0, None]
+data = {"gallery": ["Glass", "Maps", "Textiles"], "visitors": values}
 
-```python
-# Select one column as a Series.
+# Use the IDs as row labels instead of numbering rows from zero.
+exhibits = pd.DataFrame(data, index=ids)
+
+# A single label selects a Series.
 names = exhibits["gallery"]
-print(names.shape)    # (3,)
+print(names.shape)
 print(names.index.tolist())
-# [42, 17, 1]
-```
 
-The result has an index and one dimension. The comma in `(3,)` marks a tuple with one entry.
-:::
-:::{grid-item-card} One-column DataFrame
-:class-card: comparison-card
-
-```python
-# Keep a one-column DataFrame.
+# A list of labels keeps the column axis.
 table = exhibits[["gallery"]]
-print(table.shape)    # (3, 1)
+print(table.shape)
 print(table.columns.tolist())
-# ['gallery']
 ```
 
-A list of labels keeps the column axis, even with just one column.
-:::
-::::
+Expected output
+
+```text
+(3,)
+[42, 17, 1]
+(3, 1)
+['gallery']
+```
+
+The comma in `(3,)` marks a tuple with one entry. The second shape, `(3, 1)`, gives both the row count and the column count.
 
 The two selections contain the same names. Which one can you pass to
 a function that reads `table.columns`? The DataFrame keeps the column
@@ -382,14 +383,7 @@ When the data is already in Python, match the constructor arguments
 to its layout. These two examples build the same table. Predict the
 column labels and the shape before moving the IDs into the index.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} A dictionary of columns
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 import pandas as pd
 
 # Supply one list per column.
@@ -398,15 +392,7 @@ data = {
     "wing": ["East", "West"]
 }
 wings = pd.DataFrame(data)
-```
-
-The keys become column labels. The first items in the lists form the first row.
-:::
-:::{grid-item-card} A list of rows
-:class-card: comparison-card
-
-```python
-import pandas as pd
+print(wings)
 
 # Supply one tuple per row.
 records = [
@@ -418,17 +404,36 @@ wings = pd.DataFrame(
     records,
     columns=["id", "wing"]
 )
+print(wings)
 ```
 
-Each tuple forms one row. The names in `columns` match the fields in tuple order.
-:::
-::::
+Expected output
+
+```text
+   id  wing
+0   3  East
+1   9  West
+   id  wing
+0   3  East
+1   9  West
+```
+
+The dictionary keys become column labels. The first item in each list contributes to the first row. In the second version each tuple supplies a whole row, so `columns` names the fields in tuple order.
 
 Both versions start with shape `(2, 2)`. The call `wings.set_index("id")`
 returns a new table with the IDs as row labels. Predict how many data
-columns remain, then run these lines after either version.
+columns remain.
 
-```python
+```{code-cell} python
+import pandas as pd
+
+# Supply one list per column.
+data = {
+    "id": [3, 9],
+    "wing": ["East", "West"]
+}
+wings = pd.DataFrame(data)
+
 # Move the IDs out of the data columns and into the row labels.
 wings = wings.set_index("id")
 print(wings.index.name, wings.index.tolist())
@@ -529,8 +534,7 @@ you need one decision per row. A Boolean mask supplies those decisions.
 (l17-read-row-and-column-selectors-from-left-to-right)=
 ### Read row and column selectors from left to right
 
-Use the original `exhibits` table from experiment A, with IDs `[42, 17, 1]`
-and columns `gallery` and `visitors`. Find the gallery for exhibit 1.
+The table has IDs `[42, 17, 1]` and columns `gallery` and `visitors`. Find the gallery for exhibit 1.
 
 <div class="syntax-strip" role="group" aria-label="Use loc with a row label followed by a column label. The first selects exhibit ID 1 and the second selects the gallery field.">
 <code>exhibits.<span class="syntax-iterate">loc</span>[<span class="syntax-result">1</span>, <span class="syntax-select">"gallery"</span>]</code>
@@ -542,36 +546,24 @@ alone selects the entire axis. For example, `exhibits.loc[:, "gallery"]`
 selects the gallery column for every row. In the original exhibit table,
 ID 1 and position 1 identify different rows.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+import pandas as pd
 
-:::{grid-item-card} Look up labels with loc
-:class-card: comparison-card
+# Keep the IDs, visitor counts and gallery names in matching order.
+ids = [42, 17, 1]
+values = [18, 0, None]
+data = {"gallery": ["Glass", "Maps", "Textiles"], "visitors": values}
 
-```python
+# Use the IDs as row labels instead of numbering rows from zero.
+exhibits = pd.DataFrame(data, index=ids)
+
 # Select by label.
 print(exhibits.loc[1, "gallery"])
 
 # Include both endpoint labels.
 part = exhibits.loc[42:17, "gallery"]
 print(part.tolist())
-```
 
-Expected output
-
-```text
-Textiles
-['Glass', 'Maps']
-```
-
-The label slice includes ID 42 and ID 17. Follow the order of rows in
-the table, even when the ID numbers decrease.
-:::
-:::{grid-item-card} Count positions with iloc
-:class-card: comparison-card
-
-```python
 # Count positions from zero.
 print(exhibits.iloc[1, 0])
 
@@ -583,13 +575,11 @@ print(part.tolist())
 Expected output
 
 ```text
+Textiles
+['Glass', 'Maps']
 Maps
 ['Glass', 'Maps']
 ```
-
-Positions start at zero and exclude the slice stop, as in Python lists.
-:::
-::::
 
 The IDs are ordered `[42, 17, 1]`. **Two paths reach the same first two rows.**
 
@@ -766,15 +756,9 @@ First isolate the comparison. Suppose the Textiles counter now reports
 7 visitors so all three counts are available. Compare how a Python list,
 a NumPy array and a pandas Series represent the same decisions.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Python list and NumPy
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 import numpy as np
+import pandas as pd
 
 # Check one item at a time.
 counts = [18, 0, 7]
@@ -783,28 +767,25 @@ print([n < 10 for n in counts])
 # Compare the entire array.
 a = np.array(counts)
 print((a < 10).tolist())
-```
-
-Both give `[False, True, True]`. Each flag corresponds to a position.
-:::
-:::{grid-item-card} pandas Series
-:class-card: comparison-card
-
-```python
-import pandas as pd
 
 # Label counts by exhibit ID.
 counts = pd.Series(
-    [18, 0, 7], index=[42, 17, 1]
+    counts, index=[42, 17, 1]
 )
 
 # Show each ID with its flag.
 print((counts < 10).to_dict())
 ```
 
-The decision keeps its ID, giving `{42: False, 17: True, 1: True}`.
-:::
-::::
+Expected output
+
+```text
+[False, True, True]
+[False, True, True]
+{42: False, 17: True, 1: True}
+```
+
+The list and array give a flag for each position. The Series keeps the ID beside each flag.
 
 (l17-combine-conditions-one-row-at-a-time)=
 ### Combine conditions one row at a time
@@ -977,16 +958,34 @@ array of flags. The original flag for C at position 2 now admits A,
 even though A's fee is 8. At position 0, A’s old `False` drops C.
 Losing one exhibit and gaining another leaves the row count unchanged.
 
-**Check each promise separately.** Add these two assertions after the
-loop, with no indentation. Both pass silently for this reversed display.
+**Check each promise separately.** Verify which exhibits qualify, then check their display order.
 
-```python
+```{code-cell} python
+import pandas as pd
+
+# Mark low fees before changing the order of the rows.
+fees = pd.Series([8, 4, 6], index=["A", "B", "C"])
+low = fees < 7
+
+# Reverse the order while keeping each fee with its label.
+reordered = fees.iloc[::-1]
+
+# Apply the labeled mask after the order changes.
+by_id = reordered.loc[low].index.tolist()
+
 # Check the selected IDs first and their order second.
 assert set(by_id) == {"B", "C"}
 assert by_id == ["C", "B"]
+print("Both checks passed:", by_id)
 ```
 
-The first checks membership, ignoring order and repetitions. The
+Expected output
+
+```text
+Both checks passed: ['C', 'B']
+```
+
+The first assertion checks membership, ignoring order and repetitions. The
 second also checks the order and number of entries. Sorting the IDs
 alphabetically would pass the first check and fail the second.
 
@@ -1045,62 +1044,67 @@ you will use label alignment again to calculate new columns.
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-17">
-<summary><strong>Where did the exhibit ID go?</strong><span>Optional · Ungraded · 3 min</span></summary>
+<summary><strong>Can two reports agree on the total and disagree on every count?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-A label printer expects a dictionary for each gallery with two
-keys, `"id"` and `"gallery"`. Start with two rows from the
-{ref}`exhibit table <l17-read-a-table-from-csv>`. The ID labels
-each row so you can look it up easily.
+The museum posted 18 visits to Glass (ID 42) and zero to Maps (ID 17).
+A technician discovers the two counters were connected to the wrong
+galleries. Textiles (ID 1) was offline. The corrected report still
+totals 18 visits. How can the curator see exactly which entries changed?
 
-If Live Code displays a PyArrow warning on the first import, the
-example still runs. Look below the warning for the dictionaries.
-
-`.to_dict("records")` creates a list with one dictionary per row.
-**Column names** become keys. An index label lives outside those
-columns. `.reset_index()` moves the index into a column in a new
-table and supplies a fresh row index.
+`posted.compare(revised)` places the old and new values side by side.
+Both tables need the same row and column labels in the same order.
+By default, pandas drops rows and columns with no differences.
+`result_names` labels the two sides of the comparison.
 
 ```{code-cell} python
 import pandas as pd
 
-# Use the ID as a row label when building the table.
-exhibits = pd.DataFrame({
-    "id": [42, 17],
-    "gallery": ["Glass", "Maps"]
-}).set_index("id")
+# Keep the missing reading for Textiles.
+posted = pd.DataFrame(
+    {"visitors": [18, 0, None]},
+    index=[42, 17, 1],
+)
+revised = posted.copy()
 
-# Compare the records before and after making the ID a data column.
-plain = exhibits.to_dict("records")
-labels = exhibits.reset_index().to_dict("records")
+# Correct the two counts by exhibit ID.
+revised.loc[42, "visitors"] = 0
+revised.loc[17, "visitors"] = 18
 
-# Inspect the same gallery in each result.
-print(plain[1])
-print(labels[1])
+# Label both sides of the comparison.
+changes = posted.compare(
+    revised, result_names=("posted", "revised")
+)
+print(changes)
 ```
 
 Expected output
 
 ```text
-{'gallery': 'Maps'}
-{'id': 17, 'gallery': 'Maps'}
+   visitors
+     posted revised
+42     18.0     0.0
+17      0.0    18.0
 ```
 
-`labels[1]` means the second dictionary in a Python list.
-The value `17` inside that dictionary is the permanent exhibit ID.
-Use records when passing rows to code that expects dictionaries.
-Keep the DataFrame when you still need to select or compare columns.
+Read across row `42`. The posted count was 18 and the revised count is
+zero. The 18 visits now appear on row `17`. ID `1` is absent from the
+comparison because the reading is missing in both versions.
 
-**Try it.** Change `reset_index()` to `reset_index(drop=True)`. Will the printer receive ID 17?
+**Try it.** Suppose the technician wants the second row, position 1,
+and enters 1 as the ID.
+Change `revised.loc[17, "visitors"]` to `revised.loc[1, "visitors"]`.
+The total still comes to 18. Which row exposes the mistake?
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-No. Both lines now show `{'gallery': 'Maps'}`. `drop=True` discards
-the old index when it creates the new one. The original `exhibits`
-still has its index, so you can repeat the export without dropping it.
+ID `1` now shows `NaN` under `posted` and `18.0` under `revised`.
+The correction assigned visitors to the gallery with a broken counter.
+ID `17` disappears from the comparison because Maps still has zero
+in both reports. Position 1 is the second row, whose label is `17`.
 
 </details>
 
-[pandas · DataFrame.to_dict](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_dict.html)
+[pandas · DataFrame.compare](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.compare.html)
 
 </details>

@@ -114,24 +114,19 @@ covers both the result and the effect of the call.
 | **Inheritance** | Can a specialized object keep the base type’s promises? | A `Star` is a kind of `Tile`. Its `face()` still returns one character. |
 | **Composition** | Can another object do part of this job? | A `Square` holds a tile and asks it for a face. Its own `draw()` returns three characters. |
 
-Read the two panels as one program. A star can replace a tile because
+A star can replace a tile because
 `"*"` fits the one-character space. The bordered drawing `"[*]"` wouldn’t
 fit there. Give the square a tile of its own and let the square decide
 when to add brackets.
 
-- **Inheritance panel.** Read `class Star(Tile):` as “Star inherits from Tile.”
+- **Inheritance.** Read `class Star(Tile):` as “Star inherits from Tile.”
   Python looks for `face` on `Star` first. If it finds a new version,
   that **override** runs. Otherwise the search continues to `Tile`.
-- **Composition panel.** `self.tile.face()` sends the call to the object the square holds.
+- **Composition.** `self.tile.face()` sends the call to the object the square holds.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Predict which method supplies the character each time the square is drawn.
 
-:::{grid-item-card} Inheritance · a specialized tile
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 class Tile:
     # Set a default face.
     def face(self):
@@ -141,14 +136,8 @@ class Star(Tile):
     # Override the base method.
     def face(self):
         return "*"
-```
 
-A `Star` can go anywhere a caller expects this tile behavior.
-:::
-:::{grid-item-card} Composition · a square with a tile
-:class-card: comparison-card
 
-```python
 class Square:
     def __init__(self, tile):
         # Keep a link to the tile.
@@ -158,11 +147,22 @@ class Square:
         # Ask for the face.
         face = self.tile.face()
         return "[" + face + "]"
+
+
+square = Square(Star())
+print(square.draw())
+
+# Replace the tile inside the existing square.
+square.tile = Tile()
+print(square.draw())
 ```
 
-A `Square` can change which tile it displays without changing its class.
-:::
-::::
+Expected output
+
+```text
+[*]
+[.]
+```
 
 Neither `Tile` nor `Star` needs to remember a value in this example.
 Both inherit the default initializer from `object`, the base of all
@@ -182,19 +182,6 @@ saves the reference on the square.
 Both method definitions use the name `self`. Inside `draw` it refers to
 the square. Inside `face` it refers to the star. The object to the left
 of the method name determines which instance receives the call.
-
-Run these lines after the two class definitions on the left and the
-`Square` definition on the right. Predict which receiver changes when
-you replace the tile.
-
-```python
-square = Square(Star())
-print(square.draw())
-
-# Replace the tile inside the existing square.
-square.tile = Tile()
-print(square.draw())
-```
 
 The two `draw()` calls return `"[*]"` and `"[.]"`. The two `print`
 statements display `[*]` and `[.]`. Both calls to `draw()`
@@ -310,28 +297,20 @@ four characters. A single-digit input would hide the error.
 (l13-test-a-replacement-through-the-caller)=
 ### Test a replacement through the caller
 
-Keep the definitions of `Letter`, `Digit` and `Square` above. Replace
-the printing loop with these checks. A caller should be able to use
-the same call and expect the same border with either kind of tile.
+A caller should get the same border with either kind of tile. A player
+should also be able to redraw the board without changing a tile. Check each
+square twice to catch a change that only shows up on the second draw.
 
-```python
-# Pair each test object with the text the square should display.
-cases = [(Letter("M"), "[M]"), (Digit(42), "[2]")]
-for tile, expected in cases:
-    square = Square(tile)
-    # Check repeated draws on the same square.
-    assert square.draw() == expected
-    assert square.draw() == expected
-```
+```{code-cell} python
+class Letter:
+    def __init__(self, letter):
+        self.letter = letter
 
-The repeated line is deliberate. A player should be able to redraw the
-board without changing a tile. Both calls return the same string for
-each original tile, so the assertions pass silently.
+    def face(self):
+        # Use the supplied character as the face.
+        return self.letter
 
-Replace `Digit` with this version and rerun. It advances the number
-after computing the current digit.
 
-```python
 class Digit:
     def __init__(self, number):
         self.number = number
@@ -339,9 +318,38 @@ class Digit:
     def face(self):
         # Trace the value used for this draw and the next.
         digit = str(self.number % 10)
-        self.number += 1
+        # self.number += 1
         return digit
+
+
+class Square:
+    def __init__(self, tile):
+        self.tile = tile
+
+    def draw(self):
+        # Leave the choice of character to the tile.
+        return "[" + self.tile.face() + "]"
+
+
+# Pair each test object with the text the square should display.
+cases = [(Letter("M"), "[M]"), (Digit(42), "[2]")]
+for tile, expected in cases:
+    square = Square(tile)
+    # Check repeated draws on the same square.
+    assert square.draw() == expected
+    assert square.draw() == expected
+    print(expected, "passed both draws")
 ```
+
+Expected output
+
+```text
+[M] passed both draws
+[2] passed both draws
+```
+
+**Uncomment `self.number += 1` in `Digit.face` and rerun.** This edit
+advances the number after computing the current digit.
 
 The first draw of the digit still returns `"[2]"`. The second returns
 `"[3]"` and fails the second assertion. The player made no move between
@@ -620,24 +628,40 @@ tile. The generator keeps its place between requests.
 In experiment B, use `second = first.copy()` and try the generator
 expression in `show`. Both forms produce `"AB"` for the first row and
 `"ZB"` after the edit. What happens if you ask the same generator for a
-second pass? Keep the `Letter` class and replace everything below it
-with these lines.
+second pass? The brackets make an empty result visible.
 
-```python
+```{code-cell} python
+class Letter:
+    def __init__(self, letter):
+        self.letter = letter
+
+    def face(self):
+        # Use the supplied character as the face.
+        return self.letter
+
+
 row = [Letter("A"), Letter("B")]
 
 # Request each face only when the generator advances.
 faces = (tile.face() for tile in row)
 
 # Pass the same generator to join twice.
-print("".join(faces))
-print("".join(faces))
+print("[" + "".join(faces) + "]")
+print("[" + "".join(faces) + "]")
 ```
 
-The first `join` consumes both characters. The outer `print` displays
-`AB`. The next `join` starts where the first stopped, with no tiles left. It returns `""`, so `print` displays a blank line. Replace
-the `faces` assignment with `faces = [tile.face() for tile in row]`. A list can
-be read again, so both lines now show `AB`.
+Expected output
+
+```text
+[AB]
+[]
+```
+
+The first `join` consumes both characters. The next `join` starts where
+the first stopped, with no tiles left. It returns `""`, so only the
+brackets appear. Replace the `faces` assignment with
+`faces = [tile.face() for tile in row]`. A list can be read again,
+so both lines now show `[AB]`.
 
 [Python tutorial · Generator expressions](https://docs.python.org/3.11/tutorial/classes.html#generator-expressions)
 
@@ -702,39 +726,54 @@ because nothing resets `row_count`. The last line becomes
 
 ### Design callers around the public operation
 
-The board needs an uppercase preview of a tile. Reuse the `Letter` and
-`Digit` classes from the first live example. Compare the two callers
-one at a time. Replace the test loop and its cases with one definition of
-`display`, followed by `print(display(Letter("m")))` and
-`print(display(Digit(42)))`. What changes when you swap definitions?
+The board needs an uppercase preview of a tile. One caller assumes that
+every tile stores a string in `letter`. The other needs only `face()` to
+return a string. Which caller can handle a digit?
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+class Letter:
+    def __init__(self, letter):
+        self.letter = letter
 
-:::{grid-item-card} Caller reads an attribute
-:class-card: comparison-card
+    def face(self):
+        # Use the supplied character as the face.
+        return self.letter
 
-```python
-def display(tile):
+
+class Digit:
+    def __init__(self, number):
+        self.number = number
+
+    def face(self):
+        # Convert the final digit to a single character.
+        return str(self.number % 10)
+
+
+def display_direct(tile):
     # Read the letter directly.
     return tile.letter.upper()
-```
 
-The caller assumes the object stores a string in `letter`.
-:::
-:::{grid-item-card} Caller asks for the face
-:class-card: comparison-card
 
-```python
-def display(tile):
+def display_face(tile):
     # Ask the tile for its face.
     return tile.face().upper()
+
+
+for tile in [Letter("m"), Digit(42)]:
+    # Keep the second caller available even if the first lookup fails.
+    try:
+        direct = display_direct(tile)
+    except AttributeError:
+        direct = "AttributeError"
+    print(direct, display_face(tile))
 ```
 
-The caller depends on the documented operation returning a string.
-:::
-::::
+Expected output
+
+```text
+M M
+AttributeError 2
+```
 
 **Test what each caller depends on.** Rename `self.letter` to
 `self._symbol` in both methods of `Letter` for the last comparison.
@@ -887,7 +926,16 @@ In experiment C, put the original `Secret.face` method back in place of
 who knew how to construct a regular `Tile` would now have to learn an
 extra step. Give `Secret` an initializer that establishes the default.
 
-```python
+```{code-cell} python
+class Tile:
+    def __init__(self, label):
+        self.label = label
+
+    def face(self):
+        # Show the label stored during initialization.
+        return self.label
+
+
 class Secret(Tile):
     def __init__(self, label):
         # Let the base class store the label on this object.
@@ -900,9 +948,20 @@ class Secret(Tile):
             # Reuse the ordinary tile's face once it becomes visible.
             return super().face()
         return "?"
+
+
+# Draw immediately, without asking the caller to initialize visibility.
+hidden = Secret("M")
+row = [Tile("A"), hidden, Tile("Z")]
+print("".join(tile.face() for tile in row))
 ```
 
-**Replace the old `Secret` definition in the same cell as `Tile`.**
+Expected output
+
+```text
+A?Z
+```
+
 Now `Secret("M")` calls `Secret.__init__`. Python doesn’t automatically
 run both initializers. The call to `super().__init__(label)` is what
 lets `Tile` store the label on this same object.

@@ -112,7 +112,8 @@ In a simulated satellite exercise, a ground station checks each message
 (**packet**) it receives during a contact (**run**). Which runs need review
 if the rule changes from **more than two** rejected packets to **at least two**?
 
-Copy the three examples into separate Code cells in your scratch notebook.
+**VS Code notebook · three linked cells.** Copy each example into a
+separate Code cell in your scratch notebook.
 Run them in order so that cells 2 and 3 share the values set in cell 1.
 
 **Cell 1** stores the counts and the shared limit.

@@ -1,3 +1,14 @@
+---
+jupytext:
+  text_representation:
+    extension: .md
+    format_name: myst
+kernelspec:
+  display_name: Python 3
+  language: python
+  name: python3
+---
+
 # Lesson 19 · Programming Assessment 2
 
 **90 minutes · Individual · 100 points · USAFA GenAI Level 0**
@@ -114,33 +125,24 @@ still missing. After Task 1A, rerun the second command. The item check
 can pass while the catalog is still unfinished.
 
 <figure class="lesson-flow">
-<figcaption>How to work through PEX2</figcaption>
+<figcaption>PEX2 · Tasks 1, 2 and 3A</figcaption>
 <ol>
-<li><strong>Predict</strong><span>Read the rule. Choose your own inputs and work out the result.</span></li>
-<li><strong>Implement</strong><span>Write the class or method that handles those inputs.</span></li>
-<li><strong>Test</strong><span>Turn your prediction into a pytest test and run it.</span></li>
-<li><strong>Verify</strong><span>Run the supplied examples. Investigate any differences.</span></li>
+<li><strong>Read the rule</strong><span>Identify the inputs, the result and what can change.</span></li>
+<li><strong>Implement</strong><span>Write the class or method for this task.</span></li>
+<li><strong>Test</strong><span>Choose your own inputs. Write and run your pytest test.</span></li>
+<li><strong>Verify</strong><span>Run the supplied checks and investigate any differences.</span></li>
 </ol>
 </figure>
 
-Before writing the catalog, predict which items a lookup should return
-and in what order. After implementing the lookup, use that prediction
-to {ref}`write and run your test <l15-arrange-act-and-assert>`. Copying a
-faulty result into a test could let the same mistake pass twice.
+For example, build the indexed catalog in 1B. In 1C,
+{ref}`write and run your test <l15-arrange-act-and-assert>` using the
+lookup rules to decide which items belong in the result. Copying the
+program’s output into the test could hide a mistake.
 
-**Check the boundary.** A reservation includes its start and excludes
-its end. Crew A books the camera from 08:00 to 09:00. Crew B books it
-from 09:00 to 10:00. Predict which crew has the camera at 09:00.
-Then move only B’s start to 08:59. Which minute changes?
-
-| Minute | B starts at 09:00 | B starts at 08:59 |
-|---|---|---|
-| 08:59 | A | Both crews request the camera |
-| 09:00 | B | B |
-| 09:01 | B | B |
-
-The earlier start creates one minute of overlap. In both versions,
-A’s booking has ended by 09:00. Compare this rule with
+**When is the camera free?** Crew A books a camera from 08:00 to 09:00.
+Crew B can start at 09:00 because a booking excludes its end time.
+If B requests 08:59 to 10:00 instead, the one-minute overlap rules out
+B’s whole request. The camera is still free at 09:00. Review
 {ref}`inclusive and exclusive endpoints in Lesson 2 <l02-inclusive-and-exclusive-endpoints>`.
 
 | Before the Lesson 21 checkpoint | Question to answer with your own example |
@@ -190,11 +192,16 @@ keeps your starting pixel. **Reset** restores the original map settings.
 <p>From (3, 3), four neighbors reach the left basin. Eight neighbors also reach the right basin across the corner between (5, 10) and (6, 11). Land separates the small pond from both. Use the Python map below to try each rule.</p>
 </div>
 
-**How does the color spread?** The animation uses **breadth-first search**.
-It checks pixels in order of the fewest moves from the start. A queue
-holds the water pixels you have found whose neighbors you still need
-to check. At first only the starting pixel is in the queue. Choose
-**Reset**, then **Next** to follow one pass through the loop.
+**Why does the color spread in layers?** This flood fill is equivalent
+to **breadth-first search (BFS)** on a graph. Think of each water pixel
+as a point in the graph and each allowed move between water pixels as
+a connection. Choosing four or eight neighbors changes the connections.
+
+Both the animation and the Python loop give the oldest waiting pixel
+the next turn. This **queue** makes the search check all pixels one
+move away before checking any two moves away. At first only the
+starting pixel is waiting. Choose **Reset**, then **Next** to follow
+one pass through the loop.
 
 <figure class="lesson-flow">
 <figcaption>One pass through the queue</figcaption>
@@ -223,7 +230,7 @@ Create `pending` without a length limit. The
 Discarding a waiting pixel here could cut off the only path to part
 of the lake.
 
-**Try the same map in Python.** Copy this into a fresh VS Code file.
+**Try the same map in Python.**
 Each string is one row. `"1"` means water and `"0"` means land. The pair
 `(dr, dc)` gives the change in row and column. For example, `(-1, 0)`
 moves up one row in the same column.
@@ -233,7 +240,7 @@ the list holds that single pair, so the first `popleft()` returns both
 coordinates together. Writing `deque(start)` would queue the two numbers
 separately. The set `{start}` also holds one pixel.
 
-```python
+```{code-cell} python
 from collections import deque
 
 # Each string is one image row. A 1 marks a pixel we can fill.
@@ -272,9 +279,9 @@ while pending:
         if not inside:
             continue
 
-        # Queue only connected pixels that have not been discovered yet.
+        # Queue only connected pixels we have not seen yet.
         if image[r][c] == "1" and (r, c) not in seen:
-            # Mark it now so another neighbor cannot queue it twice.
+            # Mark it now to prevent duplicate entries.
             seen.add((r, c))
             pending.append((r, c))
 
@@ -315,6 +322,21 @@ That single step opens a path to all 18 pixels on the right, giving
 either basin, so both rules count just its three pixels.
 
 </details>
+
+**What if you needed a route across the lake?** Flood fill asks which
+pixels belong to the lake. Finding a route to one particular pixel
+gives the search a destination.
+
+| Search | Which pixel gets the next turn? | What would you see on the lake? |
+|---|---|---|
+| [Breadth-first search (BFS)](https://cs50.harvard.edu/ai/notes/0/#breadth-first-search) | The oldest pixel in the queue. | The search spreads in layers. The first arrival at a pixel takes the fewest moves. |
+| [Depth-first search (DFS)](https://cs50.harvard.edu/ai/notes/0/#depth-first-search) | Follow one path until you run out of new neighbors, then backtrack. | A narrow path can reach the far shore while nearby water is still unexplored. |
+| [A* search](https://cs50.harvard.edu/ai/notes/0/#a-search) (“A-star”) | Choose the smallest sum of the cost so far and the estimated cost to the destination. | An estimate of the remaining distance can guide the search toward a dock. |
+
+Let BFS and DFS finish exploring from the same start with the same
+neighbor rule. Both fill the same water, even though the order differs.
+In the [interactive A* demonstration](https://www.redblobgames.com/pathfinding/a-star/introduction.html#astar),
+open a gap in the wall and watch how the route changes.
 
 [Python · Using a queue](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-queues)
 

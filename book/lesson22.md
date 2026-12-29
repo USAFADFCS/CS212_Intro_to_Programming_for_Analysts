@@ -268,62 +268,39 @@ the IDs, so you can compare each entry before and after conversion.
 </ol>
 </figure>
 
-In a scratch notebook, run the setup below and put the two conversions
-in separate cells. The first raises an exception. You can still run the
-second to locate the problem with a mask.
+By default, `pd.to_numeric` stops at the first unreadable number.
+Here `except` prints that error so you can also see the result of
+`errors="coerce"` on exactly the same input. Which entry will the
+mask flag?
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Store the original strings under their sample IDs.
 raw = pd.Series(["0", None, "OFF", "-92"], index=[71, 73, 75, 77])
-```
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+# Report the first error under the default policy.
+try:
+    value = pd.to_numeric(raw)
+except ValueError as error:
+    print("ValueError:", error)
 
-:::{grid-item-card} Reject an unreadable field
-:class-card: comparison-card
-
-```python
-# Use the default error policy.
-value = pd.to_numeric(raw)
-```
-
-Last line of the exception
-
-```text
-ValueError: Unable to parse string "OFF" at position 2
-```
-
-Positions start at zero. Position 2 is the third entry, labeled 75.
-Use this if the import must stop at that point.
-:::
-:::{grid-item-card} Collect rows to investigate
-:class-card: comparison-card
-
-```python
-# Keep a row for every input.
-value = pd.to_numeric(
-    raw, errors="coerce"
-)
-
-# Flag failed conversions.
+# Keep all rows and identify entries that failed to convert.
+value = pd.to_numeric(raw, errors="coerce")
 bad = raw.notna() & value.isna()
 
 print(bad.tolist())
 ```
 
-Python output
+Expected output
 
 ```text
+ValueError: Unable to parse string "OFF" at position 2
 [False, False, True, False]
 ```
 
-For sample 75, `"OFF"` makes `raw.notna()` true and the missing number makes `value.isna()` true. Sample 73 was missing from the start, so it fails the first test.
-:::
-::::
+- **Reject an unreadable field.** Positions start at zero. Position 2 is the third entry, labeled 75. Use the default policy if the import must stop there.
+- **Collect rows to investigate.** At ID 75, `"OFF"` makes `raw.notna()` true and the missing number makes `value.isna()` true. ID 73 was missing from the start, so it fails the first test.
 
 :::{admonition} Browser experiment A · Locate the evidence
 :class: experiment
@@ -479,10 +456,17 @@ no code was recorded.
 
 Return to {ref}`the four chamber samples <l22-distinguish-missing-unreadable-and-out-of-range-data>`.
 A reading is usable if it is numeric and within the specified range.
-Append these lines to the cell in experiment A and run it again.
-The new lines use the numeric Series `value` created there.
+Which sample IDs will survive both checks?
 
-```python
+```{code-cell} python
+import pandas as pd
+
+# Store the original strings under their sample IDs.
+raw = pd.Series(["0", None, "OFF", "-92"], index=[71, 73, 75, 77])
+
+# Convert unreadable readings to missing numbers.
+value = pd.to_numeric(raw, errors="coerce")
+
 # Require a recorded number within the allowed interval.
 recorded = value.notna()
 within = (value >= -40) & (value <= 10)
@@ -492,7 +476,7 @@ usable = recorded & within
 print(value.loc[usable].to_dict())
 ```
 
-Python output
+Expected output
 
 ```text
 {71: 0.0}
@@ -738,58 +722,36 @@ closest to the reference now?
 </ol>
 </figure>
 
-Start with A and B, the two running probes with readings. Run the
-**Direction** example first so **Distance** can use its `delta`.
+Start with A and B, the two running probes with readings. Compare
+the sign of each difference with its distance from the reference.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Compare both probes with a reference temperature in Celsius.
 reading = pd.Series([-4.5, -1.0], index=["A", "B"])
 reference = -3
-```
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Direction
-:class-card: comparison-card
-
-```python
 # Keep the sign of the difference.
 delta = reading - reference
 
 print(delta.tolist())
-```
 
-Python output
-
-```text
-[-1.5, 2.0]
-```
-
-Subtracting −3 gives −4.5 − (−3) = −1.5 for A and −1 − (−3) = 2 for B. The signs tell you which probe reads below the reference and which reads above.
-:::
-:::{grid-item-card} Distance
-:class-card: comparison-card
-
-```python
 # Measure the gap either way.
 distance = delta.abs()
 
 print(distance.tolist())
 ```
 
-Python output
+Expected output
 
 ```text
+[-1.5, 2.0]
 [1.5, 2.0]
 ```
 
-A is closer. If A read −6 °C, its signed difference would be −3 °C, smaller than B’s +2 °C. Its distance would be 3 °C, so B would win.
-:::
-::::
+- **Direction.** Subtracting −3 gives −4.5 − (−3) = −1.5 for A and −1 − (−3) = 2 for B. A reads below the reference and B reads above.
+- **Distance.** A is closer. Try changing A to −6 °C. Its signed difference becomes −3 °C, smaller than B’s +2 °C. Its distance is now 3 °C, so B wins.
 
 Now include C and D. C is running but has no reading. D’s display
 matches the reference exactly. Predict what would happen if the
@@ -1072,11 +1034,19 @@ intact but sample 18 disappears from the result.
 
 ### Check that a second pass makes no further changes
 
-An automated import might rerun after an interruption. Append these
-lines to the cell in experiment C. Predict whether a second pass
-changes any of the unit codes in `clean`.
+An automated import might rerun after an interruption. Predict
+whether a second pass changes any of the unit codes in `clean`.
 
-```python
+```{code-cell} python
+import pandas as pd
+
+# Strip spaces and capitalize each original unit code.
+clean = pd.DataFrame({
+    "sample": [54, 22, 18],
+    "unit": [" c", "C", " F"],
+})
+clean["unit"] = clean["unit"].str.strip().str.upper()
+
 # Apply the same cleaning rule to the already cleaned data.
 again = clean.copy()
 again["unit"] = again["unit"].str.strip().str.upper()
@@ -1085,7 +1055,7 @@ again["unit"] = again["unit"].str.strip().str.upper()
 print(again.equals(clean))
 ```
 
-Python output
+Expected output
 
 ```text
 True
@@ -1104,11 +1074,12 @@ that sample 18 was reported in Fahrenheit.
 
 ### Compare the values that must stay fixed
 
-Return to the original unit correction in experiment C. Add
-`clean.loc[2, "sample"] = 54` immediately before the print calls.
+What if the first pass accidentally changes an ID? Insert
+`clean.loc[2, "sample"] = 54` just before `again = clean.copy()`.
 Row label 2 identifies the third record. The IDs change from
-`[54, 22, 18]` to `[54, 22, 54]`. Both tables still have three rows,
-but `.equals()` catches the loss of sample 18.
+`[54, 22, 18]` to `[54, 22, 54]`. The second pass still prints `True`
+because it starts with the damaged data. Experiment C’s comparison
+of the original and cleaned ID columns would catch the loss of sample 18.
 
 For pandas objects, `.equals()` regards missing values in corresponding
 positions as equal. It also checks the data types of the corresponding

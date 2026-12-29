@@ -192,32 +192,53 @@ In `check_tail(original_tail)` the name
 parameter `candidate` now refers to that same function.
 `candidate("AB")` calls it with the string `"AB"`.
 
-Both versions below use `"AB"` as input. If you run
-`check_tail(original_tail)`, which function actually receives `"AB"`?
+Both checks below receive `original_tail`. Its index `[-2]` returns
+just `"A"` for `"AB"`. The repair uses the slice `[-2:]` to return
+`"AB"`. Which function actually receives `"AB"` in each check?
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+def original_tail(text):
+    # Use a single index from the end.
+    return text[-2]
 
-:::{grid-item-card} Ignores the argument
-:class-card: comparison-card
-```python
-def check_tail(candidate):
+
+def repaired_tail(text):
+    # Take a slice through the end.
+    return text[-2:]
+
+
+def check_fixed(candidate):
     # Call a fixed implementation.
     assert repaired_tail("AB") == "AB"
-```
-This always calls `repaired_tail`, even when you pass `original_tail`.
-:::
-:::{grid-item-card} Uses the supplied callable
-:class-card: comparison-card
-```python
+
+
 def check_tail(candidate):
     # Call the function passed in.
     assert candidate("AB") == "AB"
+
+
+# Pass the same faulty function to both checks.
+check_fixed(original_tail)
+print("Fixed call passed")
+
+# Report the expected failure of the second check.
+try:
+    check_tail(original_tail)
+except AssertionError:
+    print("Supplied function failed")
 ```
-This calls `original_tail` because that is the function you passed in.
-:::
-::::
+
+Expected output
+
+```text
+Fixed call passed
+Supplied function failed
+```
+
+`check_fixed` always calls `repaired_tail`, so its success tells you
+nothing about `original_tail`. In `check_tail`, `candidate` refers to
+`original_tail`. Its result `"A"` fails the assertion, and the caller
+reports the failure.
 
 Passing `original_tail` gives the test a function to call. Passing
 `original_tail("AB")` would run the function first and give the test
@@ -298,13 +319,28 @@ The final `-> None` belongs to `check_tail` itself. When the
 assertions pass, the test reaches the end of its body and Python
 returns `None` to its caller.
 
-```python
+```{code-cell} python
 from collections.abc import Callable
 
 # The candidate takes one string and returns one string.
 def check_tail(candidate: Callable[[str], str]) -> None:
     assert candidate("tool") == "ol"
     assert candidate("x") == "x"
+
+
+def repaired_tail(text):
+    # Take a slice through the end.
+    return text[-2:]
+
+
+# Show what the test itself returns after checking both inputs.
+print(check_tail(repaired_tail))
+```
+
+Expected output
+
+```text
+None
 ```
 
 <div class="syntax-strip" role="group" aria-label="The supplied function takes one string and returns a string. The test itself returns None.">
@@ -409,32 +445,26 @@ An index selects one existing position. A slice selects a range that
 starts at the first index and stops **before** the second. Compare
 what happens at the end of a string.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+word = "planet"
 
-:::{grid-item-card} Index
-:class-card: comparison-card
-```python
-word = "planet"
-# Use an index to select one character.
-word[2]     # 'a'
-word[-1]    # 't'
+# Each index selects one character.
+print([word[2], word[-1]])
+
+# Show the slices together so even an empty string is visible.
+print([word[1:4], word[-2:], word[6:8]])
 ```
-An index selects one character. An out-of-range index raises `IndexError`.
-:::
-:::{grid-item-card} Slice
-:class-card: comparison-card
-```python
-word = "planet"
-# Use slices to select a range of characters.
-word[1:4]   # 'lan'
-word[-2:]   # 'et'
-word[6:8]   # ''
+
+Expected output
+
+```text
+['a', 't']
+['lan', 'et', '']
 ```
-The stop position is excluded. The slice can be shorter than the requested range.
-:::
-::::
+
+An out-of-range index raises `IndexError`. A slice excludes its stop
+position and can be shorter than requested. `word[6:8]` starts just
+past the last character, so the last item is the empty string `''`.
 
 ### The excluded endpoint
 
@@ -783,7 +813,7 @@ python -m ruff check practice/lesson09.py
 git diff -- practice/lesson09.py
 ```
 
-**Next lesson** · [Programming Assessment 1](lesson10.md) is a
+**Next lesson** · [Programming Assessment 1](lesson10.ipynb) is a
 **90-minute individual assessment**. The authorized reference is the
 **provided Python quick reference**. Close this book before the
 assessment. **USAFA GenAI Level 0** means no AI use. Complete the work

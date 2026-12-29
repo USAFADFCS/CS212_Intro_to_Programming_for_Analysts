@@ -24,7 +24,7 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [7 · Debugging and exceptions](lesson07.ipynb) | Trace, inspect, validate, and handle failures | Check 2; HW2 Lesson 7 |
 | [8 · Problem-solving studio](lesson08.ipynb) | Connect requirements, data, and functions | Complete HW2 |
 | [9 · Testing and PA1 preparation](lesson09.ipynb) | Choose cases and use failures as evidence | HW2 due before class |
-| [10 · Programming Assessment 1](lesson10.md) | Testable content and assessment workflow | PA1; PEX1 released afterward |
+| [10 · Programming Assessment 1](lesson10.ipynb) | Testable content and assessment workflow | PA1; PEX1 released afterward |
 
 ## Block 2 · Software development and CS foundations
 
@@ -38,7 +38,7 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [16 · Design and refactoring](lesson16.ipynb) | Extract a shared rule and verify its callers | Check 4 |
 | [17 · DataFrames and selection](lesson17.ipynb) | Distinguish labels, positions, and masks | PEX1 code review, complete HW4 |
 | [18 · Integration and PA2 preparation](lesson18.ipynb) | Read a diff, repair an interface, and rehearse | HW4 due before class |
-| [19 · Programming Assessment 2](lesson19.md) | Testable content and assessment workflow | PA2, then PEX2 release |
+| [19 · Programming Assessment 2](lesson19.ipynb) | Testable content and assessment workflow | PA2, then PEX2 release |
 
 ## Block 3 · Programming with data
 
@@ -53,7 +53,7 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [26 · Interactive applications](lesson26.ipynb) | Connect a tested figure function to user controls | Check 6 |
 | [27 · Responsible AI in software development](lesson27.ipynb) | Choose what to delegate, test an AI proposal and verify a repair | Finish HW6 |
 | [28 · Data programming studio](lesson28.ipynb) | Filter trips to and from a state, run a peer trial and rehearse PA3 | HW6 due before class |
-| [29 · Programming Assessment 3](lesson29.md) | Testable content and assessment workflow | PA3, then PEX3 · Staff the travel desk |
+| [29 · Programming Assessment 3](lesson29.ipynb) | Testable content and assessment workflow | PA3, then PEX3 · Staff the travel desk |
 
 (block-4-programming-in-analytical-domains)=
 ## Block 4 · Analytical applications
@@ -63,7 +63,7 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice and PEX3 hand prediction |
 | [31 · SQL and clustering](lesson31.ipynb) | Summarize fleet records and group similar vehicles | PEX3 hourly and ranking checkpoint, local HW6 notebook |
 | [32 · Prediction](lesson32.ipynb) | Detect overfitting and classify low returns | Compare travel desk policies in PEX3 |
-| [33 · Project design](lesson33.md) | Connect a user decision to testable components | PEX3 due before class, project kickoff |
+| [33 · Project design](lesson33.ipynb) | Connect a user decision to testable components | PEX3 due before class, project kickoff |
 | [34 · Team development](lesson34.md) | Review a change and integrate it safely | Team repository |
 | [35 · Simulation](lesson35.ipynb) | Follow two temperatures through fixed time steps | PEX3 code review, then local HW6 notebook |
 | [36 · Optimization](lesson36.ipynb) | Compare greedy and optimal officer assignments | Project checkpoint |

@@ -396,7 +396,7 @@ result. Match each piece below to the example.
 | `return` | Sends the result back to the call on the `duration` line. |
 | `f"..."` | Creates an **f-string**. Python inserts the value of each expression in braces into the text. |
 
-```python
+```{code-cell} python
 # Define a function that calculates total travel time.
 def trip_minutes(minutes: int, trips: int) -> int:
     # Send the calculated number of minutes back to the caller.
@@ -407,6 +407,12 @@ duration = trip_minutes(6, 3)
 
 # Insert the saved duration into the message.
 print(f"Travel time: {duration} min")
+```
+
+Expected output
+
+```text
+Travel time: 18 min
 ```
 
 <figure class="lesson-flow">
@@ -430,9 +436,22 @@ The name `duration` tells the reader what the calculation produces.
 A comment can explain a choice the numbers alone
 cannot convey. For instance, a round trip counts as two trips here.
 
-```python
+```{code-cell} python
+# Define a function that calculates total travel time.
+def trip_minutes(minutes: int, trips: int) -> int:
+    # Send the calculated number of minutes back to the caller.
+    return minutes * trips
+
+
 # Count the return trip even if the vehicle is empty.
 duration = trip_minutes(6, 2)
+print(duration)
+```
+
+Expected output
+
+```text
+12
 ```
 
 (l01-printing-a-result-and-returning-a-value)=
@@ -493,6 +512,9 @@ The **main guard**, `if __name__ == "__main__":`, checks for a direct
 run. The `==` operator compares the two values. The `if` runs the
 indented sample call only when they match.
 
+**In VS Code**, save this example as `travel.py` to compare running
+that file with importing it from a second script.
+
 ```python
 def trip_minutes(minutes, trips):
     # Calculate the total for any caller, including another script.
@@ -529,6 +551,9 @@ The line `raise NotImplementedError` deliberately interrupts the call
 with an **exception**. It signals to you and the checker that the
 function still needs an implementation. Any code you put after that
 line in the same block will never run.
+
+**Starter file excerpt.** Look for this pattern in VS Code when you open
+an unfinished function.
 
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:

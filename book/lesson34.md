@@ -69,7 +69,7 @@ it was. This branch for one change is called a **feature branch**.
 
 In the example repository, `dispatch.py` also contains the decision rule.
 The download below isolates that original rule for a scratch test. Use
-a separate folder so the example leaves your team’s files untouched.
+a separate folder in VS Code so the example leaves your team’s files untouched.
 
 <!-- module: studio34/dispatch.py -->
 
@@ -78,7 +78,7 @@ def meets_reserve(margin_mi: int) -> bool:
     return margin_mi > 0
 ```
 
-Add a test to `test_dispatch.py`. Predict which assertion fails before
+Add a test to `test_dispatch.py` beside `dispatch.py`. Predict which assertion fails before
 running `python -m pytest -q`.
 
 ```python

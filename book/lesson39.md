@@ -38,6 +38,9 @@ assigning a vehicle, and the report assumes a 10-mile reserve.
 The team wants a warning when a range estimate is missing. Start with a record
 the current program can already handle.
 
+**Two local modules.** Open a scratch folder in VS Code for the files
+below. You will test the report and its calculation together.
+
 In an unfamiliar project, start with the run command in the README
 and search the code for a displayed message. In this example, searching
 for `"Meets reserve"` leads to the definition of `range_status` in
@@ -57,9 +60,8 @@ def range_status(remaining_mi: int, route_mi: int) -> str:
 ```
 
 Follow the import to `dispatch.py`. Its function works with the
-complete route distance, including the return trip. To run this example,
-download `report.py` and `dispatch.py` into the same scratch folder,
-separate from your team’s project. Both files show the starting version.
+complete route distance, including the return trip. Download `report.py`
+and `dispatch.py` into the same scratch folder. Both files show the starting version.
 
 <!-- module: studio39/dispatch.py -->
 

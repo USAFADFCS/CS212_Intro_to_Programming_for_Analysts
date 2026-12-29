@@ -137,34 +137,33 @@ Compare these **alternative interfaces**. They perform the same arithmetic.
 A stopwatch already gives you seconds, so trace where you could pass
 the number `65` directly.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Coupled to a row layout
-:class-card: comparison-card
-
-```python
-def duration(row):
+```{code-cell} python
+def record_duration(row):
     # Look up the seconds first.
     seconds = row["clip"]["sec"]
     return divmod(seconds, 60)
-```
 
-A new field layout requires a change to this arithmetic function.
-:::
-:::{grid-item-card} Caller supplies the value
-:class-card: comparison-card
 
-```python
 def duration(seconds):
     # Use seconds directly.
     return divmod(seconds, 60)
+
+
+row = {"clip": {"sec": 143}}
+print(record_duration(row))
+print(duration(row["clip"]["sec"]))
+
+# A stopwatch already supplies seconds.
+print(duration(65))
 ```
 
-The caller understands the record. The function understands seconds.
-:::
-::::
+Expected output
+
+```text
+(2, 23)
+(2, 23)
+(1, 5)
+```
 
 The second function has higher **cohesion** because it does one job,
 converting seconds into minutes and seconds. It also has less **coupling**
@@ -273,7 +272,7 @@ moving the calculation into a shared helper.
 </ol>
 </figure>
 
-1. Add `minute_parts` above the original function. Rerun the test.
+1. In `test_duration.py`, add `minute_parts` above the original function. Rerun the test.
 2. Change only the last line of `duration` to call the helper.
 
 Read `seconds: int` as the input the helper expects and
@@ -395,12 +394,11 @@ whitespace removed. An empty string is false.
 - **Archive.** `bool(...)` converts the stripped text to `True` or `False`.
 - **Editor.** The `if` tests the stripped text directly.
 
-Start a scratch file named `test_captions.py` with the two working
-functions. Compare `has_caption({"caption": " Wind "})` with `preview(" Wind ")`.
+Compare `has_caption({"caption": " Wind "})` with `preview(" Wind ")`.
 The archive receives a record and the editor receives a string. Does
 the editor keep the spaces when it returns the caption?
 
-```python
+```{code-cell} python
 def has_caption(row):
     # Ignore surrounding spaces when deciding whether text exists.
     return bool(row["caption"].strip())
@@ -410,6 +408,18 @@ def preview(text):
     if text.strip():
         return text
     return "No caption"
+
+
+# The quotes from repr make the surrounding spaces visible.
+print(has_caption({"caption": " Wind "}))
+print(repr(preview(" Wind ")))
+```
+
+Expected output
+
+```text
+True
+' Wind '
 ```
 
 | Caller | Value tested after `strip()` | Value returned |
@@ -434,7 +444,7 @@ change.
 (l16-protect-both-callers-before-extracting-a-predicate)=
 ### Protect both callers before extracting a predicate
 
-Add these tests below the original functions. Each checks an outcome
+In a scratch file named `test_captions.py`, copy the two functions above without the demonstration calls. Add these tests below them. Each checks an outcome
 the caller can observe before the helper exists.
 
 ```python
@@ -455,7 +465,7 @@ That tempting edit would turn `" Wind "` into `"Wind"` and change
 the display.
 
 The shared decision needs only the text. Define a **predicate** that
-returns a Boolean. Add it and the following test to the same file.
+returns a Boolean. Add it and the following test to `test_captions.py`.
 Keep both original callers in place for this run.
 
 ```python

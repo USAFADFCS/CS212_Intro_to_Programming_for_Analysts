@@ -332,11 +332,9 @@ title. Two new parameters let the caller control those choices.
 When `connect` is false, `if not connect:` runs the update that
 sets the trace’s drawing mode to `"markers"` alone.
 
-In a VS Code scratch notebook, copy the `readings` function from
-experiment C and run that definition first. The browser and VS Code
-have separate Python sessions. Leave this notebook open. You’ll add
-`trend`, then a callback named `show`, then the widgets. Start by
-checking which values can change if you change only `connect`.
+Start a VS Code scratch notebook for this chart and its controls.
+Keep it open so the callback and widgets can use the same `trend`
+function. Which values can change if you change only `connect`?
 
 ```python
 import plotly.express as px
@@ -410,9 +408,24 @@ error cannot be mistaken for an unknown day.
 | `show("offline", False)` | Known day with no readings | No |
 | `show("?", False)` | No such day code | No |
 
-Which calls reach the chart function?
+Which calls reach the chart function? The cell includes `readings`
+from experiment C because Live Code and your VS Code notebook have
+separate Python sessions.
 
 ```python
+def readings(day):
+    # Keep each hour paired with its measurement.
+    archive = {
+        "today": [(8, 13), (9, 20), (10, 18)],
+        "prior": [(8, 16), (9, 14), (10, 17)],
+        "offline": [],
+    }
+
+    # Reject unknown days. A known day can have an empty list.
+    if day not in archive:
+        raise ValueError("Unknown day")
+    return archive[day]
+
 # Translate stored day codes into readable chart titles.
 names = {
     "today": "This morning",
@@ -515,7 +528,7 @@ chart matches the first `trend` plot above, with a line through
 | Check the box | `("today", True)` | The first chart returns. |
 
 Pause after selecting **Previous morning**, with the box still clear.
-Inspect both values in another cell.
+Inspect both values in another cell of that notebook.
 
 ```python
 # Inspect the values sent to the callback.
@@ -711,7 +724,8 @@ very few observations. Open `flight_app.ipynb` in HW6.
 | Direction | **All**, **Arrival** or **Departure** |
 | Minimum | How many scheduled events an hour needs |
 
-Find the function `refresh` and the airport dropdown, `airport`.
+Read this fragment in `flight_app.ipynb` alongside the function
+`refresh` and the airport dropdown, `airport`.
 The call to `observe` registers `refresh` for changes to the dropdown’s
 `"value"` attribute. When the coordinator chooses another airport,
 the widget passes a description of that change to `refresh`. The

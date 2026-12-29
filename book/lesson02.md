@@ -145,35 +145,26 @@ In {ref}`Lesson 1 on types and conversion <l01-names-types-and-conversion>`, quo
 multiplication did. What will they change about addition? Predict
 the value and type of each sum.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Strings · Join two pieces of text
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 # Use two strings as inputs.
 first = "18"
 second = "26"
 print(first + second)
-```
 
-**Result** · `"1826"` is a string (`str`).
-:::
-:::{grid-item-card} Integers · Add two numbers
-:class-card: comparison-card
-
-```python
 # Use two integers as inputs.
 first = 18
 second = 26
 print(first + second)
 ```
 
-**Result** · `44` is an integer (`int`).
-:::
-::::
+Expected output
+
+```text
+1826
+44
+```
+
+The first result, `"1826"`, is a string (`str`). The second, `44`, is an integer (`int`).
 
 For two strings, `+` joins the text in order. `print` leaves off the
 quotes, so a display of `1826` can look like a measurement. For two integers, `+` adds
@@ -649,7 +640,7 @@ The code that calls a function is its **caller**. To assign `mean`,
 Python first evaluates the expression on the right of `=`. Here that
 means running `average` and waiting for its return value.
 
-```python
+```{code-cell} python
 def average(first: float, second: float) -> float:
     # Add the two readings before dividing their sum.
     return (first + second) / 2
@@ -657,6 +648,13 @@ def average(first: float, second: float) -> float:
 
 # Save the number the function sends back.
 mean = average(18, 26)
+print(mean)
+```
+
+Expected output
+
+```text
+22.0
 ```
 
 <div class="l02-call" role="group" aria-label="The arguments 18 and 26 become first and second. The function returns 22.0, assigned to mean.">
@@ -671,8 +669,7 @@ to right. It runs the indented body and replaces the call in the expression
 with the returned value. Calling `average(18)` leaves `second` without
 a value, so Python raises `TypeError` before the body runs. The original
 call succeeds with integers. Division by `2` produces the float `22.0`,
-which the caller saves in `mean`. Add `print(mean)` after the assignment
-to display it.
+which the caller saves in `mean` and then prints.
 
 ### Positional and keyword arguments
 

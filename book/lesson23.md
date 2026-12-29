@@ -412,11 +412,10 @@ Switch back to the original log, where `012` still has an unknown
 duration. Once the log is a DataFrame, the selection
 depends on two inputs, the table and the duration limit. Both versions
 below use `.loc[take]` to keep rows where the condition is true, then
-`.copy()` to give the caller an independent table. Compare what you
-can tell from each function's parameters. Start with this table.
-Try each definition separately, since the second replaces the first.
+`.copy()` to give the caller an independent table. Which call tells you
+both the table and the cutoff without reading the function body?
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Use a shared log and cutoff to compare two functions.
@@ -425,40 +424,14 @@ contacts = pd.DataFrame({
     "seconds": [81, None],
 })
 cutoff = 70
-```
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Hidden inputs
-:class-card: comparison-card
-
-```python
-def select():
+def select_global():
     # Read the global inputs.
     take = contacts["seconds"] > cutoff
 
     # Return an independent table.
     return contacts.loc[take].copy()
 
-print(select()["contact"].tolist())
-```
-
-Python output
-
-```text
-['004']
-```
-
-Set `cutoff = 90` before the print statement and the same call,
-`select()`, gives an empty selection. To reproduce that result, a test
-must set both global variables, `contacts` and `cutoff`.
-:::
-:::{grid-item-card} Explicit inputs
-:class-card: comparison-card
-
-```python
 def select(frame, limit):
     # Use the caller’s inputs.
     take = frame["seconds"] > limit
@@ -466,22 +439,21 @@ def select(frame, limit):
     # Return an independent table.
     return frame.loc[take].copy()
 
+# Compare selections with the same starting limit.
+print(select_global()["contact"].tolist())
 selected = select(contacts, 70)
-
 print(selected["contact"].tolist())
 ```
 
-Python output
+Expected output
 
 ```text
 ['004']
+['004']
 ```
 
-Change just the call to `select(contacts, 90)`. The result is now
-`[]` because the only recorded duration, 81 seconds, falls below
-90. You can test both limits without editing a global variable.
-:::
-::::
+- **Hidden inputs.** Set `cutoff = 90` and rerun. The call to `select_global()` now gives `[]` because 81 falls below 90. To reproduce that result, a test must set both global variables, `contacts` and `cutoff`.
+- **Explicit inputs.** The second call still returns `['004']`. Change it to `select(contacts, 90)` and the selection is empty. You can test both limits without editing a global variable.
 
 (l23-give-each-function-one-reason-to-change)=
 ### Give each function one reason to change
@@ -1007,7 +979,7 @@ before the program opens the report for writing.
 the same environment where you ran the program.
 
 - **Live Code** · Under the main guard, temporarily comment out the call to `contact_report` and the line that prints `"Saved in reports/large.csv:"`. Rerun the cell. The last line reads the existing report without writing a new one.
-- **VS Code** · Run these lines in a Python interpreter opened in the same scratch folder.
+- **VS Code** · Open a Python interpreter in the scratch folder where `contacts.py` wrote its report. Run these lines there to read that file.
 
 ```python
 from pathlib import Path
@@ -1027,15 +999,16 @@ contact,seconds
 
 A transformation can explain a bad input. The caller can decide
 whether to request another file, display a diagnostic or stop.
-To test a successful run first, set the source filename to `"items.csv"`.
-Replace the last three lines of the main block (the call and both print
-statements) with the code below. Indent the entire block one level
-under the main guard. The new call uses a limit of 70 seconds.
-
 Python checks the `except` clauses in order and runs the first one
 that matches. A handler for `OSError` would also catch its more
 specific type `FileNotFoundError`. Inside the handler, `as exc` gives
 you the exception object so you can inspect what failed.
+
+**Edit `contacts.py` in VS Code.** This fragment belongs inside its
+main guard, where `source` and `target` are defined. Set the source
+filename to `"items.csv"`. Replace the last three lines (the call
+and both print statements) with these lines, indented one level
+under the guard. Run `python contacts.py` from the scratch folder.
 
 ```python
 # Handle errors here, where the caller can explain the failure.

@@ -102,7 +102,7 @@ of `delta` gives the direction. A stroke of `-6` moves six units left.
 increases by six no matter which way the pen moves. For one pen and one calculation,
 independent variables are enough.
 
-```python
+```{code-cell} python
 # Track color and distance separately.
 color = "red"
 distance = 0
@@ -118,14 +118,10 @@ distance. A dictionary can keep those values together. A function can
 apply the same rule to any such record. Compare that design with a
 class that defines the update as a method.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+**Dictionary and function.** The function receives the pen as its first
+argument. It expects a `"distance"` key whose value is a number.
 
-:::{grid-item-card} Dictionary and function
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 def draw(pen, delta):
     # Update the pen record.
     pen["distance"] += abs(delta)
@@ -141,13 +137,13 @@ draw(red, -6)
 print(red["distance"])
 ```
 
-`draw` receives the record explicitly. It expects a `"distance"` key
-whose value is a number.
-:::
-:::{grid-item-card} Class and method
-:class-card: comparison-card
+This prints `6`. The function updates the same dictionary that the caller
+later reads.
 
-```python
+**Class and method.** Predict the distance after the same stroke.
+Look for where the pen gets its initial distance.
+
+```{code-cell} python
 class Pen:
     # Set the color and distance.
     def __init__(self, color):
@@ -169,8 +165,12 @@ print(red.distance)
 The explicit call `red.draw(-6)` adds 6. The last line prints the
 integer `red.distance`, so Python never needs to convert the pen
 itself to text.
-:::
-::::
+
+| Operation | Dictionary and function | Class and method |
+|---|---|---|
+| Set the initial distance | Include `"distance": 0` in the record | `__init__` assigns `self.distance = 0` |
+| Draw a stroke | `draw(red, -6)` | `red.draw(-6)` |
+| Read the total | `red["distance"]` | `red.distance` |
 
 Both programs print `6`. A second stroke of `2` brings either total to
 `8`. Both designs keep the arithmetic in one place. Now add a blue pen.
@@ -525,22 +525,36 @@ each pad. The hint describes the intended contents. The assignment creates
 the attribute. Writing only `self.notes: list[str]` would leave it
 without a value, so the later `append` would raise `AttributeError`.
 
-Even before the append,
-`a.notes is b.notes` is `False`. Now replace the entire class definition
-with the class below and keep the remaining statements unchanged.
+With one list per pad, `a.notes is b.notes` is `False` even before the
+append. What changes if Python creates the list in the class body?
 
-```python
+```{code-cell} python
 class Pad:
     # Create the list when Python defines the class.
     notes = []
+
+
+a = Pad()
+b = Pad()
+
+# Compare the pads and their lists before adding one note.
+print(a is b, a.notes is b.notes)
+a.notes.append("outline")
+print(a.notes, b.notes)
 ```
 
-Now `a is b` is `False` and `a.notes is b.notes` is `True`. Python
-created the list once when it ran the class body. The two pads share
-that list, so appending through `a.notes` makes `['outline']` visible
-through `b.notes` too. To compare the two operations below, replace the
-line `a.notes.append("outline")` with the second operation and rerun the
-cell. Defining `Pad` again creates a fresh class list.
+Expected output
+
+```text
+False True
+['outline'] ['outline']
+```
+
+The two pads are distinct objects. Python created one list when it ran
+the class body, so a note added through `a.notes` also appears in `b.notes`.
+Replace `a.notes.append("outline")` with `a.notes = ["outline"]` in this
+cell. Predict which pad will show an empty list on the last line. Each
+run defines `Pad` again and starts with a fresh class list.
 
 | Operation | Effect with a shared class list |
 |---|---|
@@ -800,10 +814,32 @@ In `draw_out_and_back`, both calls to `self.draw` use the same pen.
 The first stroke uses `delta` and the return stroke uses its opposite.
 The rule for updating the two measurements stays in `draw`.
 
-In experiment C, keep the `Pen` class and replace the code below it
-with these lines. The new pen starts with position and distance both zero.
+Start at zero. After the pen moves six units out and six back, what
+will the method return? What will printing the pen reveal?
 
-```python
+```{code-cell} python
+class Pen:
+    def __init__(self, color):
+        self.color = color
+        # Start at the origin with no distance traveled.
+        self.position = 0
+        self.distance = 0
+
+    def draw(self, delta):
+        # Use the sign for position and the length for distance.
+        self.position += delta
+        self.distance += abs(delta)
+        return self.position
+
+    def draw_out_and_back(self, delta):
+        # Apply the usual drawing rule to both legs of the trip.
+        self.draw(delta)
+        self.draw(-delta)
+
+    def __str__(self):
+        return f"at {self.position}, drew {self.distance}"
+
+
 pen = Pen("red")
 
 # Use one call to make both moves.
@@ -812,6 +848,13 @@ result = pen.draw_out_and_back(6)
 # Compare what came back with what changed on the pen.
 print(result)
 print(pen)
+```
+
+Expected output
+
+```text
+None
+at 0, drew 12
 ```
 
 | Call inside the method | Position afterward | Total distance |
@@ -835,10 +878,28 @@ Use the assertion pattern from
 Save the result of one stroke before you check it. Calling `draw`
 again to inspect the result would move the pen a second time.
 The test checks both the returned positions and the state that
-the next call will use. In experiment C, keep the class definition
-and replace the code below it with this test.
+the next call will use. Follow the first reversal from position 6
+to position 2. Which assertion would catch a pen that also reduced
+its total distance on that stroke?
 
-```python
+```{code-cell} python
+class Pen:
+    def __init__(self, color):
+        self.color = color
+        # Start at the origin with no distance traveled.
+        self.position = 0
+        self.distance = 0
+
+    def draw(self, delta):
+        # Use the sign for position and the length for distance.
+        self.position += delta
+        self.distance += abs(delta)
+        return self.position
+
+    def __str__(self):
+        return f"at {self.position}, drew {self.distance}"
+
+
 pen = Pen("red")
 
 # Check a move away from the starting point.
@@ -860,12 +921,18 @@ assert pen.distance >= abs(pen.position)
 print(pen)
 ```
 
-The assertions pass and the last line prints `at -1, drew 13`.
+Expected output
+
+```text
+at -1, drew 13
+```
+
+Reaching `print(pen)` means every assertion passed.
 The first two strokes have known results. The last two assertions
 check more general properties. One needs the previous distance. The
 other compares two attributes of the current pen.
 
-**Try a defect.** Replace `self.distance += abs(delta)` with
+**Try a defect.** In this cell’s `draw` method, replace `self.distance += abs(delta)` with
 `self.distance += delta` and rerun the cell. The first failure is
 `assert pen.distance == 10`. Both versions reach position 2. The
 incorrect update subtracts four from the distance instead of adding it.
@@ -891,50 +958,49 @@ catch different mistakes.
 
 ### Save a reference or a snapshot
 
-The original loop in experiment C saved each position. Suppose you want
-to reconstruct what the pen showed after the first stroke. Compare
-two ways of recording that moment. In experiment C, keep the `Pen` class
-and try each example in place of the test below it.
+Suppose you need to reconstruct what a pen showed after its first
+stroke. Save the pen itself and its position at that instant. Which
+one will still show `6` after the pen moves back four units?
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+class Pen:
+    def __init__(self, color):
+        self.color = color
+        # Start at the origin with no distance traveled.
+        self.position = 0
+        self.distance = 0
 
-:::{grid-item-card} Keep the object
-:class-card: comparison-card
+    def draw(self, delta):
+        # Use the sign for position and the length for distance.
+        self.position += delta
+        self.distance += abs(delta)
+        return self.position
 
-```python
+
 pen = Pen("red")
 pen.draw(6)
 
-# Save a reference to the pen.
-saved = pen
+# Record the same moment in two ways.
+saved_pen = pen
+saved_position = pen.position
+
+# Move the pen again, then inspect both records.
 pen.draw(-4)
-print(saved.position)
+print(saved_pen.position)
+print(saved_position)
 ```
 
-This prints `2`. Both names still reach the same pen.
-:::
-:::{grid-item-card} Keep the position
-:class-card: comparison-card
+Expected output
 
-```python
-pen = Pen("red")
-pen.draw(6)
-
-# Save the current position.
-saved = pen.position
-pen.draw(-4)
-print(saved)
+```text
+2
+6
 ```
 
-This prints `6`. The saved integer still describes the first stroke.
-:::
-::::
-
-Why does the saved position stay at `6`? Integers are immutable.
-The second stroke assigns a new integer to `pen.position` and leaves
-`saved` bound to the original integer.
+| What you saved | What you see after the second stroke | Why |
+|---|---|---|
+| `saved_pen = pen` | The current position, `2` | Both names refer to the same pen. |
+| `saved_position = pen.position` | The first position, `6` | Integers are immutable. The second stroke assigns a new integer to `pen.position` and leaves `saved_position` bound to the original one. |
 
 For a history of both measurements, start with `history = []` and run
 `history.append((pen.position, pen.distance))` after each stroke. The

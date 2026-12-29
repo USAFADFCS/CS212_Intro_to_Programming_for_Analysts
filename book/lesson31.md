@@ -53,9 +53,9 @@ The distribution is named `scikit-learn` and the Python import is `sklearn`.
 Expect `1.7.2`. Restart the {ref}`course kernel <local-kernel-setup>`
 after installation.
 
-Python includes `sqlite3` for working with SQLite databases. The VS Code
-example runs a SQL query, while the browser cells show the same row
-operations in pandas. The practice notebook supplies its own database.
+Python includes `sqlite3` for working with SQLite databases. The browser
+examples compare a SQL query on an in-memory database with the same
+row operations in pandas. The practice notebook supplies its own database.
 
 ## Read a trip log by key
 
@@ -157,7 +157,7 @@ order. The result becomes `[[42, 9], [44, 9]]`. A SQL query without
 
 ### Execute a query from Python
 
-The following VS Code example needs only the `trips` table. It creates
+This example needs only the `trips` table. It creates
 an empty table with `CREATE TABLE`, then uses `executemany` to insert
 the four trips before running the query. SQLite keeps this database
 in memory until the connection closes. Using `closing` in the `with`
@@ -175,7 +175,7 @@ the results. `fetchall()` reads all remaining rows into a Python list
 of tuples. Notice which lines run before the connection closes and
 which can still use that list afterward.
 
-```python
+```{code-cell} python
 import sqlite3
 from contextlib import closing
 
@@ -185,11 +185,21 @@ query = """
     WHERE vehicle_id = ?
     ORDER BY miles DESC, trip_id ASC
 """
+
+# Create a new in-memory database each time the cell runs.
 with closing(sqlite3.connect(":memory:")) as db:
-    db.execute("CREATE TABLE trips (trip_id INTEGER PRIMARY KEY, vehicle_id TEXT, miles REAL)")
+    db.execute("""
+        CREATE TABLE trips (
+            trip_id INTEGER PRIMARY KEY,
+            vehicle_id TEXT,
+            miles REAL
+        )
+    """)
     db.executemany("INSERT INTO trips VALUES (?, ?, ?)", [
         (41, "A", 8), (42, "B", 9), (43, "A", 12), (44, "B", 9)
     ])
+
+    # Collect the rows while the connection is open.
     cursor = db.execute(query, ("A",))
     rows = cursor.fetchall()
 

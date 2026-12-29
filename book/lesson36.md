@@ -225,8 +225,8 @@ at-most-one rule when comparing the solver with the greedy plan.
 
 ### Build and solve the four-pair example
 
-Restore all four pairs and the original at-most-one rule. In the CP-SAT
-model, the `points` dictionary stores known scores. The `x` dictionary
+**VS Code notebook.** Use the course kernel with OR-Tools installed.
+This model uses all four pairs and the original at-most-one rule. Here the `points` dictionary stores known scores. The `x` dictionary
 holds the decision variables. The four constraints cover the two rows
 and two columns of the table.
 

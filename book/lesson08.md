@@ -201,6 +201,10 @@ and corresponding values compare equal regardless of insertion order.
 Lists must match item by item, so a test with several flags checks their
 order too.
 
+**Test plan.** This excerpt specifies what `summarize` must return
+before you write it. The complete program in step 4 runs this check
+after defining the function.
+
 ```python
 # One visit ends while a second badge is still inside.
 scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
@@ -208,8 +212,6 @@ scans = [(0, "A17", "IN"), (5, "B04", "IN"), (15, "A17", "OUT")]
 assert summarize(scans) == ({"A17": 15}, {"B04": 5}, [])
 ```
 
-Write the assertion now and run it once you’ve defined `summarize`.
-The complete program below shows where to put it.
 If you get 10 minutes for `A17`, you can investigate the pairing logic
 without opening a file.
 
@@ -740,16 +742,36 @@ The file still reports 35 minutes for `A17`, and `entered` becomes
 `{'C12': 30, 'A17': 45}`.
 The report answers how much completed time the log documents. The
 open visits answer which entries still lack a matching exit.
-Remove the added `scans.append(...)` line so you can compare the next
-runs with the original log.
 
 ### Choose a case that exposes a defect
 
 Use small inputs to distinguish a mistake in the calculation from a
-mistake in reading or writing. Add these checks to the end of the
-complete example. They call `summarize` directly.
+mistake in reading or writing. These three checks call `summarize`
+directly, so you can test the matching rules without a file.
 
-```python
+```{code-cell} python
+def summarize(scans):
+    # Track completed minutes, open visits and unmatched scans separately.
+    totals = {}
+    entered = {}
+    issues = []
+
+    # Process each scan using the state left by earlier scans.
+    for minute, badge, event in scans:
+        if event == "IN" and badge not in entered:
+            # Start a visit only when this badge is outside.
+            entered[badge] = minute
+        elif event == "OUT" and badge in entered:
+            # Remove the open visit and add its minutes to earlier visits.
+            start = entered.pop(badge)
+            duration = minute - start
+            totals[badge] = totals.get(badge, 0) + duration
+        else:
+            # Keep the scan for review without changing the visit.
+            issues.append((minute, badge, event))
+    return totals, entered, issues
+
+
 # An empty log should leave all three collections empty.
 assert summarize([]) == ({}, {}, [])
 
@@ -763,9 +785,18 @@ totals, entered, issues = summarize(scans)
 assert totals == {"A17": 15}
 assert entered == {}
 assert issues == [(8, "A17", "IN")]
+
+print("All three cases passed.")
 ```
 
-All checks pass silently. In the second case, reverse the two scans while
+Expected output
+
+```text
+All three cases passed.
+```
+
+The final message appears only if every assertion passes. In the
+second case, reverse the two scans while
 keeping both times at zero. The exit now comes first, so it goes on the
 review list. The entry remains open. The result is
 `({}, {"A17": 0}, [(0, "A17", "OUT")])`, so the original assertion fails.
@@ -798,8 +829,9 @@ actions inside each branch unchanged.
 Compute `inside` again for **every** scan. At minute 15, `inside` is
 `True` for `A17`, so the exit closes a visit. At minute 18 the same
 badge scans out again. This time `inside` is `False`, so the exit goes on
-the review list. Rerun the checks and compare
-the full report with the trace. All results should stay the same.
+the review list. Rerun the three checks. To compare the full report
+with the trace, apply the same refactor in the complete program using
+the original log. All results should stay the same.
 That is **refactoring**. The next change requires a new result.
 
 (change-the-report-without-changing-the-visits)=
@@ -853,22 +885,62 @@ qualifies because equality counts. Try `36` next. Neither badge reaches
 36 minutes, so the printed result is `{}` and the original assertion
 fails. Check this case with `assert selected == {}`.
 
-Copy just the definition of `qualifying_totals` into the full program,
-above `scans = read_scans("lesson08_gate.csv")`. Leave the example
-dictionary and its test in their own cell. Replace the call to
-`write_totals` with the following statements.
+Now connect the selection helper to the writer. Start with the
+completed totals for both badges. Predict which dictionary the writer
+receives and which badges remain in `totals`.
 
-```python
+```{code-cell} python
+import csv
+
+
+def qualifying_totals(totals, minimum):
+    selected = {}
+
+    # Copy qualifying badges into a new dictionary.
+    for badge, minutes in totals.items():
+        if minutes >= minimum:
+            selected[badge] = minutes
+
+    return selected
+
+
+def write_totals(path, totals):
+    # Write the header once, then report completed minutes by badge.
+    with open(path, "w", newline="") as output:
+        writer = csv.writer(output)
+        writer.writerow(["badge", "minutes"])
+        for badge in sorted(totals):
+            writer.writerow([badge, totals[badge]])
+
+
+totals = {"A17": 35, "B04": 20}
+
 # Pass only the selected badges to the existing writer.
 selected = qualifying_totals(totals, 30)
 write_totals("lesson08_minutes.csv", selected)
+
+# Compare all completed totals with the rows saved in the report.
+print("Completed:", totals)
+with open("lesson08_minutes.csv") as report:
+    print(report.read(), end="")
+```
+
+Expected output
+
+```text
+Completed: {'A17': 35, 'B04': 20}
+badge,minutes
+A17,35
 ```
 
 The saved file now contains the header and `A17,35`. The printed
 `Completed` dictionary still includes `B04` with 20 minutes. Only the
 writer receives `selected`. The two visits of 15 and 20 minutes show
-why filtering belongs **after** matching. Test the selection helper on its own,
-then rerun the earlier checks to confirm that matching still works.
+why filtering belongs **after** matching.
+
+In the complete program, `qualifying_totals` belongs between matching
+and writing. Use the totals returned by `summarize` as its input. The
+same matching checks should still pass after you filter the report.
 
 ### Use the process on your next problem
 

@@ -1,3 +1,14 @@
+---
+jupytext:
+  text_representation:
+    extension: .md
+    format_name: myst
+kernelspec:
+  display_name: Python 3
+  language: python
+  name: python3
+---
+
 # Lesson 33 · Final project launch and design studio
 
 **PEX3 is due before class.** The final project begins after PEX3 submission.
@@ -61,11 +72,12 @@ does not say whether that includes the return leg. Keep the starting
 range at 36 miles and the reserve at 10. Predict the sign of the margin
 if 14 miles covers the whole trip, then if it covers only the outward leg.
 
-```python
+```{code-cell} python
 remaining_mi = 36
 distance = 14
 reserve_mi = 10
 
+# Compare a complete route with a one-way measurement.
 for route_mi in (distance, 2 * distance):
     margin_mi = remaining_mi - route_mi - reserve_mi
     print(route_mi, margin_mi)
@@ -102,8 +114,8 @@ interface before teammates start coding.
 
 ### Move the rule into a Python module
 
-Once the input meaning is settled, put the reusable calculation in
-`dispatch.py`. The caller supplies nonnegative whole miles. All three
+In VS Code, save the calculation as `dispatch.py` in a scratch folder.
+The download below contains the complete module. The caller supplies nonnegative whole miles. All three
 values are explicit, so the function works in a new Python session
 without rerunning the exploration.
 
@@ -125,7 +137,7 @@ def range_margin(remaining_mi: int, route_mi: int, reserve_mi: int) -> int:
 ### Check the boundary independently
 
 Return to the original route of 13 miles each way, so `route_mi` is 26.
-In `test_dispatch.py` beside the module, use expected values computed
+In VS Code, create `test_dispatch.py` beside `dispatch.py`. Use expected values computed
 from the trip description. A one-mile change in starting range should
 move the margin from zero to negative one.
 

@@ -283,7 +283,7 @@ the chart.
 
 Which point will lie furthest right? Trace each row into the two arrays.
 The call to `.tolist()` converts each array into a Python list for
-pairing and printing. Run the cell in your scratch notebook.
+pairing and printing. Run this Plotly cell in your VS Code scratch notebook.
 
 ```python
 import pandas as pd
@@ -367,7 +367,7 @@ only the first trace would miss two sites.
 **Limit the claim.** The site changes with every reading. These three
 measurements cannot establish cause or tell us how often this happens.
 
-1. Build a fresh figure with `px.scatter`. Use `text="site"` for names.
+1. In your VS Code notebook, build a fresh figure with `px.scatter`. Use `text="site"` for names.
 2. In `update_traces`, set `textposition` and give `marker_symbol` one shape per point in trace order.
 3. Leave room for labels with the two axis calls. Predict which coordinates change when you emphasize Hill.
 
@@ -462,8 +462,8 @@ Check the coordinates, site name and axis units against the source.
 
 The crew lead needs a plot with wind on the horizontal axis.
 A chart that swaps the columns can still look reasonable. Run this
-cell after the `brief` example. Check Hill’s coordinates and the units
-separately.
+cell in the notebook where you built `brief`. Check Hill’s coordinates
+and the units separately.
 
 ```python
 # Index zero selects the first trace in the finished chart.
@@ -601,7 +601,8 @@ unambiguously on one side.
 | Particles per litre | 23 | 19 | 21 |
 
 How many measurements fall below 20.5? Predict the two bar heights,
-then compare them with the values stored in the trace. Keep the axes
+then run the histogram in your VS Code notebook. Compare the bars
+with the values stored in the trace. Keep the axes
 fixed for both plots. The `range` setting gives the displayed limits.
 Use `tick0` to position the first tick and `dtick` to set the gap
 between ticks. One step on the vertical axis is one sample.
@@ -925,7 +926,8 @@ you tried in experiment B.
 | 4 | Hill | PM | 19 |
 | 5 | Ramp | PM | 21 |
 
-Follow the three AM rows into the first trace. The print call visits
+In your VS Code notebook, follow the three AM rows into the first
+trace of the grouped chart. The print call visits
 each trace `t` and pairs its name with its list of sites. Check that
 the sites appear in the same order, then compare the two readings at
 each site. Which site’s reading increased in the afternoon?
@@ -1042,7 +1044,8 @@ exactly when the sensor recorded a measurement.
 |---|---:|---:|---:|
 | Particles per litre | 13 | 20 | 18 |
 
-Predict the hour and height of the highest point. In the function,
+Predict the hour and height of the highest point. Define `trend` in
+your VS Code notebook so you can reuse it for the next chart. In this function,
 `fig.update_xaxes(dtick=1)` puts a tick at each whole hour.
 
 ```python

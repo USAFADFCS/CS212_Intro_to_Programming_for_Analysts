@@ -60,7 +60,7 @@ the pairs all at once with `list(enumerate(items))`.
 A station records one status per minute, starting at minute 0.
 If `"stable"` appears twice, how can you tell when the log changed?
 
-```python
+```{code-cell} python
 labels = ["stable", "drift", "stable"]
 
 # Collect the index and label pairs so you can see every position.
@@ -217,38 +217,31 @@ You need the corrected rainfall for every hour that triggered an alert.
 Does the hour logged as `10` belong in the report? Follow that reading
 through both versions.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Explicit loop
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 readings = [14, 3, 10, 8]
 adjusted = []
 
-# Correct only the alert readings.
+# Use a loop to correct only the alert readings.
 for reading in readings:
     if reading >= 10:
         adjusted.append(reading - 2)
-```
-:::
-:::{grid-item-card} List comprehension
-:class-card: comparison-card
+print(adjusted)
 
-```python
-readings = [14, 3, 10, 8]
-
-# Keep alerts and subtract 2 mm.
+# Use a comprehension with the same selection and correction.
 adjusted = [
     reading - 2
     for reading in readings
     if reading >= 10
 ]
+print(adjusted)
 ```
-:::
-::::
+
+Expected output
+
+```text
+[12, 8]
+[12, 8]
+```
 
 <div class="syntax-strip" role="group" aria-label="Parts of a list comprehension">
 <code>[<span class="syntax-result">reading - 2</span> <span class="syntax-iterate">for reading in readings</span> <span class="syntax-select">if reading &gt;= 10</span>]</code>
@@ -357,7 +350,7 @@ What is the average of the readings above 5? You need two running
 results. Start both at zero. Whenever you include a reading in the sum,
 include it in the count too.
 
-```python
+```{code-cell} python
 readings = [4, 9, 6]
 sample_count = 0
 total_reading = 0
@@ -373,6 +366,12 @@ if sample_count > 0:
     print(total_reading / sample_count)
 else:
     print("No qualifying readings")
+```
+
+Expected output
+
+```text
+7.5
 ```
 
 <figure class="lesson-flow">
@@ -462,14 +461,7 @@ remember whether it found a match. The second uses a **loop `else`**.
 The indentation ties this `else` to `for`. It runs once if the loop
 runs out of items. A `break` skips it, even on the last item.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} With a Boolean flag
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 readings = [18, 29]
 found = False
 
@@ -483,13 +475,6 @@ for value in readings:
 # Check the flag after the search.
 if not found:
     print("No match")
-```
-:::
-:::{grid-item-card} With an else on the loop
-:class-card: comparison-card
-
-```python
-readings = [18, 29]
 
 # Stop at the first high reading.
 for value in readings:
@@ -500,12 +485,17 @@ else:
     # The loop ended without a match.
     print("No match")
 ```
-:::
-::::
 
-Both versions print only `High: 29`. On the left, `found = True`
-records success and prevents the message after the loop. On the
-right, the match on 29 triggers `break`.
+Expected output
+
+```text
+High: 29
+High: 29
+```
+
+In the first search, `found = True` records success and prevents
+the message after the loop. In the second search, the match on 29
+triggers `break` and skips the loop’s `else`.
 
 The **indentation** of `else` determines when the message appears.
 Aligned with `if`, the `else` would report a failure for 18 before
@@ -782,37 +772,30 @@ Let `names = ["north", "south"]` and `readings = [12, 9]`. The values
 at index 0 describe one station. The values at index 1 describe the
 other. Both loops rely on this shared ordering.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+names = ["north", "south"]
+readings = [12, 9]
 
-:::{grid-item-card} Repeated indexing
-:class-card: comparison-card
-
-```python
 # Use one index for both lists.
 for index in range(len(names)):
-    print(
-        names[index],
-        readings[index]
-    )
-```
-:::
-:::{grid-item-card} Paired iteration
-:class-card: comparison-card
+    print(names[index], readings[index])
 
-```python
 # Take one item from each list.
-for name, reading in zip(
-    names, readings
-):
+for name, reading in zip(names, readings):
     print(name, reading)
 ```
-:::
-::::
 
-Both versions print `north 12` and `south 9`. The first loop uses
-two indexed lookups per pass, one for each list. In the second loop,
+Expected output
+
+```text
+north 12
+south 9
+north 12
+south 9
+```
+
+The first loop uses two indexed lookups per pass, one for each list.
+In the second loop,
 `zip` supplies the pairs `("north", 12)` and `("south", 9)`. The loop
 header unpacks each pair, so the body can use both values directly.
 Prefer `zip` when you need just the paired values. An index is useful
@@ -894,7 +877,6 @@ cancel A’s shortage. Only rooms with positive gaps need extra seats.
 
 Both versions pair `people = [23, 16, 12, 19]` with `seats = [20, 16, 15, 17]`.
 Position 0 describes A, position 1 describes B, and so on.
-For the array version, run `import numpy as np` before the comparison.
 
 <figure class="lesson-flow">
 <figcaption>Follow the rooms in order</figcaption>
@@ -905,26 +887,23 @@ For the array version, run `import numpy as np` before the comparison.
 </ol>
 </figure>
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Trace the running total. Which rooms leave it unchanged? Compare the
+final total with the sum from the NumPy array.
 
-:::{grid-item-card} Loop · decide one room at a time
-:class-card: comparison-card
+```{code-cell} python
+import numpy as np
 
-```python
+people = [23, 16, 12, 19]
+seats = [20, 16, 15, 17]
+
 total = 0
 # Add only positive shortages.
 for count, limit in zip(people, seats):
     gap = count - limit
     if gap > 0:
         total += gap
-```
-:::
-:::{grid-item-card} NumPy · select with a Boolean mask
-:class-card: comparison-card
+    print(total)
 
-```python
 counts = np.array(people)
 limits = np.array(seats)
 # Find the gap for every room.
@@ -934,11 +913,21 @@ gaps = counts - limits
 over = gaps > 0
 extra = gaps[over]
 total = extra.sum()
+print("Array total:", total)
 ```
-:::
-::::
 
-The loop uses `if` to decide whether to add each difference.
+Expected output
+
+```text
+3
+3
+3
+5
+Array total: 5
+```
+
+The loop uses `if` to decide whether to add each difference. The total
+stays at 3 for B and C, then rises to 5 for D.
 NumPy subtracts the two arrays **element by element**. For room C,
 the subtraction at index 2 gives `12 - 15`, or `-3`.
 

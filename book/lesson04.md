@@ -124,35 +124,27 @@ as “the key B maps to the value studio.” After a collection’s name,
 square brackets select an entry. Supply a position for a list and a
 key for a dictionary.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Ordered sequence
-:class-card: comparison-card
-
-```python
+```{code-cell} python
+# Select a room by position in the list.
 names = ["lab", "studio"]
-print(names[1])       # studio
-# Store the new name at the end.
 names.append("store")
-```
+print(names[1])
 
-Position 1 means “the second item.” Inserting at the front changes positions.
-:::
-:::{grid-item-card} Keyed lookup
-:class-card: comparison-card
-
-```python
+# Select the same room by its dictionary key.
 rooms = {"A": "lab", "B": "studio"}
-print(rooms["B"])    # studio
-# Use C as the new key.
 rooms["C"] = "store"
+print(rooms["B"])
 ```
 
-Key `"B"` means “the value attached to this label.” Membership checks keys.
-:::
-::::
+Expected output
+
+```text
+studio
+studio
+```
+
+Position 1 means “the second item.” Key `"B"` means “the value attached
+to this label.” A dictionary membership check looks for a key.
 
 Appending `"store"` at the end leaves `"studio"` in position 1.
 A list preserves order and allows duplicates. Try adding
@@ -260,7 +252,7 @@ list is empty. Recall {ref}`Lesson 3 on the truth value of a string <l03-implici
 Lists follow the same rule. An empty list counts as false and a
 nonempty list counts as true. Start with an `if` statement.
 
-```python
+```{code-cell} python
 waiting = ["Lee", "Ortiz"]
 
 # Read the first name only when the list has an item.
@@ -269,6 +261,12 @@ if waiting:
 else:
     next_up = "No one"
 print(next_up)
+```
+
+Expected output
+
+```text
+Lee
 ```
 
 Both branches assign to `next_up`. To write that assignment once, use
@@ -491,8 +489,17 @@ one. If editing your draft also changes the original, you lose the comparison.
 The seating plan has two rows. The **outer list** holds a reference to
 each row. Each **row** is itself a list of seat labels.
 
-```python
+```{code-cell} python
 original = [["A", "B"], ["C", "D"]]
+
+# Read the second seat in the first row.
+print(original[0][1])
+```
+
+Expected output
+
+```text
+B
 ```
 
 Read `original[0][1]` one index at a time.
@@ -952,10 +959,13 @@ with one item, so this shape means one axis of length 3.
 Suppose the schedule uses `-1` for a canceled time slot. To cancel the
 first slot for both rooms in a draft, select `matrix[:, 0]`. On the right of an
 assignment that expression reads the first column. On the left it selects the
-cells to change. Add these lines to the end of the cell that defines
-`matrix` and run it again.
+cells to change. Predict which entries in the copy will change.
 
-```python
+```{code-cell} python
+import numpy as np
+
+matrix = np.array([[2, 4, 6], [1, 3, 5]])
+
 # Work on a separate array to preserve the original schedule.
 draft = matrix.copy()
 
@@ -964,7 +974,7 @@ draft[:, 0] = -1
 print(draft.tolist())
 ```
 
-Additional line of output
+Expected output
 
 ```text
 [[-1, 4, 6], [-1, 3, 5]]
@@ -985,47 +995,27 @@ Doubling the seats available in each slot should leave three slots.
 For the same three numbers, predict the length and values of each
 result. The meaning of `*` depends on the object on its left.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+import numpy as np
 
-:::{grid-item-card} List operators
-:class-card: comparison-card
-
-```python
 # Multiply the list as a whole.
 values = [2, 4, 6]
 print(values * 2)
+
+# Multiply each array element.
+array = np.array(values)
+print(array * 2)
 ```
 
-Output
+Expected output
 
 ```text
 [2, 4, 6, 2, 4, 6]
-```
-
-The list is repeated. Its length changes.
-:::
-:::{grid-item-card} Array operators
-:class-card: comparison-card
-
-```python
-import numpy as np
-
-# Multiply each array element.
-values = np.array([2, 4, 6])
-print(values * 2)
-```
-
-Output
-
-```text
 [ 4  8 12]
 ```
 
-Each element is multiplied. The shape stays the same.
-:::
-::::
+Repeating the list doubles its length. Multiplying the array doubles
+each element and preserves the shape.
 
 (l04-boolean-masks-and-shared-storage)=
 ### Boolean masks and shared storage

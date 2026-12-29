@@ -183,8 +183,10 @@ to trade off those two reasons for sampling. A trial always records the
 alone cannot win.
 
 The [Bayesian Optimization basic tour](https://bayesian-optimization.github.io/BayesianOptimization/master/basic-tour.html)
-shows the interface used in the notebook. Read this excerpt with
-`search` standing for the notebook function that runs one setting.
+shows the interface used in the VS Code notebook. This excerpt depends
+on the installed package and the notebook’s `search` function. After
+completing the objective function, use the trial cell that defines
+`search` to run the comparison.
 
 Here `f=search` supplies another callback. The optimizer chooses a
 temperature from the bounds in `pbounds`, then makes a call such as
@@ -271,30 +273,64 @@ would raise that count to 15,360.
 
 ### Locate the time inside a call
 
-In the notebook, `settings` is the list of eight temperatures. The
-counting example above used only its length. For each setting,
-`original_grid` calls `parse_day` to convert the same five rows of
-weather data into numbers again. Use Python’s built-in `cProfile` to measure how much
-time that repetition costs. This excerpt passes the function itself to
-`runcall` so the profiler sees the work. Calling `original_grid(...)`
-before starting the profiler would time the wrong operation.
+In the notebook, `original_grid` converts five rows of weather data
+into numbers for each of eight temperatures. Does `parse_day` really
+run 40 times? Use Python’s built-in `cProfile` to check.
 
-In the last line, `pstats.Stats(profile)` reads the recorded results.
-The methods chained after it shorten file paths and sort by
+This small version keeps the two loops. For each setting, it counts
+how many readings fall below that temperature. Each string represents
+one shift. Predict what will happen to the call count if you remove
+one setting.
+
+Pass the function itself to `runcall` so the profiler sees the work.
+Calling `original_grid(...)` before starting the profiler would time
+the wrong operation.
+
+`pstats.Stats(profile)` reads the recorded results. The methods on
+`stats` shorten file paths and sort by
 **cumulative time**, which includes the work each function delegates
 to other functions. `print_stats(10)` shows the first ten entries.
 
-```python
+```{code-cell} python
 import cProfile
 import pstats
 
+raw_days = ["18 20", "17 19", "19 21", "15 18", "17 22"]
+settings = [18, 19, 20, 21, 22, 23, 23.5, 24]
+
+
+def parse_day(row):
+    return [float(value) for value in row.split()]
+
+
+def original_grid(days, settings):
+    counts = []
+    for setting in settings:
+        below = 0
+        for row in days:
+            # Count readings below the setting on this shift.
+            for reading in parse_day(row):
+                if reading < setting:
+                    below += 1
+        counts.append(below)
+    return counts
+
+
+# Measure the grid calculation and sort by cumulative time.
 profile = cProfile.Profile()
 values = profile.runcall(original_grid, raw_days, settings)
-pstats.Stats(profile).strip_dirs().sort_stats("cumulative").print_stats(10)
+stats = pstats.Stats(profile)
+stats.strip_dirs().sort_stats("cumulative").print_stats(10)
 ```
 
-One local run produced these rounded times in seconds. Use the call
-counts to check the loop structure. Times depend on the machine.
+Look under `ncalls` for `1` next to `original_grid` and `40` next to
+`parse_day`. Seven settings give `7 × 5 = 35` calls. File names,
+timings and row order can vary. The profiler counts calls even when
+their total duration rounds to zero.
+
+**Compare with the complete simulation.** The VS Code notebook runs a
+heater model for each shift in place of the simple count. One local run
+with all eight settings produced these rounded times in seconds.
 
 | Function | `ncalls` | `tottime` | `cumtime` |
 |---|---:|---:|---:|
@@ -345,12 +381,26 @@ must agree to within one billionth of a kWh. The notebook uses this
 tight limit because reusing identical inputs should leave every
 arithmetic operation unchanged.
 
-```python
+Try the check on three sample energy values. The second pair differs
+by about one ten-billionth of a kWh.
+
+```{code-cell} python
+import numpy as np
+
+baseline = [12.0, 13.5, 14.25]
+updated = [12.0, 13.5000000001, 14.25]
+
+# Compare the number of results before comparing their values.
 assert len(baseline) == len(updated)
 assert np.allclose(baseline, updated, rtol=0, atol=1e-9)
+print("All three results agree within tolerance.")
 ```
 
-Time both versions **without** the profiler using `timeit.repeat`.
+The cell prints `All three results agree within tolerance.` Change
+`13.5000000001` to `13.51`. The lists still have the same length,
+but the second assertion catches the change in energy.
+
+In the VS Code notebook, time both versions **without** the profiler using `timeit.repeat`.
 With three grids per timed run, divide each total by three to compare
 time per grid. If repeated measurements overlap, a single faster run
 gives weak evidence of a speedup. Consider readability and the cost of

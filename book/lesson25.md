@@ -167,12 +167,13 @@ stand for a character such as the B in pod 11’s `"AB1"`.
 (l25-read-a-signature-alongside-its-documentation)=
 ### Read a signature alongside its documentation
 
-In a VS Code Python session, inspect the method on a short Series.
+Inspect the method on a short Series. Compare the signature in Live
+Code with the one in your VS Code notebook if the versions differ.
 Pass `codes.str.contains` to `help` without calling it. Writing
 `help(codes.str.contains("A.1"))` would run the search first and
 show help for the returned Series.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # A text Series gives access to pandas string methods.
@@ -362,57 +363,35 @@ uppercase mark and pod 19 is absent. Two pods can carry identical marks,
 so returning their descriptions would leave the technician without
 their IDs. Use the Boolean mask from `contains` to select the matching
 labels from the Series index. The expression `codes.index[mask]`
-keeps each label whose corresponding flag is true. Read the two
-snippets from left to right, starting with this Series.
+keeps each label whose corresponding flag is true. Which IDs will the technician see
+for the two `"A.1"` descriptions?
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Use pod IDs as row labels, including repeated descriptions.
 codes = pd.Series(["A.1", "AB1", "A.1"], index=[53, 11, 27])
-```
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} What the method supplies
-:class-card: comparison-card
-
-```python
 # Treat the dot as punctuation.
 mask = codes.str.contains("A.1", regex=False, na=False)
 
 print(mask.tolist())
-```
 
-Python output
-
-```text
-[True, False, True]
-```
-
-The first and third descriptions contain a printed dot. The middle one contains B.
-:::
-:::{grid-item-card} What the caller requests
-:class-card: comparison-card
-
-```python
 # Keep only the matching IDs.
 ids = codes.index[mask].tolist()
 
 print(ids)
 ```
 
-Python output
+Expected output
 
 ```text
+[True, False, True]
 [53, 27]
 ```
 
-Positions 0 and 2 in `codes.index` hold 53 and 27. Those IDs tell the technician which pods to retrieve.
-:::
-::::
+- **What the method supplies.** The first and third descriptions contain a printed dot. The middle one contains B, so its flag is `False`.
+- **What the caller requests.** Positions 0 and 2 in `codes.index` hold 53 and 27. Those IDs tell the technician which pods to retrieve.
 
 Use the same row order on both sides of `codes.index[mask]`.
 `codes.index` is an Index object. It takes the Boolean values in
@@ -567,9 +546,12 @@ in an equality test.
 
 A useful note tells the next programmer enough to reproduce the
 choice. The dependency version belongs in the environment description.
-Put the behavior a caller depends on next to the function.
+Put the behavior a caller depends on next to the function. If a pod
+appears twice in the index, should its ID appear twice in the result?
 
-```python
+```{code-cell} python
+import pandas as pd
+
 def flagged_pods(codes, marker):
     """Return pod IDs in input order for a literal, case-sensitive match.
 
@@ -582,11 +564,22 @@ def flagged_pods(codes, marker):
 
     # Filter the index so each match keeps its original ID.
     return codes.index[hit].tolist()
+
+# Pod 53 has two matching records. Pod 19 has no description.
+codes = pd.Series(["A.1", None, "AB1", "A.1"], index=[53, 19, 11, 53])
+print(flagged_pods(codes, "A.1"))
 ```
 
-What happens if the technician leaves the search box blank? The
-docstring says nothing about an empty marker. With `marker=""`,
-every nonmissing description matches. If the technician must supply a
+Expected output
+
+```text
+[53, 53]
+```
+
+Both matches for 53 survive. What happens if the technician leaves
+the search box blank? The docstring says nothing about an empty
+marker. Try `flagged_pods(codes, "")`. Every nonmissing description
+matches, including `"AB1"`, so the result is `[53, 11, 53]`. If the technician must supply a
 mark, have the caller reject an empty string before searching and
 document that requirement.
 
@@ -757,7 +750,8 @@ The reference mean is (2 + 4) ÷ 2 = 3 mm. Both readings are exactly
 1 mm from the mean, so the scale used by `StandardScaler` is 1 mm.
 The call to `fit` saves those two numbers. Each call to `transform`
 subtracts the saved mean and divides by the saved scale.
-Predict the results for 2, 4 and a new measurement of 5.
+Predict the results for 2, 4 and a new measurement of 5. Compare
+your prediction with the instructor’s run using scikit-learn 1.7.2.
 
 ```python
 from sklearn.preprocessing import StandardScaler
@@ -919,7 +913,7 @@ different question from the one the user asked.
 :::{dropdown} Optional example · Why do two charts change together?
 
 If two charts change when you edit just one, isolate the issue in
-a scratch notebook. Rebuild the {ref}`Lesson 24 site chart <l24-change-an-axis-without-editing-the-table>`
+a VS Code scratch notebook with Plotly. Rebuild the {ref}`Lesson 24 site chart <l24-change-an-axis-without-editing-the-table>`
 with one morning reading per site. Use `help(fig.update_yaxes)` to
 look up the range option. Predict which printed value will change.
 

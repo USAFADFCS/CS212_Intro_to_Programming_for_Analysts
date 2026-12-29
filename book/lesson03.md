@@ -73,27 +73,11 @@ The schedule starts at minute 0 and the sensor starts with an error of
 12.0. Predict the first number each loop prints. In the calibration loop,
 check which line runs first inside `while`.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Scheduled readings · for
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 # Print the scheduled minutes in five-minute steps.
 for minute in range(0, 15, 5):
     print(minute)
-```
 
-**Output** · `0`, `5`, `10`
-
-Start at minute 0. Advance by 5. Stop before minute 15.
-:::
-:::{grid-item-card} Sensor calibration · while
-:class-card: comparison-card
-
-```python
 error = 12.0
 # Halve the error until it is at most 2.
 while error > 2:
@@ -101,11 +85,19 @@ while error > 2:
     print(error)
 ```
 
-**Output** · `6.0`, `3.0`, `1.5`
+Expected output
 
-Each adjustment halves the error. The next test fails at `1.5`.
-:::
-::::
+```text
+0
+5
+10
+6.0
+3.0
+1.5
+```
+
+The schedule starts at minute 0, advances by 5 and stops before minute 15.
+Each adjustment halves the error. The next `while` test fails at `1.5`.
 
 Both loops happen to run three times. Starting with `error = 2.0`
 would skip every adjustment. The schedule would still supply minutes 0, 5 and 10.
@@ -195,7 +187,7 @@ For these integers, `count += 1` means `count = count + 1`. Read the
 old count, add one and assign the result back to `count`. Similarly,
 `wait *= 2` doubles a numeric wait time.
 
-```python
+```{code-cell} python
 # Start the running maximum with a real temperature.
 peak = 18
 count = 1
@@ -204,6 +196,14 @@ count = 1
 for temp in (16, 21, 19):
     count += 1
     peak = max(peak, temp)
+
+print(count, peak)
+```
+
+Expected output
+
+```text
+4 21
 ```
 
 | After reading | Count | Highest so far |
@@ -671,7 +671,7 @@ The caller still prints `Back in caller`.
 The station pauses for maintenance at minute 2. The clock needs to
 advance even on a minute when the station skips its report.
 
-```python
+```{code-cell} python
 minute = 0
 while minute < 4:
     # Advance the clock even on a maintenance minute.
@@ -682,7 +682,15 @@ while minute < 4:
     print(minute)
 ```
 
-The output is `1`, `3` and `4`. At minute 2, `continue` returns to the
+Expected output
+
+```text
+1
+3
+4
+```
+
+At minute 2, `continue` returns to the
 condition on line 2. The next pass advances the clock to minute 3.
 Trace on paper what would happen if you moved the update just before
 `print(minute)`. At minute 2, every pass would skip the update and test `2 < 4`
@@ -994,41 +1002,27 @@ recognizes quoted fields. In `reader = csv.reader([row])`, `[row]`
 is a list containing one line of text. The function returns an
 iterator, so `next(reader)` gives you the first parsed record.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+import csv
 
-:::{grid-item-card} Split at every comma
-:class-card: comparison-card
-
-```python
 row = '"north, annex",12.5'
 # Split at each comma and inspect the resulting fields.
 fields = row.split(",")
 print(fields)
-```
 
-**Three pieces**  
-`['"north', ' annex"', '12.5']`
-:::
-:::{grid-item-card} Read one CSV record
-:class-card: comparison-card
-
-```python
-import csv
-
-row = '"north, annex",12.5'
 # Let the CSV reader interpret the quotation marks.
 reader = csv.reader([row])
 print(next(reader))
 ```
 
-**Two fields**  
-`['north, annex', '12.5']`
-:::
-::::
+Expected output
 
-`csv.reader` keeps the first comma inside the location. The second comma
+```text
+['"north', ' annex"', '12.5']
+['north, annex', '12.5']
+```
+
+`split` makes three pieces. `csv.reader` keeps the first comma inside the location. The second comma
 separates the two fields. Both fields are strings, so convert the
 temperature before doing arithmetic.
 

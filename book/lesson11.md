@@ -143,42 +143,34 @@ omitted words, `" [...]"`. Allow six characters for it, including the space.
 
 <div class="syntax-strip" role="group" aria-label="Import the textwrap module, find its shorten function, then pass text and a width."><code>import <span class="syntax-result">textwrap</span><br><span class="syntax-result">textwrap</span>.<span class="syntax-iterate">shorten</span>(<span class="syntax-select">label, width=14</span>)</code><div class="syntax-key"><span class="syntax-result">name in this file</span><span class="syntax-iterate">attribute in the module</span><span class="syntax-select">arguments for this call</span></div></div>
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+| Import | Name available to the caller | Call |
+|---|---|---|
+| `import textwrap` | The module `textwrap` | `textwrap.shorten(label, width=14)` |
+| `from textwrap import shorten` | The function `shorten` | `shorten(label, width=14)` |
 
-:::{grid-item-card} Bind the module
-:class-card: comparison-card
+Try both calls on the same sign. Change `width` to `19` and predict
+whether either call will still need an omission mark.
 
-```python
+```{code-cell} python
 import textwrap
-
-label = "Early morning train"
-# Name the module in the call.
-print(textwrap.shorten(
-    label, width=14
-))
-```
-
-The prefix identifies the module that provides the function.
-:::
-:::{grid-item-card} Bind one function
-:class-card: comparison-card
-
-```python
 from textwrap import shorten
 
 label = "Early morning train"
-# Call shorten directly.
-print(shorten(label, width=14))
+width = 14
+
+# The first call names the module. The second uses the function directly.
+print(textwrap.shorten(label, width=width))
+print(shorten(label, width=width))
 ```
 
-The caller can use `shorten` directly. This statement alone creates
-no name `textwrap` in the caller.
-:::
-::::
+Expected output
 
-Both programs print `Early [...]`. Changing the import changes how you
+```text
+Early [...]
+Early [...]
+```
+
+The direct import alone binds only `shorten`. Changing the import changes how you
 reach the function. Once Python finds it, both calls pass the same text
 and width. The words `Early morning` take 13
 characters and the placeholder would bring the total to 19. The function
@@ -510,7 +502,12 @@ Start with **Replace Magic Literal**. In `signboard.py`, add
 in `summary` to `width=DEFAULT_WIDTH`. The uppercase name marks a
 constant by convention. Python still allows reassignment.
 
-```python
+The final `print` below tries the rule on a single notice. In `signboard.py`,
+keep the existing display loop and omit this extra `print`.
+
+```{code-cell} python
+from textwrap import shorten
+
 # Give the character limit a name shared by all callers.
 DEFAULT_WIDTH = 18
 
@@ -518,15 +515,18 @@ DEFAULT_WIDTH = 18
 def summary(message):
     # Read the current limit each time the function runs.
     return shorten(message, width=DEFAULT_WIDTH, placeholder="…")
+
+
+print(summary("West gate closed today"))
 ```
 
-Run `python check_notices.py` again. The two signboard lines and the
-four checks should be unchanged. You can now move the function knowing
+The cell prints `West gate closed…`. In VS Code, run `python check_notices.py`
+again. Expect the same two signboard lines and four passing checks. You can now move the function knowing
 that the first edit preserved these results.
 
 ### Refactor without changing the results
 
-The next change is **Move Function**. Create `notices.py` beside
+The next change is **Move Function**. In VS Code, create `notices.py` beside
 `signboard.py`. Move the import, constant and function together because
 `summary` uses both `shorten` and `DEFAULT_WIDTH`. Keep the loop in
 `signboard.py`. The two files should now look like this.
@@ -781,7 +781,24 @@ An ordinary dictionary would raise `KeyError` for the same lookup.
 Replace `"9A29"` with
 `"R2D2"`. Only one digit occurs, twice, so the loop prints `2 2`.
 
-[Python · Counter](https://docs.python.org/3.11/library/collections.html#collections.Counter)
+**Which characters are most or least frequent?** With
+`counts = Counter("9A29")`, include the letter as well as the digits.
+
+- **Most frequent.** `counts.most_common(2)` returns the two leading
+  characters and their counts as `[('9', 2), ('A', 1)]`. Omit the
+  argument to list every pair.
+- **Least frequent.** Supply a **sort key**, a function that gives
+  Python a value to compare for each character.
+  `sorted(counts, key=counts.get)[:2]` returns the first two
+  characters in ascending order of frequency, `['A', '2']`.
+
+Pass `counts.get` without parentheses. Python calls it for each key,
+so `"9"` sorts by its count of 2. Both `"A"` and `"2"` have a count of 1.
+Ties keep the order of first appearance, which puts `"A"` ahead of `"2"`
+in both rankings.
+
+[Python · Counter.most_common](https://docs.python.org/3.11/library/collections.html#collections.Counter.most_common)
+· [Python · Sort keys](https://docs.python.org/3.11/howto/sorting.html#key-functions)
 
 (l11-reuse-settings-for-multiple-calls)=
 ### Reuse settings for multiple calls
@@ -898,7 +915,7 @@ Keep a standalone demonstration behind a **main guard**. Python sets
 module. The guard checks whether Python is running the file directly
 (`"__main__"`) or importing it (`"notices"`).
 
-Append these lines after the definitions in `notices.py`.
+In VS Code, append this fragment after the definitions in `notices.py`.
 
 ```python
 # Let Python run the demonstration only on a direct launch.
@@ -997,16 +1014,18 @@ otherwise hide a missing name.
 Python usually searches a script’s own folder before the standard
 library directories. A local file called `textwrap.py` can hide the
 standard module. For a module loaded from a file, `__file__` gives
-its path. Run these lines in the Python interpreter from your script’s
-folder.
+its path. Live Code shows the browser’s Python installation. To check
+your own script, run the same two statements in the Python interpreter
+from your script’s folder in VS Code.
 
-```python
+```{code-cell} python
 import textwrap
 # Show the file Python actually imported.
 print(textwrap.__file__)
 ```
 
-A path inside your project means Python found a local copy. Rename that
+Look for `textwrap.py` at the end of the path. The folders depend on
+the interpreter. A path inside your project means Python found a local copy. Rename that
 file, restart the interpreter and repeat. The path should point to the Python
 installation’s `textwrap.py`.
 
@@ -1042,51 +1061,57 @@ function. In PEX1, the checker supplies `api` to your test.
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-11">
-<summary><strong>Which diagnostic codes appear most often?</strong><span>Optional · Ungraded · 3 min</span></summary>
+<summary><strong>Can one function remember the signboard settings?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-A telemetry log records one character per event. Earlier you counted
-digits in `"9A29"`. Now the engineer needs the **two most frequent
-codes**, including letters. If two codes tie, report the one first
-seen in the log.
+A gate sign fits 14 characters. The operations desk can display 22.
+Both use `textwrap.shorten` to fit a notice into one line. Can you
+set the usual width once and still make an exception for the desk?
 
-`Counter` stores each distinct code and its count. Its
-`.most_common(2)` method returns up to two `(code, count)` pairs,
-highest count first. Equal counts stay in order of first appearance.
+`functools.partial` lets you save some arguments for later calls. In `partial(shorten, width=14, placeholder="…")`, pass
+`shorten` itself. Python saves the settings and waits for the message.
+Calling `notice(message)` then does the work of
+`shorten(message, width=14, placeholder="…")`.
 
 ```{code-cell} python
-from collections import Counter
+from functools import partial
+from textwrap import shorten
 
-log = "9A29"
-# Count each distinct character in the log.
-counts = Counter(log)
+# Save the gate sign settings.
+notice = partial(shorten, width=14, placeholder="…")
+message = "West gate closed today"
 
-# Ask for the two most frequent characters and their counts.
-print(counts.most_common(2))
+# Change the width only for the desk.
+print(notice(message))
+print(notice(message, width=22))
+print(notice(message))
 ```
 
 Expected output
 
 ```text
-[('9', 2), ('A', 1)]
+West gate…
+West gate closed today
+West gate…
 ```
 
-Both `"A"` and `"2"` occur once. Only one place remains after
-`"9"`, and `"A"` arrived first. A frequency report with this tie
-rule can depend on the order of the input.
+The desk supplies `width=22` for one call. The last line is short
+again because the saved width is still 14. Use `partial` when several
+calls to the same function share settings. Write a named function
+when you also need to check the input or decide which rule applies.
 
-**Try it.** Change the log to `"92A9"`. Which part of the report changes
-even though all the counts stay the same?
+**Try it.** Change only `width=14` in `partial` to `width=17`.
+Which lines change? Include the ellipsis when counting characters.
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The report becomes `[('9', 2), ('2', 1)]`. Moving `"2"` ahead of `"A"`
-breaks the tie in favor of `"2"`. If the engineer needs **all**
-codes tied for second place, stopping after two pairs could hide a
-relevant code. Call `counts.most_common()` to inspect the full ranking.
+The first and third lines now read `West gate closed…`. The three
+words and two spaces take 16 characters, leaving exactly one for
+`…`. The middle call still supplies its own width of 22, so the
+desk receives the full message.
 
 </details>
 
-[Python · Counter.most_common](https://docs.python.org/3.11/library/collections.html#collections.Counter.most_common)
+[Python · functools.partial](https://docs.python.org/3.11/library/functools.html#functools.partial)
 
 </details>

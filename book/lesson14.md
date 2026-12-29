@@ -71,8 +71,19 @@ rider checking whether the bus serves Oak can stop reading at the first
 entry. A rider planning to board on the return visit needs information
 that comes later in the list.
 
-```python
+```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
+
+# The second stop and the first visit to Oak answer different questions.
+print(stops[1])
+print(stops.index("Oak"))
+```
+
+Expected output
+
+```text
+Elm
+0
 ```
 
 Start by writing the answer the caller needs. The same list supports
@@ -188,7 +199,7 @@ numbers, `-` subtracts. With sets, `east - west` keeps the members of
 `east` missing from `west`. The expression `east & west` keeps the
 members shared by both. Each expression produces a new set.
 
-```python
+```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
 
 # Keep just the distinct names in each direction.
@@ -271,14 +282,7 @@ gives the first position directly. But `stops.index("Hill")` raises
 `ValueError`. The scan below makes the stopping rule visible and gives
 `None` on a miss. Compare how much of the route each example reads.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} One scan
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
 
 # Use None for an absent stop.
@@ -288,16 +292,6 @@ for i, stop in enumerate(stops):
         answer = i
         break
 print(answer)
-```
-
-The first stop is Oak. The loop ends after one comparison. A new
-question about Elm starts another search.
-:::
-:::{grid-item-card} A reusable index
-:class-card: comparison-card
-
-```python
-stops = ["Oak", "Elm", "Oak", "Ash"]
 
 # Save the first index per stop.
 first = {}
@@ -308,12 +302,14 @@ for i, stop in enumerate(stops):
 print(first.get("Oak"))
 ```
 
-The loop reads all four stops once. It also records where Elm and Ash
-first occur. The next lookup, `first.get("Elm")`, returns `1`.
-:::
-::::
+Expected output
 
-Both examples print `0`. In the index, the first visit to Oak creates
+```text
+0
+0
+```
+
+The scan stops at the first Oak. The index reads all four stops once, so a later lookup such as `first.get("Elm")` needs no new scan. In the index, the first visit to Oak creates
 the entry `"Oak": 0`. At position 2 the key already exists, so `if stop not in first`
 prevents the second visit from overwriting the first.
 
@@ -465,7 +461,7 @@ If you only need visit counts, one integer per distinct name is enough.
 Start with an empty dictionary. On the first visit, `get` supplies
 zero. On a return visit, it supplies the count already recorded.
 
-```python
+```{code-cell} python
 counts = {}
 for stop in ["Oak", "Elm", "Oak", "Ash"]:
     # Start at zero on the first visit to each stop.
@@ -498,7 +494,7 @@ Use a **nested dictionary** to look up a stop, then a direction.
 Each list still holds positions in travel order for that route. For
 example, `visits["Oak"]["East"]` should recover both positions, `[0, 2]`.
 
-```python
+```{code-cell} python
 # Look up the stop first, then the direction and its visit positions.
 visits = {
     "Oak": {"East": [0, 2]},
@@ -506,6 +502,17 @@ visits = {
     "Ash": {"East": [3]},
     "Hill": {"West": [1]},
 }
+print(visits["Elm"])
+print(visits["Elm"]["East"])
+print(visits["Elm"]["East"][0])
+```
+
+Expected output
+
+```text
+{'East': [1], 'West': [0]}
+[1]
+1
 ```
 
 Read the hint `dict[str, dict[str, list[int]]]` from the outside in.
@@ -747,7 +754,7 @@ of the key. The keys `(-7, "Ash")` and `(-7, "Elm")` both come before
 `(-4, "Pine")` because `-7 < -4`. The names still compare alphabetically.
 The display still shows the original counts. Here is the full rule.
 
-```python
+```{code-cell} python
 routes = [(4, "Pine"), (7, "Elm"), (7, "Ash")]
 
 def by_availability(route):
@@ -771,59 +778,52 @@ retains the original seat counts and puts Ash ahead of Elm on the tie.
 ### Read a lambda as a short function
 
 The keyword `lambda` creates a function from one expression.
-For both examples use `trips = [(19, "Cedar"), (20, "Pine"), (19, "Birch")]`.
 The sorting rule reads only the minutes in each pair. A named function
 lets you reuse the rule elsewhere. A short rule used only here can
 sit beside the call to `sorted`.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+trips = [(19, "Cedar"), (20, "Pine"), (19, "Birch")]
 
-:::{grid-item-card} Named function
-:class-card: comparison-card
-
-```python
 def duration(trip):
     # Use time as the key.
     return trip[0]
 
 by_time = sorted(trips, key=duration)
-```
-:::
-:::{grid-item-card} Lambda expression
-:class-card: comparison-card
-
-```python
+print(by_time)
 
 # Use an unnamed key function.
-by_time = sorted(
-    trips,
-    key=lambda trip: trip[0]
-)
+by_time = sorted(trips, key=lambda trip: trip[0])
+print(by_time)
 ```
-:::
-::::
+
+Expected output
+
+```text
+[(19, 'Cedar'), (19, 'Birch'), (20, 'Pine')]
+[(19, 'Cedar'), (19, 'Birch'), (20, 'Pine')]
+```
 
 <div class="syntax-strip" role="group" aria-label="For the trip Cedar lasting 19 minutes, the key function returns 19. The sorted list retains the entire trip.">
 <code>lambda <span class="syntax-iterate">trip</span>: <span class="syntax-result">trip[0]</span></code>
 <div class="syntax-key"><span class="syntax-iterate">One trip, such as (19, "Cedar")</span><span class="syntax-result">Its comparison key, 19</span></div>
 </div>
 
-In the trip example, set Pine’s time back to 20 and have `duration`
-return `trip[0]`. Run it once, then replace `key=duration` with
-`key=lambda trip: trip[0]`. The second line of output still orders
-the trips Cedar, Birch, Pine. The expression to the right of the
+Both keys preserve the order of the two 19-minute trips. The expression to the right of the
 colon supplies the value the function returns.
 
 (l14-keep-the-original-order-or-sort-in-place)=
 ### Keep the original order or sort in place
 
-The rider may want to switch back to the original order. With Pine at
-20 minutes and `duration` returning `trip[0]`, append these lines to the
-trip example. Watch what happens to `trips` and the return value of `sort`.
+The rider may want to switch back to the original order. Watch what happens to `trips` and the return value of `sort`.
 
-```python
+```{code-cell} python
+trips = [(19, "Cedar"), (20, "Pine"), (19, "Birch")]
+
+def duration(trip):
+    # Use time as the key.
+    return trip[0]
+
 # Compare the list before and after sorting with the call's result.
 print(trips)
 result = trips.sort(key=duration)
@@ -831,8 +831,15 @@ print(result)
 print(trips)
 ```
 
-Both calls to `sorted` built new lists, so the first **added** line of
-output still shows Cedar, Pine, Birch. The next line prints `None`. Like the `reverse()`
+Expected output
+
+```text
+[(19, 'Cedar'), (20, 'Pine'), (19, 'Birch')]
+None
+[(19, 'Cedar'), (19, 'Birch'), (20, 'Pine')]
+```
+
+The first line shows the starting order of Cedar, Pine, Birch. The next line prints `None`. Like the `reverse()`
 method in Lesson 13, `sort()` changes a list in place and returns
 `None`. The final line shows Cedar, Birch, Pine. Every caller holding
 that same list sees the new order.
@@ -933,7 +940,7 @@ below produce the same list of Booleans.
 - **Scan.** Search the stops again for each query.
 - **Set.** Build once, then look up each name.
 
-```python
+```{code-cell} python
 stops = ["Oak", "Elm", "Oak", "Ash"]
 queries = ["Elm", "Hill", "Oak"]
 
@@ -1088,37 +1095,39 @@ at 16 and stops before 116. Scanning for each query costs 1,600
 comparisons. Switching to a set can save work, but where you build
 it matters. Compare these replacements for the set lookup.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Each line reports the number of builds and the number of misses.
 
-:::{grid-item-card} Build on every query
-:class-card: comparison-card
+```{code-cell} python
+stops = list(range(16))
+queries = list(range(16, 116))
 
-```python
+builds = 0
 found = []
 for query in queries:
     # Build a set per query.
     served = set(stops)
+    builds += 1
     found.append(query in served)
-```
+print(builds, found.count(False))
 
-100 builds process 1,600 stop entries. The loop also makes 100 membership requests.
-:::
-:::{grid-item-card} Build once
-:class-card: comparison-card
-
-```python
+builds = 0
 found = []
 # Build once for all queries.
 served = set(stops)
+builds += 1
 for query in queries:
     found.append(query in served)
+print(builds, found.count(False))
 ```
 
-One build processes 16 stop entries. The loop still makes 100 membership requests.
-:::
-::::
+Expected output
+
+```text
+100 100
+1 100
+```
+
+Building inside the loop processes 1,600 stop entries. Building once processes 16. Both loops make 100 membership requests.
 
 Both versions produce 100 `False` values. Move an operation outside
 a loop when its inputs stay fixed and reusing its result preserves

@@ -350,29 +350,51 @@ before using the joined table to report a total.
 
 ### Ask pandas to check the relationship
 
-Leave Summit repeated in experiment A. Replace the line beginning
-`linked =` with this call.
+With Summit listed twice, how can you stop a report from counting
+the same packets twice? Set `validate="many_to_one"` to let several
+runs share a station but require a unique station on the roster.
+The `except` block displays a failed check. The `else` block prints
+the number of rows and the packet total only if the merge succeeds.
 
-```python
+```{code-cell} python
+import pandas as pd
+
+# Each run has a station name and a usable packet count.
+runs = pd.DataFrame({
+    "run": ["r4", "r5", "r6"],
+    "station": ["Summit", "Summit", "Mesa"],
+    "usable": [18, 76, 9],
+})
+
+# Two antennas now claim the same station.
+roster = pd.DataFrame({
+    "station": ["Summit", "Summit"],
+    "antenna": ["A1", "A2"],
+})
+
 # Require at most one roster entry for each station.
-linked = runs.merge(
-    roster,
-    on="station",
-    how="left",
-    validate="many_to_one",
-)
+try:
+    linked = runs.merge(
+        roster,
+        on="station",
+        how="left",
+        validate="many_to_one",
+    )
+except pd.errors.MergeError as error:
+    print("MergeError:", error)
+else:
+    print(len(linked), linked["usable"].sum())
 ```
 
-With Summit listed twice, pandas cannot guarantee one assignment per
-station. The call stops before either print statement. The final error line is
+Expected output
 
 ```text
-pandas.errors.MergeError: Merge keys are not unique in right dataset; not a many-to-one merge
+MergeError: Merge keys are not unique in right dataset; not a many-to-one merge
 ```
 
-Set A2’s station back to `"Ridge"` and rerun the cell with validation.
-The merge succeeds and the last line returns to `3 103`, although
-`r6` still lacks a partner. Validation
+Pandas rejects the duplicate station before a total can be reported.
+Change the second `"Summit"` in **`roster`** to `"Ridge"` and rerun.
+You now get `3 103`, although `r6` still lacks a partner. Validation
 checks that a run can match **at most one** roster entry.
 Use the match indicator below to check whether every run actually
 **has** a partner.
@@ -777,7 +799,7 @@ stores one value per key. For a small set of known status codes,
 use the Series method `map`. Rebuild the original three rows so
 the two approaches use identical input.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Several rows can share the same status code.
@@ -790,7 +812,7 @@ colors = codes["status"].map(lookup)
 print(colors.to_dict())
 ```
 
-Python output
+Expected output
 
 ```text
 {0: 'green', 1: 'amber', 2: 'green'}
@@ -813,10 +835,10 @@ list of columns whose values must all agree. Here the two shifts
 occur on one day. For a longer report, include the date or use a
 shift ID that already identifies the day.
 
-In a scratch notebook, run the setup first. Predict how many antennas
-each run will receive before trying each merge in the same notebook.
+Predict how many antennas each run will receive if you match by
+station alone. How does adding the shift to the key change the result?
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Record two runs at one station on different shifts.
@@ -832,25 +854,18 @@ roster = pd.DataFrame({
     "station": ["Summit", "Summit"],
     "antenna": ["A1", "A2"],
 })
-```
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} A partial key
-:class-card: comparison-card
-
-```python
 # Match by station alone.
-result = runs.merge(
-    roster, on="station"
-)
+partial = runs.merge(roster, on="station")
+print(partial[["run", "antenna"]])
 
-print(result[["run", "antenna"]])
+# Require both fields to match.
+key = ["shift", "station"]
+exact = runs.merge(roster, on=key)
+print(exact[["run", "antenna"]])
 ```
 
-Python output
+Expected output
 
 ```text
   run antenna
@@ -858,34 +873,13 @@ Python output
 1  r7      A2
 2  r8      A1
 3  r8      A2
-```
-
-The station alone pairs `r7` with the evening antenna A2 and `r8` with the morning antenna A1. Those two pairs are wrong.
-:::
-:::{grid-item-card} A composite key
-:class-card: comparison-card
-
-```python
-# Require both fields to match.
-key = ["shift", "station"]
-result = runs.merge(
-    roster, on=key
-)
-
-print(result[["run", "antenna"]])
-```
-
-Python output
-
-```text
   run antenna
 0  r7      A1
 1  r8      A2
 ```
 
-With `on=key`, a row must agree on both columns. The pair `("AM", "Summit")` gives `r7` just one match, A1. The evening run `r8` gets A2.
-:::
-::::
+- **Partial key.** The station alone pairs `r7` with the evening antenna A2 and `r8` with the morning antenna A1 as well as their correct antennas.
+- **Composite key.** With `on=key`, a row must agree on both columns. The pair `("AM", "Summit")` gives `r7` just one match, A1. The evening run `r8` gets A2.
 
 ### Check how each file stores a key
 
@@ -911,7 +905,7 @@ Two missing station names cannot establish that a run belongs to
 a particular antenna. Pandas can still pair missing keys. In this
 damaged export, predict which antenna `r6` will receive.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # One run has no station name.
@@ -932,7 +926,7 @@ linked = runs.merge(roster, on="station", how="left", indicator=True)
 print(linked)
 ```
 
-Python output
+Expected output
 
 ```text
   run station antenna _merge
@@ -1276,7 +1270,7 @@ your index and the lines that use it. If the desk adds 500 radios,
 what work changes when someone asks for cameras?
 
 From the PEX2 folder, run your own tests, then the supplied examples
-for each task. Explain what you expect before you run each test.
+for each task. Point to the rule each of your assertions checks.
 
 ```sh
 python check.py --student-tests --task 1

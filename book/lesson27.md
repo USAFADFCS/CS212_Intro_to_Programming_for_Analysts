@@ -573,6 +573,9 @@ such as `(("Summit", "A"), 1)`. The loop target `(site, lot), n` unpacks
 the inner pair into two names and assigns the count to `n`. That recovers
 three fields, but can it recover which count belongs to A?
 
+**VS Code · pytest.** Save this as `test_display.py` in a scratch
+folder. Run the test there before changing the function.
+
 ```python
 def display(rows):
     # Prepare the labels and counts separately.
@@ -592,7 +595,7 @@ def test_counts_follow_lots():
     assert display(rows) == expected
 ```
 
-Save the example as `test_display.py` in a scratch folder. The station and lot together identify each row, so sorting whole tuples keeps each count attached.
+The station and lot together identify each row, so sorting whole tuples keeps each count attached.
 
 <figure class="lesson-flow"><figcaption>Turn the failure into a regression test</figcaption><ol><li><strong>Reproduce</strong>Run <code>python -m pytest -q test_display.py</code>.</li><li><strong>Make one edit</strong>Replace the body of <code>display</code> with <code>return sorted(rows)</code>.</li><li><strong>Rerun</strong>Repeat the same command. Keep the input and assertion fixed.</li></ol></figure>
 

@@ -8,7 +8,7 @@
 | Running Python | {ref}`Live Code in the browser <browser-live>` · {ref}`Package installs by lesson <course-packages>` · {ref}`Jupyter in VS Code <local-kernel-setup>` |
 | Assignments | {ref}`Homework and practice checks <course-homework>` · {ref}`Git and GitHub <l01-git>` |
 | PA self-checks | {ref}`PA1 · Lesson 9 <l09-pa1-self-check>` · {ref}`PA2 · Lesson 18 <l18-pa2-self-check>` · {ref}`PA3 · Lesson 28 <l28-pa3-self-check>` |
-| Assessment scope | [PA1](lesson10.md) · [PA2](lesson19.md) · [PA3](lesson29.md) · [GR](lesson38.md) |
+| Assessment scope | [PA1](lesson10.ipynb) · [PA2](lesson19.ipynb) · [PA3](lesson29.ipynb) · [GR](lesson38.md) |
 
 (browser-live)=
 ## Run browser experiments
@@ -17,6 +17,12 @@
 2. Wait for **Python interaction ready!**, then use **run** beneath a cell.
 3. Change an input or expression and run the cell again. Compare the result with
    your prediction.
+
+**Which examples can I run?** Look for **run** beneath the code after
+Live Code starts. You can begin with any of these examples, even if you
+arrived from search. When a lesson explores notebook memory, follow
+the numbered cells in order. A listing without **run** shows a fragment
+to read or code to use in the named file, terminal or VS Code notebook.
 
 The runtime needs a network connection to start. If it does not start, copy the
 example into a scratch `.py` file and run it in VS Code. For examples that

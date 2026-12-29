@@ -624,56 +624,68 @@ caller can accept the same entries in any order.
 observed series to have a match. **After the join**, check what the code actually
 produced. A correct input file alone cannot guarantee a correct merge.
 
-1. In experiment B, use both A rules and the original inner join, `linked = clips.merge(rules, on="series")`. Check for `['X', 'X']`. A left join would also keep Y and change the test results.
-2. Insert the **Before joining** block just above the assignment to `linked` and the **After joining** block just below it.
-3. Run the cell. Python stops at the first failed assertion. Comment out just that `assert` line and rerun. Repeat until you have seen all four checks.
-
 Read `clips["series"].isin(keys)` as one flag per clip. The flags are
 `[True, False]` because B has no match. `.all()` asks whether every
 flag is true.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Normally, Python stops at the first failed assertion. Here `check`
+catches each `AssertionError` so you can see all four results in
+one run. Predict which check can pass even with two rules for A
+and none for B.
 
-:::{grid-item-card} Before joining
-:class-card: comparison-card
+```{code-cell} python
+import pandas as pd
 
-```python
-# Use the series names as lookup keys.
+# Build one row per recording.
+clips = pd.DataFrame({
+    "clip": ["X", "Y"],
+    "series": ["A", "B"],
+})
+
+# Give one series two possible limits.
+rules = pd.DataFrame({
+    "series": ["A", "A"],
+    "limit": [45, 90],
+})
+
+def check(label, condition):
+    # Report this failure and let the remaining checks run.
+    try:
+        assert condition
+    except AssertionError:
+        print(label, "FAIL")
+    else:
+        print(label, "PASS")
+
+# Before joining, check the rule keys and coverage separately.
 keys = rules["series"]
+check("Unique keys", keys.is_unique)
+check("Every series covered", clips["series"].isin(keys).all())
 
-# Check uniqueness and coverage separately.
-assert keys.is_unique
-assert clips["series"].isin(keys).all()
-```
-
-The first assertion raises `AssertionError` because A repeats.
-Run the second separately. It fails because B lacks a rule.
-:::
-:::{grid-item-card} After joining
-:class-card: comparison-card
-
-```python
-# Read the clip IDs in the order returned by the merge.
+# After joining, check the clip IDs and the limits that survived.
+linked = clips.merge(rules, on="series")
 ids = linked["clip"].tolist()
-
-# Check the row order and look for clips with no assigned limit.
-assert ids == clips["clip"].tolist()
-assert linked["limit"].notna().all()
+check("Same clips in order", ids == clips["clip"].tolist())
+check("Every output has a limit", linked["limit"].notna().all())
 ```
 
-The ID assertion raises `AssertionError`. Both rows do have
-a limit, so the final assertion passes when run separately.
-:::
-::::
+Expected output
+
+```text
+Unique keys FAIL
+Every series covered FAIL
+Same clips in order FAIL
+Every output has a limit PASS
+```
+
+The first two assertions fail because A repeats and B lacks a rule.
+The ID assertion fails because X appears twice and Y disappears.
 
 **Why did the final assertion pass?** The join returned `["X", "X"]`.
 `.notna().all()` checks the limits of the rows that survived.
 It never sees the absent Y.
 
-Re-enable the commented assertions so each change below tests all four
-conditions. Make the edits in order.
+Make the edits in order. Predict which results will change each time.
 
 | Edit the rules and rerun | What to expect | What the edit tests |
 |---|---|---|
@@ -709,10 +721,9 @@ series B clips at, above and below the playback limit.
 |---|---:|---:|---:|
 | Duration (seconds) | 90 | 104 | 61 |
 
-In a scratch cell, construct a numeric Series and inspect it as a
-dictionary. The clip IDs become keys.
+Inspect a numeric Series as a dictionary. The clip IDs become keys.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 # Use clip IDs as labels so each duration stays identifiable.
@@ -721,7 +732,7 @@ s = pd.Series([90, 104, 61], index=["K", "L", "M"])
 print(s.to_dict())
 ```
 
-Python output
+Expected output
 
 ```text
 {'K': 90, 'L': 104, 'M': 61}
@@ -739,30 +750,19 @@ Python output
 </ol>
 </figure>
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+Which version keeps a place for clip L while hiding its duration?
 
-:::{grid-item-card} Filter observations
-:class-card: comparison-card
+```{code-cell} python
+import pandas as pd
 
-```python
+# Use clip IDs as labels so each duration stays identifiable.
+s = pd.Series([90, 104, 61], index=["K", "L", "M"])
+
 # Select entire entries using the numeric limit.
-visible = s[s <= 90]
+short = s[s <= 90]
 
-print(visible.to_dict())
-```
+print(short.to_dict())
 
-```text
-{'K': 90, 'M': 61}
-```
-
-K and M remain. The result no longer has an entry for L.
-:::
-:::{grid-item-card} Replace selected values
-:class-card: comparison-card
-
-```python
 # Prepare display text but compare the original numbers.
 view = s.astype(str)
 visible = view.where(s <= 90, "edit")
@@ -770,13 +770,15 @@ visible = view.where(s <= 90, "edit")
 print(visible.to_dict())
 ```
 
+Expected output
+
 ```text
+{'K': 90, 'M': 61}
 {'K': '90', 'L': 'edit', 'M': '61'}
 ```
 
-All three labels remain. The middle entry becomes `"edit"`.
-:::
-::::
+- **Filter observations.** K and M remain. The result no longer has an entry for L.
+- **Replace selected values.** All three labels remain. The middle entry becomes `"edit"`.
 
 Use replacement for the briefing display. The comparison uses
 numbers and the replacement uses a Series of text.
@@ -1225,82 +1227,79 @@ detecting a missing axis unit.
 | HW6 | The submitted commit | HW6 was due **before Lesson 28**. Leave the submission unchanged. |
 | Ungraded studio | `practice/lesson28.md`, `practice/lesson28.py` and `practice/studio28.ipynb` | Run `python check.py --practice 28` from the HW6 root. Save locally without pushing. |
 | PA3 rehearsal | A scratch folder | Keep your practice separate from the submitted work. No submission is required. |
-| PA3 | Assigned assessment repository at **Lesson 29** | Review the [assessment scope and setup](lesson29.md) before the assessment. |
+| PA3 | Assigned assessment repository at **Lesson 29** | Review the [assessment scope and setup](lesson29.ipynb) before the assessment. |
 
 Close the practice files. The supplied Python quick reference for PA3
 is `API_REFERENCE.md` in the assessment repository.
 
-**Next lesson** · [Programming Assessment 3](lesson29.md) is individual, Level 0.
+**Next lesson** · [Programming Assessment 3](lesson29.ipynb) is individual, Level 0.
 The 90 minutes include submission. PEX3 opens after PA3 closes.
 
 (l28-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-28">
-<summary><strong>How many warnings did the wind tunnel team record?</strong><span>Optional · Ungraded · 4 min</span></summary>
+<summary><strong>Can you test a filter without checking every reading?</strong><span>Optional · Ungraded · 4 min</span></summary>
 
-A second reviewer adds warning labels to the
-{ref}`wind tunnel recordings <l28-pipeline>`. Clip `007` ran long
-and has background noise. Clip `008` lacks a duration. A new clip,
-`014`, has no warnings. Each clip starts with one **list** of labels.
+Two recorders measure the same three sound levels in a wind tunnel.
+Both read 4, 12 and 7 dB in that order. One clock starts at 0 seconds
+and the other at 10. To see the same part of the run, move
+the {ref}`display start time <l28-rehearse-a-control-change>` forward
+by 10 seconds too. The selected sound levels should stay the same.
 
-`.explode("warning")` gives each list item a row and repeats the clip
-ID beside it. An empty list leaves one row with a missing value.
-`ignore_index=True` gives the result fresh row numbers.
+| Clock | Sample times (s) | Display from (s) | Levels shown (dB) |
+|---|---|---:|---|
+| Original | 0, 1, 2 | 1 | 12, 7 |
+| Shifted | 10, 11, 12 | 11 | 12, 7 |
 
-**Predict** the number of rows, recorded warnings and distinct clips.
-Will all three counts agree?
+This is **metamorphic testing**. Change an input in a controlled way,
+then check how the two results relate. You can check a recording with
+a million samples this way without listing a million expected values.
 
 ```{code-cell} python
-import pandas as pd
+def levels_from(points, start):
+    # Keep sound levels at or after the chosen start time.
+    return [level for second, level in points if second >= start]
 
-# Include clips with several warnings, one warning and no warnings.
-clips = pd.DataFrame({
-    "clip": ["007", "008", "014"],
-    "warning": [["long", "noise"], ["untimed"], []],
-})
 
-# Expand each warning list while keeping its clip ID.
-rows = clips.explode("warning", ignore_index=True)
+# Each pair holds (seconds, decibels).
+samples = [(0, 4), (1, 12), (2, 7)]
+shifted = [(second + 10, level) for second, level in samples]
 
-# Compare the row count, recorded warnings and distinct clip IDs.
-print(rows.to_string(index=False))
-print("Rows", len(rows))
-print("Warnings", rows["warning"].count())
-print("Clips", rows["clip"].nunique())
+# Shift the start time with the clock.
+original = levels_from(samples, 1)
+later = levels_from(shifted, 11)
+
+# Check the relationship and the boundary separately.
+print(original, later)
+print("Same levels?", original == later)
+print("Correct at the boundary?", original == [12, 7])
 ```
 
 Expected output
 
 ```text
-clip warning
- 007    long
- 007   noise
- 008 untimed
- 014     NaN
-Rows 4
-Warnings 3
-Clips 3
+[12, 7] [12, 7]
+Same levels? True
+Correct at the boundary? True
 ```
 
-The first two rows refer to **one clip**. The last row preserves
-`014` without adding a warning. Recall the
-{ref}`three counting questions <l20-count-records-measurements-or-categories>`.
-Here `count()` skips the missing value, while `nunique()` counts
-`007` only once.
+The first check tests the effect of changing clocks. The second uses
+the rule that a sample **exactly at the start** belongs on the display.
 
-**Try it.** Replace the empty list `[]` with `["noise"]`. Which
-count changes?
+**Try it.** Change `second >= start` to `second > start`.
+Which check catches the missing sample?
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The result becomes **4 rows, 4 warnings, 3 clips**. Clip `014`
-already had a row. A label now occupies the empty cell. The two
-`"noise"` entries describe separate recordings, so both warnings count.
+Both calls return `[7]`. The clocks still agree, so the first check
+passes. The second fails because both calls dropped the 12 dB sample
+on the boundary. Pair a check across runs with a small example whose
+correct answer you can work out independently.
 
 </details>
 
-[pandas · DataFrame.explode](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.explode.html)
+[Hillel Wayne · Metamorphic Testing](https://www.hillelwayne.com/post/metamorphic-testing/)
 
 </details>

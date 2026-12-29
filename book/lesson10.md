@@ -1,3 +1,14 @@
+---
+jupytext:
+  text_representation:
+    extension: .md
+    format_name: myst
+kernelspec:
+  display_name: Python 3
+  language: python
+  name: python3
+---
+
 # Lesson 10 · Programming Assessment 1
 
 **90 minutes · Individual · 100 points · USAFA GenAI Level 0**
@@ -111,7 +122,7 @@ whether you need the original text or just its numeric value.
 <details class="beyond-lesson" id="beyond-10">
 <summary><strong>Did every check pass, or did no checks run?</strong><span>Optional · Ungraded · 3 min · After PA1 closes</span></summary>
 
-**Explore after PA1 closes.** Try this in a fresh VS Code file.
+**Explore after PA1 closes.**
 Each preflight check records `True` for a pass and `False` for a
 failure. The monitor can also receive an empty list if it loses
 contact with the aircraft.
@@ -127,12 +138,12 @@ Read the two calls as questions about the results received.
 Predict both answers for the empty list. Each line below prints the
 input followed by the answers in the same order as the table.
 
-```python
+```{code-cell} python
 # Try groups with different combinations of passing checks.
 cases = [[True, True], [True, False], []]
 
 for results in cases:
-    # Ask whether at least one check passed and whether every check passed.
+    # Check for at least one pass, then for a full set of passes.
     any_passed = any(results)
     all_passed = all(results)
     print(results, any_passed, all_passed)

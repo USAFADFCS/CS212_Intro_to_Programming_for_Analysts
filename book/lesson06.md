@@ -66,10 +66,19 @@ with a 140-second limit, you need both quantities in the same units.
 The first argument supplies whole minutes. The second supplies
 remaining seconds. Predict what `travel_seconds(2, 17)` returns.
 
-```python
+```{code-cell} python
 def travel_seconds(minutes: int, seconds: int) -> int:
-    # Convert whole minutes to seconds before adding the remaining seconds.
+    # Convert minutes before adding the remaining seconds.
     return minutes * 60 + seconds
+
+
+print(travel_seconds(2, 17))
+```
+
+Expected output
+
+```text
+137
 ```
 
 <div class="syntax-strip" role="group" aria-label="Function interface: name, parameter bindings, returned result."><code>def <span class="syntax-result">travel_seconds</span>(<span class="syntax-iterate">minutes, seconds</span>):<br>&nbsp;&nbsp;&nbsp;&nbsp;return <span class="syntax-select">minutes * 60 + seconds</span></code><div class="syntax-key"><span class="syntax-result">one responsibility</span><span class="syntax-iterate">inputs available inside this call</span><span class="syntax-select">value passed back to the caller</span></div></div>
@@ -94,60 +103,40 @@ field’s range. This implementation assumes its caller checks that range.
 
 ### Printing a value and returning it
 
-Both programs display `READY`. Predict the value assigned to `result`
-in each one, then check which program can use `result + "!"`.
+One function prints `READY` and the other returns it. Predict the
+value assigned to `result` after each call. Which value can you
+combine with `"!"`?
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Display as a side effect
-:class-card: comparison-card
-
-```python
+```{code-cell} python
 def announce(label):
     # Display the uppercase text.
     print(label.upper())
 
-# Save what the caller receives.
-result = announce("ready")
-```
 
-Output
-
-```text
-READY
-```
-
-The caller receives `None`.
-:::
-:::{grid-item-card} Return data for reuse
-:class-card: comparison-card
-
-```python
 def uppercase_label(label):
     # Return the uppercase text.
     return label.upper()
 
-# The caller controls display.
+
+# Inspect the value each call sends back.
+result = announce("ready")
+print("First return:", result)
 result = uppercase_label("ready")
-print(result)
+print("Second return:", result)
 ```
 
-Output
+Expected output
 
 ```text
 READY
+First return: None
+Second return: READY
 ```
-
-The caller can print, save or combine the returned string.
-:::
-::::
 
 The first function reaches the end of its body after printing, so the
 caller receives `None`. Adding a string to `None` raises `TypeError`.
-The second returns the string `"READY"`. Change its last line to
-`print(result + "!")` and the output becomes `READY!`.
+The second returns the string `"READY"`. Change the last line to
+`print(result + "!")` and the last line of output becomes `READY!`.
 
 When a function returns data, one caller can display the value and
 another can save it to a file. Include printing in a function’s
@@ -532,12 +521,30 @@ The report now needs a clock display. The colon between the two
 fields in the f-string appears on the clock face. The colon inside
 `{seconds:02d}` starts a **format specification**. Here `d` displays
 a decimal integer, `2` sets a minimum width of two characters and
-`0` fills an empty space on the left with a zero. In experiment B,
-replace the `return` line in `duration_text` with the line below and
-rerun the cell.
+`0` fills an empty space on the left with a zero. Only the `return`
+line in `duration_text` changes. Predict how the new format displays
+an interval of exactly one minute.
 
-```python
+```{code-cell} python
+def elapsed_parts(start: int, end: int) -> tuple[int, int]:
+    total = end - start
+    return divmod(total, 60)  # Whole minutes and leftover seconds.
+
+# Unpack the pair and format both numbers for display.
+def duration_text(start: int, end: int) -> str:
+    minutes, seconds = elapsed_parts(start, end)
     return f"{minutes}:{seconds:02d}"
+
+# Use the same formatter for both intervals.
+print(duration_text(10, 147))
+print(duration_text(200, 260))
+```
+
+Expected output
+
+```text
+2:17
+1:00
 ```
 
 **What changed for each caller?**
@@ -585,12 +592,19 @@ one file and each `list` represents a folder. Its items are the
 entries directly inside that folder. The names `archive`, `flight`,
 `empty` and `root` let us refer to those lists in Python.
 
-```python
+```{code-cell} python
 # Build the innermost folder first, then place it inside its parent.
 archive = ["log.csv"]
 flight = ["map.pdf", archive]
 empty = []
 root = [flight, empty, "brief.txt"]
+print(root)
+```
+
+Expected output
+
+```text
+[['map.pdf', ['log.csv']], [], 'brief.txt']
 ```
 
 This arrangement is a **tree**. The top folder, `root`, has three
@@ -715,46 +729,59 @@ Imagine searching `flight` for `"log.csv"`. The first child is
 `"map.pdf"`. The second is `archive`, which contains `"log.csv"`.
 The first comparison returns `False` in both versions below.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
+```{code-cell} python
+def contains_file(node, target):
+    if type(node) is str:  # Compare a filename directly.
+        return node == target
+    if not node:  # An empty folder contains no matches.
+        return False
+    # Search inside each child folder or compare a single filename.
+    for child in node:
+        if contains_file(child, target):
+            return True
+    return False
 
-:::{grid-item-card} Search every child until a match
-:class-card: comparison-card
 
-```python
-# Check more children after a miss.
-for child in node:
-    if contains_file(child, target):
-        return True
-return False
+def first_only(node, target):
+    if type(node) is str:  # Compare a filename directly.
+        return node == target
+    if not node:  # An empty folder contains no matches.
+        return False
+    # Defect: the first answer ends the search, even on a miss.
+    for child in node:
+        return first_only(child, target)
+
+
+# Build the innermost folder first, then place it inside its parent.
+archive = ["log.csv"]
+flight = ["map.pdf", archive]
+empty = []
+root = [flight, empty, "brief.txt"]
+
+# Compare both searches for the file inside the archive.
+target = "log.csv"
+print(contains_file(root, target))
+print(first_only(root, target))
 ```
 
-`False` skips the body of the `if`. The loop tries `archive`,
-finds `"log.csv"` and returns **`True`**.
-:::
-:::{grid-item-card} Stop after the first child
-:class-card: comparison-card
+Expected output
 
-```python
-# Return the first answer immediately.
-for child in node:
-    return contains_file(child, target)
+```text
+True
+False
 ```
 
-`return` sends **`False`** straight back to the caller. The
-search of `flight` is over. It never checks `archive`.
-:::
-::::
+In `contains_file`, the first `False` skips the body of the `if`.
+The loop tries `archive`, finds `"log.csv"` and returns **`True`**.
+In `first_only`, `return` sends **`False`** straight back to the
+caller. The search of `flight` ends before it checks `archive`.
 
 In a folder with only one child, such as `archive`, the child's
 answer is enough. With several children, **one match proves presence,
 but one miss cannot prove absence**.
 
-Run the original search with `target = "map.pdf"`, then with
-`target = "log.csv"`. Now replace lines 7–10 with the loop
-from the second version, keeping the `for` indented inside the
-function. Repeat both searches.
+Change `target` to `"map.pdf"`, then to `"brief.txt"`. Which
+file can both versions find?
 
 | Target in `root` | Check each child until a match | Return the first child's result |
 |---|---|---|
@@ -764,8 +791,8 @@ function. Repeat both searches.
 
 The second version follows only the first child **at every level**.
 It searches `root`, then `flight`, then `"map.pdf"` and stops.
-Moving line 10 inside the original loop would cause the same early
-exit on a miss.
+Moving the final `return False` inside the loop in `contains_file`
+would cause the same early exit on a miss.
 
 (l06-call-stack)=
 ### Trace the calls and returns

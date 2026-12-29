@@ -181,15 +181,32 @@ before removing records.
 
 ### Keep evidence for an exclusion
 
-Restore `"closed"` in the visits column before appending this fragment
-to experiment A. It selects entries that were present in the log but
-became missing during conversion.
+Which entries were present in the log but became missing during
+conversion? The first condition checks the original text and the
+second checks the numeric result. Predict which Sunday row satisfies both.
 
-```python
+```{code-cell} python
+import pandas as pd
+
+log = pd.DataFrame({
+    "day": ["Fri", "Sat", "Sun", "Sun"],
+    "visits": ["34", "47", "closed", None],
+})
+
+# Keep the original entries for comparison after conversion.
 raw = log["visits"]
 number = pd.to_numeric(raw, errors="coerce")
+
+# Select only values lost during conversion.
 lost = raw.notna() & number.isna()
 print(log.loc[lost])
+```
+
+Expected output
+
+```text
+   day  visits
+2  Sun  closed
 ```
 
 Only the closure appears. A missing entry that was already absent
@@ -410,10 +427,12 @@ Take three survey responses with labels that are also numbers.
 The distinction matters when a record needs to be excluded for a
 reason other than missing data.
 
-```python
+```{code-cell} python
 import pandas as pd
 
 votes = pd.Series(["yes", None, "no"], index=[8, 4, 2])
+
+# Compare excluding missing responses with removing a particular label.
 print(votes.dropna().to_dict())
 print(votes.drop(index=8).to_dict())
 ```
@@ -491,23 +510,38 @@ Zero open hours leaves the rate undefined.
 :::{grid-item-card} Reusable module
 :class-card: comparison-card
 
-```python
-def visits_per_hour(visits, hours):
-    if hours <= 0:
-        raise ValueError("Hours must be positive")
-    return visits / hours
-```
-
-Test the interface independently of the selected dataset.
+`visits_per_hour(visits, hours)` takes two numbers. It returns the
+unrounded rate and rejects a duration of zero or less. The caller
+chooses which sessions to compare.
 :::
 ::::
 
-The function has a useful contract across datasets. A caller supplies
-numeric visits and a positive duration in hours. The result is a rate,
-with no rounding for display. Useful tests include `visits_per_hour(0, 3)`
-returning 0, `visits_per_hour(3, 2)` returning 1.5, and a duration of
-zero raising `ValueError`. Keep the choice of Friday and Saturday,
-the chart title and the interpretation in the notebook.
+Check the calculation on two small inputs before moving it to a module.
+What should zero visits mean when the desk was open for three hours?
+
+```{code-cell} python
+def visits_per_hour(visits, hours):
+    # A rate needs a positive amount of time.
+    if hours <= 0:
+        raise ValueError("Hours must be positive")
+    return visits / hours
+
+
+print(visits_per_hour(0, 3))
+print(visits_per_hour(3, 2))
+```
+
+Expected output
+
+```text
+0.0
+1.5
+```
+
+A count of zero is valid. Change the first call to `visits_per_hour(0, 0)`.
+The guard raises `ValueError` before the division, so Python never
+reaches the second call. Move just the function into the module. Keep
+the session choices, title and interpretation in the notebook.
 
 ### Write the evidence beside the result
 

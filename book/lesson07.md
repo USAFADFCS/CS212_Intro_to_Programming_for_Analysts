@@ -356,29 +356,16 @@ type and its more specific types, called subclasses. `KeyError` and
 reading a handler, check both the type it catches and the operations
 inside its `try` block.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Hides unrelated failures
-:class-card: comparison-card
-
-```python
-def delay_setting(settings):
+```{code-cell} python
+def broad_delay(settings):
     # Catch errors from both steps.
     try:
         text = settings["delay"]
         return int(text)
     except Exception:
         return 10
-```
 
-Missing keys, malformed text, and unrelated defects all become a normal default.
-:::
-:::{grid-item-card} Recovers only from absence
-:class-card: comparison-card
 
-```python
 def delay_setting(settings):
     # Handle only a missing key.
     try:
@@ -387,20 +374,35 @@ def delay_setting(settings):
         return 10
     # Convert outside the handler.
     return int(text)
+
+
+settings = {"delay": "slow"}
+print(broad_delay(settings))
+
+# Report a failed conversion here so the caller sees the problem.
+try:
+    print(delay_setting(settings))
+except ValueError:
+    print("ValueError")
 ```
 
-A missing optional setting gets the default. Bad stored text still raises `ValueError`.
-:::
-::::
+Expected output
+
+```text
+10
+ValueError
+```
 
 **Trace `{"delay": "slow"}` through both versions.** The lookup succeeds.
 Converting the value with `int("slow")` raises `ValueError`.
 
 - **First version** · The broad handler returns 10. The caller cannot tell
-  a damaged setting from an absent one.
+  a damaged setting from an absent one. The same handler could hide
+  an unrelated defect.
 - **Second version** · Only the lookup is inside `try`. A missing key
   raises `KeyError` and returns the default through the handler.
-  Conversion happens outside `try`, so `ValueError` reaches the caller.
+  Conversion happens outside the helper’s `try`, so `ValueError` reaches
+  the caller. The caller catches it and prints its name.
 
 **Which form fits the recovery?**
 

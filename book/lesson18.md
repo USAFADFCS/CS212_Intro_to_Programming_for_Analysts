@@ -165,37 +165,35 @@ file appears as `??`.
 The highlight display passes the result of `available()` to
 `first_room`. The name is ambiguous. The first room on the route
 is 32, but the display must highlight 16, the lowest room number.
-Compare the two implementations on the original list and the proposed
-tuple. Trace both the answer and the sequence left for the other display.
+Compare two ways to find the smallest room. Trace both the answer and the sequence left for the other display.
 
-::::{grid} 1 1 2 2
-:gutter: 3
-:class-container: comparison-grid
-
-:::{grid-item-card} Caller assumes a list
-:class-card: comparison-card
-
-```python
-def first_room(rooms):
+```{code-cell} python
+def first_by_sort(rooms):
     # Move the minimum to the front.
     rooms.sort()
     return rooms[0]
-```
 
-Requires a mutable object and also changes the order seen by another caller.
-:::
-:::{grid-item-card} Caller needs a minimum
-:class-card: comparison-card
 
-```python
 def first_room(rooms):
     # Find the minimum if present.
     return min(rooms, default=None)
+
+
+# Give each function a fresh list in walking order.
+for choose in [first_by_sort, first_room]:
+    route = [32, 16, 20]
+    answer = choose(route)
+    print(answer, route)
 ```
 
-Works with either sequence. Returning `None` for an empty input needs agreement with the caller.
-:::
-::::
+Expected output
+
+```text
+16 [16, 20, 32]
+16 [32, 16, 20]
+```
+
+Both functions find 16. Sorting changes the list shared with the walking display. Taking the minimum preserves the route. The caller must also agree on what `None` means for an empty route.
 
 In the experiment, `except (AttributeError, IndexError) as error:`
 lets one handler catch either exception. The parentheses group the two
@@ -205,7 +203,7 @@ so the program can show the cause and still print the caller’s data.
 :::{admonition} Browser experiment A · Inspect two observers
 :class: experiment
 
-Predict the value of `original` after the call. Run the cell with the
+Here `first_room` starts with the sorting implementation. Predict the value of `original` after the call. Run the cell with the
 list shown, then set `original` to `(32, 16, 20)` and finally to `[]`.
 Replace the body of `first_room` with `return min(rooms, default=None)`.
 Compare both versions on all three inputs. Which one preserves the list’s order?
@@ -378,7 +376,7 @@ what those integers mean. Its first line summarizes the result. The
 paragraph after the blank line states the caller’s obligation and the
 rounding rule.
 
-```python
+```{code-cell} python
 def gap(start: int, end: int) -> int:
     """Return the number of whole seconds between two timestamps.
 
@@ -387,6 +385,20 @@ def gap(start: int, end: int) -> int:
     """
     # Convert the elapsed milliseconds to completed seconds.
     return (end - start) // 1000
+
+
+# Compare a partial second with an interval of exactly zero.
+print(gap(100, 1850))
+print(gap(500, 500))
+print(gap(500, 1499))
+```
+
+Expected output
+
+```text
+1
+0
+0
 ```
 
 For `gap(100, 1850)`, the difference is 1,750 milliseconds. The
@@ -476,7 +488,7 @@ Python calls the dunder method `__eq__` for `==`. Recall
 {ref}`Lesson 12’s identity check <l12-distinguish-equal-attributes-from-object-identity>`.
 Can two separate records with matching values pass `==`? What about `is`?
 
-```python
+```{code-cell} python
 from dataclasses import dataclass
 
 
@@ -633,15 +645,25 @@ both mistakes. The second lap separates the two failures. A result
 of `2.00 s` points to discarded precision. A result of `4.00 s` points
 to the missing subtraction.
 
-In experiment B, use `/` in `elapsed_seconds` so the adapter keeps
-fractional seconds. Replace the `for` loop and its `print` with the checks
-below. They save the original record before the adapter can change it.
-All three assertions should pass silently. A failure in the first assertion narrows the
-search to the adapter. If the first passes and the second fails,
-inspect the formatting. The last check
-protects the record that the other caller still needs.
+Check the second lap with `/` so the adapter keeps fractional seconds.
+Save the original record before the adapter can change it.
 
-```python
+```{code-cell} python
+def elapsed_seconds(lap):
+    # Subtract in milliseconds, then convert the difference to seconds.
+    return (lap["end_ms"] - lap["start_ms"]) / 1000
+
+
+def display(seconds):
+    # Round only the displayed text to two decimal places.
+    return f"{seconds:.2f} s"
+
+
+laps = [
+    {"start_ms": 0, "end_ms": 3000},
+    {"start_ms": 1250, "end_ms": 4000},
+]
+
 lap = laps[1]
 
 # Keep a copy of the original timing record.
@@ -652,7 +674,16 @@ seconds = elapsed_seconds(lap)
 assert seconds == 2.75
 assert display(seconds) == "2.75 s"
 assert lap == before
+print(display(seconds), "record unchanged")
 ```
+
+Expected output
+
+```text
+2.75 s record unchanged
+```
+
+A failure in the first assertion narrows the search to the adapter. If the first passes and the second fails, inspect the formatting. The last check protects the record that the other caller still needs.
 
 Here `2.75` is exactly representable as a binary fraction. For a
 calculation subject to floating-point roundoff, use the approximate
@@ -905,7 +936,7 @@ both the failing test and the full set. Inspect the diff for unrelated edits.
 (before-pa2)=
 ## Assignments and submission
 
-[Lesson 19](lesson19.md) covers the assessment scope and logistics.
+[Lesson 19](lesson19.ipynb) covers the assessment scope and logistics.
 **PA2 excludes pandas.** The 90 minutes include committing, pushing
 and verifying the submitted version. PEX2 opens after PA2.
 

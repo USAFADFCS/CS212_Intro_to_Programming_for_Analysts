@@ -376,7 +376,10 @@ rows to set those values would let the held-out data influence which
 training trips look close. A pipeline keeps the transformations and
 the classifier together.
 
-In the notebook, `train` and `valid` are separate DataFrames.
+**VS Code notebook excerpt.** In `practice/lesson32.ipynb`, the
+cell that calls `dispatch_data()` splits the trips into `train` and
+`valid`. Run that cell first. This example uses those DataFrames
+and scikit-learn.
 `make_pipeline` connects two steps. During `fit`, the scaler learns
 from the training columns. The pipeline passes the scaled values
 and one label per trip to the classifier. During `predict`, the
