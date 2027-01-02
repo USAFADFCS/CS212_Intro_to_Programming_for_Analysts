@@ -417,6 +417,61 @@ gives `(0, 0)`, so the function returns zero without a special case.
 Give unrelated behaviors separate tests so a failed assertion in one
 cannot hide a failure in the other.
 
+### Decide whether the test or the function is wrong
+
+The sheet counter had the wrong calculation. A test can also have the
+wrong expectation. Compare both against the shop’s rule for marking
+print jobs urgent.
+
+:::{admonition} Browser experiment B · Distinguish a test error from a function error
+:class: experiment
+
+A priority is urgent at **12 or higher**. Predict the results just
+below, at and just above 12.
+Correct the expectation for 11 first and rerun before editing the function.
+:::
+
+```{code-cell} python
+def urgent(priority):
+    # Decide urgency from the supplied priority.
+    return priority > 12
+
+
+# Check the expectations as well as the implementation.
+for value, expected in [(11, True), (12, True), (13, True)]:
+    observed = urgent(value)
+    if observed != expected:
+        print("mismatch", value, "expected", expected, "got", observed)
+
+print("finished")
+```
+
+Expected output
+
+```text
+mismatch 11 expected True got False
+mismatch 12 expected True got False
+finished
+```
+
+| Priority | Rule | Initial expectation | Initial return | Change to make |
+|---:|---|---|---|---|
+| 11 | `False` | `True` | `False` | Change `(11, True)` to `(11, False)`. |
+| 12 | `True` | `True` | `False` | Include equality in `urgent`. |
+| 13 | `True` | `True` | `True` | Keep this passing case. |
+
+Correcting the expectation for 11 leaves one mismatch, at 12. The
+phrase “12 or higher” includes 12, so `urgent` needs `>=`. After both
+changes, only `finished` prints. Changing both expectations to `False`
+while keeping `>` would produce the same output and still misclassify 12.
+The absence of mismatches tells you the code and tests agree. Both
+must also agree with the rule.
+
+[pytest · Interpreting assertions](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
+· [Python · Quotient and remainder](https://docs.python.org/3.11/library/functions.html#divmod)
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P15.2</strong></a> · Return to your failing search test. Check the expected position against the rule, repair the search and rerun the same test.</p>
+
 (l15-decorators)=
 ### Read a decorator from definition to call
 
@@ -522,7 +577,7 @@ because the list kept the original function.
 
 ### Run one check on several inputs
 
-The current tests cover eight and nine labels. To add cases such
+The two sheet tests in `test_printing.py` cover eight and nine labels. To add cases such
 as an empty job or a second exact fit, use a **parametrized test**.
 The assertion stays the same while the arguments vary.
 
@@ -614,61 +669,6 @@ result is now `["Open", "Ready"]`, so the assertion fails. Moving that
 print below the capture leaves the earlier snapshot unchanged.
 
 [pytest · Temporary directories](https://docs.pytest.org/en/8.4.x/how-to/tmp_path.html) · [Capturing output](https://docs.pytest.org/en/8.4.x/how-to/capture-stdout-stderr.html)
-
-### Decide whether the test or the function is wrong
-
-The sheet counter had the wrong calculation. A test can also have the
-wrong expectation. Compare both against the shop’s rule for marking
-print jobs urgent.
-
-:::{admonition} Browser experiment B · Distinguish a test error from a function error
-:class: experiment
-
-A priority is urgent at **12 or higher**. Predict the results just
-below, at and just above 12.
-Correct the expectation for 11 first and rerun before editing the function.
-:::
-
-```{code-cell} python
-def urgent(priority):
-    # Decide urgency from the supplied priority.
-    return priority > 12
-
-
-# Check the expectations as well as the implementation.
-for value, expected in [(11, True), (12, True), (13, True)]:
-    observed = urgent(value)
-    if observed != expected:
-        print("mismatch", value, "expected", expected, "got", observed)
-
-print("finished")
-```
-
-Expected output
-
-```text
-mismatch 11 expected True got False
-mismatch 12 expected True got False
-finished
-```
-
-| Priority | Rule | Initial expectation | Initial return | Change to make |
-|---:|---|---|---|---|
-| 11 | `False` | `True` | `False` | Change `(11, True)` to `(11, False)`. |
-| 12 | `True` | `True` | `False` | Include equality in `urgent`. |
-| 13 | `True` | `True` | `True` | Keep this passing case. |
-
-Correcting the expectation for 11 leaves one mismatch, at 12. The
-phrase “12 or higher” includes 12, so `urgent` needs `>=`. After both
-changes, only `finished` prints. Changing both expectations to `False`
-while keeping `>` would produce the same output and still misclassify 12.
-The absence of mismatches tells you the code and tests agree. Both
-must also agree with the rule.
-
-[pytest · Interpreting assertions](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
-· [Python · Quotient and remainder](https://docs.python.org/3.11/library/functions.html#divmod)
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P15.2</strong></a> · Repair the search and rerun the failing test.</p>
 
 ## Choosing the right expectation
 

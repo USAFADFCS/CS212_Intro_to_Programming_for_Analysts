@@ -971,7 +971,10 @@ path passes through only `root`.
 [Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
 · [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P6.3</strong></a> · Trace and repair a count of nesting levels.</p>
+An empty folder has no path to a file. In the next exercise you count
+nested lists, so even an empty list contributes one level.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P6.3</strong></a> · Trace and repair the depth calculation.</p>
 
 ## Troubleshooting
 

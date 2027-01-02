@@ -395,11 +395,18 @@ Which operation fails in the other case?
 
 [Python tutorial · Function annotations](https://docs.python.org/3.11/tutorial/controlflow.html#function-annotations)
 
+A guard can check more than one condition. With `or`, either condition
+is enough to trigger the early return. For example, `t < 0 or t > 100`
+is true when a reading falls outside the range from 0 through 100.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P2.1</strong></a> · Decide whether any usable area remains inside a border.</p>
+
 ## Short-circuit evaluation
 
 ### Evaluating comparisons from left to right
 
-A weather station sends a report for review if it has **no readings**
+When one condition already decides the result, does Python still check
+the other? A weather station sends a report for review if it has **no readings**
 or if its **mean temperature is at least 20°C**. Otherwise it files the
 report automatically. The station records the sum of the temperatures
 as `total` and the number of readings as `count`.
@@ -506,8 +513,6 @@ In experiment B, set `count = 0` and reverse the comparisons to get
 count. The original order protects the division by checking `count > 0` first.
 
 [Python · Boolean operations](https://docs.python.org/3.11/library/stdtypes.html#boolean-operations-and-or-not)
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P2.1</strong></a> · Decide whether any usable area remains inside a border.</p>
 
 ## Decisions and boundaries
 

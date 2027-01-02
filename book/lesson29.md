@@ -33,7 +33,7 @@ kernelspec:
 
 | Skill | What you should be able to do |
 |---|---|
-| {ref}`Data input and validation <l22-distinguish-missing-unreadable-and-out-of-range-data>` | Keep the zeros in a text ID such as `"007"`. Distinguish a measured zero from a missing value and explain which records survive each rule. |
+| {ref}`Data input and validation <l22-distinguish-missing-unreadable-and-out-of-range-data>` | Given a table, distinguish a measured zero from a missing reading and explain which records survive. |
 | {ref}`Combining <l21-count-matched-pairs-and-unmatched-rows>` and {ref}`summarizing <l20-follow-a-row-into-a-summary>` | Check how many rows match each key. If two rows share an ID, explain how counting rows and counting distinct IDs differ. Define one summary row and order ties. |
 | {ref}`Modular pipelines <l23-give-each-function-one-reason-to-change>` | Separate reading, transformation and output. Check which columns an empty result must still provide. |
 | {ref}`Reading an API <l25-read-a-signature-alongside-its-documentation>` | Read a supplied interface. Predict whether a call returns one value per row or per group and identify the labels on the result. |

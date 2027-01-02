@@ -398,7 +398,7 @@ Write the labels a user expects to see highlighted. What should change
 if the data arrive in reverse order? Decide whether the caller needs a
 count, one label or a collection of labels.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P25.1</strong></a> · Use the practice table to predict the method’s result and the desk’s expected hours separately. Check the documentation, then run the call.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P25.1</strong></a> · Use the five rows in the practice table. List every hour the desk needs, then predict what the method returns. Find the tie rule in the documentation and check your prediction.</p>
 
 (read-the-contract-3-minutes)=
 (read-the-contract)=
@@ -452,15 +452,16 @@ stays with its hour. Recall {ref}`Lesson 17 on keeping labels aligned <swe-l17>`
 Which hours should the desk highlight in each report? If the method
 selects a different hour after reversal, what does that tell you?
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P25.2</strong></a> · Reverse the practice rows and record both returned labels side by side. Compare them with your P25.1 prediction before opening the self-check.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P25.2</strong></a> · Keep both results side by side after reversing the practice rows. Does either call identify every leader? Explain the results using the documented tie rule before opening the self-check.</p>
 
 :::{dropdown} Self-check after P25.2
 
 In the chapter table the desk needs hours 16 **and** 9. The maximum
 count is 5 in both runs. `idxmax()` returns the index label of the
 first entry that reaches the maximum. It returns 16 in the original
-order and 9 after reversal. Compare that behavior with your own
-pair of observations.
+order and 9 after reversal. Now compare your two practice results
+with your list of leaders. Can an hour lead in both orders and
+never be returned?
 :::
 
 ### Test a documented default against a near miss

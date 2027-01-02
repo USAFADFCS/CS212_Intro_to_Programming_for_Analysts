@@ -936,9 +936,11 @@ Film 2 costs one dollar less per rental. If a film disappears from
 the new catalog, the default inner join omits it. An outer join
 with an indicator can distinguish a removed film from a price change.
 
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P21.3</strong></a> · Compare two airport directories with unique IDs and complete codes. Which codes changed? Explain why one other change is excluded.</p>
+
 ### Check coverage separately from uniqueness
 
-For a report that needs one store per rental, ask two questions.
+Return to the rental report. To find exactly one store per rental, ask two questions.
 
 | Check | What it proves | What it can miss |
 |---|---|---|
@@ -1073,8 +1075,6 @@ then compare labels for IDs present in both versions.
 
 Even a duplicate of the unused key `"8"` fails `validate="many_to_one"`.
 The check covers the entire directory. A future event could use that key.
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P21.3</strong></a> · Find codes that changed between directory versions. Explain why one other change is excluded.</p>
 
 **Which gaps deserve attention first?** A blank label on six events
 might require just one directory correction. Count affected events by ID

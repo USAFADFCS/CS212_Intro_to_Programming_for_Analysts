@@ -70,7 +70,7 @@ both the graded homework and a `practice/` directory.
 | HW3 | Lessons 11–13 | Lessons 11–13 |
 | HW4 | Lessons 14–17 | Lessons 14–18 |
 | HW5 | Lessons 20–22 | Lessons 20–22 |
-| HW6 | Lessons 23–27 | Lessons 23–28, 30–32 and 35–37 |
+| HW6 | Lessons 23–27 | Lessons 23–28 |
 
 The repository’s `README.md` links to the files for each lesson. A cue
 such as **Try P5.2** points to an ungraded activity in `practice/lesson05.md`.
@@ -89,7 +89,7 @@ changes, commit and push. Verify the files and commit ID in your assigned
 GitHub repository before the deadline.
 
 After submitting HW2, HW4 or HW6, keep using its practice folder locally for
-L9, L18 or L28 respectively. Return to HW6 for L30–32 and L35–37. Keep submitted homework unchanged. Use the team repository for project work.
+L9, L18 or L28 respectively. Keep submitted homework unchanged. Use the team repository for project work.
 
 (course-packages)=
 ## Python packages by lesson
@@ -106,7 +106,7 @@ with **Python: Select Interpreter** in VS Code.
 (local-kernel-setup)=
 ## Jupyter in VS Code
 
-Use a notebook for practice in **L20, L21, L24, L25, L28, L30–32 and L35–37**. Keep tables, charts and observations together while investigating a question. Save reusable functions in Python scripts.
+Use a notebook for practice in **L20, L21, L24, L25 and L28**. Keep tables, charts and observations together while investigating a question. Save reusable functions in Python scripts.
 
 In {ref}`Lesson 25 <setup-25>`, try the ipywidgets example in `practice/lesson25.ipynb`. In {ref}`Lesson 26 <setup-26>`, launch Streamlit from the HW6 root with `python -m streamlit run flight_app.py`. Use **Ctrl+C** in that terminal to stop it. In {ref}`Lesson 28 <l28-python>`, use `practice/lesson28.ipynb` for local SQL practice. PA3 has a separate optional notebook preview.
 

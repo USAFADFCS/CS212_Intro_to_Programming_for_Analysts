@@ -110,6 +110,8 @@ What do you need the assistant to do? A chat window may have tools enabled. Chec
 
 If one Python expression settles the question, run it. An agent helps when each result changes what to investigate next.
 
+**Discuss.** Who should decide what a rule means? What should a script check each time?
+
 (l27-ownership)=
 (keep-the-decisions-that-belong-to-people)=
 ### Code ownership, privacy and human judgment
@@ -188,7 +190,7 @@ Substitute actual filenames. For instance, `python -m pytest -q test_scores.py` 
 
 **Try a dry run.** Ask a partner to follow the skill without an expected result. They should ask what output to expect before running anything.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.1</strong></a> · Critique a proposed verification. Write a prompt for this case and a skill a partner could reuse. Save your predicted result for P27.3.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.1</strong></a> · What evidence could overturn the assistant’s claim? Write a prompt and a reusable skill. Predict the retained hours by hand.</p>
 
 (l27-review-supplied-code)=
 (check-the-assistants-diagnosis-in-code)=
@@ -227,7 +229,7 @@ A regression test catches a defect if it returns. A failure is useful only if th
 <li><strong>Repair</strong><span>Change the implementation. Review the diff for unrelated edits or a weakened test.</span></li>
 <li><strong>Retest</strong><span>Repeat the same check, then try a nearby case that worked before. Keep the test for future changes.</span></li></ol></figure>
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.2</strong></a> · Check the number of labels and bars against an independent count. Which mistakes could still change a reader’s decision?</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.2</strong></a> · Test the original filter against your P27.1 prediction. Which hour shows the first disagreement? Keep the failing test.</p>
 
 (l27-repair)=
 (authorize-one-change-and-inspect-the-diff)=
@@ -351,7 +353,7 @@ Choose an airport and predict whether the bars match. Compare **Proposed** and *
 (find-the-first-wrong-value)=
 ### Trace the first mismatch across files
 
-For a local run, save the four files together and open a terminal in that folder. The Live Code cell has its own copies.
+For a local run, create a **new folder outside HW6**. Both projects contain a file named `report.py`. Save the four downloads together in the new folder and open a terminal there. Live Code has its own copies.
 
 <p class="l27-downloads"><a href="hours.csv" download>hours.csv</a> · <a href="report.py" download>report.py</a> · <a href="views.py" download>views.py</a> · <a href="test_views.py" download>test_views.py</a></p>
 
@@ -450,7 +452,7 @@ Run the test in the panel above before editing the local copy. **Authorize one e
 
 The report cell imports the original file. Editing a browser cell does not rewrite that file. Use the downloaded copy to test a change across files.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.3</strong></a> · Use your saved P27.1 case to locate the first wrong decision. Repair the filter and rerun that case without changing the expected result.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P27.3</strong></a> · Return to the filter you tested in P27.2. Repair only the filter, rerun the unchanged test and explain what it still cannot establish.</p>
 
 (l27-replace)=
 (l27-practice)=
@@ -483,7 +485,7 @@ Suppose a team already has a script to compare hourly reports for 30 airports ov
 
 **Ungraded practice.** In HW6, follow `practice/lesson27.md` and edit `practice/lesson27.py`. The supplied examples require no AI account.
 
-**PA3 preparation.** Choose a skill for the {ref}`independent rehearsal in Lesson 28 <l28-pa3-self-check>`.
+**PA3 preparation.** Use the {ref}`independent rehearsal in Lesson 28 <l28-pa3-self-check>` to test a function against a hand-calculated result.
 
 (l27-assignments)=
 ## Assignments and submission

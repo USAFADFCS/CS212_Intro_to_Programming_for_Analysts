@@ -690,9 +690,10 @@ comparison from {ref}`Lesson 15’s measurement example <l15-comparing-a-measure
 ### Diagnose a dependency conflict
 
 **The record arrives, then `KeyError: 'end_ms'` stops the calculation.**
-In the `laps` list in experiment B, replace the second record with
-`{"start": 1250, "finish": 4000}` and rerun the checks. Python looks
-up `lap["end_ms"]` first. It never reaches the subtraction or display.
+Use the cell that prints `2.75 s record unchanged`. In its `laps` list,
+replace the second record with `{"start": 1250, "finish": 4000}`.
+Rerun that cell. Python looks up `lap["end_ms"]` first. It never reaches
+the subtraction or display.
 Renaming only `"finish"` to `"end_ms"` exposes a second missing key,
 `"start_ms"`. The two versions disagree on both field names.
 

@@ -577,16 +577,16 @@ Try adding `color="site"` to the plotting call. Plotly now creates a separate tr
 **Keep each label with its data.** For a travel desk, one row can
 represent all the flights in a support hour. The count of affected
 flights measures workload. Their share of scheduled flights measures
-how common disruptions were. Two hours can have the same share but
-very different counts.
+how common disruptions were. A label such as “3 of 12” keeps both
+counts visible. When you reverse the table, the label should follow
+its row. Review {ref}`Lesson 23 on reading named fields <l23-pass-one-record-at-a-time-to-another-function>`.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.1</strong></a> · Compare two shares. Test a tie with different sample sizes.</p>
+**One notebook exercise · Use the same two hours for both steps.**
 
-A percentage alone hides the size of the group. A label such as
-“3 of 12” preserves both counts. If you reverse the table, each label
-should follow its row. Review {ref}`Lesson 23 on reading named fields <l23-pass-one-record-at-a-time-to-another-function>`.
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.2</strong></a> · Label the observations and check the order after reversing the rows.</p>
+<div role="group" aria-label="Compare and label the same two observations">
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.1</strong></a> · Compare the shares. Then try a tie with different sample sizes.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.2</strong></a> · Label the original observations. Reverse the rows and check which label goes with each hour.</p>
+</div>
 
 (l24-return-a-figure-the-caller-can-inspect)=
 ## Return a figure the caller can inspect
@@ -762,7 +762,7 @@ With `import plotly.graph_objects as go`, `go.Figure()` starts with no traces. `
 
 Decide which result your function promises. Check the number of traces before indexing them. For a labeled report, check that the title and units still explain what a reader would have seen if rows had matched.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.3</strong></a> · Return a scatterplot. Check one point’s coordinates and label after reversing the rows.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P24.3</strong></a> · Return a scatterplot. Check one point’s coordinates and label after reversing the rows. Save the two COS tables for the decision below.</p>
 
 (which-hour-has-more-affected-events)=
 ## Communicate a decision with data
@@ -859,9 +859,13 @@ before drawing a conclusion.
 
 <div class="book-plot" data-chart="desk-pairs"><strong class="plot-caption">One point per hour</strong><div class="plot-view" role="img" aria-label="09:00 at 4 scheduled and 2 affected. 07:00 at 20 scheduled and 4 affected.">09:00 at 4 scheduled and 2 affected. 07:00 at 20 scheduled and 4 affected.</div></div>
 
-At 09:00, `(4, 2)` means four scheduled and two affected. A point’s height alone leaves out the size of the group.
+**Make the decision explicit.** “09:00 was worse” leaves the reader guessing.
+For staffing, four events needed support at 07:00, twice as many as at 09:00.
+For reliability, half of the four events at 09:00 were affected.
+Neither comparison tells us whether the pattern is typical.
 
-**Make the decision explicit.** “09:00 was worse” leaves the reader guessing. For a staffing brief, try “At 07:00, four events needed support, twice the number at 09:00.” For a reliability review, try “At 09:00, half the scheduled events were affected, based on just four events.” We need more days to tell whether either pattern is typical.
+Would your recommendation hold for arrivals alone? Use the two COS
+hours at the end of P24.3 to check which claim the evidence supports.
 
 (troubleshooting-a-chart)=
 ## Troubleshooting

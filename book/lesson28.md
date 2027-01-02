@@ -731,14 +731,16 @@ excludes short trips, those trips cannot be recovered from the totals.
 [SQLite · Aggregate functions](https://www.sqlite.org/lang_aggfunc.html) ·
 [pandas · Reading a SQL query](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html)
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P28.3</strong></a> · Return trip rows as a DataFrame for a chart. Check its columns when no trips qualify.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P28.3</strong></a> · Which trips made up one vehicle’s mean? Change the vehicle, then the distance cutoff. Check the columns when no trips qualify.</p>
 
 (l28-pa3-self-check)=
 ## PA3 review and self-check
 
 **PA3 covers the data workflow through Lesson 27. SQL is outside its scope.**
 Set the fleet notebook aside. Trace the recording log on paper, then
-choose one skill to rehearse independently.
+write and test one function independently. Each task receives its own
+input. You can check a result without reading a file or running an
+earlier task.
 
 ### Trace a small data problem without running it
 
@@ -760,7 +762,10 @@ For `005`, predict the number of attempts, the number of measured
 times and their mean. Then suppose
 the room table lists `005` twice and `011` once. Predict both the
 number of rows for `005` and the total number of rows after joining
-the **original attempts**. Compare your predictions with the trace.
+the **original attempts**. Could the mean stay the same even if the
+number of rows changed?
+
+:::{dropdown} Self-check · Compare your predictions with the recording log
 
 | Step | Check | Result and reasoning |
 |---|---|---|
@@ -783,99 +788,120 @@ If the row remained but the value went missing, the row count would
 still be one and the count of recorded times would fall to zero.
 Check all three quantities when the distinction changes your decision.
 
-### Pick a skill to rehearse
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>PA3 rehearsal</strong></a> · Choose one row below. In a scratch file, predict a result and check it. The CSV and chart examples below are options for this same rehearsal.</p>
-
-| Skill | Try it in a scratch file | Revisit |
-|---|---|---|
-| Summaries | Count observations by group. Apply a minimum count and break a tie by name. | {ref}`Counting rows and readings <l20-count-records-measurements-or-categories>` |
-| Joining | Distinguish an absent key from a matching row with a missing field. | {ref}`Comparing joins <l21-four-joins-on-the-same-inputs>` |
-| Validation | Trace two incomplete records for the same ID. Which values were actually observed together? | {ref}`Checking a correction <l22-verify-what-a-correction-is-allowed-to-change>` |
-| File handling | Write an empty report and read its column names back. | {ref}`An empty report <l23-distinguish-a-failed-refresh-from-an-empty-report>` |
-| Figures | Check units, sample labels and which category is at the top of a horizontal chart. | {ref}`Reading a trace <l24-check-the-figure-itself>` |
-| API use | Try a Series with repeated labels. Check the result type, name and index. | {ref}`Reading a signature <l25-read-a-signature-alongside-its-documentation>` |
-| Interaction | Change the view, select nothing and restore the original controls. Check the saved figure too. | {ref}`Replaying a request <l26-widget-callback>` |
-| Testing | Check an ordinary case and a boundary. Reproduce a defect and rerun the same test after repair. | {ref}`A regression test <l27-protect-the-repair>` |
-
-(preserve-information-at-the-first-read)=
-### Preserve identifiers and missing values when reading CSV
-
-The CSV stores the clip IDs as three characters each. Compare the last
-two durations. The question mark means the length is unknown. The zero means the recorder measured zero seconds.
-
-<!-- sample: lesson28_clips.csv -->
-
-The cell can read this CSV directly in {ref}`Live Code <browser-live>`.
-To try it in VS Code, save the CSV beside your script and run the script
-from that folder.
-
-`dtype={"clip": str}` tells the reader to keep the ID as text.
-`na_values=["?"]` gives it an extra marker for a missing value.
-By default, `.mean()` skips missing values and includes recorded
-zeros. Count the measurements that will contribute before dividing.
-
-:::{admonition} Rehearsal option · Preserve leading zeros
-:class: experiment
-
-Predict the clip IDs, the number of measured durations, the total
-number of rows and the mean duration. Run the cell. Remove the
-`dtype` line and rerun it. Which IDs change?
 :::
+
+(pick-a-skill-to-rehearse)=
+### Make a decision from a supplied table
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>PA3 rehearsal</strong></a> · Work in a separate scratch file. Predict which recorders qualify before writing the function. Use the four original attempts.</p>
+
+The lab accepts a recorder for the next trial if it has **at least
+two measured durations** and their **mean is at most the limit** in
+seconds. A measured zero counts. A missing duration does not.
+The limit applies to the recorder’s mean across all its measurements.
+
+Complete `qualifying_recorders(rows, limit)`. Return the qualifying
+recorder IDs as a list of strings, once each in ascending order.
+Return `[]` when none qualify. Leave the input unchanged.
 
 ```{code-cell} python
 import pandas as pd
 
-# Preserve leading zeros in IDs and treat a question mark as missing.
-clips = pd.read_csv(
-    "lesson28_clips.csv",
-    dtype={"clip": str},
-    na_values=["?"],
-)
 
-# Compare the IDs, the number of measured durations and the row count.
-print(clips["clip"].tolist())
-print(clips["seconds"].count(), len(clips))
-print(clips["seconds"].mean())
+def qualifying_recorders(
+    rows: pd.DataFrame,
+    limit: float,
+) -> list[str]:
+    # Decide which IDs qualify.
+    raise NotImplementedError
+
+
+# Each row is one attempt.
+attempts = pd.DataFrame({
+    "recorder": [
+        "005", "005",
+        "005", "011",
+    ],
+    "seconds": [6, 0, None, 3],
+})
+print(attempts)
 ```
 
 Expected output
 
 ```text
-['007', '008', '009']
-2 3
-34.0
+  recorder  seconds
+0      005      6.0
+1      005      0.0
+2      005      NaN
+3      011      3.0
 ```
 
-**Read the three output lines.**
+The starter displays the input without calling the unfinished function.
+Here `NaN` marks the missing measurement. Predict the returned list at
+3 seconds, then 2, then 3 again. After implementing the function, call
+it with the same `attempts` table each time. Assert each prediction.
+Compare the table with a copy saved before the first call.
 
-1. **IDs.** `dtype={"clip": str}` reads `clip` as text, preserving the leading zeros.
-2. **Counts.** Reading `?` as missing leaves two measured durations in three records.
-3. **Mean.** Clip `009` contributes its zero. The result is (68 + 0) ÷ 2 = 34 seconds.
-
-Without `dtype`, pandas reads `[7, 8, 9]`. Turning `7` back into
-text gives `"7"`. Was the original `7`, `07` or `007`? You would
-need a separate rule about code width to know.
+:::{dropdown} Self-check · Which step explains the change?
+At 3 seconds, expect `["005"]`. Its two measurements average exactly
+3 seconds. Recorder `011` has the same mean but only one measurement.
+At 2 seconds, expect `[]`. Returning to 3 should restore `["005"]`.
+If the first result is empty, check whether you discarded the 6-second
+measurement before computing the mean. What other input would check
+the ordering of two qualifying recorders?
+:::
 
 (l28-rehearse-a-control-change)=
 ### Rehearse a control change
 
-The chart shows one bar per clip lasting **at least** the selected
-number of seconds. Clip `007` lasts 68 seconds, `008` has no recorded
-duration and `009` lasts zero seconds. Predict the clip labels and bar
-heights as the minimum changes from 68 to 69 and back to 68.
+For an alternative chart rehearsal, predict the labels and heights
+when a chart shows one bar per clip lasting **at least** a selected
+number of seconds. Clip `007` lasts 68 seconds, `008` has no measured
+duration and `009` lasts zero seconds. Change the minimum from 68 to
+69 and back to 68.
 
+<details><summary>Optional · Inspect the three clip records</summary>
+
+The question mark denotes a missing duration. You can trace the chart
+directly from the records.
+
+<!-- sample: lesson28_clips.csv -->
+
+</details>
+
+:::{dropdown} Self-check · Compare the empty and restored views
 At 68, only `007` qualifies. At 69, the chart is empty. Returning to
 68 should restore the 68-second bar for `007`. If it stays empty,
 check whether the function filtered the previous result instead of
 starting from the complete table.
+:::
+
+(preserve-information-at-the-first-read)=
+### Revisit a skill
+
+| Skill | What to check | Revisit |
+|---|---|---|
+| Summaries | Did you count the right observations before applying a group rule? | {ref}`Counting rows and readings <l20-count-records-measurements-or-categories>` |
+| Joining | Is a key absent or does the matching row have a missing field? | {ref}`Comparing joins <l21-four-joins-on-the-same-inputs>` |
+| Validation | Which fields in a repeated record were observed together? | {ref}`Checking a correction <l22-verify-what-a-correction-is-allowed-to-change>` |
+| Empty results | Does an empty selection still have the required columns? | {ref}`An empty report <l23-distinguish-a-failed-refresh-from-an-empty-report>` |
+| Figures | Are the units, sample labels and top category correct? | {ref}`Reading a trace <l24-check-the-figure-itself>` |
+| API use | Does the result have the expected type, name and index? | {ref}`Reading a signature <l25-read-a-signature-alongside-its-documentation>` |
+| Interaction | Does changing one input leave the earlier figure intact? | {ref}`Replaying a request <l26-widget-callback>` |
+| Testing | Can you reproduce the defect before you make the repair? | {ref}`A regression test <l27-protect-the-repair>` |
+
+For a refresher on reading text IDs and missing values from CSV, see
+{ref}`Lesson 23 <read-the-contract-at-the-door>`.
 
 ### Rehearse the workflow
 
 Check the result against your prediction. If they differ, find the
 first step where they disagree. After a repair, rerun the same test
-and one nearby case that worked before. Review the
-{ref}`submission steps <l29-submit>` and identify how to verify a push.
+and one nearby case that worked before. Review names, comments and
+the {ref}`submission steps <l29-submit>`. Identify which files you
+would check and how you would verify the submitted commit. Keep the
+rehearsal local.
 
 ## Troubleshooting
 

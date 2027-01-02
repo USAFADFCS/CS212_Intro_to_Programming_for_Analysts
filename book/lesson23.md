@@ -242,20 +242,17 @@ Both durations are now integers. Reverse the names in `usecols`. Pandas still re
 
 [pandas · Reading CSV files](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.read_csv.html)
 
-**When does column order matter?** A reader that accepts extra fields
-can select columns by name. An arrivals board expects exactly two
-fields, `gate,time`, in that order. Its reader receives a file path.
-Pass the path to `open` and the open file to `csv.reader`. As in
-{ref}`Lesson 3 <l03-read-the-header-before-processing-data>`, compare
-the parsed fields in the first record.
+**Which order can the next stage rely on?** A supplier may add a column
+or move one. The reader can still deliver the same table to the rest of
+the program. Compare the field names in the {ref}`CSV header <l03-read-the-header-before-processing-data>` with the columns the next function expects.
 
-| First record | What `csv.reader` delivers |
-| --- | --- |
-| `gate,time` or `"gate","time"` | Same ordered fields. Comparing raw text would reject valid quotes. |
-| Empty file | No first record. |
-| Header only | One record and no arrivals. |
+| Source header | First data row | Required result for `contact`, then `seconds` |
+|---|---|---|
+| `contact,seconds` | `004,81` | `"004"` and `81` |
+| `seconds,note,contact` | `81,timed,004` | `"004"` and `81` |
+| `seconds,note` | `81,timed` | Reject the file. The ID is missing. |
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.1</strong></a> · Check the arrivals header before accepting a file.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.1</strong></a> · Repair an arrivals reader. Can it find the gate after a column moves and keep the zero in <code>0507</code>?</p>
 
 (l23-pass-one-record-at-a-time-to-another-function)=
 ### Pass one record at a time to another function
@@ -523,12 +520,11 @@ contact,seconds
 
 The assertions are silent when they pass. With `>=` in place of `>`, P also qualifies and the first assertion fails. The test catches the defect without reading a file.
 
-**Test a formatter in isolation.** An arrivals board displays a
-four-digit clock as `HH:MM`. A function that accepts one clock string
-and returns display text needs no file. Which input would expose a lost
-leading zero? Why might a test at midday miss it?
+**Test the setting separately from the rule.** Keep the input table
+fixed and change only the limit. If a second call returns too few rows,
+check whether the first call removed rows from the original table.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.2</strong></a> · Format one scheduled arrival time and check an early hour.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.2</strong></a> · Select arrivals for one gate in memory. Switch gates using the same table. What stays unchanged when no rows match?</p>
 
 (verify-the-output-when-no-row-qualifies)=
 ### Check the exported fields
@@ -847,24 +843,29 @@ The second `to_csv` replaced the file, removing `012` and correcting `004`. Try 
 
 Appending suits a history of events. Here it would leave two durations for `004` and keep a withdrawn contact.
 
-An arrivals board also shows a snapshot. A valid refresh with no
-arrivals should clear the display. If the source fails validation,
-the caller should stop before running the writer.
+A gate display is another snapshot. A blank screen might mean that no
+flights are due, or that the refresh erased the last good information.
+How could you tell which happened?
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.3</strong></a> · Write two previews to one scratch file. Inspect it after the second list is empty.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P23.3</strong></a> · Repair the refresh and replay four updates to one board. Compare a rejected file with a valid selection that has no matches.</p>
 
 (transfer-the-pipeline-to-an-arrivals-board)=
 ## Apply the pipeline to a different CSV schema
 
-On an airport arrivals board, the leading zero in `"0605"` matters as much as the zeros in contact `"004"`. Apply the same stages to a new file.
+### Check what a filter can hide
 
-### Inspect the first record
+Suppose a gate display uses a file with three arrivals. The first
+and last flights belong to gate A. The middle flight has no gate.
+The airport requires a gate for **every** arrival.
 
-A file with `gate,time` followed by `A,0605` puts the gate first.
-A second supplier sends `time,gate` followed by `0605,A`. A reader that
-selects columns by name can handle either order. A reader that unpacks
-the pair as `gate, time` would display the clock where the gate belongs.
-Check the header before interpreting the fields.
+| Rows inspected | Gates visible to the validator | Can it detect the missing gate? |
+|---|---|---|
+| All arrivals | `"A"`, `""`, `"A"` | Yes. The second row fails. |
+| Only gate A arrivals | `"A"`, `"A"` | No. The filter has removed the evidence. |
+
+The rule determines which table to check. A check on the displayed
+rows can confirm that every visible flight belongs to gate A. It
+cannot tell you whether the source was complete.
 
 ### Preserve the original clock
 
@@ -911,12 +912,15 @@ Expected output
 
 Gate B keeps four digits either way. An afternoon flight alone would miss the defect. Keep the original `"0605"` for grouping and format `06:05` only for display.
 
-### Test the second refresh
+### Choose a starting state that exposes a bad write
 
-A valid empty result depends on the destination. A text display has
-one line per arrival, so its file is blank. A CSV consumer needs column
-names, so its file still contains a header. A failed refresh leaves
-the previous file untouched in either case.
+Begin with a report that contains at least one row. A failed refresh
+should preserve it. If you begin with a blank display, a program that
+erases the display before checking the input can appear to work.
+
+A **valid** empty result depends on the destination. A text display
+with one line per arrival becomes blank. A CSV report with no rows
+still needs its column headings.
 
 (trace-a-record-into-the-travel-desk-report)=
 ### Trace a record into a grouped report
@@ -949,7 +953,7 @@ Use {ref}`Lesson 20’s grouping rule <l20-review-aggregation>` to check that th
 
 **After Check 5.** Accept the HW6 invitation and clone the repository. The `README.md` explains how to install packages from `requirements.txt` or add them by lesson.
 
-**Ungraded practice.** In HW6, follow `practice/lesson23.md` and edit `practice/lesson23.py` to preview scheduled arrivals.
+**Ungraded practice.** In HW6, follow `practice/lesson23.md` and edit `practice/lesson23.py` to build the arrivals pipeline. After P23.3, run `python practice/replay23.py` from the HW6 root to inspect each refresh.
 
 ## Assignments and submission
 

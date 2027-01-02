@@ -294,9 +294,11 @@ infers an integer column. In that second file both Maps and Textiles
 qualify for the visit review. Treat the two files as different reports.
 A blank alone gives you no reason to enter a zero.
 
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P17.1</strong></a> · Pair each exposure time with its photo ID. Swap the first two pairs. Which lookup still finds the same photo?</p>
+
 ### Trace a chain of pandas operations
 
-Read `exhibits["visitors"].isna().sum()` from left to right. Each
+Back in the gallery table, read `exhibits["visitors"].isna().sum()` from left to right. Each
 operation acts on the previous result. Break the chain into named
 steps when you need to inspect an intermediate value.
 
@@ -511,8 +513,6 @@ at each matching label. The `"?"` marks an unknown duration. The text
 recoverable once you verify the expected unit.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Converting to numbers](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
-
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P17.1</strong></a> · Pair each exposure time with its photo ID and check label order.</p>
 
 ## Choose an ID or a position
 

@@ -454,7 +454,7 @@ should the app restore an earlier selection for each airport or track
 just the current hour? The first policy needs a separate history. The
 second can use the new menu and one previously selected hour.
 
-<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P26.3</strong></a> · Track one current hour through COS → DEN → COS. Repeat with no Denver rows. What happens to the selection after the empty menu?</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P26.3</strong></a> · Predict the menu and selected hour at each step of COS → DEN → COS. Check both runs of the replay. Why can the final hour differ from the starting hour?</p>
 
 ## Control what runs again with decorators
 
@@ -703,6 +703,13 @@ an hour where those two orders of operation disagree.
 
 **Replay a change.** Keep the first figure. Choose a minimum that removes every hour, then restore the original choice. Return a fresh figure each time. An {ref}`annotation <l24-customize-one-trace-with-graph-objects>` can explain why the middle plot is empty. The first figure should still show the original data and the restored figure should have no leftover note.
 
+**Choosing other components.** A dashboard might let the user choose
+a minimum, show a single total and list the observations behind it.
+Start with {ref}`the documentation search from Lesson 25 <l25-review-apis>`.
+Consider [`st.slider`](https://docs.streamlit.io/develop/api-reference/widgets/st.slider) for a numeric range,
+[`st.metric`](https://docs.streamlit.io/develop/api-reference/data/st.metric) for a headline value and
+[`st.dataframe`](https://docs.streamlit.io/develop/api-reference/data/st.dataframe) for the supporting rows. Which of these calls supplies a value to the calculation?
+
 (diagnose-a-notebook-interface)=
 ## Troubleshooting
 
@@ -716,7 +723,7 @@ an hour where those two orders of operation disagree.
 
 ## Practice and preparation
 
-**Ungraded practice.** In HW6, follow `practice/lesson26.md`. Test controls in `practice/lesson26.py`, then adapt `practice/report26.py` in `practice/app26.py`.
+**Ungraded practice.** In HW6, follow `practice/lesson26.md`. Test `practice/lesson26.py` with `practice/replay26.py`, then adapt `practice/report26.py` in `practice/app26.py`.
 
 ## Assignments and submission
 
