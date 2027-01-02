@@ -26,15 +26,14 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Iteration** | One pass through the body of a loop | In `for i in range(3):`, the loop body runs three times, once each with `i` equal to `0`, `1` and `2`. |
+| **Context manager** | An object that handles setup and cleanup for a `with` block | In `with open("notes.txt") as source:`, Python closes the file automatically when the block ends, even if an error interrupts the read. |
 | **Iterable** | An object that supplies items to a loop one at a time | A loop over the string `"CAT"` gets `"C"`, then `"A"`, then `"T"`. |
-| **Iterator** | An object that remembers which item to give you next | Open a two-line file for reading as `source`. Calling `next(source)` reads the first line. Calling it again reads the second. |
+| **Iteration** | One pass through the body of a loop | In `for i in range(3):`, the loop body runs three times, once each with `i` equal to `0`, `1` and `2`. |
+| **Iterator** | An object that remembers which item to give you next | Open a two-line file as `source`. If `next(source)` reads the heading, a loop over `source` reads only the remaining line. |
+| **Parsing** | Separating a record into fields according to its format | A CSV reader splits `"north, annex",18` into two fields. The quotes keep the first comma inside the place name. |
+| **Sentinel** | A value that signals the end of the data to process | A temperature logger writes `END` after its last reading. The reader stops when it sees `END`. |
 | **State** | The values the program holds at a particular step | A loop starts with `count = 0` and adds 1 per line. After two lines, `count` is `2`. |
 | **Truth value** | Whether a value counts as true or false in a condition | In `if name:`, the string `"Jo"` counts as true and the empty string `""` counts as false. |
-| **Context manager** | An object that handles setup and cleanup for a `with` block | In `with open("notes.txt") as source:`, Python closes the file automatically when the block ends, even if an error interrupts the read. |
-| **Record** | Related values that belong together | The row `Denver,18` records a city and its temperature in degrees Celsius. |
-| **Sentinel** | A value that signals the end of the data to process | A temperature logger writes `END` after its last reading. The reader stops when it sees `END`. |
-| **Parsing** | Separating a record into fields according to its format | A CSV reader splits `"north, annex",18` into two fields. The quotes keep the first comma inside the place name. |
 
 ### Keywords and built-in functions
 
@@ -59,19 +58,16 @@ kernelspec:
 
 ## Choosing a loop
 
-A weather station has two jobs. **What tells it to stop each one?**
+**What tells a weather station to stop?**
 
-- To take a reading every five minutes, work through the scheduled times.
-  A `for` loop takes one item at a time and stops when the items run out.
-  In `for minute in range(0, 15, 5):`, `minute` is the **loop variable**
-  and `range(0, 15, 5)` is the **iterable** that supplies the times.
-- To calibrate a sensor, keep adjusting while the error exceeds 2.
-  A `while` loop tests that condition before each adjustment. The number
-  of passes depends on how quickly the error falls.
+- **Schedule.** A `for` loop stops when the items run out. In
+  `for minute in range(0, 15, 5):`, the **iterable** `range(0, 15, 5)`
+  supplies each scheduled time to the **loop variable** `minute`.
+- **Calibration.** A `while` loop checks before each adjustment whether
+  the sensor error still exceeds 2.
 
-The schedule starts at minute 0 and the sensor starts with an error of
-12.0. Predict the first number each loop prints. In the calibration loop,
-check which line runs first inside `while`.
+Predict the first number each loop prints. Does the adjustment come
+before or after the `print`?
 
 ```{code-cell} python
 # Print the scheduled minutes in five-minute steps.
@@ -96,13 +92,13 @@ Expected output
 1.5
 ```
 
-The schedule starts at minute 0, advances by 5 and stops before minute 15.
-Each adjustment halves the error. The next `while` test fails at `1.5`.
+Scheduled readings start at minute 0, advance by 5 and stop
+before minute 15. Calibration halves the error before printing,
+so you see `6.0` first. At `1.5` the
+next test fails. Starting at `2.0` would skip calibration entirely.
 
-Both loops happen to run three times. Starting with `error = 2.0`
-would skip every adjustment. The schedule would still supply minutes 0, 5 and 10.
-You can also use `for` when the number of items is unknown, as you will
-when reading a file.
+Choose `for` whenever the items determine when to stop, even for a
+file of unknown length.
 
 (l03-start-stop-and-step-in-a-range)=
 ### Start, stop and step in a range
@@ -163,29 +159,24 @@ Before: 4.0
 After: 2.0
 ```
 
-Before **each** pass, Python checks `error > 2`. The first two tests
-succeed, so the loop displays `8.0` and `4.0`. After the second adjustment,
-`2.0 > 2` is false. Python leaves the loop and runs the unindented `print`.
+The tests at `8.0` and `4.0` succeed. Then `2.0 > 2` fails, so Python
+leaves the loop and runs the unindented `print`.
 
-Start at `2.0`. The only output is `After: 2.0`. Change the comparison
-to `>=` and keep the same start. Now `2.0 >= 2` allows one adjustment,
-so the output is `Before: 2.0` followed by `After: 1.0`. Halving `error`
-makes the next comparison false. Without that update, a loop
-that starts above the threshold would keep printing the same error.
+Start at `2.0`. Only `After: 2.0` prints. Keep that start and change
+`>` to `>=`. Equality now allows one adjustment, giving `Before: 2.0`
+and `After: 1.0`. Without the update to `error`, a successful test
+would stay true forever.
 
 ## Tracing loop state
 
 ### Initialize the count and the running maximum
 
-The station needs the number of readings and the highest temperature for
-a report. It has already reported 18°C. Three more readings arrive in
-a tuple. The initial reading counts, so the first row of the trace starts
-at 1. Since 18°C is the only reading so far, it is also the initial peak.
+The station has already recorded 18°C, so its count starts at 1
+and its peak at 18. Update both as three more readings arrive in a tuple.
 
-The loop uses **augmented assignment** to update a running value.
-For these integers, `count += 1` means `count = count + 1`. Read the
-old count, add one and assign the result back to `count`. Similarly,
-`wait *= 2` doubles a numeric wait time.
+For integers, the **augmented assignment** `count += 1` means
+`count = count + 1`. Each pass adds one to the previous count.
+Similarly, `wait *= 2` doubles a numeric wait time.
 
 ```{code-cell} python
 # Start the running maximum with a real temperature.
@@ -251,11 +242,9 @@ then step through the retries. Watch which value advances the clock.
 <p role="status">Both versions end with <code>wait = 8</code>. Only the left version uses the original one-minute wait.</p>
 </div>
 
-On the left, the first retry happens at minute 1. The next wait is two
-minutes, so the second retry happens at minute 3. On the right, the very
-first wait has already doubled. The third retry happens at minute 14
-instead of minute 7. Checking only `wait` would miss the mistake because
-both versions end with `wait = 8`.
+The left clock advances by 1, 2 and 4 minutes. Doubling first on the
+right delays **every** retry. Checking the final `wait` alone misses the
+mistake.
 
 :::{admonition} Browser experiment A · Change the order
 :class: experiment
@@ -299,15 +288,14 @@ Elapsed: 15
 | Double `wait` before advancing `minute` | 2, 4, 8, 16 | 30 |
 | Zero attempts | None | 0 |
 
-The original loop counts retries from `1` to `attempts` by setting the
-excluded stop to `attempts + 1`. With zero attempts the range is empty.
-The final `print` still displays `Elapsed: 0` because line 1 initialized
-`minute` before the loop.
+Since `range` excludes the stop, use `attempts + 1` to include
+retry number `attempts`.
+With zero attempts the range is empty, so `minute` keeps its initial
+value and the final `print` displays `Elapsed: 0`.
 
-Suppose another part of the program needs two numbers after the
-retries finish. How many minutes have passed, and how long should
-the station wait before trying again? Use {ref}`Lesson 2’s tuple return <l02-return-a-mean-and-a-label-together>`
-to send both values back. Predict the pair for zero retries first.
+Use {ref}`Lesson 2’s tuple return <l02-return-a-mean-and-a-label-together>`
+to give the caller both elapsed minutes and the next wait. Predict
+the pair for zero retries.
 
 ```{code-cell} python
 def retry_times(attempts: int) -> tuple[int, int]:
@@ -354,29 +342,25 @@ An update can even change which branch runs. Suppose `wait` starts at
 could now double it again on the same pass. To choose just one action,
 use {ref}`a single decision with elif <l02-independent-decisions-and-mutually-exclusive-branches>`.
 
-<p class="l01-practice"><strong>Try P3.1</strong> · In <code>practice/lesson03.md</code>, trace a countdown one tick at a time.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P3.1</strong></a> · Trace a countdown one tick at a time.</p>
 
 ## Reading and filtering text
 
 (l03-read-and-close)=
 ### Read the lines and close the file
 
-The station saved its readings to `temps.txt`. You need to distinguish
-a missed reading from a genuine 0°C before calculating a peak or a count.
-Start by inspecting the five lines exactly as Python will read them.
-Turn **Mark spaces** off. Lines 2 and 3 both look blank. Turn it back on to see the three spaces on
-line 3. Each dot marks one space in the preview only. In the last
-column, `\n` marks a newline. Which line ends without one?
+Which lines of `temps.txt` represent missed readings, and which
+record 0°C? Turn **Mark spaces** off, then on. Lines 2 and 3 look
+blank until dots reveal three spaces on line 3. In the last column,
+`\n` marks a newline. Which line ends without one?
 
 <!-- sample: temps.txt -->
 
 **In the browser**, choose {ref}`Live Code <browser-live>` from the rocket
-menu and run the cell below. Python opens the sample files directly from
-this lesson. You can start at any file example without running earlier cells.
+menu. Each file example has direct access to its samples.
 
-**In VS Code**, download the file above and run your script from the
-folder containing it. Use a fresh practice folder because later examples
-create or replace output files.
+**In VS Code**, download the sample and run your script from its
+folder. Use a scratch folder because later examples replace files.
 
 Use `open()` to read a file in the current working directory. The file
 object acts as a [context manager](https://docs.python.org/3.11/glossary.html#term-context-manager).
@@ -418,18 +402,13 @@ Last line of output · the list of strings
 [' 18 \n', '\n', '   \n', '0\n', '26']
 ```
 
-`readlines()` reads the file. By the time the loop starts, the file is closed. The loop reads
-from `lines`, so it can run again without reopening the file.
+The loop reads the saved list after the file closes. You can loop
+over it again. The last string ends at `26`, so the empty `print()`
+moves the list display to a new line.
 
-The file ends immediately after `26`. With `end=""`, the loop leaves
-the cursor just after those digits. The empty `print()` moves the list
-to a new line.
-
-Replace `print(line, end="")` with `print(line)` and run the cell again.
-Each of the first four strings already ends with a newline. Adding
-another makes it look as if more readings were missing. Compare the
-second and third strings in the list to see what the file actually
-contains.
+Replace `print(line, end="")` with `print(line)` and rerun. Each of
+the first four strings already ends with a newline. The extra
+newline from `print` makes the display look like more readings are missing.
 
 | To read the remaining text… | Use | Result for a file containing `"A\nB"` |
 |---|---|---|
@@ -441,11 +420,8 @@ file to the end.
 
 ### Blank lines and trailing newlines
 
-Look at the list printed above. Each `\n` represents one newline character.
-The list has **five strings**. The first four end in `\n`. The second
-contains only a newline, and the third contains three spaces and a
-newline. The fifth contains `26` because the file ends immediately
-after the digit `6`.
+In the saved list, `"\n"` and `"   \n"` each represent one line.
+The three spaces distinguish two lines that look blank on screen.
 
 | Text in the file | Result of `source.readlines()` | Why |
 |---|---|---|
@@ -524,24 +500,14 @@ False True False
 Boolean False: False
 ```
 
-| Value of `word` | `bool(word)` | `word == "true"` |
-|---|---|---|
-| `"true"` | `True` | `True` |
-| `"false"` | `True` | `False` |
-| `"True"` | `True` | `False` |
-| `"False"` | `True` | `False` |
+All four words are nonempty, so `bool(word)` always returns `True`.
+Only the lowercase spelling `"true"` passes the equality test.
+Use that test on stripped text when a file guarantees the flags
+`"true"` and `"false"`.
 
-Both `bool("true")` and `bool("false")` return `True` because both
-strings contain characters. `bool(False)` returns `False`.
-If a file guarantees the lowercase words `"true"` and `"false"`, use
-`word == "true"` on the stripped text to read the flag.
-
-**Text and numbers use different rules.** The string `"0"` contains
-one character, so `if "0":` enters the branch. The number `0` is
-false in a condition, as is `0.0`. A temperature of zero is a valid
-measurement. If you convert the text first and then test the number,
-you lose that measurement. Test the stripped text for missing input
-before converting it.
+**Test for missing input before conversion.** The string `"0"` is
+nonempty, but both `0` and `0.0` count as false. Testing the converted
+number would discard a genuine 0°C reading.
 
 [Python · Truth value testing](https://docs.python.org/3.11/library/stdtypes.html#truth-value-testing)
 
@@ -593,22 +559,15 @@ Expected output
 | `if line:` | The newline in `"\n"` counts as a character. `float("")` raises `ValueError`. | This run stops on line 2 of the file before reaching zero. |
 | `if text and float(text):` | Short-circuit evaluation skips the conversion. | The conversion works, but `0.0` makes the condition false. |
 
-**Keep the zero.** Testing only the stripped string with `if text:` or
-`if line.strip():` prints `18.0`, `0.0` and `26.0`.
-
 (l03-loop-control)=
 ### Loop control with continue, break and return
 
-The station leaves a blank line when a sensor misses a reading. Skip that
-line and keep looking for data. When the station writes `END`, the recording
-session is over. Stop the report there, even if another session follows
-in the same file.
+Skip blank lines but stop at the **sentinel** `END`, which marks
+the end of one recording session. Later readings belong to another session.
 
-Here the file has six lines. The list at the bottom of the cell stands
-in for `readlines()` so you can edit the sample directly.
-The brackets in each `Visit` message make an empty string easy to
-spot. Trace the blank line and `END` to predict whether the loop
-reaches `42`.
+The editable list stands in for `readlines()`. A blank line produces
+`Visit []` after stripping. Trace that line and `END`. Will the loop
+reach `42`?
 
 ```{code-cell} python
 def show_readings(lines):
@@ -643,22 +602,13 @@ Processing complete
 Back in caller
 ```
 
-| Message | What happens next | Where execution resumes |
-|---|---|---|
-| `Visit [18]` | Line 9 prints `Reading 18.0`. | Line 2 gets the next item. |
-| `Visit []` | Line 6 executes `continue`. | Line 2 gets the next item. |
-| `Visit [0]` | Line 9 prints `Reading 0.0`. | Line 2 gets the next item. |
-| `Visit [26]` | Line 9 prints `Reading 26.0`. | Line 2 gets the next item. |
-| `Visit [END]` | Line 8 executes `break`. | Line 10 prints `Processing complete`. |
+The loop visits five strings and converts three. `continue` skips
+the blank line. At `END`, `break` skips `"42"` but still lets the
+function print `Processing complete`.
 
-At `END`, the loop has visited five strings and converted three. The
-`break` skips `"42"` and takes you to line 10, still inside the function.
-After `Processing complete`, the caller prints `Back in caller` on line 15.
-
-**Change the statement on line 8.** Replace `break` and its comment
-with `continue`. The loop now visits `"42"`. Try `return` instead.
-The function exits immediately, skipping `Processing complete`.
-The caller still prints `Back in caller`.
+Replace `break` and its comment with `continue`. The loop now visits
+`"42"`. Try `return` instead. The function skips `Processing complete`,
+but the caller still prints `Back in caller`.
 
 | Statement | What ends | Next step in this function |
 |---|---|---|
@@ -730,12 +680,9 @@ Expected output
 26.0
 ```
 
-For the five lines in `temps.txt`, both the loop over the saved list and
-this streaming loop print `18.0`, `0.0` and `26.0`. What can you read
-a second time?
-
-- **Saved list** · Another loop can start at the first item.
-- **Open file** · The file acts as an **iterator** that remembers where to read next.
+Streaming gives the same three readings as the saved list. A list
+can be read again from the start. An open file is an **iterator** that
+remembers the next position.
 
 <figure class="lesson-flow">
 <figcaption>Trace the file position through <code>next(source).strip()</code></figcaption>
@@ -746,13 +693,11 @@ a second time?
 </ol>
 </figure>
 
-You may want to read the first line separately, for example to check a
-header. The regions example below shows where the loop starts after a
-call to `next()`. Watch for the blank line. It still counts as an item.
+Use `next(source)` to read one line separately, for example a header.
+Which line will the loop read first, given the three lines below?
 
-**In VS Code, use an empty practice folder.** The first `with` block
-creates `regions.txt`. Opening a file in `"w"` mode replaces its
-contents. Which of these three lines will the `for` loop read first?
+**In VS Code, use a scratch folder.** Opening `regions.txt` in `"w"`
+mode creates the file or replaces its contents.
 
 ```text
 east
@@ -857,11 +802,10 @@ with open("report.txt") as source:
 | `0` | `["18 C\n", "0 C\n"]` | 2 |
 | `26` | `["18 C\n", "0 C\n", "26 C\n"]` | 3 |
 
-**Why is there no `=` in the `report.append(...)` statement?** On the first pass,
-`report.append("18 C\n")` adds a string to the list and returns `None`.
-If you assigned the result back to `report`, the next pass would try to
-call `append` on `None`. Compare that with `text = line.strip()` in the
-reading example. There you need the assignment to keep the new string.
+**Why no `=`?** `report.append("18 C\n")` changes the list in place
+and returns `None`. If you assign that result to `report`, the next
+pass tries to call `append` on `None`. A call to `line.strip()`
+returns a new string, so `text = line.strip()` saves it.
 
 `write()` takes one string. `writelines()` writes the strings in order.
 Neither adds a newline. Without `\n` the three results would appear on
@@ -982,17 +926,18 @@ number actually written. Returning `len(lines)` would count blank
 input lines too. For an empty source, the writer still creates an
 empty file and the function returns zero.
 
-<p class="l01-practice"><strong>Try P3.2</strong> · In <code>practice/lesson03.md</code>, skip blank notes and verify the rewritten file.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P3.2</strong></a> · Skip blank notes and verify the rewritten file.</p>
 
 ## Parsing CSV records
 
 (l03-commas-inside-quoted-fields)=
 ### Commas inside quoted fields
 
-The station named *north, annex* reports 12.5°C. That’s two fields,
-even though you’ll see two commas in the row. In a comma-separated
-values (CSV) file, double quotes mark where the location starts and
-ends. The outer single quotes in the Python examples enclose the whole
+A **record** groups related values. Each value occupies one **field**.
+In a comma-separated values (CSV) file, `"north, annex",12.5` records
+a station name and a temperature in °C. That’s two fields, even though
+you see two commas. Double quotes enclose the station name and protect
+its comma. The outer single quotes in the Python examples enclose the whole
 row. The string method `row.split(",")` splits the text at every
 comma and returns a list. It treats quotation marks as ordinary
 characters.
@@ -1029,9 +974,10 @@ temperature before doing arithmetic.
 (l03-read-the-header-before-processing-data)=
 ### Read the header before processing data
 
-Compare the two commas on line 2 of `stations.csv`. The first belongs to
-the location. The second separates the location from the temperature.
-Line 1 holds the column names. Which lines should reach `float()`?
+Line 1 of `stations.csv` holds the column names. Inspect the file below.
+Which rows have a temperature you can pass to `float()`?
+
+<!-- sample: stations.csv -->
 
 A CSV reader is an **iterator**. Each call to `next(reader)` takes
 one row and advances the reader. The loop continues from that position.
@@ -1039,8 +985,6 @@ Read `for location, text in reader:` as two steps per pass. Python
 gets one row, then **unpacks** it, assigning the first field to
 `location` and the second to `text`. Each row must supply exactly two
 fields for that assignment.
-
-<!-- sample: stations.csv -->
 
 The `newline=""` argument lets the CSV reader handle line endings.
 Here `readlines()` saves the three lines so we can parse them after
@@ -1074,10 +1018,6 @@ Expected output
 north, annex 12.5
 south 9.0
 ```
-
-Only lines 2 and 3 reach the loop. The first location still contains
-its comma. The reader treats the header like any other row, so the
-program needs to consume it before the first conversion.
 
 <figure class="lesson-flow">
 <figcaption>Follow the first two rows</figcaption>
@@ -1179,10 +1119,6 @@ repeat the string 100 times. Converting it first gives a numeric product.
 
 ## Troubleshooting
 
-A function returns `3` for three readings, but the output file
-contains only the last one. Inspect where the writer opens before
-changing the calculation.
-
 | Symptom | Likely cause | How to check |
 |---|---|---|
 | Only the last line appears. | Opening in `"w"` mode on every pass erases earlier output. | Trace two readings. Count how often the destination opens. |
@@ -1197,17 +1133,16 @@ A single nonzero reading can pass even when the program overwrites each
 previous result or drops every zero. Test multiple readings, a blank line,
 a zero and an empty file to distinguish those failures.
 
+## Practice and preparation
+
+**Ungraded practice.** In HW1, follow `practice/lesson03.md` and edit `practice/lesson03.py`.
+
 ## Assignments and submission
 
-| Work in HW1 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson03.md` and `practice/lesson03.py` | `python check.py --practice 3` |
-| Homework | `lesson03.md` and `lesson03.py` | `python check.py --lesson 3` |
-| Full homework | All graded lessons | `python check.py` |
-
-**Next lesson** · [Structures, copies and NumPy arrays](lesson04.ipynb).
-**HW1 is due before class at Lesson 4**. Check 1 covers Lessons 1–3.
-Open **HW2** after the check.
+| HW1 | Follow `lesson03.md` and complete `lesson03.py`. Check all three lessons, complete `DOCUMENTATION.md` and verify your push on GitHub. | Due before class at Lesson 4 |
+| Check 1 | Review Lessons 1–3 using the provided Python quick reference. | Start of [Lesson 4](lesson04.ipynb) |
 
 (l03-beyond)=
 ## Beyond the Lesson
@@ -1220,8 +1155,8 @@ a value. A blank value is allowed. A line with no equals sign needs review.
 How can you tell those two cases apart?
 
 `line.partition("=")` splits at the **first** equals sign. It always
-returns three strings in order — the text before the match, the separator
-itself and the text after it. If there is no match, the first part
+returns a tuple of three strings in order. You get the text before the
+match, the separator itself and the text after it. If there is no match, the first part
 holds the entire line and the last two are empty. The quotes in each printed group let you
 see an empty string as `''`.
 

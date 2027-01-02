@@ -25,15 +25,14 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Diff** | A comparison of two versions | In a Git diff, `-return 0` marks a line that was removed. `+return None` shows the replacement. |
-| **Commit** | A saved project version with an ID and a message | After you commit a repair, `git show HEAD` shows the message and the changes in that latest commit. |
-| **Regression test** | An executable example that fails if a defect returns | A name formatter once dropped hyphens. After a repair, keep a test that expects `"Lee-Smith"` to retain its hyphen. |
+| **Adapter** | Code that translates between two interfaces | A sensor reports 1,200 meters. An adapter divides by 1,000 and sends `1.2` to a display that expects kilometers. |
 | **Caller** | Code that asks another component for a result | In `print(len("abc"))`, the script asks `len` for the character count. It receives `3` and passes it to `print`. |
-| **Supplier** | A component that provides a service to a caller | When a program calls `sorted([4, 2])`, Python’s `sorted` function supplies the new list `[2, 4]`. |
-| **Contract** | What the caller must provide and what the supplier guarantees | A function promises to return the smallest number in a nonempty list and preserve its order. For `[7, 2]`, check both the result `2` and the unchanged list. |
-| **Regression** | Behavior that worked before a change and now fails | A helper now returns a tuple of scores. A caller that previously sorted its list in place gets `AttributeError` when it calls `.sort()`. |
-| **Adapter** | Code that translates between two interfaces | A timer reports 1,250 and 4,000 milliseconds. An adapter converts those start and end times to the 2.75 seconds a display expects. |
+| **Contract** | What the caller must provide and what the supplier guarantees | A function promises to return the smallest number in a nonempty list and preserve the list’s order. For `[7, 2]`, check both the result `2` and the unchanged list. |
 | **Dependency** | A component another part of the system relies on | A report imports a unit converter. Without that module, the report can’t start. |
+| **Diff** | A comparison of two versions | In a Git diff, `-return 0` marks a line that was removed. `+return None` shows the replacement. |
+| **Regression test** | An executable example that fails if a defect returns | A name formatter once dropped hyphens. After a repair, keep a test that expects `"Lee-Smith"` to retain its hyphen. |
+| **Staging area** | Git’s proposed contents for the next commit | Stage a file with `limit = 10`, then save `limit = 12` without staging again. A plain `git commit` records 10. |
+| **Supplier** | A component that provides a service to a caller | When a program calls `sorted([4, 2])`, Python’s `sorted` function supplies the new list `[2, 4]`. |
 
 ### Connect Python expressions to the contract
 
@@ -46,9 +45,6 @@ kernelspec:
 | `except (AttributeError, IndexError) as error:` | After a `try` block, handle either missing methods such as `.sort()` on a tuple or invalid positions such as `[][0]`. Python assigns the exception to `error` in the handler. |
 | `assert original == before` | Start with `original = [8, 3]` and save `before = original.copy()`. If a function sorts `original` in place, the comparison fails and raises `AssertionError`. |
 | `@dataclass(frozen=True)` | After `from dataclasses import dataclass`, put this above a class with a field `id: int`. Python generates an initializer and blocks later assignment to that field, protecting the ID. |
-
-**HW4 was due before class.** Keep Lesson 18 practice local in your
-HW4 folder. Leave the submitted version on GitHub unchanged.
 
 ## Read a diff as a change in behavior
 
@@ -79,31 +75,34 @@ even if it never appears in this diff.
 
 ### Choose two versions to compare
 
+A **commit** records a project version with an ID and a message.
 `HEAD` names the commit you currently have checked out. The **staging
 area** holds the version you have prepared for the next commit. The
 **working tree** contains the files you can open and edit. Saving a
-file after staging it leaves the staged copy unchanged. In
-{ref}`Lesson 1’s Git walkthrough <l01-follow-one-saved-change-through-a-push>`, you
-staged a limit of 10 and then saved 12. If you commit now, the next
-commit records 10. Which command below would show you the 12 that
-remains only in the working file?
+file after staging it leaves the staged copy unchanged.
+
+Suppose the room planner sets a limit of 10 in `rooms.py`. You stage
+the file, then edit the limit to 12 and save. As in
+{ref}`Lesson 1’s Git walkthrough <l01-follow-one-saved-change-through-a-push>`,
+the next commit would record 10. Which command would show you the 12
+that remains only in the working file?
 
 | Command | Evidence | Use in a review |
 |---|---|---|
 | `git log --oneline -5` | Recent commit subjects and IDs | Find a recent change to inspect. |
 | `git show HEAD` | Latest commit message and patch | Trace a changed return value to its callers. |
-| `git diff -- practice/lesson18.py` | Unstaged edits to this file | Review local edits still outside the staging area. |
+| `git diff -- rooms.py` | Unstaged edits to this file | Review local edits still outside the staging area. |
 | `git diff --staged` | Changes staged for the next commit | Check which edits the next commit will include. |
 
 In the limit example, `git diff` compares the staged 10 with the saved
 12. `git diff --staged` compares the last commit with the staged 10,
 so the 12 is absent. The path in the table narrows the first comparison
-to the local practice file.
+to `rooms.py`.
 
 Read the two dashes carefully. In `git diff --staged`, the option
-`--staged` chooses the comparison. In `git diff -- practice/lesson18.py`,
+`--staged` chooses the comparison. In `git diff -- rooms.py`,
 the separate `--` introduces a path. It limits the output to that file.
-Combine them as `git diff --staged -- practice/lesson18.py` to inspect
+Combine them as `git diff --staged -- rooms.py` to inspect
 only the staged changes to that file.
 
 Here is a sample history from the room planner. Use the IDs from your
@@ -147,8 +146,7 @@ the file. Select a command to see which two versions it compares.
 A commit at this point would return a tuple while promising a list.
 `git diff HEAD` shows both edits together in the working tree. In the
 planner project, the author would stage the documentation too and use
-`git diff --staged` to verify the combined change. Keep the HW4
-practice edits local.
+`git diff --staged` to verify the combined change.
 
 An empty `git diff` only tells you there are no unstaged changes to
 tracked files. Use `git status --short` to check for staged and untracked files.
@@ -359,7 +357,7 @@ printed line to the promise it checks.
 A reviewer can verify each claim by reading the new diff and rerunning
 the tests.
 
-<p class="l01-practice"><strong>Try P18.1</strong> · In <code>practice/lesson18.md</code>, review the changed interface and run a regression test before editing the caller.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P18.1</strong></a> · Write and run a regression test for the changed interface before editing the caller.</p>
 
 ## Document the contract
 
@@ -722,7 +720,7 @@ import pytest and the VS Code test runner cannot, check the interpreter.
 3. Select the intended environment, open a new terminal there and
    run `python -m pytest --version`.
 
-<p class="l01-practice"><strong>Try P18.2</strong> · In <code>practice/lesson18.md</code>, adapt the caller, document its contract and rerun the test from P18.1.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P18.2</strong></a> · Adapt the caller, document its contract and rerun the regression test.</p>
 
 ## Follow state through a collection
 
@@ -809,18 +807,7 @@ Adding the room totals would count woodwinds twice.
 | One group | Families represented in one room | Add an empty room after a busy one. |
 | One report | All families in the building | Run the report twice on the same input. |
 
-<p class="l01-practice"><strong>Try P18.3</strong> · In <code>practice/lesson18.md</code>, use the supplied public method to produce a report and verify that a second run agrees.</p>
-
-## Troubleshooting
-
-| Symptom | Likely cause | How to check |
-|---|---|---|
-| `git diff` omits an expected change | The change is staged or the file is untracked. | Check `git diff --staged` and `git status --short`. Look for `??` beside a new file. |
-| The answer is right but the input changed | A method reordered the caller’s list in place. | Save `before = route.copy()`. Compare `route` with `before` after the call. |
-| The types match but the display is wrong | The components disagree on field order or units. | Trace a lap from 1,250 to 4,000 ms. Check that the adapter returns 2.75 seconds. |
-| A test passes before the repair | The input hides the defect. | Predict both versions on the same case. Try a lap starting after zero and lasting a fractional number of seconds. |
-| Counts grow on a second call | A mutable collection survives between reports. | Run the report twice on the same data. Check where the collection is initialized. |
-| An import works in the terminal but fails under pytest | The test runner uses a different interpreter or working directory. | Compare interpreter paths. Run `python -m pytest` from the repository root. |
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P18.3</strong></a> · Use a public method to total playing time by band and verify that a second run agrees.</p>
 
 (l18-pa2-self-check)=
 ## PA2 review and self-check
@@ -915,30 +902,40 @@ the required result.
 
 ### Rehearse the workflow
 
-From the HW4 root, check one task, run your regression and check the
-whole lesson. Pytest discovers the test you wrote in `practice/lesson18.py`.
-The practice checker also exercises your report. Keep these edits local.
+Suppose a room with 30 seats still displays “open” at 30 attendees.
+Use that exact input to check the repair. Both the original and fixed
+versions may already display “full” at 31.
 
-```sh
-python check.py --task P18.2
-python -m pytest -q practice/lesson18.py
-python check.py --practice 18
-python -m ruff check practice/lesson18.py
-python -m ruff format --check practice/lesson18.py
-git diff -- practice/lesson18.py
-```
+| Step | Evidence to look for |
+|---|---|
+| Run the test on the original code. | A failure should point to the behavior that needs to change. If the test passes, check whether both versions give the same answer for that input. |
+| Run the same test after the edit. | At 30 attendees, the test now passes because the display reads “full.” Verify the original capacity stays at 30. |
+| Run all tests and inspect the diff. | Existing behavior still works. Every changed line serves the repair or its documentation. |
 
-If the regression passes immediately, check whether the input would
-also pass with the old caller. If it fails, compare the expected result
-with the written contract before changing the code. After a repair, run
-both the failing test and the full set. Inspect the diff for unrelated edits.
+## Troubleshooting
+
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| `git diff` omits an expected change | The change is staged or the file is untracked. | Check `git diff --staged` and `git status --short`. Look for `??` beside a new file. |
+| The answer is right but the input changed | A method reordered the caller’s list in place. | Save `before = route.copy()`. Compare `route` with `before` after the call. |
+| The types match but the display is wrong | The components disagree on field order or units. | Trace a lap from 1,250 to 4,000 ms. Check that the adapter returns 2.75 seconds. |
+| A test passes before the repair | The input hides the defect. | Predict both versions on the same case. Try a lap starting after zero and lasting a fractional number of seconds. |
+| Counts grow on a second call | A mutable collection survives between reports. | Run the report twice on the same data. Check where the collection is initialized. |
+| An import works in the terminal but fails under pytest | The test runner uses a different interpreter or working directory. | Compare interpreter paths. Run `python -m pytest` from the repository root. |
+
+## Practice and preparation
+
+**Ungraded practice.** In your existing HW4 clone, follow `practice/lesson18.md` and edit only `practice/lesson18.py`. Keep these edits local.
+
+**After PA2 closes.** Open the PEX2 repository and read its `README.md`.
 
 (before-pa2)=
 ## Assignments and submission
 
-[Lesson 19](lesson19.ipynb) covers the assessment scope and logistics.
-**PA2 excludes pandas.** The 90 minutes include committing, pushing
-and verifying the submitted version. PEX2 opens after PA2.
+| Work | Where and what to do | When |
+|---|---|---|
+| HW4 | Submit the graded work for Lessons 14–17. | Due before class at Lesson 18 |
+| PA2 | Read the [scope and submission instructions](lesson19.ipynb). PA2 excludes pandas. The 90 minutes include committing, pushing and verifying the submission. | Lesson 19 |
 
 (l18-beyond)=
 ## Beyond the Lesson
@@ -947,10 +944,12 @@ and verifying the submitted version. PEX2 opens after PA2.
 <summary><strong>Can a docstring tell you when its example is wrong?</strong><span>Optional · Ungraded · 5 min</span></summary>
 
 A teammate reviewing lap times needs to know whether a helper returns
-whole seconds or fractional seconds. Give the reader an example that
-would distinguish those two contracts.
+whole seconds or fractional seconds. A lap of 2,750 milliseconds
+distinguishes those contracts. Dividing by 1,000 should give 2.75 seconds
+when the caller needs fractional seconds.
 
-Python’s `doctest` module can run examples inside a **docstring**.
+Python’s `doctest` module can run examples inside a **docstring**,
+the string at the start of a function that describes what it does.
 In the string below, `>>>` marks the expression to try. The next
 line is the expected display. `run_docstring_examples` checks just
 the named function. `globals()` supplies the names in this session

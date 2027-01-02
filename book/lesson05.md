@@ -25,14 +25,13 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Filter** | Keep only the items that meet a condition | Keeping values above 5 in `[4, 9, 6]` leaves `[9, 6]`. |
-| **Transform** | Apply a rule to each item | Convert `[1, 3]` minutes to seconds by multiplying each value by 60. The result is `[60, 180]`. |
-| **Count** | Find how many items meet a condition | `["OK", "LOW", "LOW"].count("LOW")` returns `2`. |
-| **Aggregate** | Combine values into one summary | `sum([4, 9, 6])` gives the total, `19`. |
-| **Search** | Find a matching item or its position | `["A", "B", "B"].index("B")` gives `1`, the position of the first match counting from zero. |
-| **State** | Information needed on the next iteration | A loop reads temperatures `[4, 9, 6]`. When it reaches `6`, it still remembers `9` and can report a drop of 3 degrees. |
-| **Boolean mask** | One `True` or `False` for each position | For values `[4, 9, 6]`, testing each value `x` with `x > 5` gives the mask `[False, True, True]`. |
 | **Accumulator** | A variable that holds a running result | As you add the values in `[3, 5, 1]`, a running total goes from `0` to `3` to `8` to `9`. |
+| **Aggregate** | Combine values into one summary | `sum([4, 9, 6])` gives the total, `19`. |
+| **Boolean mask** | One `True` or `False` for each position | For values `[4, 9, 6]`, testing each value `x` with `x > 5` gives the mask `[False, True, True]`. |
+| **Filter** | Keep only the items that meet a condition | Keeping values above 5 in `[4, 9, 6]` leaves `[9, 6]`. |
+| **Occurrence number** | How many times a particular value has appeared so far | In `["red", "blue", "red"]`, the final `"red"` is the second occurrence. It happens to be the third item in the list. |
+| **State** | Information the next iteration needs | A loop saves each temperature as `previous`. When the next reading is 6 °C and `previous` is 9 °C, it can report a drop of 3 °C. |
+| **Transform** | Apply a rule to each item | Convert `[1, 3]` minutes to seconds by multiplying each value by 60. The result is `[60, 180]`. |
 
 ### Keywords and built-in functions
 
@@ -341,14 +340,42 @@ labels, all `"low"`. The timeline keeps all three positions.
 
 [Python tutorial · List comprehensions](https://docs.python.org/3.11/tutorial/datastructures.html#list-comprehensions)
 
+(l05-generators)=
+### Keep a list or compute a total
+
+A list comprehension saves every result. A **generator expression**
+like `(x**2 for x in values)` computes each square on demand.
+As the only argument to `sum`, it needs no extra parentheses.
+
+```{code-cell} python
+values = [4, 9, 2, 8]
+
+# Save every square.
+squares = [x**2 for x in values]
+print(squares)
+
+# Add the squares as needed.
+print(sum(x**2 for x in values))
+```
+
+Expected output
+
+```text
+[16, 81, 4, 64]
+165
+```
+
+Reusing the squares? Keep the list and call `sum(squares)`.
+For just the total, skip the intermediate list.
+
 ## Counting and searching
 
 (l05-counting-items-and-adding-values)=
 ### Counting items and adding values
 
-What is the average of the readings above 5? You need two running
-results. Start both at zero. Whenever you include a reading in the sum,
-include it in the count too.
+What is the average of the readings above 5? Keep two **accumulators**,
+variables that hold running results. Start the sum and count at zero.
+Each time you add a qualifying value to the sum, add one to the count.
 
 ```{code-cell} python
 readings = [4, 9, 6]
@@ -414,8 +441,11 @@ If the required result is `None` for that case, use
 
 ### Position and occurrence number
 
-The index counts positions from zero. The occurrence number counts only
-matching events, starting at one.
+An **index** counts every position from zero. An **occurrence number**
+counts only matching events, starting at one. With `items = ["A", "B", "B"]`,
+`items.count("B")` gives the number of matches, `2`. The call
+`items.index("B")` gives the position of the first match, `1`. A loop
+lets you track later matches as well.
 
 A station log shows three events. Before running the cell, identify the
 **index** and **occurrence number** of the final `"stable"`.
@@ -567,7 +597,7 @@ Inside a function, `return` ends the entire call. Use it when the caller
 can have the result immediately. Use `break` when the function still has
 work to do after the loop. Revisit {ref}`skipping a record and stopping a loop <l03-loop-control>`.
 
-<p class="l01-practice"><strong>Try P5.1</strong> · In <code>practice/lesson05.md</code>, find a second match or exhaust the list.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P5.1</strong></a> · Find a second match and handle a missing match.</p>
 
 (one-last-attempt-and-the-retry-limit)=
 ### Distinguish `while` completion from `break`
@@ -762,7 +792,7 @@ which parts of the output will change if you replace `>` with `>=`,
 then try it. The result becomes `3 Ruiz 21`. A check on the score
 alone would miss the change in the winner.
 
-<p class="l01-practice"><strong>Try P5.2</strong> · In <code>practice/lesson05.md</code>, detect crossings of a threshold.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P5.2</strong></a> · Identify upward crossings of a threshold.</p>
 
 ## Pairing records
 
@@ -875,8 +905,7 @@ anyone in room A.
 Adding **all** four differences gives 2 because C’s spare seats
 cancel A’s shortage. Only rooms with positive gaps need extra seats.
 
-Both versions pair `people = [23, 16, 12, 19]` with `seats = [20, 16, 15, 17]`.
-Position 0 describes A, position 1 describes B, and so on.
+In both lists, position 0 describes A, position 1 describes B, and so on.
 
 <figure class="lesson-flow">
 <figcaption>Follow the rooms in order</figcaption>
@@ -1007,8 +1036,9 @@ Both versions require the two inputs to describe the same rooms in the same orde
 
 ### Magnitude and direction
 
-In experiment C, set `people = [23, 16, 12, 19]` to compare a shortage
-with a surplus. Room A has a gap of `3` and room C has a gap of `-3`.
+A positive gap means a shortage and a negative gap means spare seats.
+In experiment C, set `people = [23, 16, 12, 19]` to compare the two.
+Room A has a gap of `3` and room C has a gap of `-3`.
 They differ from capacity by the same amount, in opposite directions.
 Add `print(abs(gaps).tolist())` at the end of the cell and run it.
 Python applies `abs` to each element, giving `[3, 0, 3, 2]`.
@@ -1021,7 +1051,7 @@ seats when five would cover both shortages.
 [NumPy · Boolean indexing](https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing)
 · [NumPy · Summing array elements](https://numpy.org/doc/2.4/reference/generated/numpy.sum.html)
 
-<p class="l01-practice"><strong>Try P5.3</strong> · In <code>practice/lesson05.md</code>, compare a loop and an array calculation.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P5.3</strong></a> · Compare a loop and an array calculation.</p>
 
 ## Troubleshooting
 
@@ -1042,17 +1072,16 @@ value exactly at the boundary and a match in the last position. Check that the i
 unchanged if the caller needs to reuse it. Choose the version whose
 updates and result you can explain most easily.
 
+## Practice and preparation
+
+**Ungraded practice.** In HW2, follow `practice/lesson05.md` and edit `practice/lesson05.py`.
+
 ## Assignments and submission
 
-| Work in HW2 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson05.md` and `practice/lesson05.py` | `python check.py --practice 5` |
-| Homework | `lesson05.md` and `lesson05.py` | `python check.py --lesson 5` |
-
-**HW2 is due before class at Lesson 9.**
-
-**Next lesson** · [Function design, decomposition and recursion](lesson06.ipynb).
-**Check 2 is at Lesson 7.**
+| HW2 | Follow `lesson05.md` and complete `lesson05.py`. | Due before class at Lesson 9 |
+| Check 2 | Review material through Lesson 6 using the provided Python quick reference. | Start of [Lesson 7](lesson07.ipynb) |
 
 (l05-beyond)=
 ## Beyond the Lesson
@@ -1060,10 +1089,13 @@ updates and result you can explain most easily.
 <details class="beyond-lesson" id="beyond-05">
 <summary><strong>How can zip turn a list of records into columns?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-The station report now arrives as pairs. You need the names for
-labels and the readings for a calculation. Turning rows into columns
-is called **transposing**. {ref}`Lesson 4’s optional example <l04-beyond>`
-uses a NumPy array. Here you have ordinary Python tuples.
+Three weather stations report temperatures in °C. Each row is a tuple
+such as `("north", 12)`. To label a plot you need the station names.
+To find the highest temperature you need the numbers. How can you
+turn a list of pairs into two columns?
+
+Turning rows into columns is called **transposing**. Python’s built-in
+`zip` can do this with ordinary tuples.
 
 In a call, `*observations` **unpacks** the list. The call
 `zip(*observations)` passes the three tuples as separate arguments,
@@ -1107,6 +1139,6 @@ next group, Python raises `ValueError` for unequal lengths. See
 
 </details>
 
-[Python · Pairing and unpairing with zip](https://docs.python.org/3.11/library/functions.html#zip)
+{ref}`Compare a NumPy transpose <l04-beyond>` · [Python · Pairing and unpairing with zip](https://docs.python.org/3.11/library/functions.html#zip)
 
 </details>

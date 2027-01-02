@@ -25,13 +25,14 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
+| **Argument** | A value supplied in a function call | In `abs(-6)`, the argument is `-6`. The function returns its magnitude, `6`. |
+| **Boolean** | A value that represents truth or falsehood | `6 > 4` gives `True`. Reversing the comparison to `6 < 4` gives `False`. |
+| **Branch** | One possible path through a decision | A program prints `"empty"` if the count is zero and `"ready"` otherwise. With a count of 3, it prints `"ready"`. |
+| **Condition** | An expression that determines whether to run a block of code | With `total = 5`, the condition in `if total > 0:` is true, so Python runs the indented block. With `total = 0`, Python skips it. |
 | **Expression** | Code that produces a value | `18 + 26` evaluates to `44`. |
 | **Operator** | A symbol or keyword that acts on values | In `3 * 60`, the `*` operator multiplies two integers to produce `180`. |
-| **Assignment** | Giving a name to a value | `total = 6 + 4` assigns `10` to `total`. A later `print(total)` displays `10`. |
-| **Boolean** | A value that represents truth or falsehood | `6 > 4` gives `True`. Reversing the comparison to `6 < 4` gives `False`. |
-| **Condition** | An expression that determines whether to run a block of code | With `total = 5`, the condition in `if total > 0:` is true, so Python runs the indented block. With `total = 0`, Python skips it. |
-| **Branch** | One possible path through a decision | A program prints `"empty"` if the count is zero and `"ready"` otherwise. With a count of 3, it prints `"ready"`. |
-| **Function** | A named operation you can call | `abs(-6)` returns `6`. |
+| **Parameter** | A name for an input in a function definition | For a function defined with `def square(n):`, the call `square(4)` gives the parameter `n` the value `4` during that call. |
+| **Precedence** | The rules that group operations in an expression | In `2 + 3 * 4`, multiplication happens first, giving `14`. Grouping the addition in `(2 + 3) * 4` gives `20`. |
 
 ### Keywords and built-in functions
 
@@ -66,7 +67,7 @@ just as you can pass a number or a string. In `help(isinstance)`, the
 name `isinstance` refers to the function itself. In `isinstance(value, int)`,
 the parentheses tell Python to call it.
 
-Read the last two checks from the inside out. `type(value) is int` asks
+For a value such as `value = "18"`, compare two ways to check its type. `type(value) is int` asks
 whether the exact type is `int`. `isinstance(value, int)` also accepts
 specialized kinds of integers. In both checks, `int` names a type.
 Writing `int(value)` would ask Python to convert the value instead.
@@ -117,7 +118,7 @@ whether two expressions refer to the same object. Here `type(value)`
 gives `str`, a different type from `int`. Use `==` to compare values,
 as in `value == "18"`.
 
-Run the cell above with `value = 18`, then with `value = True`.
+In the `help(isinstance)` example, try `value = 18`, then `value = True`.
 For which input do the two checks disagree?
 
 | Value | `type(value)` | `type(value) is int` | `isinstance(value, int)` |
@@ -506,7 +507,7 @@ count. The original order protects the division by checking `count > 0` first.
 
 [Python · Boolean operations](https://docs.python.org/3.11/library/stdtypes.html#boolean-operations-and-or-not)
 
-<p class="l01-practice"><strong>Try P2.1</strong> · In <code>practice/lesson02.md</code>, guard an area calculation.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P2.1</strong></a> · Decide whether any usable area remains inside a border.</p>
 
 ## Decisions and boundaries
 
@@ -587,7 +588,7 @@ Use a chain for one category. Choose separate `if` statements when two
 actions can both apply, such as issuing a heat alert and requesting a
 battery change in the same report.
 
-<p class="l01-practice"><strong>Try P2.2</strong> · In <code>practice/lesson02.md</code>, classify the endpoints of a band.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P2.2</strong></a> · Classify values at the endpoints of a band.</p>
 
 ### Branch order sets priority
 
@@ -636,9 +637,10 @@ to check their order.
 The station uses the same mean for a status display and a report.
 Putting the calculation in `average` lets both callers use the same rule.
 
-The code that calls a function is its **caller**. To assign `mean`,
-Python first evaluates the expression on the right of `=`. Here that
-means running `average` and waiting for its return value.
+A **function** groups a calculation under a name. Its **caller** is
+the code that asks it to run. In the **assignment** `mean = average(18, 26)`,
+Python evaluates the right side first. Only when `average` returns does
+`mean` get its value.
 
 ```{code-cell} python
 def average(first: float, second: float) -> float:
@@ -848,7 +850,7 @@ A test that checks only the mean misses this classification error.
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Tuples and unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
-<p class="l01-practice"><strong>Try P2.3</strong> · In <code>practice/lesson02.md</code>, trace how a Boolean changes a rectangle’s orientation.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P2.3</strong></a> · Trace how a Boolean changes a rectangle’s orientation.</p>
 
 ## Troubleshooting
 
@@ -866,16 +868,16 @@ explain the discrepancy. Inspect the values and their types.
 | Wrong label at a cutoff | A comparison excludes equality or a later branch overwrites the label. | Trace assignments just below, at and just above the cutoff. |
 | `None` for some inputs | A path reaches the end without returning a value. | Step through a failing input. Which `return` executes? |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW1, follow `practice/lesson02.md` and edit `practice/lesson02.py`.
+
 ## Assignments and submission
 
-| Work in HW1 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson02.md` and `practice/lesson02.py` | `python check.py --practice 2` |
-| Homework | `lesson02.md` and `lesson02.py` | `python check.py --lesson 2` |
-
-**Next lesson** · [Iteration, file I/O and functions](lesson03.ipynb).
-**HW1 is due before class at Lesson 4**,
-when you take Check 1.
+| HW1 | Follow `lesson02.md` and complete `lesson02.py`. | Due before class at Lesson 4 |
+| Check 1 | Review Lessons 1–3 using the provided Python quick reference. | Start of [Lesson 4](lesson04.ipynb) |
 
 (l02-beyond)=
 ## Beyond the Lesson
@@ -887,7 +889,8 @@ An aircraft heading increases clockwise from north. Use whole degrees
 from 0 through 359, with 0 for north. A right turn adds degrees and
 a left turn subtracts them. From 359°, a 4° right turn takes you past north.
 
-The remainder operator `%` gives you a way to **wrap around** a circle.
+In Python, `angle % 360` gives the remainder after dividing by 360.
+Use it to **wrap around** a circle.
 With a positive divisor of 360, the remainder stays between 0 and 359
 for any integer angle, even a negative one.
 

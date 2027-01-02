@@ -11,7 +11,7 @@ kernelspec:
 
 # Lesson 17 · pandas DataFrames and selection
 
-**Complete the controlled PEX1 code review first.**
+**Complete the controlled PEX1 code review first.** Keep the TeachBook and your repository closed during the review.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -27,17 +27,16 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Series** | A one-dimensional collection of labeled values | In a pandas Series with labels `"Mon"` and `"Tue"` and values `[4, 7]`, you can look up Tuesday’s value by its label and get `7`. |
-| **DataFrame** | A table of rows and columns | A pandas DataFrame might store one row per flight with a text column `"airport"` and a numeric column `"delay"`. |
-| **Axis** | A direction in a table | In a table of daily temperatures, averaging down each column gives one mean per station. Averaging across each row gives one mean per day. |
-| **Index** | The ordered labels on an axis | If the row labels are `42, 17, 1`, the first row has label `42`. |
-| **Position** | A zero-based offset in the current order | With row labels `42, 17, 1`, position `1` selects the second row, labeled `17`. |
-| **Shape** | The size of each dimension | A table of three flights with two columns, departure and arrival, has shape `(3, 2)`. |
-| **Scalar** | A single value | Reading the temperature in one cell gives a single value such as `15.2`. |
-| **dtype** | The data type used to store values in a Series | A pandas Series of whole counts such as `12` and `5` can have the integer dtype `int64`. |
-| **NaN** | A floating-point value meaning “not a number” | If a rain gauge misses an hour, pandas can store `NaN` for that reading. A measured `0` means no rain fell. |
+| **Alignment** | Matching values to records by their labels | Assign a Series with Jo’s 9 and Li’s 7 to a table ordered Li, Jo. Pandas matches the row labels and writes 7 in the first row and 9 in the second. |
+| **Axis** | A direction in a table | A temperature table has one row per day and one column per station. Averaging down the rows gives one mean per station. Averaging across the columns gives one per day. |
 | **Boolean mask** | One true or false decision per item | For scores `[12, 5]`, the mask for scores below 10 is `[False, True]`. Applying the mask keeps only `5`. |
-| **Alignment** | Matching values to records by their labels | When you assign a Series of scores labeled Jo, Li to a table ordered Li, Jo, pandas automatically matches the row labels so Jo gets Jo’s score. |
+| **DataFrame** | A table of rows and columns | In a flight table with rows `("DEN", 0)` and `("COS", 15)`, selecting the `"delay"` column gives 0 and 15 minutes in flight order. |
+| **dtype** | The data type used to store values in a Series | A pandas Series of whole counts such as `12` and `5` can have the integer dtype `int64`. |
+| **Index** | The ordered labels on an axis | If the row labels are `42, 17, 1`, the first row has label `42`. |
+| **NaN** | A floating-point value meaning “not a number” | If a rain gauge misses an hour, pandas can store `NaN` for that reading. A measured `0` means no rain fell. |
+| **Position** | A zero-based offset in the current order | With row labels `42, 17, 1`, position `1` selects the second row, labeled `17`. |
+| **Series** | A one-dimensional collection of labeled values | In a pandas Series with labels `"Mon"` and `"Tue"` and values `[4, 7]`, you can look up Tuesday’s value by its label and get `7`. |
+| **Shape** | The size of each dimension | A table of three flights with two columns, departure and arrival, has shape `(3, 2)`. |
 
 ### Reading pandas expressions
 
@@ -54,7 +53,7 @@ return the first two rows of a DataFrame called `table`.
 |---|---|
 | `pd.Series([4, 7], index=["A", "B"])` | After `import pandas as pd`, build a Series that pairs label `"A"` with `4` and `"B"` with `7`. |
 | `pd.DataFrame({"km": [5]}, index=["A"])` | After `import pandas as pd`, create a one-row table with row label `"A"`, column `"km"` and value `5`. |
-| `pd.read_csv("lesson17_exhibits.csv", index_col="id")` | After `import pandas as pd`, read the {ref}`exhibit file <l17-read-a-table-from-csv>` into a DataFrame. The `id` field supplies row labels, so ID `42` labels the first row. |
+| `pd.read_csv("scores.csv", index_col="id")` | Suppose `scores.csv` has header `id,score` and row `42,9`. After `import pandas as pd`, the call creates a DataFrame with row label `42` and one data column, `score`, containing `9`. |
 | `df.head(2)` | For a DataFrame `df` with ten rows, return a two-row preview. Omitting the argument returns the first five. |
 | `df.index` and `df.columns` | For a DataFrame `df` with row `"Mon"` and column `"rain"`, these attributes give the row labels and column names, respectively. |
 | `df.shape` and `df.dtypes` | For a DataFrame `df` with two rows and one integer column, these attributes give `(2, 1)` and a Series listing the column’s integer type. |
@@ -68,8 +67,8 @@ return the first two rows of a DataFrame called `table`.
 (setup-17)=
 ## Install pandas
 
-After the review, open HW4 in VS Code. Select your course interpreter,
-open a new terminal and run these commands. If you installed this version
+In VS Code, select your course interpreter and open a new terminal.
+Run the two commands below. If you installed this version
 of NumPy in Lesson 4, pip will reuse it.
 
 The first command installs the two libraries for the selected interpreter.
@@ -98,9 +97,8 @@ counter could look like a count of zero, or a change in report order
 could move a count away from its exhibit name.
 
 Keep each gallery name and count together in one DataFrame row.
-Use the exhibit ID as the row label so the curator can still find that
-gallery after sorting. Here, ID 1 identifies Textiles, while position 1 identifies
-Maps, the second row.
+Use the exhibit ID as the row label so the curator can find that
+gallery even after sorting.
 
 The exhibit IDs form the index. The position column below helps you
 count rows. The DataFrame itself has just two data columns.
@@ -111,7 +109,8 @@ count rows. The DataFrame itself has just two data columns.
 | 1 | **17** | Maps | 0 |
 | 2 | **1** | Textiles | missing |
 
-The frame's shape is `(3, 2)` because each of the three exhibits has
+ID 1 identifies Textiles. Position 1 identifies Maps, the second row.
+The frame’s shape is `(3, 2)` because each of the three exhibits has
 two data fields, `gallery` and `visitors`. The Maps counter recorded zero.
 The Textiles counter went offline. Replacing that missing count with
 zero would claim that nobody visited. Only Maps belongs on the curator’s
@@ -495,8 +494,10 @@ calculations with the converted numbers.
 
 Recall {ref}`Lesson 4’s NumPy masks <l04-boolean-masks-and-shared-storage>`.
 Each position gets a flag. A pandas Series also keeps a label with
-each flag. Apply {ref}`Lesson 14’s distinction between decisions and matches <l14-keep-a-decision-for-every-query-or-keep-only-the-matches>`
-to the changed example.
+each flag. To recover the source of a missing number, use
+`minutes.loc[mask]`. This selects the original text at each label
+whose flag is `True`. Compare {ref}`decisions and matches <l14-keep-a-decision-for-every-query-or-keep-only-the-matches>`
+after changing `"8"` to `"8 min"`.
 
 | Expression | What you get |
 |---|---|
@@ -511,7 +512,7 @@ recoverable once you verify the expected unit.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Converting to numbers](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
 
-<p class="l01-practice"><strong>Try P17.1</strong> · In <code>practice/lesson17.md</code>, pair each exposure time with its photo ID and check the order of the labels.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P17.1</strong></a> · Pair each exposure time with its photo ID and check label order.</p>
 
 ## Choose an ID or a position
 
@@ -712,7 +713,7 @@ Expected output
 
 | Expression | Selector | Result |
 |---|---|---|
-| `zones.loc["S", "seats"]` | One row label and one column label | The scalar `12` |
+| `zones.loc["S", "seats"]` | One row label and one column label | A **scalar** (one value), `12` |
 | `zones.loc["S"]` | One row label | A Series indexed by `floor` and `seats` |
 | `zones.loc[["S"]]` | A list containing one row label | A frame with one row and both columns |
 
@@ -735,7 +736,7 @@ selects both S rows, so the result is a DataFrame of shape `(2, 1)`.
 
 [pandas · Selecting a subset](https://pandas.pydata.org/pandas-docs/version/2.2.3/getting_started/intro_tutorials/03_subset_data.html) · [Duplicate labels](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/duplicates.html)
 
-<p class="l01-practice"><strong>Try P17.2</strong> · In <code>practice/lesson17.md</code>, check the shape and label order of a contact sheet with a repeated photo.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P17.2</strong></a> · Check the shape and label order of a contact sheet with a repeated photo.</p>
 
 ## Make a decision for each row
 
@@ -886,7 +887,7 @@ misrepresent the missing reading. The visitor counts stay intact.
   `"Glass" in exhibits["gallery"]` is `False` because the index holds
   exhibit IDs.
 
-<p class="l01-practice"><strong>Try P17.3</strong> · In <code>practice/lesson17.md</code>, keep a review decision for every photo, including those that need no action.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P17.3</strong></a> · Keep one review decision for every photo, including those needing no action.</p>
 
 (swe-l17)=
 ### Keep a mask aligned when rows move
@@ -1006,6 +1007,8 @@ The membership assertion still passes. The order assertion now fails
 because C no longer comes before B. Change it to expect
 `["B", "C"]` to reflect the new display order. Rebuilding the flags
 after moving the rows brings positions and labels back into agreement.
+In {ref}`Lesson 20 <l20-result-shape>`, the same rule for matching labels
+will determine which calculated values go into each row.
 
 [pandas · Selecting with a labeled mask](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.loc.html) · [Indexing and selection](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/indexing.html)
 
@@ -1026,35 +1029,43 @@ rows selected. Three `False` values give 3 decisions and 0 selections.
 An empty mask gives 0 for both. The first result shows that three
 rows were checked and none qualified.
 
+## Practice and preparation
+
+**Ungraded practice.** In HW4, follow `practice/lesson17.md` and edit `practice/lesson17.py`.
+
+**PA2 preparation.** In Lesson 18, review Python modules, objects, algorithms, testing and refactoring. PA2 excludes pandas.
+
 ## Assignments and submission
 
-| Work in HW4 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson17.md` and `practice/lesson17.py` | `python check.py --practice 17` |
-| Homework | `lesson17.md` and `lesson17.py` | `python check.py --lesson 17` |
-| Full homework | All graded lessons | `python check.py` |
-
-**HW4 is due before class at Lesson 18.**
-
-[Lesson 18](lesson18.ipynb) covers code review, integration and PA2
-preparation. **PA2 excludes pandas.** In [Lesson 20](lesson20.ipynb),
-you will use label alignment again to calculate new columns.
+| HW4 | Follow `lesson17.md` and complete `lesson17.py`. Check Lessons 14–17 together and submit them with `DOCUMENTATION.md`. Keep the clone for Lesson 18. | Due before class at [Lesson 18](lesson18.ipynb) |
 
 (l17-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-17">
-<summary><strong>Can two reports agree on the total and disagree on every count?</strong><span>Optional · Ungraded · 3 min</span></summary>
+<summary><strong>Which rows changed if the total stayed the same?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-The museum posted 18 visits to Glass (ID 42) and zero to Maps (ID 17).
-A technician discovers the two counters were connected to the wrong
-galleries. Textiles (ID 1) was offline. The corrected report still
-totals 18 visits. How can the curator see exactly which entries changed?
+A museum records visitor counts by gallery ID. A technician discovers
+that two counters were connected to the wrong galleries. The posted
+and corrected reports both total 18 visits. How can the curator check
+that the right galleries received the corrections?
+
+| Gallery ID | Gallery | Posted count | Corrected count |
+|---|---|---:|---:|
+| 42 | Glass | 18 | 0 |
+| 17 | Maps | 0 | 18 |
+| 1 | Textiles | Offline | Offline |
 
 `posted.compare(revised)` places the old and new values side by side.
-Both tables need the same row and column labels in the same order.
-By default, pandas drops rows and columns with no differences.
-`result_names` labels the two sides of the comparison.
+The two DataFrames must have identical row labels and column names in
+the same order. Set `result_names` to name the two sides. By default,
+the result shows only rows and columns that contain a difference.
+
+Create `revised` as a copy so `posted` keeps the original counts.
+In `revised.loc[42, "visitors"] = 0`, `42` is a gallery ID and
+`"visitors"` is the column to update. `None` marks an offline counter.
 
 ```{code-cell} python
 import pandas as pd

@@ -25,34 +25,29 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Validation** | Checking data against stated requirements | A sensor accepts temperatures from −40 to 10 °C. A reading of −8 °C passes. A reading of 14 °C fails. |
-| **Schema** | The expected structure and types of a table | A roster requires `id` as text and `year` as an integer. A file with only an `id` column fails that requirement. |
-| **Missing value** | A representation of an absent observation | A survey response includes an age but leaves the optional city field blank. The city is unknown. |
-| **Invalid value** | A supplied value that violates a rule | A recorded score of 104 violates a test’s allowed range of 0 through 100. |
-| **Parsing** | Reading a value from text according to a format | Read `"14:30"` as 2:30 p.m. using the 24-hour clock. |
-| **Casting** | Converting a value to a specified data type | Calling `str(7)` produces the text `"7"`, which can be joined to `"Room "` to form `"Room 7"`. |
-| **Coercion** | Converting a value to a required type, with a rule for inputs that don’t convert | With `import pandas as pd`, `pd.to_numeric("offline", errors="coerce")` produces a missing numeric value so processing can continue. |
-| **Timestamp** | A value representing a date and time | The timestamp `2024-02-29 14:30` places a reading at 2:30 p.m. on February 29, 2024. |
-| **Normalization** | Converting equivalent inputs to a common form | If an ID ignores case and surrounding spaces, `" ab7 ".strip().upper()` and `"AB7".strip().upper()` both give `"AB7"`. |
+| **Casting** | Converting a value to a specified data type | `int(8.9)` gives `8`. Casting a float to an integer drops the fraction even when rounding would give 9. |
+| **Coercion** | Converting values to a required type, with a policy for failures | With `import pandas as pd`, `pd.to_numeric("jammed", errors="coerce")` produces a missing number. Keep the original text to distinguish a conversion failure from an absent value. |
+| **Idempotence** | Applying an operation a second time leaves its result unchanged | Trimming spaces from `" A7 "` gives `"A7"`. Trimming `"A7"` again changes nothing. |
+| **Invalid value** | A supplied value that violates a rule | A score of 104 violates a test’s allowed range of 0 through 100. |
 | **Invariant** | A condition that must remain true across an operation | After converting prices from dollars to cents, the product IDs must still appear in their original order. |
-| **Idempotence** | Applying the same operation again leaves its result unchanged | Trimming spaces from `" A7 "` gives `"A7"`. Trimming `"A7"` again changes nothing. |
+| **Missing value** | A marker for an absent observation | A rain gauge sends `None` during an outage. Recording zero would falsely report that the gauge measured no rain. |
+| **Outlier** | An observation unusually far from the others | After three deliveries of 9, 10 and 11 minutes, a 50-minute trip stands out. Check the route and traffic before deciding whether the time is wrong. |
+| **Parsing** | Reading a value from text according to a format | Read `"14:30"` as 2:30 p.m. using the 24-hour clock. |
+| **Schema** | The expected structure and types of a table | A roster requires `id` as text and `year` as an integer. A file with only an `id` column fails that requirement. |
+| **Validation** | Checking data against stated requirements | A room holds 12 people. A booking for 13 fails the capacity check. |
 
 ### Keywords, functions and methods
 
-Each piece of input text is a **token**. For instance, an instrument
-may report `"0"` when it measures zero and `"OFF"` when powered down.
-Keep the original tokens so you can check any conversions.
-
-For dates, a format string specifies the order of the parts. Read `%Y`
-as the four-digit year, `%m` as the month and `%d` as the day. The
-slashes or hyphens are literal separators.
+A **timestamp** stores a date and time. A format string tells
+pandas where to find the year (`%Y`), month (`%m`) and day (`%d`).
+Slashes and hyphens stand for the separators in the text.
 
 | Expression | Example and effect |
 |---|---|
-| `s.str.strip().str.lower()` | In a text Series `s`, `" OFF "` becomes `"off"` in the result. Pandas applies each string operation to every text entry. |
-| `s.replace({"off": pd.NA})` | With `import pandas as pd`, replace `"off"` in Series `s` with pandas’ missing value. `"OFF"` stays unchanged because the match is exact. |
-| `s.astype(int)` | For a Series `s` of digit strings, `"07"` becomes the integer `7`. Including `"off"` raises `ValueError`. |
-| `pd.to_numeric(s, errors="coerce")` | With `import pandas as pd`, convert Series `s` containing `"7"`, `"OFF"` and `None`. The result contains 7 and two missing values. {ref}`Check the originals <l22-distinguish-missing-unreadable-and-out-of-range-data>` to tell the causes apart. |
+| `s.str.strip().str.lower()` | In a text Series `s`, `" BLUE "` becomes `"blue"` in the result. Pandas applies each string operation to every text entry. |
+| `s.replace({"unknown": pd.NA})` | With `import pandas as pd`, replace `"unknown"` in Series `s` with pandas’ missing value. `"UNKNOWN"` stays unchanged because the match is exact. |
+| `s.astype(int)` | For a Series `s` of digit strings, `"07"` becomes the integer `7`. Including `"N/A"` raises `ValueError`. |
+| `pd.to_numeric(s, errors="coerce")` | With `import pandas as pd`, convert Series `s` containing `"7"`, `"none"` and `None`. The result contains 7 and two missing values. {ref}`Check the originals <l22-distinguish-missing-unreadable-and-out-of-range-data>` to tell the causes apart. |
 | `pd.to_datetime(s, format="%Y-%m-%d")` | With `import pandas as pd`, convert a Series `s` of dates like `"2024-02-29"` to a Series of timestamps. By default, a nonexistent date like `"2023-02-29"` raises an error. |
 | `dates.dt.strftime("%m/%d/%Y")` | For a Series `dates` of timestamps, `.dt` gives access to date operations. The `strftime` method formats February 29, 2024 as the text `"02/29/2024"` in a new Series. |
 | `s.dropna()` or `s.fillna(0)` | If Series `s` contains 4 and a missing value, `dropna` returns just the row with 4. `fillna` returns both rows with values 4 and 0. |
@@ -66,7 +61,7 @@ flags or reduce them to one answer for the entire column.
 | `s.isna()` | Boolean Series | For a Series `s` containing 0 followed by a missing value, only the second entry gets `True`. |
 | `s.notna()` | Boolean Series | For a Series `s` containing 0 followed by a missing value, only the first entry gets `True`. Zero is a recorded value. |
 | `s.isin(["C", "F"])` | Boolean Series | For a Series `s` of units `"C"` and `"K"`, only `"C"` appears in the allowed list. The flags are `True` and `False`. |
-| `(s >= -40) & (s <= 10)` | Boolean Series | For a Series `s` containing −40, 10 and 11, `&` requires both comparisons to pass for each entry. The flags are `True`, `True` and `False`. |
+| `(s >= 0) & (s <= 100)` | Boolean Series | For a Series `s` containing 0, 100 and 101, `&` requires both comparisons to pass for each entry. The flags are `True`, `True` and `False`. |
 | `s.duplicated(keep=False)` | Boolean Series | If a Series `s` holds IDs 2, 2 and 3, both copies of 2 get `True`. ID 3 gets `False`. |
 | `bad.sum()` | Count | A Boolean Series `bad` with flags `[True, False, True]` gives 2 because each true flag contributes one. |
 | `bad.any()` | One truth value | A Boolean Series `bad` with flags `[False, True]` gives `True`. One flagged problem is enough. |
@@ -79,22 +74,6 @@ Use `&` to require both conditions at the same row and `~` to reverse
 each flag. Put parentheses around each comparison. Python’s `and` asks
 for one truth value for the entire Series. Pandas raises an error
 because “any row passes” and “every row passes” can differ.
-
-Use `assert` in a test to check an expectation. If a DataFrame `table`
-must contain samples, `assert not table.empty` raises
-`AssertionError` on an empty table. Two cases deserve separate checks.
-
-- **Rows without measurements** · Three missing readings still occupy three records.
-- **No rows** · `.all()` returns true on an empty Boolean Series. No entry failed.
-
-Make sure flags represent actual decisions. If a comparison leaves a
-missing flag (`pd.NA`), `.all()` skips it by default. A required field
-needs a separate `.notna()` check.
-
-**In VS Code** · Open `practice/lesson22.md` and `practice/lesson22.py`
-in HW5. You’ll put each check in a Python function so you can apply
-the same rule to a new export and test it with a few chosen inputs.
-The `lesson22.py` at the repository root is for graded work.
 
 (l22-review-validation)=
 ## Preserve the evidence when converting values
@@ -113,17 +92,14 @@ The `lesson22.py` at the repository root is for graded work.
 
 ### Keep the original evidence
 
-In a simulated satellite ground test, a **probe** measures the temperature
-of an instrument in a cooling chamber. A **logger** saves each sample.
-Before averaging, decide what the team can use and what needs review.
+In a simulated satellite ground test, a probe measures the temperature
+of an instrument in a cooling chamber. The device that saves each sample,
+the **logger**, has two software versions. The same text can mean different
+things in the two versions.
 
-The team receives files from two versions of the logger. In
-**Version 1**, one field holds either a reading or a status code.
-
-- **Temperature** · A number gives the reading in degrees Celsius (°C).
-- **Status** · `OFF` in any capitalization means the probe was switched off.
-
-The spaces inside the quotes below belong to the original record.
+**Version 1** stores either a reading in degrees Celsius (°C) or `OFF`
+in any capitalization when the probe is off. The spaces inside the
+quotes are part of the original text.
 
 | Sample ID | Raw entry | Evidence from the first export |
 |---|---|---|
@@ -132,21 +108,7 @@ The spaces inside the quotes below belong to the original record.
 | 15 | `" OFF "` | The logger supplied a status code. |
 | 17 | `"  "` | A text field contains only spaces. |
 
-Preserve each sample ID and original entry. If you save only the
-numbers, the technician loses the distinction between a powered-down
-probe and an unexplained gap.
-
-| Question | Test | What it recognizes |
-| --- | --- | --- |
-| Missing? | `.isna()` | `None`, `NaN`, `pd.NA` or `NaT` for a missing timestamp |
-| Measured zero? | `== 0` | A numeric zero |
-| Empty text? | `== ""` | A string of length zero |
-
-In `raw.str.strip().str.lower()`, `raw` holds the original entries.
-The first `.str` lets you trim each string in the Series. The second
-lets you lowercase the trimmed strings. The dictionary in `.replace`
-matches complete values, so `"off"` will match and `"offline"` will stay
-as written.
+Keep the original text and sample ID. Normalize a copy before using `.replace`. Its dictionary matches complete entries, so `"off"` matches and `"offline"` stays unchanged.
 
 <figure class="lesson-flow">
 <figcaption>Follow sample 15 without losing the original</figcaption>
@@ -185,24 +147,17 @@ Expected output
 {15: ' OFF '}
 ```
 
-If Live Code shows a PyArrow warning on the first pandas import,
-look below it for the printed result.
-
-Stripping the spaces from sample 17 leaves a string of length zero.
-That string still counts as present. The replacement changes only the
-complete token `"off"`. Selecting from `raw` retrieves sample 15 with
-the original spacing and capitalization intact.
-
-Add `"": pd.NA` to the replacement dictionary if the file rules also
-treat blanks as missing. The last flag becomes `True`. Sample 11
-remains the text `'0'`. Keep the original text and ID even when the
-report treats all three gaps alike.
+After trimming, sample 17 is `""`. Pandas considers an empty string a
+present value. Include `"": pd.NA` in the replacement dictionary if
+the file rules treat blanks as missing. The last flag then becomes
+`True`. Sample 11 remains the text `'0'`, and `raw` still records why
+the team has no measurement for sample 15.
 
 ### Choose a cast or a conversion with a failure policy
 
-**Check the source type before casting.** A cast requests a particular
-type. A number and a string can look alike when printed.
-Try `pd.Series([3.8]).astype(int)`, then put quotes around `3.8`.
+A cast requests a specific type. The same digits can represent an
+identifier, a count or a measurement. Which meaning would an integer
+conversion preserve?
 
 | Input | Cast to integer | Consequence |
 | --- | --- | --- |
@@ -219,16 +174,7 @@ should stop the report or appear in a list for investigation.
 (l22-distinguish-missing-unreadable-and-out-of-range-data)=
 ### Distinguish missing, unreadable and out-of-range data
 
-**Version 2** of the logger puts status codes in a separate field.
-The temperature field now accepts only numbers from −40 through 10 °C,
-**including** both endpoints. An absent reading needs follow-up.
-`"OFF"` in the temperature field now signals an export error. If you
-replace it with `pd.NA` using the Version 1 rule, the technician will
-see an unexplained gap and miss the error.
-
-Start at the left of the diagram. For each sample, check whether
-anything arrived, whether pandas can read a number and whether the
-number meets the test limits.
+**Version 2** records status separately. The temperature field now requires a number from −40 through 10 °C, **including** both endpoints. A missing reading needs follow-up. Reusing the Version 1 rule would hide an export error whenever `"OFF"` appears in the temperature field.
 
 <figure id="df-clean" class="df-trace" aria-label="Two missing results with different causes">
 <figcaption>Two missing results with different causes</figcaption>
@@ -251,13 +197,10 @@ number meets the test limits.
 For a second example, see conversion and CSV files on page 3 of the
 {download}`CS 212 pandas reference <downloads/pandas-cheat-sheet.pdf>`.
 
-Only ID 71 passes. ID 75 fails conversion. ID 77 converts, then fails
-the range check at −92 °C. Separate those checks to locate the fault.
-
-**Why did two samples become missing numbers?** Keep the original
-entries in `raw`, indexed by sample ID. Save the numbers in
-`value = pd.to_numeric(raw, errors="coerce")`. The conversion keeps
-the IDs, so you can compare each entry before and after conversion.
+Both IDs 73 and 75 give `NaN`, a missing number. Which one started
+with text that failed to convert? Keep the original Series in `raw`
+and store the result of `pd.to_numeric(raw, errors="coerce")` in
+`value`. Compare them at each sample ID.
 
 <figure class="lesson-flow">
 <figcaption>Trace a failed conversion at one index</figcaption>
@@ -268,48 +211,12 @@ the IDs, so you can compare each entry before and after conversion.
 </ol>
 </figure>
 
-By default, `pd.to_numeric` stops at the first unreadable number.
-Here `except` prints that error so you can also see the result of
-`errors="coerce"` on exactly the same input. Which entry will the
-mask flag?
-
-```{code-cell} python
-import pandas as pd
-
-# Store the original strings under their sample IDs.
-raw = pd.Series(["0", None, "OFF", "-92"], index=[71, 73, 75, 77])
-
-# Report the first error under the default policy.
-try:
-    value = pd.to_numeric(raw)
-except ValueError as error:
-    print("ValueError:", error)
-
-# Keep all rows and identify entries that failed to convert.
-value = pd.to_numeric(raw, errors="coerce")
-bad = raw.notna() & value.isna()
-
-print(bad.tolist())
-```
-
-Expected output
-
-```text
-ValueError: Unable to parse string "OFF" at position 2
-[False, False, True, False]
-```
-
-- **Reject an unreadable field.** Positions start at zero. Position 2 is the third entry, labeled 75. Use the default policy if the import must stop there.
-- **Collect rows to investigate.** At ID 75, `"OFF"` makes `raw.notna()` true and the missing number makes `value.isna()` true. ID 73 was missing from the start, so it fails the first test.
+Without `errors="coerce"`, `pd.to_numeric(raw)` raises `ValueError` at `"OFF"`. Coercion lets you find every problem in one run. Use `.index.tolist()` on a filtered Series to get the affected IDs.
 
 :::{admonition} Browser experiment A · Locate the evidence
 :class: experiment
 
-The cell stores `raw.isna()` in `absent` to select missing entries.
-The second mask, `failed`, flags recorded values that cannot be
-converted to numbers. Each call to `.index.tolist()` gives the selected
-sample IDs. Predict the IDs on the first two lines, then run the cell.
-Change `"OFF"` to `None` and check which lists change.
+Run the cell once. If you replace `"OFF"` with `None`, which printed lists will change?
 :::
 
 ```{code-cell} python
@@ -339,8 +246,7 @@ Expected output
 [0.0, nan, nan, -92.0]
 ```
 
-Both runs print `[0.0, nan, nan, -92.0]`. Each `nan` is a missing number.
-**Only the original entry explains why.**
+The last line stays the same in both runs. Only the original entries explain the two gaps.
 
 | ID 75 in the Series | Missing before · `absent` | Failed conversion · `failed` |
 | --- | --- | --- |
@@ -348,104 +254,9 @@ Both runs print `[0.0, nan, nan, -92.0]`. Each `nan` is a missing number.
 | `None` | `[73, 75]` | `[]` |
 | `""` | `[73]` | `[75]` |
 
-For the last row, set the **third** entry in `raw` (ID 75) to `""`.
-An empty string counts as present in this Series.
-A CSV reader may already have converted an empty field to a missing
-value. Inspect the input your function actually receives.
-
-### Read a mask across a table
-
-In a separate test, two probes measure the chamber at the same time.
-To check the equipment, the technician needs the name of any probe
-that missed a reading. To compare the probes, the analyst needs the
-IDs of samples with a gap. Predict both answers from the table.
-
-| Sample ID | Probe A (°C) | Probe B (°C) |
-|---|---:|---:|
-| 71 | 0 | 1 |
-| 73 | 2 | Missing |
-
-For `.any()`, the **axis** tells pandas which labels to combine.
-`axis=0` goes down the rows of each sensor column and leaves one
-answer per sensor. `axis=1` goes across the columns of each sample
-row and leaves one answer per sample.
-
-```{code-cell} python
-import pandas as pd
-
-# Columns identify probes and row labels identify samples.
-readings_data = {
-    "A": [0, 2],
-    "B": [1, None],
-}
-readings = pd.DataFrame(readings_data, index=[71, 73])
-
-# Flag each missing measurement in its original position.
-gaps = readings.isna()
-
-# Check down each column, then across each row.
-by_probe = gaps.any(axis=0)
-by_sample = gaps.any(axis=1)
-
-print(by_probe.to_dict())
-print(by_sample.to_dict())
-```
-
-Expected output
-
-```text
-{'A': False, 'B': True}
-{71: False, 73: True}
-```
-
-There is just one `True` in `gaps`, where row 73 meets column B.
-Looking down each column singles out probe B. Looking across each
-row singles out sample 73. In the `by_sample` assignment, replace
-`gaps.any(axis=1)` with `gaps.all(axis=1)`. Both samples give `False`
-because each sample has at least one recorded temperature. Only sample 71 has the pair
-needed to calculate a difference between probes.
-
-### Check an allowed set
-
-The chamber controller uses two phase codes, A for cooling and B
-for holding the target temperature. The technician wants
-to find unexpected labels in one report and examine missing codes
-separately. Read `~phase.isin(["A", "B"])` as “outside the allowed
-set.” The `~` flips each membership flag. Predict which entries pass
-both conditions in `unexpected`.
-
-```{code-cell} python
-import pandas as pd
-
-# Keep the supplied codes, including gaps.
-phase = pd.Series(["A", "B", "Q", None])
-
-# Reverse the membership flags and exclude missing codes.
-unexpected = phase.notna() & ~phase.isin(["A", "B"])
-
-print(phase[unexpected].tolist())
-```
-
-Expected output
-
-```text
-['Q']
-```
-
-The `&` in `unexpected` selects a code only when it was recorded and falls
-outside the allowed set.
-
-| Entry | Present | Outside A and B | Flagged in this report |
-|---|---|---|---|
-| A | True | False | No |
-| B | True | False | No |
-| Q | True | True | Yes |
-| `None` | False | True | No |
-
-Remove `phase.notna() &` to get `['Q', None]`. Both entries fall outside
-the allowed set. The technician can investigate the recorded Q as a
-possible typing error. For `None`, the first step is to find out why
-no code was recorded.
+For the third trial, replace the entry at ID 75 with `""`. An empty
+string counts as present here. When reading a CSV, check whether the
+reader already converted blank fields to missing values.
 
 [pandas · Missing data](https://pandas.pydata.org/pandas-docs/version/2.2.3/user_guide/missing_data.html) · [Numeric conversion](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_numeric.html)
 
@@ -454,45 +265,10 @@ no code was recorded.
 (l22-include-or-exclude-each-endpoint-explicitly)=
 ### Include or exclude each endpoint explicitly
 
-Return to {ref}`the four chamber samples <l22-distinguish-missing-unreadable-and-out-of-range-data>`.
-A reading is usable if it is numeric and within the specified range.
-Which sample IDs will survive both checks?
-
-```{code-cell} python
-import pandas as pd
-
-# Store the original strings under their sample IDs.
-raw = pd.Series(["0", None, "OFF", "-92"], index=[71, 73, 75, 77])
-
-# Convert unreadable readings to missing numbers.
-value = pd.to_numeric(raw, errors="coerce")
-
-# Require a recorded number within the allowed interval.
-recorded = value.notna()
-within = (value >= -40) & (value <= 10)
-usable = recorded & within
-
-# Show the selected readings by sample ID.
-print(value.loc[usable].to_dict())
-```
-
-Expected output
-
-```text
-{71: 0.0}
-```
-
-Each comparison produces one Boolean per reading. Parentheses group
-each comparison so `&` combines the two results for the same reading.
-Zero meets both limits. Sample 77 passes the upper limit but fails the
-lower one because −92 is below −40.
-
-For a single interval, `value.between(-40, 10)` produces the same
-flags here. By default it includes both endpoints. Writing out the two
-comparisons lets you check each limit separately.
-
-Neither original number lies on a boundary. Test each endpoint and
-a neighbor just outside it.
+Check both ends of the allowed range. For a Series of temperatures
+named `value`, `(value >= -40) & (value <= 10)` tests each reading against the chamber limits.
+For a single inclusive interval, `value.between(-40, 10)` expresses
+the same rule directly. Test each endpoint and a neighbor just outside it.
 
 | Input in °C | −41 | −40 | 0 | 10 | 11 |
 |---|---|---|---|---|---|
@@ -500,16 +276,9 @@ a neighbor just outside it.
 | At most 10 | Yes | Yes | Yes | Yes | No |
 | Meets both limits | No | Yes | Yes | Yes | No |
 
-To require a reading **above** −40 but **at most** 10, write
-`(value > -40) & (value <= 10)`. Only −40 changes from accepted
-to rejected. Testing −41 and 0 alone would miss this change at the
-lower boundary.
+Changing `>=` to `>` rejects −40. Testing only −41 and 0 would miss that change.
 
-**Count failures by cause.** The team needs to know what to investigate.
-Count each missing entry, failed conversion and out-of-range number
-separately. The mask `~within` reverses the range test. Require
-`value.notna()` as well so only an actual number can violate a limit.
-Predict the three counts before running the cell.
+**Count failures by cause.** The mask `~within` reverses the range test. Require `value.notna()` too, so only a measured number can violate a limit. Predict each count.
 
 ```{code-cell} python
 import pandas as pd
@@ -526,31 +295,22 @@ unreadable = raw.notna() & value.isna()
 within = (value >= -40) & (value <= 10)
 outside = value.notna() & ~within
 
-# Sum the true flags in each category separately.
+# Count each kind of problem and display the usable measurements.
+usable = value.notna() & within
 print(absent.sum(), unreadable.sum(), outside.sum())
+print(value[usable].to_dict())
 ```
 
 Expected output
 
 ```text
 1 1 1
+{71: 0.0}
 ```
 
-Each check flags one sample. Sample 73 arrived empty, 75 contained
-text that failed to convert and 77 converted to an out-of-range
-number. Try `outside = ~within` on these same inputs. Both `nan`
-entries fail the range comparisons, so the count rises to three.
-Including `value.notna()` prevents those two failures from counting
-a second time.
+ID 71 has a measured zero. Try `outside = ~within`. The third count rises from one to three because both `NaN` values fail the comparisons. Only ID 77 has a measured value outside the range.
 
-Only sample 71 remains usable. Its temperature of 0 °C tells you
-what the probe measured at one instant. To tell whether the chamber
-held its temperature, the team needs readings over time.
-
-**Predict the next audit.** Imagine the logger sends revised entries.
-Each change carries forward in this model, independently of Live Code.
-The table shows the original text without quotation marks. `None`
-means there was no entry.
+**Predict the next audit.** In the interactive table, edits carry over to the next step. The table and Live Code have separate data. `None` means no entry arrived.
 
 <div id="chamber-audit" class="predict-change" data-context="Chamber test" role="group" aria-label="Predict which temperature check changes">
 <div class="predict-source">
@@ -593,30 +353,47 @@ means there was no entry.
 </div>
 </div>
 
-**Check it in pandas.** Use `outside = value.notna() & ~within` so
-the three counts stay separate. In `raw`, change `"-92"` to `"-40"`.
-Run the cell, then replace `None` with `"0"` and rerun. Compare both
-results with the first two predictions. Try `"-41"` for sample 77.
-The counts become `0 1 1` because −41 is a number below the limit.
+**Check it in pandas.** Use the original `outside = value.notna() & ~within`
+so each failure counts once. In `raw` change `"-92"` to `"-40"`, rerun,
+then change `None` to `"0"` and rerun. Compare those counts with the first
+two predictions. Keeping both edits, try `"-41"` for sample 77. The counts
+become `0 1 1` because −41 is numeric and below the limit.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P22.1</strong></a> · The chamber’s upper limit rises to 15 °C. Which samples become acceptable, and which entries cannot be read?</p>
+
+### Check an allowed set
+
+The controller accepts A for cooling and B for holding the target temperature. `~phase.isin(["A", "B"])` flags everything outside that set. How does `phase.notna()` help distinguish a gap from a wrong code?
+
+```{code-cell} python
+import pandas as pd
+
+# Keep the supplied codes, including gaps.
+phase = pd.Series(["A", "B", "Q", None])
+
+# Reverse the membership flags and exclude missing codes.
+unexpected = phase.notna() & ~phase.isin(["A", "B"])
+
+print(phase[unexpected].tolist())
+```
+
+Expected output
+
+```text
+['Q']
+```
+
+Remove `phase.notna() &` to get `['Q', None]`. Both entries fall outside
+the allowed set. Q may be a typing error. For `None`, first find out why
+no code was recorded.
 
 (l22-parse-dates)=
-### Check how a parser represents failure
+(check-how-a-parser-represents-failure)=
+### Reject impossible calendar dates
 
-The team files **calibrations** by month. Each compares an instrument
-with a known reference. Before filing, check two things.
+A **calibration** compares an instrument’s reading with a known reference. To file calibrations by month, first check whether each date exists. `pd.to_datetime` parses timestamps while preserving row labels. Match `format` to the source, including separators.
 
-1. **Can this date exist?** Correct separators can hide an impossible date.
-2. **Which day does it mean?** Two conventions can accept the same text and assign it to different months.
-
-`pd.to_datetime` converts a Series of strings into timestamps, keeping
-the row labels. Match `format` to the source, including separators.
-
-| `%Y` | `%m` | `%d` |
-| --- | --- | --- |
-| Four-digit year | Month | Day |
-
-Predict which sample the calendar will reject, then run the cell.
-Which flag will change if you replace `2025` with `2028`?
+A date can match the required format yet fail the calendar check. Which sample will fail? What changes if you replace `2025` with `2028`?
 
 ```{code-cell} python
 import pandas as pd
@@ -639,24 +416,17 @@ Expected output
 2024-02-29 00:00:00 NaT
 ```
 
-The input gives a day without a time, so pandas uses midnight for
-sample 31. The logger supplies no evidence about the hour. Only 2024
-is a leap year in the original pair, so sample 42 gets `NaT`, the
-missing timestamp. The next leap year is 2028, so after the edit both
-flags are `False`. To test the other error policy, use the invalid
-date `"2025-02-29"` with `errors="raise"`. The call raises `ValueError`
-before either print statement runs.
+Pandas supplies midnight because the input has no time. The day
+exists in 2024. The invalid date in 2025 produces `NaT`, the missing
+timestamp. With `2028` in its place, both flags are `False`.
+For the original `"2025-02-29"`, choosing `errors="raise"` stops
+execution with a `ValueError` before either print statement runs.
 
 (l22-format-dates)=
 (check-the-direction-of-a-conversion)=
 ### Distinguish parsing dates from formatting dates
 
-A probe supplier sends a calibration date of `"03/04/2027"`. Both calls below succeed.
-Before running them, predict the month each call will read. The
-`.dt` accessor on a datetime Series gives you date operations. Its
-`.month` attribute retrieves one month number per row.
-For a display, `.dt.strftime("%Y-%m-%d")` formats each timestamp as
-year, month and day.
+A supplier sends `"03/04/2027"`. Which month should receive this calibration? Use `.dt` for date operations on a Series of timestamps. `.dt.month` retrieves each parsed month number. `.dt.strftime("%Y-%m-%d")` displays each timestamp as year, month and day.
 
 ```{code-cell} python
 import pandas as pd
@@ -690,28 +460,17 @@ Expected output
 </div>
 </figure>
 
-**Ask the supplier which convention to use** before assigning this
-calibration to a monthly report. Both interpretations are possible.
+Both interpretations succeed. Ask the supplier which one applies. Formatting changes the display and leaves the timestamp available for calculations.
 
-- **Parse** · `pd.to_datetime` reads the input using the supplier’s convention. With the month first, `us.dt.month` gives 3.
-- **Format** · `us.dt.strftime("%Y-%m-%d")` turns March 4 into the display string `"2027-03-04"`. The timestamp in `us` stays available for calculations.
+**Change `03` to `13`.** A month of 13 raises `ValueError` before the second call runs. Add `errors="coerce"` to the `us` call to let the first date become missing. The second call now reads April 13.
 
-**Change `03` to `13`.** With `%m` first, pandas tries to read 13
-as a month and raises `ValueError` before the day-first call runs.
-Add `errors="coerce"` to the call that assigns `us`. Its date becomes
-missing and the day-first call reads `13/04/2027` as April 13.
-
-Keep the original text to check exact widths. Even with `%m` and `%d`,
-a parser can accept a single digit.
+Check any width requirement on the original text. Even `%m` and `%d` can accept single digits.
 
 [pandas · Converting dates and times](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.to_datetime.html) · [Formatting timestamps](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.dt.strftime.html)
 
 ### Filter before ranking
 
-During calibration the reference thermometer reads **−3 °C**.
-All displayed temperatures are within the test limits, but stopped
-probes still show their last reading. Which operating probe comes
-closest to the reference now?
+Stopped probes still display their last reading. Which operating probe comes closest to the reference thermometer’s **−3 °C**?
 
 <figure class="lesson-flow">
 <figcaption>Decide who can win before ranking</figcaption>
@@ -722,40 +481,7 @@ closest to the reference now?
 </ol>
 </figure>
 
-Start with A and B, the two running probes with readings. Compare
-the sign of each difference with its distance from the reference.
-
-```{code-cell} python
-import pandas as pd
-
-# Compare both probes with a reference temperature in Celsius.
-reading = pd.Series([-4.5, -1.0], index=["A", "B"])
-reference = -3
-
-# Keep the sign of the difference.
-delta = reading - reference
-
-print(delta.tolist())
-
-# Measure the gap either way.
-distance = delta.abs()
-
-print(distance.tolist())
-```
-
-Expected output
-
-```text
-[-1.5, 2.0]
-[1.5, 2.0]
-```
-
-- **Direction.** Subtracting −3 gives −4.5 − (−3) = −1.5 for A and −1 − (−3) = 2 for B. A reads below the reference and B reads above.
-- **Distance.** A is closer. Try changing A to −6 °C. Its signed difference becomes −3 °C, smaller than B’s +2 °C. Its distance is now 3 °C, so B wins.
-
-Now include C and D. C is running but has no reading. D’s display
-matches the reference exactly. Predict what would happen if the
-calculation ignored the `running` flags.
+Probe A’s signed difference is −4.5 − (−3) = −1.5 °C. Its distance from the reference is 1.5 °C.
 
 | Probe | Reading (°C) | Running | Eligible | Distance used (°C) |
 |---|---:|---|---|---:|
@@ -764,19 +490,17 @@ calculation ignored the `running` flags.
 | C | missing | Yes | No | — |
 | D | −3 | No | No | — |
 
+`list("ABCD")` gives the probe labels. Use `.idxmin()` to find the label
+of the smallest distance and `.min()` to find the distance itself.
+Check `.empty` first because an empty Series has no winner.
+
 :::{admonition} Browser experiment B · Choose a working probe
 :class: experiment
 
-Predict the winning probe label. Set D's flag to `True` and rerun the
-cell. Then restore D to `False` and change B's reading to `-1.5` to
-create a tie.
+Predict the winner. Change D’s flag to `True` and rerun. For a separate
+tie test, set D back to `False` so it cannot win, then change B’s
+reading to `-1.5`. Which label will pandas choose?
 :::
-
-Read `list("ABCD")` as `["A", "B", "C", "D"]`. The Series uses these
-letters as labels. The `.empty` attribute tells you whether a Series
-has zero entries. `.idxmin()` finds the row
-label of the smallest value. Check `distance.empty` first so
-`.idxmin()` runs only when there is a distance to compare.
 
 ```{code-cell} python
 import pandas as pd
@@ -809,83 +533,20 @@ Expected output
 A
 ```
 
-The mask `running & reading.notna()` rules out C because its reading
-is missing and D because it stopped. Checking only `reading.notna()`
-would let D win with a stale reading. For the two working probes,
-`.abs()` gives distances of 1.5 °C for A and 2 °C for B.
-`distance.idxmin()` returns the **label** A. Use `distance.min()`
-if you need the **distance** 1.5.
-
 | Change from the original | Result | Why |
 |---|---|---|
-| None | A | A is closer than B. |
+| None | A | C has no reading and D’s is stale. A is closer than B. |
 | D is running | D | D is exactly at the reference. |
 | B reads −1.5 | A | Both distances are 1.5. `idxmin()` returns the first label in that order. |
-| All flags are false | `No probe` | The guard prevents a lookup on an empty Series. |
-
-Set all four flags to `False`. The distance dictionary is now `{}`,
-so the empty branch prints `No probe`. The message lets a person reading the display
-distinguish an empty selection from a real measurement. If a function
-receives this result, agree on a value it can recognize as missing.
+| All flags are false | `{}` then `No probe` | No eligible measurements remain. The guard prevents looking up a minimum in an empty Series. |
 
 [pandas · Finding the label of a minimum](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.Series.idxmin.html)
-
-### Distinguish repetition from disagreement
-
-The chamber logger can resend a sample after a connection drops.
-Each sample ID should describe one temperature. Recall how
-{ref}`Lesson 20 counts distinct values <l20-count-records-measurements-or-categories>`.
-Group by sample ID and apply `.nunique()` to the temperature column.
-Both IDs appear twice. Predict how many **different** values each
-reports.
-
-```{code-cell} python
-import pandas as pd
-
-# Keep repeated sample IDs so we can compare their readings.
-log = pd.DataFrame({
-    "sample": [1, 1, 2, 2],
-    "temp_c": [3, 3, 1, 9],
-})
-
-# Count distinct recorded temperatures within each sample ID.
-by_sample = log.groupby("sample")["temp_c"]
-unique_readings = by_sample.nunique()
-
-# Check how many different values each ID carries.
-print(unique_readings.to_dict())
-```
-
-Expected output
-
-```text
-{1: 1, 2: 2}
-```
-
-Sample 2 reports two different temperatures for the same instant.
-Both are in range. **Replace 9 with `None`** and check the distinct count.
-The table compares that result with the row count and the number of
-recorded temperatures.
-
-| Readings | `size()` · rows | `count()` · present | `nunique()` · distinct |
-| --- | --- | --- | --- |
-| Sample 1 · 3, 3 | 2 | 2 | 1 |
-| Sample 2 · 1, 9 | 2 | 2 | 2 |
-| Edited · 1, missing | 2 | 1 | 1 |
-
-By default `nunique()` skips missing observations. One distinct reading alone cannot prove both readings were present.
-
-For a column of unit labels, `" c"` and `"C"` would also count as two
-values. Decide which spelling changes the file contract permits before
-using that count to claim disagreement.
 
 ## Correct, exclude, flag or stop
 
 ### Choose a policy with a reason
 
-An isolated unreadable reading may allow the rest of a report to
-proceed. Losing the entire units column can leave every measurement
-ambiguous. Match the response to the consequence of being wrong.
+Match the response to the risk. One unreadable entry affects one sample. A missing units column can undermine the entire report.
 
 | Observation | Response | Evidence to retain |
 |---|---|---|
@@ -894,11 +555,91 @@ ambiguous. Match the response to the consequence of being wrong.
 | Conflicting records for one sample | Flag both and ask which one is correct. | Both raw entries and their IDs |
 | Required column absent | Stop before producing a misleading report. | Source name and missing column |
 
-### Keep missing measurements visible until a policy is chosen
+### Validate the schema even with zero rows
 
-In the two-sensor table from the mask example, sensor A supplied
-both readings and sensor B missed sample 73. A comparison of sensors
-needs **paired** measurements. A report about A alone can use both rows.
+Even an empty chamber log must declare its units column. A **set difference** keeps names in the first set that are absent from the second. Which required field is missing?
+
+```{code-cell} python
+import pandas as pd
+
+# An empty file can still declare its columns.
+table = pd.DataFrame(columns=["sample", "reading"])
+required = {"sample", "reading", "unit"}
+
+# Remove the available names from the required set.
+missing = required - set(table.columns)
+
+print(sorted(missing))
+```
+
+Expected output
+
+```text
+['unit']
+```
+
+Add `"unit"` to the column names and leave the table empty.
+The result becomes `[]`. The required columns are present, yet the
+file contains no samples. Test for these cases separately.
+
+- **No rows.** In a test, `assert not table.empty` fails on an empty
+  table. Calling `.all()` on an empty Boolean Series gives `True`
+  because no entry failed.
+- **Rows with missing readings.** A row of gaps still counts as a record.
+  Use `.notna()` to check for a required measurement. A comparison can
+  leave a missing flag (`pd.NA`), which `.all()` skips by default.
+
+### Read a mask across a table
+
+Two probes now measure the chamber simultaneously. Which probe missed a reading? Which sample lacks a complete pair?
+
+| Sample ID | Probe A (°C) | Probe B (°C) |
+|---|---:|---:|
+| 71 | 0 | 1 |
+| 73 | 2 | Missing |
+
+For `.any()`, the **axis** tells pandas which labels to combine.
+`axis=0` goes down the rows of each sensor column and leaves one
+answer per sensor. `axis=1` goes across the columns of each sample
+row and leaves one answer per sample.
+
+```{code-cell} python
+import pandas as pd
+
+# Columns identify probes and row labels identify samples.
+readings_data = {
+    "A": [0, 2],
+    "B": [1, None],
+}
+readings = pd.DataFrame(readings_data, index=[71, 73])
+
+# Flag each missing measurement in its original position.
+gaps = readings.isna()
+
+# Check down each column, then across each row.
+by_probe = gaps.any(axis=0)
+by_sample = gaps.any(axis=1)
+
+print(by_probe.to_dict())
+print(by_sample.to_dict())
+```
+
+Expected output
+
+```text
+{'A': False, 'B': True}
+{71: False, 73: True}
+```
+
+The one gap sits at sample 73, probe B. Change `gaps.any(axis=1)`
+to `gaps.all(axis=1)`. Each sample has at least one measurement,
+so neither row now passes the test for a completely missing pair.
+
+(check-which-observations-disappear-after-a-correction)=
+(keep-missing-measurements-visible-until-a-policy-is-chosen)=
+### Decide how to handle missing measurements
+
+Comparing probes requires a pair. Reporting on A alone requires only A. Each operation returns a new table.
 
 | Selection | Sample IDs retained | Reason |
 |---|---|---|
@@ -906,20 +647,35 @@ needs **paired** measurements. A report about A alone can use both rows.
 | `readings.dropna(subset=["A"])` | `[71, 73]` | Only A must be recorded. |
 | `readings.fillna(0)` | `[71, 73]` | Retain both rows and replace the missing reading with zero. |
 
-All three return a new DataFrame by default. B’s only recorded
-reading was 1 °C. Filling the gap with zero would change B’s mean
-from 1 °C to 0.5 °C and imply a second measurement. A’s zero at
-sample 71 came from the probe and belongs in A’s mean.
+Probe B recorded just 1 °C. Filling the gap with zero changes its
+mean from 1 °C to 0.5 °C and implies a second measurement.
+For A, dropping sample 73 loses a real reading. Its mean changes
+from 1 °C to 0 °C.
 
+**Check which samples disappear.** If a probe cuts out during every
+cold hold, the remaining mean describes the warmer part of the
+trial. Report how many readings were available in each phase. If you estimate
+missing values, mark them as estimates and explain the assumption.
+See [Learning Data Science on missing data](https://learningds.org/ch/09/wrangling_missing.html).
+
+### Distinguish an outlier from an invalid value
+
+Four consecutive readings are **−21, −20, −19 and +8 °C**.
+The last is an outlier. Unlike −92 °C, it passes the chamber’s
+−40 to 10 °C rule. How much does the decision to keep it matter?
+
+| Readings used | Mean | What the result describes |
+|---|---:|---|
+| All four | −13 °C | The entire recorded sequence |
+| First three | −20 °C | The period before the temperature jumped |
+
+Flag +8 °C and check the units, timestamp and test log. A door opening could explain the sudden warming. Discarding it could hide the event under investigation. Preserve the original and justify any exclusion.
+[NIST on identifying outliers](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm) explains why the cause matters.
+
+(distinguish-repetition-from-disagreement)=
 ### Choose which fields establish a duplicate
 
-A logger reports one value per device per hour on one test day. It sometimes
-resends a record after a dropped connection. Device A reports
-the same reading at two different hours. Recall
-{ref}`Lesson 21’s duplicate check <l21-check-uniqueness-after-cleaning>`.
-The `subset` argument selects the columns used for comparison. The
-`keep` argument decides which copy survives in the current order.
-Predict which rows each operation keeps.
+On one test day the logger reports one value per device per hour. It sometimes resends a record. As in {ref}`Lesson 21 <l21-check-uniqueness-after-cleaning>`, `subset` selects the comparison fields and `keep` controls which copies survive. Should identical readings in different hours count as duplicates?
 
 ```{code-cell} python
 import pandas as pd
@@ -950,8 +706,7 @@ Expected output
 [0, 3]
 ```
 
-Rows 0 and 1 match on every field. The index labels differ. Row 2
-records a later hour for A. **Which evidence survives each rule?**
+Rows 0 and 1 match despite different index labels. Row 2 records A at a later hour.
 
 | `log.drop_duplicates(...)` | Retained row labels | What it means |
 | --- | --- | --- |
@@ -967,28 +722,38 @@ flags rows 0 and 1. Both claim to be A at 8, one with 4 and one
 with 5. Preserve both for investigation. Their order cannot tell
 you which reading is accurate.
 
-[Learning Data Science §9.2 · Quality checks](https://learningds.org/ch/09/wrangling_checks.html) shows how to check related fields together. If a device takes several
-measurements a day, compare the timestamp along with the serial number.
-The same device can legitimately report different values at different times.
+To check many device-hour pairs, group by the two identifying fields
+and use {ref}`Lesson 20’s distinct count <l20-count-records-measurements-or-categories>`.
+In the edited example, `log.groupby(["device", "hour"])["reading"].nunique()`
+returns a count of two for A at 8. By default `nunique()` skips gaps,
+so a count of one cannot prove that both readings arrived.
 
-[pandas · Duplicate detection](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.duplicated.html)
+[Learning Data Science · Checking related fields](https://learningds.org/ch/09/wrangling_checks.html) · [pandas · Duplicate detection](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.duplicated.html)
 
+**What if the ID is the index?** `DataFrame.drop_duplicates()` ignores row
+labels. Use `Index.duplicated()` to check the labels themselves. For
+`pd.Index([8, 3, 8])`, `.duplicated(keep="last")` gives
+`[True, False, False]`. It flags the earlier 8 even with 3 in between.
+“Last” means last in row order. Only treat it as newest when the rows
+are in time order.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P22.2</strong></a> · Compare the probes using the last complete pair for each sample. What if the next attempt has a gap?</p>
+
+(check-that-a-second-pass-makes-no-further-changes)=
+(compare-the-values-that-must-stay-fixed)=
 (l22-verify-what-a-correction-is-allowed-to-change)=
 ### Verify what a correction is allowed to change
 
-The chamber export uses `" c"` and `"C"` for Celsius. The unit
-codes can be standardized without changing the measurements. A
-Fahrenheit code must remain distinguishable. Changing the spelling
-of a unit and converting a numeric measurement are separate operations.
+The chamber export uses `" c"` and `"C"` for Celsius. Standardize the spelling without changing the measurements or relabeling Fahrenheit readings. Use `.equals()` to check three things. Did the source stay intact? Did sample IDs keep their order (**invariant**)? Did a second pass leave the cleaned table unchanged (**idempotence**)?
 
 :::{admonition} Browser experiment C · Check an invariant
 :class: experiment
 
-Predict the two flags on the last line. The first compares the source
-with a saved copy. The second compares the sample IDs.
-
-1. Run the cell, then replace `clean = raw.copy()` with `clean = raw` and rerun. Which check detects a change to the source?
-2. To test a missing row separately, use `clean = raw.copy()` again. Insert `clean = clean.iloc[:-1]` before the print calls and rerun. The slice drops the last row.
+Predict which of the three flags changes if you replace `clean = raw.copy()`
+with `clean = raw`. Then test a different mistake. Put back `clean = raw.copy()`
+to protect the input. Insert `clean = clean.iloc[:-1]` just before
+`again = clean.copy()` to drop the last sample. Will a second pass
+detect the loss?
 :::
 
 ```{code-cell} python
@@ -1005,163 +770,53 @@ before = raw.copy()
 clean = raw.copy()
 clean["unit"] = clean["unit"].str.strip().str.upper()
 
-# Check the new labels, the source and the sample order.
-print(clean["unit"].tolist())
-print(raw.equals(before), clean["sample"].equals(before["sample"]))
-```
-
-Expected output
-
-```text
-['C', 'C', 'F']
-True True
-```
-
-`before = raw.copy()` saves a snapshot of the input. Working on a separate copy
-preserves sample 18’s Fahrenheit label while removing its leading space.
-The first check compares `raw` with its snapshot. The second checks
-that `clean` still has the same sample IDs in the original order.
-
-| Version | Source equals snapshot | Sample IDs preserved |
-|---|---|---|
-| Separate copy | True | True |
-| Second name for the same object | False | True |
-| Copy with last sample removed | True | False |
-
-With `clean = raw`, both names refer to one table, so correcting
-`clean` also changes `raw`. With `clean.iloc[:-1]`, the source stays
-intact but sample 18 disappears from the result.
-
-### Check that a second pass makes no further changes
-
-An automated import might rerun after an interruption. Predict
-whether a second pass changes any of the unit codes in `clean`.
-
-```{code-cell} python
-import pandas as pd
-
-# Strip spaces and capitalize each original unit code.
-clean = pd.DataFrame({
-    "sample": [54, 22, 18],
-    "unit": [" c", "C", " F"],
-})
-clean["unit"] = clean["unit"].str.strip().str.upper()
-
-# Apply the same cleaning rule to the already cleaned data.
+# Repeat the operation on the cleaned table.
 again = clean.copy()
 again["unit"] = again["unit"].str.strip().str.upper()
 
-# Check whether a second pass made any change.
+# Check the labels, source, ID sequence and effect of the second pass.
+print(clean["unit"].tolist())
+print(raw.equals(before))
+print(clean["sample"].equals(before["sample"]))
 print(again.equals(clean))
 ```
 
 Expected output
 
 ```text
+['C', 'C', 'F']
+True
+True
 True
 ```
 
-Once every code is uppercase and has no
-surrounding spaces, another pass leaves the table unchanged. This
-is **idempotence**. Subtracting a calibration offset of 2 °C on
-every pass would turn 8 °C into 6 °C and then 4 °C.
-The program would need the original observations or a record of
-which readings had already been adjusted.
+| Version | Source unchanged | IDs preserved | Second pass stable |
+|---|---|---|---|
+| Separate copy | True | True | True |
+| Two names for one table | False | True | True |
+| Separate copy missing its last row | True | False | True |
 
-Idempotence alone cannot establish correctness. Replacing every unit
-with `"C"` also gives a stable second result, but it loses the evidence
-that sample 18 was reported in Fahrenheit.
+A second pass starts with what survived the first. Even replacing every unit with `"C"` would be stable. Check that `"F"` survives too.
 
-### Compare the values that must stay fixed
-
-What if the first pass accidentally changes an ID? Insert
-`clean.loc[2, "sample"] = 54` just before `again = clean.copy()`.
-Row label 2 identifies the third record. The IDs change from
-`[54, 22, 18]` to `[54, 22, 54]`. The second pass still prints `True`
-because it starts with the damaged data. Experiment C’s comparison
-of the original and cleaned ID columns would catch the loss of sample 18.
-
-For pandas objects, `.equals()` regards missing values in corresponding
-positions as equal. It also checks the data types of the corresponding
-columns. If a comparison surprises you, inspect `.dtypes` and the order
-of the labels before changing the test.
+`.equals()` treats matching gaps as equal. If a comparison surprises you, check column types with `.dtypes` and inspect the order of the labels.
 
 [pandas · Comparing frames with equals](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/api/pandas.DataFrame.equals.html)
-
-### Validate the schema even with zero rows
-
-A chamber log must name the unit used for each temperature. Even
-if an interrupted test produces no samples, the team can check the
-file’s header. A **set difference** keeps the names that occur in the
-first set and are absent from the second. Predict which required
-field the program will identify.
-
-```{code-cell} python
-import pandas as pd
-
-# An empty file can still declare its columns.
-table = pd.DataFrame(columns=["sample", "reading"])
-required = {"sample", "reading", "unit"}
-
-# Remove the available names from the required set.
-missing = required - set(table.columns)
-
-print(sorted(missing))
-```
-
-Expected output
-
-```text
-['unit']
-```
-
-Subtracting the available column names from the required ones
-identifies the missing unit column. Sorting makes the diagnostic
-predictable when several names are absent.
-
-Add `"unit"` to the table's columns and leave the table empty.
-The result becomes `[]`. The names now meet the contract. Use
-`table.empty` to detect the separate problem that no samples
-arrived. A report cannot infer a temperature from the header.
-
-### Check which observations disappear after a correction
-
-Suppose a probe goes offline during the coldest part of every trial.
-Dropping missing values leaves plausible readings but gives the
-warmer parts of the trial more influence. Count the samples retained
-in each phase. If no measurements survive the cold hold, report the
-average for the cooling phase alone. The surviving data cannot tell
-you whether the instrument stayed at the target temperature.
-
-[Learning Data Science §9.2](https://learningds.org/ch/09/wrangling_checks.html)
-discusses how a quality decision changes the population a result describes.
 
 (apply-the-checks-to-a-flight-feed)=
 ## Validate clock text before converting it
 
-An early conversion can erase the evidence you need for a check.
-In a flight log, `"0759"` and `"759"` both become the integer `759`.
-If the file requires four digits, only the original text reveals
-the difference.
-
-Each row now describes one scheduled arrival or departure.
-Keep its ID and original text together. As with a temperature of
-0 °C, a recorded delay of zero minutes is a measurement.
-
-First check the scheduled clock text in P22.1 and P22.2. Then examine
-the delay field in P22.3.
+The same risk arises in a flight log. Each row describes one scheduled
+arrival or departure. Both `"0759"` and `"759"` convert to the integer
+`759`. Only the original text can show whether a four-digit field
+met the file’s requirements.
 
 ### Check the original clock text
 
-Preserve leading zeros by checking the original text first.
-
 1. Check for a missing entry before calling string methods. `None` has no `.strip()` method.
-2. Look for a blank field. `"  ".strip()` gives `""`, while `" 7".strip()` still contains one digit.
+2. Look for a blank field. `"  ".strip()` gives `""`. Keep the original text for the format check if even one extra space would make a time invalid.
 3. Check the required length and the characters separately. Both `"0759"` and `"-759"` have length four. Only `"0759".isdecimal()` gives `True` because the minus sign in the other string is not a digit.
 
 For a whole Series, revisit {ref}`Lesson 21 on cleaning text <l21-check-uniqueness-after-cleaning>`.
-
-<p class="l01-practice"><strong>Try P22.1</strong> · In <code>practice/lesson22.md</code>, distinguish blank clock fields from malformed values.</p>
 
 (l22-test-meaning-as-well-as-format)=
 ### Test meaning as well as format
@@ -1171,23 +826,25 @@ of the value. A local time written as `HHMM` needs four digits. The
 first pair represents an hour from 00 through 23. The second represents
 a minute from 00 through 59.
 
+**Predict before checking.** This file requires exactly four digits
+as supplied. Consider `"759"`, `"0759"`, `"0769"` and `" 0759 "`.
+The last string includes a space at each end. Which strings fail the format
+check? Which have the right shape but an impossible time?
+
+:::{dropdown} Check the four clock readings
+
 | Clock text | Four digits? | Possible clock time? |
 |---|---|---|
 | `"759"` | No | The field fails the format check. Its meaning needs confirmation. |
 | `"0759"` | Yes | Yes. This is the last minute of the 07:00 hour. |
 | `"0769"` | Yes | No. Changing one digit gave minute 69. |
-| `"0800"` | Yes | Yes. This is the next minute after 07:59. |
+| `" 0759 "` | No | The spaces break the file rule even though the inner digits describe 07:59. |
+:::
 
-A spelling like `"759"` might mean 07:59. Silently adding a zero
-assumes you know why a digit is absent. Keep the original spelling
-and follow the file’s stated policy for malformed input.
-
-Once the spelling passes, revisit {ref}`Lesson 20 on slicing a clock value <l20-repair-a-selection-from-lesson-17>`.
-Read the two parts separately. For example, `"0769"` is below 2400
-when read as an integer. The minute field is 69, so the clock time
-is impossible. One comparison on the whole number misses that error.
-
-<p class="l01-practice"><strong>Try P22.2</strong> · In <code>practice/lesson22.md</code>, check whether a four-digit time is possible.</p>
+Check each pair of digits independently. A comparison with 2400 alone
+would admit `"0769"`. Review {ref}`Lesson 20 on slicing a clock value <l20-repair-a-selection-from-lesson-17>`.
+Adding a leading zero to `"759"` assumes you know which digit went
+missing. Check the source before making a correction.
 
 (does-the-report-count-an-event-twice)=
 (which-events-need-support-at-the-travel-desk)=
@@ -1198,8 +855,8 @@ A travel desk counts an event as **affected** if it was interrupted
 arrival and a departure each have their own ID. One event can meet
 both conditions. The desk still has just one event to support.
 
-Follow the same five invented events at Colorado Springs (COS)
-through the next three examples. First read the delay column as text.
+Inspect five invented events at Colorado Springs (COS). The delay
+field contains the original text.
 
 | Event ID | Local event | Interrupted? | Raw delay (minutes) |
 |---|---|---|---|
@@ -1245,12 +902,9 @@ Expected output
 {'C': '', 'D': 'late'}
 ```
 
-`list("ABCDE")` labels the entries with the five event IDs. The
-mask selects C and D. Reading the original text shows that C had
-a blank field and D had a word where the report needs minutes.
-
-Suppose the source confirms that D left **one minute early**.
-Replace `"late"` with `"-1"` and run the cell again.
+The mask selects C’s blank and D’s unreadable word. Suppose the
+source confirms D left one minute early. Replace `"late"` with `"-1"`
+and check which event still has no measurement.
 
 Output after correcting D
 
@@ -1258,9 +912,6 @@ Output after correcting D
 [False, False, True, False, False]
 {'C': ''}
 ```
-
-Only C remains in the dictionary. Four events now have measured
-delays, including A, which arrived exactly on time.
 
 (challenge-the-advice-with-an-independent-count)=
 (can-an-unchanged-total-hide-a-lost-measurement)=
@@ -1283,52 +934,46 @@ last two columns while you decide.
 | D | No | −1 | Yes | No |
 | E | No | 15 | Yes | Yes |
 
-C needs support because of the diversion. E meets the delay threshold.
-The desk has **two affected events**, C and E, and **four measured
-delays**, A, B, D and E.
-
-**Change one field.** Suppose an export drops A’s zero and leaves the
-delay blank. The report flags an event only when it has evidence
-of an interruption or a delay of at least 15 minutes. It still flags
-C and E. Can you tell from the new export whether A arrived on time?
+**Change one field.** Suppose the export loses A’s zero.
+It flags events only when it finds evidence of an interruption or a
+delay of at least 15 minutes. Which count would detect the lost value?
 
 | Check | Corrected source | After losing A’s zero |
 |---|---|---|
 | Events flagged for support | C, E (2) | C, E (2) |
 | Events with a measured delay | A, B, D, E (4) | B, D, E (3) |
 
-**A’s zero was evidence.** The source records an on-time arrival.
-The export leaves its delay unknown. The analyst’s support check
-still passes. A missing delay on an uninterrupted flight means the
-desk lacks enough information to decide. Counting flags alone hides
-that uncertainty.
-
-<figure class="lesson-flow">
-<figcaption>Protect the measurement independently</figcaption>
-<ol>
-<li><strong>Read the source</strong><span>Count four recorded delays by hand.</span></li>
-<li><strong>Check the export</strong><span>Only three measurements remain, even though C and E still need help.</span></li>
-<li><strong>Keep the test</strong><span>A regression test catches a future edit that loses the same evidence.</span></li>
-</ol>
-</figure>
-
-In P22.3, decide whether a delay was **reported** before calling the
-function. Event B left three minutes early. That gives you a measured
-delay of −3 minutes, even though B needs no support.
+The new export can no longer tell us whether A arrived on time.
+The count of affected events stays the same, so a test that checks
+only that count would miss the defect. A regression test should
+protect the measurement itself, including zero and early arrivals.
 
 Recall {ref}`Lesson 9 on passing a function <l09-passing-a-function-and-calling-it>`
-and {ref}`Lesson 15 on tests <l15-review-tests>`. In
-`test_evidence(reported)`, the checker supplies the function as an
-argument. Calling `reported(minutes)` asks that version for its answer
-on one input. The checker can run your same test with a different
-version to see which mistakes your assertions catch.
-
-<p class="l01-practice"><strong>Try P22.3</strong> · In <code>practice/lesson22.md</code>, write a regression test that protects a measured delay at or below zero.</p>
+and {ref}`Lesson 15 on tests <l15-review-tests>`. When a test receives
+a function as an argument, you can run the same assertions against
+several versions. Choose an input where a faulty version would
+give a different answer.
 
 **Check for double counting.** In {ref}`Lesson 21 <l21-review-joins>`
 a join could repeat an ID. Here a single row can meet several
 conditions. Trace one event through those conditions and ask how
 many times it contributes to the final tally.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P22.3</strong></a> · Write a regression test for recorded delays. Explain which mistake each assertion catches.</p>
+
+(prepare-for-check-5)=
+## Self-check for data quality and validation
+
+Predict the result for each small input, then compare your reasoning
+with the last column.
+
+| Skill | Small input | Result and reason |
+|---|---|---|
+| Aggregate | Three rows with keys A, A, B | Summing by key produces two rows, one per distinct key. |
+| Match records | Two K rows on the left and two K rows on the right | Joining on K produces four pairs. Each left row matches both right rows. |
+| Diagnose a conversion | `"0"`, `"OFF"`, `None` | Zero is valid. The supplied word cannot be parsed as a number. The last value was missing from the start. |
+| Check an inclusive limit | −41, −40, −39 with a minimum of −40 | The last two pass. Using `>` instead of `>=` would reject −40. |
+| Verify a correction | Replace the last ID in `[54, 22, 18]` with 54 | The count stays at three. Comparing the ID sequence exposes the replacement. |
 
 ## Troubleshooting
 
@@ -1340,124 +985,96 @@ many times it contributes to the final tally.
 | A recorded zero disappears | The test treated a false value as missing. | Trace a zero and a missing observation separately. |
 | A correction passes a count check but the wrong rows remain | A row was replaced or duplicated. | Compare the original and final ID sequences. |
 
-## Prepare for Check 5
+## Practice and preparation
 
-Predict the result for each small input, then compare your reasoning
-with the last column.
-
-| Skill | Small input | Result and reason |
-|---|---|---|
-| Aggregate | Three rows with keys A, A, B | Summing by key produces two rows, one per distinct key. |
-| Match records | Two K rows on the left and two K rows on the right | Joining on K produces four pairs. Each left row matches both right rows. |
-| Diagnose a conversion | `"0"`, `"OFF"`, `None` | Zero is valid. The status fails conversion. The last value was missing from the start. |
-| Check an inclusive limit | −41, −40, −39 with a minimum of −40 | The last two pass. Using `>` instead of `>=` would reject −40. |
-| Verify a correction | Replace the last ID in `[54, 22, 18]` with 54 | The count stays at three. Comparing the ID sequence exposes the replacement. |
-
-If a result differs, inspect the first intermediate table where the
-operation could have changed the relevant values, labels or row count.
+**Ungraded practice.** In HW5, follow `practice/lesson22.md` and edit `practice/lesson22.py`.
 
 ## Assignments and submission
 
-**HW5.** Before checking the supplied AI suggestion, write your
-prediction in `DOCUMENTATION.md`. Work independently. Level 3 allows
-feedback on your own reasoning. You can complete the critique without
-a live AI tool. Save your files and run these commands from the HW5 root.
-
-| Work in HW5 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Ungraded practice | `practice/lesson22.md` and `practice/lesson22.py` | `python check.py --practice 22` |
-| Homework | `lesson22.md` and `lesson22.py` | `python check.py --lesson 22` |
-| Try it on the supplied events | `brief.py` | `python brief.py 22` |
-| Rebuild the full audit | All three lessons | `python brief.py all` |
-| Full homework | All graded lessons | `python check.py` |
-
-Compare the draft with your independent count. Record the evidence
-from a real event ID, your decision about the suggestion and any help
-received in `DOCUMENTATION.md`.
-
-**HW5 and PEX2 are due before class at Lesson 23.**
-Commit and push each assignment separately. Check both remote repositories.
-
-- **HW5** should contain `lesson20.py`, `lesson21.py`, `lesson22.py`
-  and `DOCUMENTATION.md`.
-- **PEX2** should contain `equipment.py`, `scheduler.py`, `test_student.py`,
-  `DESIGN.md` and its own `DOCUMENTATION.md`. Follow the final run in
-  the PEX2 `README.md`. One run of `python check.py` covers the supplied
-  examples and your five test groups. Compare both reports with `EXAMPLES.md`.
-  The application processes requests in file order, even after you add `by_finish`.
-  Leave generated reports out of your commit.
-
-**Next lesson** · [ETL and reproducible data pipelines](lesson23.ipynb)
-begins with **Check 5**. Open HW6 after the check. You’ll decide where
-to run validation so a bad export cannot replace a good report.
+| HW5 | Follow `lesson22.md` and complete `lesson22.py`. Record your prediction in `DOCUMENTATION.md` before checking the supplied suggestion. | Due before class at Lesson 23 |
+| PEX2 | Follow the Task 5 checklist in `README.md`. Check both reports for the full 36-request shift. Submit separately from HW5. | Due before class at Lesson 23 |
+| Check 5 | Review the five self-check examples. | Start of [Lesson 23](lesson23.ipynb) |
 
 (l22-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-22">
-<summary><strong>Which temperature band includes exactly 0 °C?</strong><span>Optional · Ungraded · 4 min</span></summary>
+<summary><strong>How many people waited ten minutes or less?</strong><span>Optional · Ungraded · 4 min</span></summary>
 
-The {ref}`cooling chamber <l22-include-or-exclude-each-endpoint-explicitly>`
-accepts readings from −40 °C through 10 °C. The test team wants two
-bands for its report. A reading of **0 °C belongs in band A**.
+A service desk aims to help each visitor within ten minutes. The log
+shows six waits of **0, 10, 11, 27, 45 and 65 minutes**. A seventh
+visitor has no recorded time. The supervisor wants counts for three
+time bands up to one hour, plus a separate account of longer waits
+and missing times.
 
-`pd.cut` assigns values to intervals. Three edges in `bins` define
-two intervals. Read a square bracket as “include this end” and a
-parenthesis as “exclude this end.”
+**Use `pd.cut` to group measurements into intervals.** With pandas
+imported as `pd`, pass the waiting times as a Series, the edges in
+`bins` and one name per interval in `labels`. You get a new Series
+with a band label for each wait that fits. Four edges define three
+bands.
 
-| Band | Interval | Rule |
+| Label | Interval in minutes | Rule |
 |---|---|---|
-| A | `[-40, 0]` | −40 ≤ temperature ≤ 0 |
-| B | `(0, 10]` | 0 < temperature ≤ 10 |
+| Short | `[0, 10]` | Zero through ten, including both ends |
+| Medium | `(10, 30]` | More than ten through thirty |
+| Long | `(30, 60]` | More than thirty through sixty |
 
-`right=True` includes the right edge of each band. `include_lowest=True`
-also includes the very first edge, −40. Predict which entries will
-have **no label**.
+A square bracket includes an endpoint and a parenthesis excludes it.
+`right=True` includes the right edge of each interval.
+`include_lowest=True` also includes the first edge, zero.
+`value_counts(sort=False)` counts the assigned labels in band order
+and skips missing labels. Which two entries will have no band?
+Use `minutes.notna() & band.isna()` to find visitors with a recorded
+wait and no label. The `&` requires both conditions on the same row.
 
 ```{code-cell} python
 import pandas as pd
 
-# Include endpoints, an extra reading and a missing value.
-degrees = pd.Series([-40, 0, 10, 11, None])
+# Keep one entry per visitor, even when no time was recorded.
+minutes = pd.Series([0, 10, 11, 27, 45, 65, None])
 
-# Assign each temperature to a band using the stated edges.
+# Assign a label using the service desk’s time limits.
 band = pd.cut(
-    degrees,
-    bins=[-40, 0, 10],
-    labels=["A", "B"],
+    minutes,
+    bins=[0, 10, 30, 60],
+    labels=["Short", "Medium", "Long"],
     right=True,
     include_lowest=True,
 )
 
-# Only a recorded reading can be out of range.
-outside = degrees.notna() & band.isna()
+# Separate recorded waits outside the bands from gaps in the log.
+outside = minutes.notna() & band.isna()
 
-# Inspect both the labels and the readings needing review.
-print(band.tolist())
-print(degrees[outside].tolist())
+# Count visitors in each band and account for the remaining entries.
+print(band.value_counts(sort=False).to_dict())
+print(minutes[outside].tolist())
+print(minutes.isna().sum())
 ```
 
 Expected output
 
 ```text
-['A', 'A', 'B', nan, nan]
-[11.0]
+{'Short': 2, 'Medium': 2, 'Long': 1}
+[65.0]
+1
 ```
 
-Both 11 °C and the missing sample have no band, so `band.isna()`
-marks them both. Only **11 °C** also passes `degrees.notna()`. That
-is why the second list contains one reading even though the first
-list contains two `nan` entries.
+Two people waited ten minutes or less. The bands account for five
+visitors. The sixth waited 65 minutes and the seventh has no recorded
+time. Both lack labels. Only the 65-minute wait has a recorded value
+that falls outside the bands.
 
-**Try it.** Set `right=False`. Which band gets zero now? What happens to 10 °C?
+**Try it.** Change `right=True` to `right=False` to include the left edge and exclude the right. Which count loses a
+visitor and which gains one? Predict the new counts, then run the cell.
 
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The bands become `[-40, 0)` and `[0, 10)`. Zero moves to B. The
-second line becomes `[10.0, 11.0]` because the last interval now
-excludes 10. The chamber still permits 10 °C, so the revised bands
-would wrongly flag a valid reading.
+The first interval becomes `[0, 10)` and the second becomes `[10, 30)`.
+The ten-minute wait moves to Medium. The counts become 1, 3 and 1.
+The new rule would undercount visitors who met the ten-minute target.
 
 </details>
 

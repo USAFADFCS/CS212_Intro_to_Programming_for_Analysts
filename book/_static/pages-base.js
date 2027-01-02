@@ -990,46 +990,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       async function render() {
         // Plotly updates its inputs while drawing. Begin each comparison
         // with fresh copies, so returning to the first option is reversible.
-        if (key === "overfit" || key === "building") {
-          const model = charts[key];
-          const traces = [];
-          const layout = {
-            height: 370, margin: {l: 60, r: 22, t: 52, b: 92},
-            font: {family: "Arial, sans-serif", size: 13, color: "#213650"},
-            legend: {orientation: "h", x: .5, xanchor: "center", y: -.27, yanchor: "top"},
-            annotations: []
-          };
-          const axis = {gridcolor: "#e3edf3", zerolinecolor: "#8094a4", fixedrange: true};
-          if (key === "overfit") {
-            const showValid = control.value === "valid";
-            for (const [i, fit] of model.fits.entries()) {
-              const suffix = i ? String(i + 1) : "";
-              const pane = {xaxis: "x" + suffix, type: "scatter", showlegend: !i};
-              const start = i * .345;
-              layout["xaxis" + suffix] = {...axis, range: [-14, 38], domain: [start, start + .31],
-                tickvals: [-12, 0, 12, 24, 36], title: {text: i === 1 ? "Temperature (°C)" : ""}};
-              layout.annotations.push({xref: "paper", yref: "paper", x: start + .155,
-                y: 1.02, xanchor: "center", yanchor: "bottom", showarrow: false,
-                text: "<b>Degree " + fit.degree + "</b><br>MAE " + fit[control.value].toFixed(2)});
-              traces.push({...pane, x: model.grid, y: fit.y, name: "Fit", mode: "lines",
-                line: {color: "#156599", width: 2.25}, hovertemplate: "%{x} °C · %{y:.2f} kWh<extra>Fit</extra>"});
-              traces.push({...pane, x: model.x, y: model.y, name: "Training", mode: "markers",
-                marker: {color: "#163248", size: 6}});
-              if (showValid) traces.push({...pane, x: model.v, y: model.observed, mode: "markers",
-                name: "Validation", marker: {color: "#be4715", size: 8, symbol: "x"}});
-            }
-            layout.yaxis = {...axis, range: [-14, 21], title: {text: "Energy (kWh)"}};
-          } else {
-            layout.margin.t = 22;
-            layout.xaxis = {...axis, title: {text: "Elapsed time (hours)"}, range: [0, 6]};
-            layout.yaxis = {...axis, title: {text: "Temperature (°C)"}, range: [14, 20.5]};
-            for (const [i, y] of model[control.value].entries()) {
-              traces.push({x: y.map((_, j) => j / 4), y, name: i ? "Slab" : "Air", type: "scatter",
-                mode: "lines", line: {color: i ? "#aa4617" : "#12629b", width: 3, dash: i ? "dash" : "solid"},
-                hovertemplate: "%{x} h · %{y:.2f} °C"});
-            }
-          }
-          await Plotly.react(panel, traces, layout, {responsive: true, displayModeBar: false});
+        if (key === "filter-today" || key === "filter-prior") {
+          const {data, layout, decision} = structuredClone(charts[key].variants[control.value]);
+          example.querySelector("[data-decision]").textContent = decision;
+          layout.legend = {orientation: "h", x: 0, y: -0.29, yanchor: "top"};
+          layout.margin = {l: 54, r: 14, t: 52, b: 99};
+          layout.font = {family: "Arial, sans-serif", size: 14, color: "#213650"};
+          layout.title.x = 0.08;
+          layout.title.xanchor = "left";
+          layout.xaxis.automargin = true;
+          layout.yaxis.automargin = true;
+          layout.yaxis.gridcolor = "#dbe6ee";
+          const minutes = data[1].x.join(", ") || "none";
+          panel.setAttribute("aria-label", layout.title.text + ". " + decision +
+            ". Minutes at or above the limit in this hour: " + minutes + ".");
+          await Plotly.react(panel, data, layout, {responsive: true, displayModeBar: false});
           return;
         }
         const {data, layout} = structuredClone(charts[key]);
@@ -1045,10 +1020,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (key === "wind") data[0].mode = control.value;
         if (key === "sites") layout.yaxis.range = [Number(control.value), 30];
         if (key === "groups") layout.barmode = control.value;
-        if (key === "sessions" && control.value === "median") {
-          data[1].y = [8, 8, 8];
-          data[1].name = "Median session rate";
-        }
         const title = layout.title?.text;
         layout.margin = {l: 68, r: 26, t: title ? 68 : 24, b: 62};
         const compact = example.closest(".plot-pair");
@@ -1255,6 +1226,43 @@ document.addEventListener("DOMContentLoaded", () => {
   const demo = document.querySelector('.algorithm-trace:not([data-trace="region"])');
   if (!demo) return;
 
+  // Each frame ends at a caller request. list() consumes all remaining yields.
+  function totals(collect) {
+    const counts = [4, 3, 5], frames = [], history = [];
+    function record(status, call, message, action, paused = false) {
+      const cells = counts.map((count, i) => {
+        const current = paused && i === history.length - 1;
+        const label = "Count " + count;
+        return [history[i] ?? "…", label, current ? "focus" : i < history.length ? "saved" : ""];
+      });
+      frames.push({cells, stats: call + "     " + status, message, action});
+    }
+    const one = "next(totals)", rest = "list(totals)";
+    record("Body waiting", "running_totals([4, 3, 5])",
+      "The call creates a generator. Even total = 0 waits for the first request.", one);
+    let total = 0;
+    for (const count of counts) {
+      const previous = total;
+      total += count;
+      history.push(total);
+      if (!collect || history.length === 1) {
+        record("Paused · total = " + total, one + " → " + total,
+          `${previous} + ${count} = ${total}. yield sends ${total} to the caller and pauses here.`,
+          collect ? rest : one, true);
+      }
+    }
+    if (collect) {
+      record("Exhausted", rest + ` → [${history.slice(1).join(", ")}]`,
+        "The caller already took 4. list collects 7 and 12, then stops when the generator finishes.", rest);
+      record("Exhausted", rest + " → []",
+        "The same generator has no more values. Call running_totals again for a fresh pass.", rest);
+    } else {
+      record("Exhausted", one + " raises StopIteration",
+        "The loop finishes without another yield. Here next(totals) raises StopIteration. A for loop or list handles this signal automatically.", one);
+    }
+    return frames;
+  }
+
   function buses(ready) {
     const times = [0, 5, 12, 12, 19, 25, 32];
     const frames = [];
@@ -1334,6 +1342,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const traces = {
+    totals: {
+      title: "Requests", options: ["next() only", "next() then list()"],
+      run: i => totals(i === 1),
+      guide: () => "Running total after each count · … means the count is still unread."
+    },
     bus: {
       title: "Arrival", options: ["08:12", "08:13", "08:35"],
       run: i => buses([12, 13, 35][i]),
@@ -1380,6 +1393,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ui.querySelector(".trace-stats").replaceChildren(...stats);
     ui.querySelector(".trace-reason").textContent = frame.message;
     ui.querySelector(".trace-actions b").textContent = `Step ${i + 1} of ${steps.length}`;
+    if (frame.action) next.textContent = frame.action;
     start.disabled = back.disabled = i === 0;
     next.disabled = finish.disabled = i === steps.length - 1;
   }
@@ -1861,82 +1875,192 @@ document.addEventListener("DOMContentLoaded", () => {
   host.classList.add("trace-ready");
 });
 
-// Lesson 27 · Keep the same cases and recorded comparisons as the classroom replay.
+// Lesson 27 · Replay the two row builders without changing the student's Python.
 document.addEventListener("DOMContentLoaded", () => {
-  if (!document.getElementById("claim-title")) return;
-  const $ = id=>document.getElementById(id);
-  function activate(group,what,doUpdate) {
-    const buttons=Array.from($(group).querySelectorAll('button'));
-    function apply(button){
-      for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
-      doUpdate(Number(button.dataset[what]));
+  const lab = document.getElementById("report-replay");
+  if (!lab) return;
+  const find = selector => lab.querySelector(selector);
+  const airport = find("#l27-airport"), version = find("#l27-version");
+  const result = find("#l27-result"), plot = find(".air-plot");
+  const choices = lab.querySelectorAll("[data-predict]");
+  const rows = {DEN: [[8, 10], [9, 2]], COS: [[9, 10], [8, 2]]};
+  const total = pairs => pairs.reduce((sum, [, count]) => sum + count, 0);
+  const time = hour => String(hour).padStart(2, "0") + ":00";
+  function choose(selected) {
+    for (const button of choices) button.setAttribute("aria-pressed", String(button === selected));
+  }
+  function prepare() {
+    choose(null);
+    result.hidden = true;
+    const input = rows[airport.value];
+    const expected = [...input].sort(([a], [b]) => a - b);
+    const output = version.value === "repaired" ? expected :
+      expected.map(([hour], i) => [hour, input[i][1]]);
+    find("[data-pairs]").textContent = input.map(([h, n]) => time(h) + " → " + n).join("   ·   ");
+    find("[data-totals]").textContent = "Source " + total(input) + "   ·   Chart " + total(output);
+    const swapped = expected.some(([, n], i) => n !== output[i][1]);
+    plot.replaceChildren();
+    for (const [i, [hour, count]] of expected.entries()) {
+      const pair = document.createElement("div");
+      pair.innerHTML = `<strong>${time(hour)}</strong>`;
+      for (const [label, n] of [["Source", count], ["Chart", output[i][1]]]) {
+        const bar = document.createElement("div");
+        bar.innerHTML = `<span>${label}</span><i aria-hidden="true" style="--length:${n * 10}%"></i><b>${n}</b>`;
+        pair.append(bar);
+      }
+      plot.append(pair);
     }
-    for(const b of buttons)b.addEventListener('click',()=>apply(b));
-    apply(buttons.find(b=>b.getAttribute('aria-pressed')==='true'));
-  }
-  const cases = {"early": {"latest": "11:59 fail", "eligible": "08:00 pass and 11:59 fail", "expected": "11:59 fail", "actual": "11:59 fail", "ok": true}, "cross": {"latest": "12:15 fail", "eligible": "12:00 pass", "expected": "12:00 pass", "actual": "No eligible record", "ok": false}, "late": {"latest": "15:00 pass", "eligible": "No eligible record", "expected": "No eligible record", "actual": "No eligible record", "ok": true}};
-  const markChoice=(group,clicked)=>{
-    for(const b of $(group).querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===clicked));
-  };
-  const voteNotes={
-    yes:"The assistant named relevant tests and reported their results. Inspect the inputs before relying on its conclusion.",
-    wait:"Which records did those tests use? Check whether the examples cover the claim about a later rerun.",
-    no:"Give the developer an input that demonstrates the problem. Check which cases the assistant already ran."
-  };
-  for (const button of $("vote").querySelectorAll('button'))button.onclick=()=>{
-    markChoice("vote",button);
-    $("checks").hidden=false;
-    $("reaction").className="result";
-    $("reaction").textContent=voteNotes[button.dataset.vote];
-    $("testResult").replaceChildren();
-    markChoice("newcase",null);
-  };
-  for(const button of $("newcase").querySelectorAll('button'))button.onclick=()=>{
-    markChoice("newcase",button);
-    const key=button.dataset.case;
-    const record=cases[key];
-    const explanation={
-     early:"Both inspections fall before noon. Each method keeps the 11:59 failure. This checks a reinspection, but tells you little about a later rerun.",
-     cross:"At noon this kit counted as a pass. By 16:00 the proposed method has discarded that pass. The later failure should have no effect on the noon report. Hold the change and save this case as a regression test.",
-     late:"Both inspections happened after noon. Each method finds no eligible record. Try a kit that already had a result when the report first ran."
+    for (const button of choices) button.onclick = () => {
+      choose(button);
+      result.hidden = false;
+      const prediction = button.dataset.predict;
+      const lead = prediction === "show" ? "" :
+        (prediction === "swap") === swapped ? "Correct. " : "Look again. ";
+      const why = swapped ?
+        "Hold the change. COS has 2 affected flights at 08:00. The chart gives it 10. The total hides the swap." :
+        airport.value === "DEN" ?
+          "Both Denver bars match. The file was already in time order. Try COS before accepting the change." :
+          "The repair keeps each count with its hour. COS now peaks at 09:00. The total is still 12.";
+      find("#l27-feedback").textContent = lead + why;
     };
-    $("testResult").innerHTML='<div class="cols trace"><div><strong>Assistant’s method</strong><p>Keep the latest inspection</p><b>'+record.latest+'</b><p>Then apply the cutoff</p><b>'+record.actual+'</b></div><div><strong>Supervisor’s rule</strong><p>Apply the cutoff</p><b>'+record.eligible+'</b><p>Then take the latest</p><b>'+record.expected+'</b></div></div><div class="result"><b class="'+(record.ok?'green':'red')+'">'+(record.ok?'The test passes. ':'The test fails. ')+'</b>'+explanation[key]+'</div>';
+  }
+  airport.addEventListener("change", prepare);
+  version.addEventListener("change", prepare);
+  find("#l27-reset").onclick = () => {
+    airport.selectedIndex = version.selectedIndex = 0;
+    prepare();
   };
+  prepare();
+  find(".air-live").hidden = false;
+  lab.classList.add("air-ready");
+});
 
+// L20 · Keep kernel memory separate from the last displayed output.
+document.addEventListener("DOMContentLoaded", () => {
+  const demo = document.getElementById("kernel-order");
+  if (!demo) return;
+  const memory = demo.querySelector("[data-memory]");
+  const output = demo.querySelector("[data-output]");
+  const order = demo.querySelector("[data-order]");
+  const status = demo.querySelector("[role=status]");
+  const steps = [];
+  let x;
 
-  activate('clock','time',t=>{
-   const values=[[540,'09:00','FAIL'],[720,'12:00','PASS'],[735,'12:15','FAIL']];
-   const top=values.filter(r=>r[0]<=t).at(-1);
-   $('timeline').innerHTML=values.map(r=>'<tr><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+(top===r?'<b class="green">Latest eligible</b>':r[0]>t?'After cutoff':'Superseded')+'</td></tr>').join('');
-   $('reason').textContent=t===719?'Do not count it. The only available reading is the failed check at 09:00.':t===720?'Count it once. The rule includes the passing check at exactly noon.':'Do not count it. At this later cutoff the latest result is a rejection.';
+  function show(message) {
+    memory.textContent = x === undefined ? "x is undefined" : "x = " + x;
+    order.textContent = (steps.length > 6 ? "… → " : "") + (steps.slice(-6).join(" → ") || "—");
+    status.textContent = message;
+  }
+
+  for (const row of demo.querySelectorAll("[data-cell]")) {
+    const number = Number(row.dataset.cell);
+    row.querySelector("button").addEventListener("click", () => {
+      steps.push(number);
+      if (number === 2) {
+        output.textContent = x === undefined ? "NameError" : String(x);
+        show(x === undefined
+          ? "Cell 2 cannot find x. Run an assignment before printing it."
+          : "Cell 2 just printed " + x + ". The value in memory stayed the same.");
+      } else {
+        x = number === 1 ? 2 : 5;
+        show("Cell " + number + " stored " + x + ". Cell 2 displays its last result until you run it again.");
+      }
+    });
+  }
+  demo.querySelector("[data-restart]").addEventListener("click", () => {
+    x = undefined;
+    steps.length = 0;
+    show("The kernel has forgotten x. Restarting leaves any earlier output on the page.");
   });
-  const logs={"candidate": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nFAIL dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 24\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 1), ('B', 4)]", "repaired": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nPASS dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 0\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 4), ('B', 1)]", "conflict": "STOP Conflicting latest records for 01A01 at minute 720. Ask the data owner."};
-  function evidence(){
-   const v=$('version').value, all=$('depth').value==='full', issue=v==='conflict';
-   $('depth').disabled=issue;
-   const lines=logs[v].split('\n');
-   const visible=issue||all?lines:lines.filter(x=>x.includes('row counts')||x.includes('overall totals')||x.startsWith('Totals (CSV'));
-   $('trace').innerHTML='<pre></pre>';
-   $('trace').querySelector('pre').textContent=(issue?'python manage.py validate --conflict':'python manage.py check '+v)+'\n'+visible.join('\n');
-   $('verdict').textContent='Choose a decision based on the evidence you can see.';
-  }
-  function answer(release){
-   const v=$('version').value, all=$('depth').value==='full';
-   const canProceed=v==='repaired'&&all;
-   const why=v==='conflict'?'The latest inspections conflict. Tell the agent to preserve both records and stop. Ask the data owner which result has priority.':!all?'Matching totals can conceal swapped counts. Ask the agent to compare every station and lot in each saved file with the independent reference.':v==='candidate'?'The CSV matches. The dashboard gives four passes to Summit B. Ask the agent to trace those two lots through the display and stop before editing.':'All 240 rows in each file match the reference. Ask the agent for the change summary and the comparison log. The supervisor decides whether to release this run.';
-   $('verdict').textContent=(release===canProceed?'Supported. ':canProceed?'A recommendation is supported. ':'Evidence is insufficient. ')+why;
-  }
-  $('version').onchange=evidence;$('depth').onchange=evidence;$('approve').onclick=()=>answer(true);$('hold').onclick=()=>answer(false);evidence();
+  show("Run a cell to see what changes in memory and on the screen.");
+  for (const item of demo.querySelectorAll("[hidden]")) item.hidden = false;
+});
 
-  const checksByHook={"check": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nPASS dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 0\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 4), ('B', 1)]", "rebuild": "PASS old Summit report\nPASS row counts\nPASS overall totals\nPASS dispatch rows\nFAIL dashboard rows\nTotals (CSV, display) 5878 5878\nIncorrect or missing display rows 24\nCSV [('A', 4), ('B', 1)]\nDisplay [('A', 1), ('B', 4)]"};
-  for (const button of $("hooks").querySelectorAll('button'))button.onclick=()=>{
-    markChoice("hooks",button);
-    const mode=button.dataset.hook, fresh=mode==='rebuild';
-    const lines=checksByHook[mode].split('\n').filter(s=>s.includes("dashboard rows")||s.startsWith("Incorrect or missing")||s.startsWith("Display ")||s.startsWith("CSV "));
-    const log=document.createElement("pre");
-    log.textContent=(fresh?'python manage.py build candidate\n':'')+'python manage.py check candidate\n'+lines.join('\n');
-    const note=document.createElement("div");note.className='result';
-    note.textContent=fresh?'The build used the edited code. The check caught 24 mismatches. The new dashboard gives lot B four passes instead of one.':'The old dashboard still passes. The check read the saved files without executing the changed code. This result tells you nothing about the edit.';
-    $("hook-result").replaceChildren(log,note);
-  };
+// L21 · Show matched pairs and unmatched rows for a fixed pair of extracts.
+document.addEventListener("DOMContentLoaded", () => {
+  const explorer = document.getElementById("rental-joins");
+  if (!explorer) return;
+  const type = explorer.querySelector("select");
+  const duplicate = explorer.querySelector("input");
+  const rentals = [[401, 11], [402, 11], [403, 12], [404, 13], [405, 99]];
+  const inventory = [[11, 1], [12, 2], [13, 1], [14, 2]];
+
+  function draw() {
+    const keep = type.value;
+    const copies = duplicate.checked ? [...inventory, [11, 3]] : inventory;
+    const rows = [];
+    for (const [rental, copy] of rentals) {
+      const matches = copies.filter(([key]) => key === copy);
+      for (const [, store] of matches) rows.push([rental, copy, store, "both"]);
+      if (!matches.length && (keep === "left" || keep === "outer")) {
+        rows.push([rental, copy, "—", "left_only"]);
+      }
+    }
+    if (keep === "right" || keep === "outer") {
+      for (const [copy, store] of copies) {
+        if (!rentals.some(([, id]) => id === copy)) rows.push(["—", copy, store, "right_only"]);
+      }
+    }
+    // Keep the same display order for all four joins to make comparisons easy.
+    const table = explorer.querySelector("tbody");
+    table.replaceChildren();
+    for (const row of rows) {
+      const tr = table.insertRow();
+      tr.className = row[3] !== "both" ? "df-alert" : row[1] === 11 ? "df-match" : "df-other";
+      for (const value of row) tr.insertCell().textContent = value;
+    }
+    const pairs = rows.filter(row => row[3] === "both").length;
+    const reason = duplicate.checked
+      ? "Each rental of copy 11 now matches stores 1 and 3. Two rentals produce four pairs."
+      : "Each rental of copy 11 matches store 1 once. Two rentals produce two pairs.";
+    explorer.querySelector("[role=status]").textContent =
+      rows.length + " rows · " + pairs + " pairs · " + (rows.length - pairs) + " unmatched. " + reason;
+  }
+  type.addEventListener("change", draw);
+  duplicate.addEventListener("change", draw);
+  explorer.querySelector("button").addEventListener("click", () => {
+    type.value = "outer";
+    duplicate.checked = false;
+    draw();
+  });
+  draw();
+  explorer.hidden = false;
+});
+
+// L24. Keep all six observations fixed while the reader edits the grouping and emphasis.
+document.addEventListener("DOMContentLoaded", () => {
+  const lab = document.getElementById("chart-revision");
+  if (!lab) return;
+  const draft = lab.querySelector("[data-draft]");
+  const series = draft.querySelector(".dv-series");
+  const entries = Array.from(series.children);
+  const options = lab.querySelector(".dv-controls");
+  const message = lab.querySelector("[role=status]");
+  function draw() {
+    const bySite = options.querySelector('[name="group"]').checked;
+    const quiet = options.querySelector('[name="grid"]').checked;
+    const emphasis = options.querySelector('[name="focus"]').checked;
+    draft.classList.toggle("dv-quiet", quiet);
+    draft.querySelector("strong").textContent = emphasis ? "Only Gate rose (+5)" : "Airfield readings";
+    const order = bySite ? [0,1,2,3,4,5] : [0,2,4,1,3,5];
+    series.replaceChildren(...order.map(i => entries[i]));
+    entries.forEach((entry, i) => {
+      const gate = i < 2;
+      entry.classList.toggle("dv-highlight", emphasis && gate);
+      entry.querySelector(".dv-fill").classList.toggle("dv-focus", emphasis && gate);
+      entry.querySelector(".dv-fill").classList.toggle("dv-muted", emphasis && !gate);
+      entry.querySelector("span").textContent = bySite ? entry.dataset.site + " " + entry.dataset.time
+                                                     : entry.dataset.time + " " + entry.dataset.site;
+      const first = bySite ? i % 2 === 0 : i < 2;
+      entry.style.marginTop = first && order[0] !== i ? (bySite ? ".62rem" : "1.28rem") : "";
+    });
+    message.textContent = [
+      bySite ? "Each site’s two readings sit together." : "Each visit’s three readings sit together.",
+      quiet ? "Light guides mark tens." : "Dark guides mark fives.",
+      emphasis ? "The title and emphasis identify the only increase." : "The colors identify morning and afternoon."
+    ].join(" ");
+  }
+  options.hidden = false;
+  options.addEventListener("change", draw);
+  draw();
 });

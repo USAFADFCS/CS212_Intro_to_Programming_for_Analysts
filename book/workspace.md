@@ -106,16 +106,14 @@ with **Python: Select Interpreter** in VS Code.
 (local-kernel-setup)=
 ## Jupyter in VS Code
 
-Use a notebook for practice at **L20, L21, L24, L30–32 and L35–37**. Keep the series,
-tables, charts and your observations together while you investigate a question.
-Keep reusable functions in Python scripts. Use `flight_app.ipynb` in HW6 for the Lesson 26
-controls and `practice/studio28.ipynb` for the local Lesson 28 change request.
-PA3 also has a separate optional preview. Streamlit
-first appears in PEX3, where the graded notebook and dashboard share the same calculations.
+Use a notebook for practice in **L20, L21, L24, L25, L28, L30–32 and L35–37**. Keep tables, charts and observations together while investigating a question. Save reusable functions in Python scripts.
 
-1. Open the homework **folder** in VS Code. Confirm the Python and Jupyter extensions are available. In a new terminal run the following check.
+In {ref}`Lesson 25 <setup-25>`, try the ipywidgets example in `practice/lesson25.ipynb`. In {ref}`Lesson 26 <setup-26>`, launch Streamlit from the HW6 root with `python -m streamlit run flight_app.py`. Use **Ctrl+C** in that terminal to stop it. In {ref}`Lesson 28 <l28-python>`, use `practice/lesson28.ipynb` for local SQL practice. PA3 has a separate optional notebook preview.
+
+1. Install Microsoft’s **Python** and **Jupyter** extensions in VS Code. Select the course Python environment with pandas. Follow {ref}`Lesson 20 <setup-20>` for setup. In a new terminal, install the notebook tools once per environment and check the interpreter path.
 
    ```sh
+   python -m pip install jupyter==1.1.1 ipykernel==7.4.0
    python -c "import sys, ipykernel, pandas; print(sys.executable)"
    ```
 
@@ -134,4 +132,4 @@ it independently of the notebook.
 
 Download the {ref}`Python, pandas and Plotly references <course-syntax>`.
 For notebook controls, see [widget events](https://ipywidgets.readthedocs.io/en/latest/examples/Widget%20Events.html)
-and {ref}`Lesson 26’s callback example <l26-widget-callback>`.
+and {ref}`Lesson 25’s interaction example <l25-interact>`.

@@ -25,11 +25,9 @@ kernelspec:
 
 ## Assessment scope
 
-Use the {ref}`Lesson 18 PA2 review and self-check <l18-pa2-self-check>`
-before the assessment. Follow a skill link below and trace its example
-in a scratch file. Predict the return value and any changes to the input,
-then compare your prediction with the result. Before the timer starts,
-close the scratch file and the TeachBook. **PA2 excludes pandas.**
+**Before the assessment**, use the
+{ref}`Lesson 18 PA2 review and self-check <l18-pa2-self-check>`
+to rehearse the skills below. **PA2 excludes pandas.**
 
 | Skill | What you should be able to do |
 |---|---|
@@ -45,8 +43,8 @@ close the scratch file and the TeachBook. **PA2 excludes pandas.**
 1. Open the assigned PA2 repository in VS Code and verify that you can
    use the supplied Python 3.11.4 environment, pytest, Ruff and the checker.
 2. Open the {download}`provided Python quick reference <downloads/python-quick-reference.pdf>`.
-   This PDF is the only authorized reference. Close the TeachBook and other
-   references before you begin.
+   This PDF is the only authorized reference. Close the TeachBook, scratch
+   files and other references before you begin.
 3. Confirm the deadline and submission instructions with your instructor.
    Work individually. **GenAI Level 0** means no AI use. No collaboration
    or outside assistance is permitted.
@@ -98,73 +96,21 @@ your computer will be missing from the submission.
 </ol>
 </figure>
 
-## After PA2
+(after-pa2)=
+## Practice and preparation
 
-**PEX2 · Equipment reservations for training missions** opens after PA2
-closes. Two crews need the same camera. A reservation system must
-distinguish an exact handoff from an overlap.
+**Start PEX2 only after PA2 closes.** Read `README.md` in your PEX2 ground crew scheduling repository. Use the first six flight requests to see when two flights can share a crew at different times.
 
-Open the PEX2 repository and read `README.md`. You write the code in
-the three empty Python files. The checker runs from the terminal.
+**PEX2 checkpoint · Ungraded.** Push Tasks 1–2 and both tests by the start of Lesson 21. Be ready to explain how the {ref}`index <l14-building-and-using-an-index>` finds crews by specialty and when {ref}`two bookings overlap <l02-inclusive-and-exclusive-endpoints>`.
 
-| File | Responsibility |
-|---|---|
-| `equipment.py` | Represent equipment and its reservations. |
-| `scheduler.py` | Schedule requests and answer the follow-up query. |
-| `test_student.py` | Test the required behavior with pytest. |
+**PEX2 · Task 3B.** Revisit {ref}`greedy choices <l14-when-an-early-choice-closes-off-a-later-one>`. Record both predictions in `DESIGN.md` before implementing `by_finish`. Aim to finish Task 3 by Lesson 22.
 
-Run these commands from the PEX2 repository root.
+## Assignments and submission
 
-```sh
-python check.py --setup
-python check.py --task 1
-```
-
-Setup should pass. Task 1 reports `UNFINISHED` because `Resource` is
-still missing. After Task 1A, rerun the second command. The item check
-can pass while the catalog is still unfinished.
-
-<figure class="lesson-flow">
-<figcaption>PEX2 · Tasks 1, 2 and 3A</figcaption>
-<ol>
-<li><strong>Read the rule</strong><span>Identify the inputs, the result and what can change.</span></li>
-<li><strong>Implement</strong><span>Write the class or method for this task.</span></li>
-<li><strong>Test</strong><span>Choose your own inputs. Write and run your pytest test.</span></li>
-<li><strong>Verify</strong><span>Run the supplied checks and investigate any differences.</span></li>
-</ol>
-</figure>
-
-For example, build the indexed catalog in 1B. In 1C,
-{ref}`write and run your test <l15-arrange-act-and-assert>` using the
-lookup rules to decide which items belong in the result. Copying the
-program’s output into the test could hide a mistake.
-
-**When is the camera free?** Crew A books a camera from 08:00 to 09:00.
-Crew B can start at 09:00 because a booking excludes its end time.
-If B requests 08:59 to 10:00 instead, the one-minute overlap rules out
-B’s whole request. The camera is still free at 09:00. Review
-{ref}`inclusive and exclusive endpoints in Lesson 2 <l02-inclusive-and-exclusive-endpoints>`.
-
-| Before the Lesson 21 checkpoint | Question to answer with your own example |
-|---|---|
-| {ref}`How Python calls an initializer <l12-how-python-calls-dunder-methods>` | When you create an item, which values should you be able to read back from it? |
-| {ref}`Separate lists and shared objects <l13-copy-the-layout-while-sharing-the-tiles>` | What should a second lookup show after you remove an item from a returned list? What if you reserve the item instead? |
-| {ref}`Indexed lookups <l14-building-and-using-an-index>` | Which work is done once when the catalog is built? What work should a later lookup reuse? |
-| {ref}`State before and after a call <l15-capture-the-earlier-state>` | How could you tell if a rejected booking still changed the schedule? |
-
-For the scheduler, use the {ref}`greedy choice from Lesson 14 <l14-when-an-early-choice-closes-off-a-later-one>`
-to reason about how one booking affects a later request. Record your
-predictions for Task 3B in `DESIGN.md` Question 3 before implementing
-the second policy. For the follow-up table, revisit
-{ref}`row and column selection <l17-read-row-and-column-selectors-from-left-to-right>`.
-
-| Lesson | PEX2 milestone |
-|---|---|
-| 21 | Push Tasks 1–2 and both tests for the checkpoint. Be ready to explain the index and the handoff rule. `scheduler.py` can still be empty. |
-| 23 | Code due before class |
-| 25 | Controlled code review |
-
-**Next lesson** · [Transforming and aggregating data with pandas](lesson20.ipynb).
+| Work | Where and what to do | When |
+|---|---|---|
+| PEX2 submission | Use the Task 5 checklist to submit code, tests, `DESIGN.md` and `DOCUMENTATION.md`. | Due before class at Lesson 23 |
+| PEX2 code review | Revisit your submitted code and design decisions. | Lesson 25 |
 
 (l19-beyond)=
 ## Beyond the Lesson
@@ -172,7 +118,7 @@ the second policy. For the follow-up table, revisit
 <details class="beyond-lesson" id="beyond-19">
 <summary><strong>Where does the lake end?</strong><span>Optional · Ungraded · 5 min · After PA2 closes</span></summary>
 
-**Explore after PA2 closes.** A simulated satellite map shows two basins
+A simulated satellite map shows two basins
 that touch at one corner. Should they count as one lake? A **flood fill**
 starts at one pixel and colors every water pixel it can reach by following
 a rule for which pixels are neighbors.
@@ -225,16 +171,18 @@ The next one skips it.
 The Python version uses a `deque`, a double-ended queue. Here `append`
 adds to the right end and `popleft` removes from the left. `pending` holds pixels waiting for a turn.
 `seen` includes both waiting pixels and those you’ve finished checking.
-Create `pending` without a length limit. The
-{ref}`limited history in Lesson 8 <l08-beyond>` discarded old entries.
-Discarding a waiting pixel here could cut off the only path to part
-of the lake.
+Create `pending` without a length limit. When a fixed-length `deque`
+fills, adding a pixel on the right discards the oldest pixel on the
+left. Losing that pixel could cut off the only path to part of the
+lake. A size limit is useful for a {ref}`recent history <l08-beyond>`
+when older entries can safely disappear.
 
 **Try the same map in Python.**
 Each string is one row. `"1"` means water and `"0"` means land. The pair
 `(dr, dc)` gives the change in row and column. For example, `(-1, 0)`
 moves up one row in the same column.
 
+The example assumes a rectangular map and a starting pixel on water.
 The starting pixel `start = (3, 3)` is one pair. In `deque([start])`,
 the list holds that single pair, so the first `popleft()` returns both
 coordinates together. Writing `deque(start)` would queue the two numbers
@@ -299,8 +247,7 @@ The `inside` check comes before `image[r][c]`. If the position is
 outside the map, `continue` skips to the next neighbor. A step up from
 row 0 gives `r = -1`.
 Without the lower bound, Python would look at the last row and might
-connect opposite edges of a map. This example assumes a rectangular
-map and a starting pixel on water.
+connect opposite edges of a map.
 When the queue empties, every pixel in `seen` has had a turn.
 
 **Try it.** Uncomment the line that adds diagonal moves. Compare the

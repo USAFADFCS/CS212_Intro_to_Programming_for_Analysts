@@ -36,10 +36,12 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
+| **Commit** | A recorded snapshot in a project’s history | Save an edit to `report.py`. A new entry appears in `git log` only after you stage the edit and commit it. |
 | **Interpreter** | Runs your Python code | When you run `print(2 + 3)`, the interpreter evaluates the sum and displays `5`. |
-| **Script** | A file of instructions for a repeatable run | Save `print(60 * 3)` in `seconds.py`. Each time you run `python seconds.py` in the terminal, the script displays `180`. |
 | **Notebook** | A document that stores editable code, output and notes in cells | Plot the temperatures at two stations in separate cells. Keep both plots visible and note which station saw the cold front first. |
 | **Repository** | A project and its recorded history | In a Git repository, `git log` lists saved versions called commits. You can find the last version of a script that worked. |
+| **Script** | A file of instructions for a repeatable run | Save `print(60 * 3)` in `seconds.py`. Each time you run `python seconds.py` in the terminal, the script displays `180`. |
+| **Staging area** | The snapshot of files prepared for the next commit | Stage `limit = 8` with `git add report.py`. Save a change to `limit = 10`. A normal `git commit` still records `8` unless you stage the file again. |
 
 | Python syntax | What to expect |
 |---|---|
@@ -50,9 +52,8 @@ kernelspec:
 
 **Where to work**
 
-In CS 212 you’ll write programs to answer analytical questions. Early in the
-course you’ll implement and test small functions. Later you’ll combine them
-into programs that load data, compare alternatives and present results.
+In CS 212 you’ll combine small, tested functions into programs that
+load data, compare alternatives and present results.
 
 | Where to work | What to do there |
 |---|---|
@@ -69,7 +70,7 @@ programming assessment, use only the reference named in its instructions.
 
 ### Install the tools
 
-**Before class**, use pages 1–2 of the setup guide below.
+Use pages 1–2 of the setup guide to prepare your computer before class.
 
 1. **GitHub** · Create an account or sign in.
 2. **Self Service Client** · Install Git, Python 3.11.4 and Visual Studio Code.
@@ -81,17 +82,17 @@ programming assessment, use only the reference named in its instructions.
 The Python **extension** adds editor features. You need the interpreter
 even when the extension is installed.
 
-**In class**, share your GitHub username privately with your instructor.
-Use that account for the Classroom50 invitation.
+Share your GitHub username privately with your instructor so the
+Classroom50 invitation reaches the account you will use in VS Code.
 
 {download}`Download the illustrated Windows setup guide (PDF, 3 pages) <downloads/cs212-setup.pdf>`
 
 (git-first-copy)=
 ### Clone your HW1 repository
 
-**Git** records versions of files in a **repository**. **GitHub** hosts your
-assigned copy online. **Cloning** creates a local repository on your computer
-with the files and their history.
+**Git** records changes in a **repository**. **GitHub** hosts your
+assigned repository online. **Cloning** copies its files and history
+to your computer.
 
 <div class="git-route" role="group" aria-label="Clone HW1 once from GitHub to your computer.">
 <div class="git-place"><strong>GitHub</strong><span>Assigned HW1 repository</span><code>origin</code></div>
@@ -134,8 +135,8 @@ HW1/
 Both Python files are named `lesson01.py`. Check the path above the code
 before you edit. A **relative path** tells you how to reach a file from
 the terminal’s current folder, called its **working directory**. From the
-HW1 root, `lesson01.py` points to the graded file. The path
-`practice/lesson01.py` points to the practice file.
+HW1 root, `lesson01.py` points to the graded file. Open the file with
+that name under `practice/` for ungraded work.
 
 In the Command Palette, choose **Python: Select Interpreter** and select
 Python 3.11.4. Open **Terminal → New Terminal**. The **shell** reads the
@@ -148,9 +149,8 @@ commands you type in the terminal. Run these from the HW1 root.
 | `python --version` | `Python 3.11.4` |
 | `python check.py --help` | The options include `--practice`, `--lesson` and `--task`. |
 
-A fresh clone already has the starting files. When you return to the
-project, check `git status` first. If the working tree is clean, run
-`git pull` to bring in updates before editing.
+When reopening a project, check `git status`. If the working tree
+is clean, run `git pull` to get updates before editing.
 
 (setup-01)=
 ### Install Ruff and check the starter
@@ -162,7 +162,7 @@ in your selected Python environment.
 ```sh
 python -m pip install ruff==0.14.0
 python -m ruff --version
-python -m ruff check practice/lesson01.py
+python -m ruff check lesson01.py
 ```
 
 The first command uses `pip`, Python’s package installer. The `==` in
@@ -174,10 +174,12 @@ tool with the same interpreter you use for your program.
 your code and compares its results with expected answers. A file can
 pass a style check and still calculate the wrong result.
 
-Run `python check.py --practice 1`. On the untouched starter, **0/3**
-with `NotImplementedError` means the checker reached the unfinished
-function. If Python cannot open the file, check your working directory
-before changing any code.
+Try `python check.py --practice 1` from the repository root. On an
+untouched starter, `UNFINISHED` and **0/3** mean the checker found a
+placeholder. Complete the first function before checking the next one.
+If Python cannot open the file, check your working directory. To select graded work instead, use `--lesson 1`.
+See {ref}`Homework and practice checks <course-homework>` for individual
+tasks and the full homework check.
 
 (l01-troubleshoot-your-workspace)=
 ### Troubleshoot your workspace
@@ -220,10 +222,9 @@ because the browser has its own Python environment.
 
 ### The Python prompt and a saved script
 
-An **expression** produces a value. In an interactive Python session, typing
-an expression at `>>>` displays its value. A **script** is a saved file
-of Python instructions. When you run a script, Python evaluates the same
-expression, but you need `print()` to see its value in the terminal.
+An **expression** produces a value. With `minutes = 6`, the Python
+prompt displays `18` when you enter `minutes * 3`. In a saved **script**, use
+`print()` to display that result in the terminal.
 
 <div class="l01-compare" role="group" aria-label="The same calculation in the Python interpreter and a saved script">
 <div><strong>Interactive interpreter</strong><pre><code>&gt;&gt;&gt; minutes = 6
@@ -262,9 +263,8 @@ edited a report’s cutoff from 8 to 10. Predict the output, then try
 <div class="l01-note" role="status">Python reads the file on disk. Save the edit and run the script again to see the new cutoff.</div>
 </div>
 
-The first run prints `Cutoff: 8` because the terminal runs the copy on disk.
-Saving writes `10` to disk. The terminal still shows the earlier result
-until you run the file again and see `Cutoff: 10`.
+The first run reads `8` from disk. Saving writes `10`, but the terminal
+still shows `Cutoff: 8` until the next run prints `Cutoff: 10`.
 
 (l01-names-types-and-conversion)=
 ### Names, types and conversion
@@ -313,9 +313,8 @@ Expected output
 666 18
 ```
 
-The two sixes look identical until you check their types. Multiplication
-repeats the string `"6"` three times and triples the integer `6`. The
-conversion `int(raw)` left the original text in `raw` unchanged.
+Both values print as `6`. Multiplication repeats the string but triples
+the integer. `int(raw)` leaves the original text unchanged.
 
 Change `raw` to `"06"`. The first line now displays `06 6` and the last
 shows `060606 18`. If `06` identifies a route, keep the label intact.
@@ -326,11 +325,9 @@ If it measures minutes, convert it before adding up trip times.
 
 ### Assignment records the result of a calculation
 
-Python evaluates the expression on the right of `=` once, when it runs
-the assignment. The name on the left keeps the resulting value.
-
-You estimate six minutes per trip. After calculating a total for three
-trips, you learn that each trip actually took eight minutes.
+Python evaluates the right side of `=` once per assignment.
+Suppose you revise a trip estimate from six to eight minutes after
+calculating the total for three trips. Which value will the total use?
 
 :::{admonition} Browser experiment A · A revised estimate
 :class: experiment
@@ -372,10 +369,9 @@ Expected output
 | `total = minutes * trips` | 6 | 3 | 18 |
 | `minutes = 8` | 8 | 3 | 18 |
 
-In the original order, assigning `8` to `minutes` leaves `total` at `18`.
-Recalculating `total` **after** the correction would give `8 * 3`, or `24`.
-
-Moving the correction before the multiplication gives `8` and `24`.
+The original calculation uses `6 * 3`. Assigning `8` to `minutes` later
+leaves `total` at `18`. Moving the correction before the multiplication
+gives `8` and `24`.
 Starting with `"6"` in the original order gives `8` and `666` because
 Python repeats the string before `minutes` becomes an integer.
 This same issue can leave a {ref}`notebook result <l01-books>` out of date.
@@ -383,10 +379,9 @@ This same issue can leave a {ref}`notebook result <l01-books>` out of date.
 (l01-reading-a-function-call)=
 ### Reading a function call
 
-A **function** groups instructions under a name. Put the travel calculation
-in a function and call it each time an estimate changes to get a fresh total.
-The **caller** is the code that asks the function to run and receives its
-result. Match each piece below to the example.
+A **function** groups instructions under a name. The **caller** asks
+the function to run and receives its result. Call `trip_minutes` each
+time an estimate changes to get a fresh total.
 
 | Look for | What it does |
 |---|---|
@@ -490,9 +485,8 @@ Caller received None and 18
 | `show_minutes(6, 3)` | `18` from `print` | `shown` gets `None` because the function ends without a `return` statement. |
 | `trip_minutes(6, 3)` | Nothing | `returned` gets the integer `18`. |
 
-The checker compares the **return value** with the expected answer.
-If you print `18` inside the function and let it end there, the checker
-receives `None`, even though you see the right number on the screen.
+The checker compares the **return value**. It receives `None` from
+`show_minutes` even though you see `18` on screen.
 
 **Add a five-minute stop.** Try `print(returned + 5)` at the bottom of
 the cell. You should see `23`. Replacing `returned` with `shown` raises
@@ -500,20 +494,18 @@ the cell. You should see `23`. Replacing `returned` with `shown` raises
 
 ### Running a file versus importing it
 
-You want `travel.py` to display an example when you run it directly.
-You also want another program to import its functions without
-displaying the example. Python sets `__name__` in each module.
-Read `__name__` as “dunder name.” **Dunder** is short for **double
-underscore**. Python supplies this value for you. Running
-`python travel.py` sets `__name__` to `"__main__"`. Importing the file
-with `import travel` sets it to `"travel"`.
+How can `travel.py` display an example when run directly and stay
+quiet when imported? Python sets `__name__` in each module.
+Read it as “dunder name.” **Dunder** means **double underscore**.
+The value of `__name__` is `"__main__"` on a direct run and `"travel"` on
+`import travel`.
 
-The **main guard**, `if __name__ == "__main__":`, checks for a direct
-run. The `==` operator compares the two values. The `if` runs the
-indented sample call only when they match.
+The **main guard**, `if __name__ == "__main__":`, uses `==` to
+compare `__name__` with `"__main__"`. Python runs the indented
+example only when the values match.
 
-**In VS Code**, save this example as `travel.py` to compare running
-that file with importing it from a second script.
+**In VS Code**, save this as `travel.py`. Compare a direct run with
+importing it from another script.
 
 ```python
 def trip_minutes(minutes, trips):
@@ -526,34 +518,29 @@ if __name__ == "__main__":
     print(trip_minutes(6, 3))
 ```
 
-The function definition is outside the guard, so Python defines
-`trip_minutes` in both cases.
+The function definition sits outside the guard, so both paths define
+`trip_minutes`.
 
 | When you… | What Python does |
 |---|---|
 | Run `python travel.py` | Sets `__name__` to `"__main__"`, defines the function and runs the sample call. You see `18`. |
 | Import `travel` from another program | Defines the function and skips the guarded sample call. The importing program can call `travel.trip_minutes(4, 5)` and receive `20`. |
 
-The HW1 checker loads your saved file and calls the requested function
-with its own arguments. Changing the sample call under the guard can
-help you investigate an input. It leaves the function’s behavior for
-the checker unchanged. Code outside the guard at the top level still
-runs when the checker loads the file.
+A checker imports the file and calls your function with its own
+arguments. You can change the guarded example without affecting that
+check. Top-level code outside the guard still runs on import.
 
 ### Reading an unfinished function
 
-The assignment instructions show a function header with `...` in place
-of the body. In the starter file, look for a **docstring** at the
-start of the body. This triple-quoted text describes what the
-function should do.
+A description may use `...` for the function body. In a starter file,
+read the **docstring**, the triple-quoted description at the start of
+the function body.
 
-The line `raise NotImplementedError` deliberately interrupts the call
-with an **exception**. It signals to you and the checker that the
-function still needs an implementation. Any code you put after that
-line in the same block will never run.
+`raise NotImplementedError` stops the call with an **exception**.
+The checker catches the exception and reports `UNFINISHED`. Code after that line in the same
+block cannot run.
 
-**Starter file excerpt.** Look for this pattern in VS Code when you open
-an unfinished function.
+**Starter file excerpt in VS Code**
 
 ```python
 def trip_minutes(minutes: int, trips: int) -> int:
@@ -569,15 +556,14 @@ Keep the header and docstring. In this example, replace
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 · [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
-<p class="l01-practice"><strong>Try P1.1</strong> · In <code>practice/lesson01.md</code>, return a value another function can use.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P1.1</strong></a> · Return a value that a second function can use.</p>
 
 ## Debugging
 
 ### Identify the kind of error
 
-A program can fail before it starts, stop while running, or finish with
-a plausible but incorrect result. Consider a report that needs a numeric
-total of 18 minutes.
+A report should give a numeric total of 18 minutes. Does the program fail
+before it starts, stop mid-run or finish with the wrong value?
 
 | Error | Example | Cause |
 |---|---|---|
@@ -653,9 +639,8 @@ An arrival is late when its delay **exceeds** the cutoff. The comparison
 return it directly. In the caller, `if late:` runs the indented `return`
 when `late` is true. Otherwise Python continues to `return "On time"`.
 
-A delay of 9 minutes should be late with a cutoff of 8. This program prints `On time`.
-Trace the values `9` and `8` from the call on line 12 through the
-call to `is_late` on line 6. Which number does the helper use as the delay?
+A 9-minute delay exceeds the 8-minute cutoff. Trace `9` and `8` from
+line 12 through line 6. Which value reaches the helper as `delay`?
 
 ```{code-cell} python
 def is_late(delay, cutoff):
@@ -678,10 +663,9 @@ Output before the repair
 On time
 ```
 
-Each function call has its own **frame**, which contains its local names
-and values. The **call stack** shows the active calls. When the helper
-runs, the caller waits. Select a frame in VS Code to inspect that call’s
-variables.
+Each call has a **frame** holding local names and values. In VS Code,
+select a frame in the **call stack** to inspect an active call.
+The caller waits while the helper runs.
 
 The simulation shows three lines from `delay.py` in the order Python
 runs them. **Step Into** takes you from line 6 to line 2. Compare `delay`
@@ -739,7 +723,7 @@ checks the cutoff rule, but only unequal inputs can reveal the swap.
 [VS Code · Debug controls](https://code.visualstudio.com/docs/debugtest/debugging)
 · [Python debugger](https://code.visualstudio.com/docs/python/debugging)
 
-<p class="l01-practice"><strong>Try P1.2</strong> · In <code>practice/lesson01.md</code>, trace a call into a helper.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P1.2</strong></a> · Trace a call into a helper to find an incorrect result.</p>
 
 ### A debugging routine
 
@@ -791,11 +775,10 @@ If either setting is missing, follow [Git’s identity setup](https://git-scm.co
 
 ### Everyday commands and VS Code equivalents
 
-The commands below use `report.py` from the cutoff example. Git already
-has a version in the project’s history, so it calls this a **tracked file**.
-In HW1, substitute the path to the file you changed, such as
-`lesson01.py` for graded work. To use the equivalent VS Code actions, open
-**Source Control** with **Ctrl+Shift+G**.
+Suppose Git already has a version of `report.py` in its history.
+That makes `report.py` a **tracked file**.
+Substitute your own file path. In VS Code, open **Source Control**
+with **Ctrl+Shift+G**.
 
 | Goal | Terminal | VS Code |
 |---|---|---|
@@ -843,8 +826,7 @@ check whether the difference changes the report.
 </div>
 </div>
 
-After **3 · Save 12**, `git status` lists the same file twice. Here is
-the relevant part of the output.
+After **3 · Save 12**, `git status` lists the same file twice.
 
 ```text
 Changes to be committed:
@@ -854,10 +836,9 @@ Changes not staged for commit:
     modified:   report.py
 ```
 
-The first entry tells you what would go into a commit right now. The
-second tells you what would stay behind. Read the two **diffs** below
-from left to right. A minus sign marks the earlier line and a plus sign
-marks its replacement.
+The first entry shows the change Git will commit. The second shows
+the change that will stay on your computer.
+In each **diff**, `-` marks the earlier line and `+` its replacement.
 
 <div class="l01-compare" role="group" aria-label="The staged edit changes 8 to 10. The additional unstaged edit changes 10 to 12.">
 <div><strong>git diff --staged</strong><pre><code>-limit = 8
@@ -874,17 +855,16 @@ This example repository has only two commits. Your IDs will differ.
 c452042 Set the initial cutoff
 ```
 
-After **5 · Push**, GitHub has the cutoff of 10, so an 11-minute delay
-is late. The local working file has 12, so the same arrival is on time.
-The last edit is still unstaged. If you intend to keep 12, stage that
-version, review `git diff --staged`, commit and push again. If you had
-staged the file a second time just before **4 · Commit**, that first push
-would already have sent 12.
+After **5 · Push**, the version on GitHub labels an 11-minute delay
+late (`11 > 10`). Your working file labels it on time (`11 > 12` is
+false). The last edit is still unstaged. To include 12, stage the file
+again, review `git diff --staged`, commit and push. Staging the file
+again before **4 · Commit** would have sent 12 on the first push.
 
 [Pro Git · Recording changes](https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository)
 · [VS Code · Staging and committing](https://code.visualstudio.com/docs/sourcecontrol/staging-commits)
 
-<p class="l01-practice"><strong>Try P1.3</strong> · In <code>practice/lesson01.md</code>, predict what Git will commit.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P1.3</strong></a> · Predict which version of a file Git will commit.</p>
 
 ### A clean working tree can still have unpushed commits
 
@@ -902,28 +882,18 @@ nothing to commit, working tree clean
 - **Ahead** · Your branch has a commit missing from Git’s last known state
   of the remote branch, `origin/main`.
 
-**Still to do here** · Push the local commit. On GitHub, check the branch,
-latest commit ID and file contents to confirm your work arrived.
-
-### Common Git problems
-
-| Symptom | Likely cause | How to check |
-|---|---|---|
-| A commit is missing on GitHub. | It is still local or you are viewing another branch. | Compare `git status` and `git log --oneline -3` with the assigned repository and branch. Push any intended pending commit. |
-| One file appears under both changes lists. | You edited it after staging. | Compare `git diff` with `git diff --staged`. Stage the file again to include the later edits. |
-| The wrong file is staged. | You selected an extra file. | Review `git diff --staged`. Choose **−** beside the file to unstage it while keeping local edits. Verify with `git status`. |
-| Git cannot find a repository. | The terminal is outside the clone. | Open the cloned HW1 folder and run `git remote` in a fresh terminal there. |
-| Git asks who you are. | Git lacks a name or email for the commit. | Check your [author identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity) and retry the commit. |
-| GitHub rejects a push. | Your account lacks access or the histories differ. | Read the message. For permissions, verify the account and assignment URL. For conflicts or diverging history, keep your files and ask your instructor before proceeding. Avoid force-pushing. |
+After pushing, match the ID from `git log --oneline -1` to the latest
+commit on your branch on GitHub. Open the file there to verify the edit.
+A later commit recording that ID gets its own ID.
 
 (l01-books)=
 ## Scripts and notebooks
 
 ### Choosing a tool for an analytical question
 
-A weekly report flags an arrival when its delay exceeds a cutoff. How much
-does the choice of cutoff change the count? Hold the delays fixed at 7, 9,
-11 and 14 minutes so you can tell what caused the difference.
+How does the cutoff change a weekly report’s late count?
+Keep the delays fixed at 7, 9, 11 and 14 minutes. Count each delay
+that exceeds the cutoff.
 
 | Cutoff in minutes | Delays above the cutoff | Late arrivals |
 |---:|---|---:|
@@ -965,21 +935,18 @@ then use `import report` in a notebook in the same folder. That way the
 notebook and the weekly report use the same rule for deciding which
 arrivals are late.
 
-In HW1, the checker calls your functions with different inputs. Starting in **Lesson 20**,
-you’ll also use Jupyter notebooks in VS Code to explore data and explain
-what you find. For this experiment, the browser is enough.
+{ref}`Lesson 20 <setup-20>` introduces Jupyter notebooks in VS Code.
+You can explore the same idea here by running two cells in the browser.
 
 ### Notebook state and stale output
 
-When you run a code **cell**, the notebook sends its code to the **kernel**,
-the program running your Python session. The kernel executes the code,
-sends output back to the notebook and keeps names and values in memory.
-That lets you reuse the same arrivals in several comparisons without
-reloading the data.
+A **kernel** runs the notebook’s Python session. It executes each
+cell you run, sends back output and remembers values so you can
+reuse data across cells.
 
-The text you see in the editor, the values in memory and the output on
-the page can disagree. Editing a cell changes the text. Running it can
-change values in memory. The output under each cell records its own last run.
+Editing a cell changes its text. Running it can change values in
+memory. Each cell displays the output from its own last run.
+The code, the values in memory and the displayed result can disagree.
 
 Cell 2 needs `limit` from Cell 1. The `try` block attempts the comparison.
 If the kernel has no name `limit`, Python raises `NameError`. The
@@ -1038,37 +1005,28 @@ the notebook itself supplies everything needed to reproduce the results.
 If you ran Cell 2 alone after a restart, you would see the reminder
 `Run Cell 1 first to set the cutoff.` You’ll study error handling in Lesson 7.
 
+(common-git-problems)=
+## Troubleshooting
+
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| A commit is missing on GitHub. | It is still local or you are viewing another branch. | Compare `git status` and `git log --oneline -3` with the assigned repository and branch. Push any intended pending commit. |
+| One file appears under both changes lists. | You edited it after staging. | Compare `git diff` with `git diff --staged`. Stage the file again to include the later edits. |
+| The wrong file is staged. | You selected an extra file. | Review `git diff --staged`. Choose **−** beside the file to unstage it while keeping local edits. Verify with `git status`. |
+| Git cannot find a repository. | The terminal is outside the clone. | Open the cloned HW1 folder and run `git remote` in a fresh terminal there. |
+| Git asks who you are. | Git lacks a name or email for the commit. | Check your [author identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity) and retry the commit. |
+| GitHub rejects a push. | Your account lacks access or the histories differ. | Read the message. For permissions, verify the account and assignment URL. For conflicts or diverging history, keep your files and ask your instructor before proceeding. Avoid force-pushing. |
+| A script prints the old result. | The terminal ran the saved file or a different copy. | Save the edit and compare the file path in VS Code with the one you ran. |
+| A notebook still shows an earlier result. | A cell’s output reflects its last execution. | Run the edited cell and the one that uses its value. Compare the new output. |
+
+## Practice and preparation
+
+**Ungraded practice.** In HW1, follow `practice/lesson01.md` and edit `practice/lesson01.py`.
+
+(choose-the-right-check)=
+(submit-and-verify)=
 ## Assignments and submission
 
-### Choose the right check
-
-Run these commands from the HW1 root. For a single task, replace `X.Y` with its
-lesson and task numbers. Prefix the ID with `P` for ungraded practice.
-
-| Scope | Practice | Homework |
+| Work | Where and what to do | When |
 |---|---|---|
-| One task | `python check.py --task PX.Y` | `python check.py --task X.Y` |
-| This lesson | `python check.py --practice 1` | `python check.py --lesson 1` |
-| Entire homework | Practice is separate. | `python check.py` |
-
-For example, `python check.py --task 1.1` checks the first graded task.
-When you run the whole lesson’s practice check, the first group must
-pass before the report checks run.
-Look for **3/3** on each group. You verify Git activity yourself. For graded
-homework, the local examples help you find problems before submission.
-Private checks can use other inputs covered by the assignment requirements.
-
-### Submit and verify
-
-1. Run the graded lesson check and complete the entries in `DOCUMENTATION.md`.
-2. Stage the files you intend to submit. Review `git diff --staged`,
-   commit the files and push. Compare the
-   commit ID on GitHub with the one shown by `git log --oneline -1`.
-   Open the submitted file and verify the code.
-3. If you record the verified **code commit** in a later documentation
-   update, that update gets a new ID. The earlier ID still identifies
-   the code you checked.
-
-**Next lesson** · [Expressions, decisions and functions](lesson02.ipynb).
-HW1 is due **before class at Lesson 4**. Checks 1 and 2 are at Lessons 4 and 7.
-PA1 is at Lesson 10.
+| HW1 | Follow `lesson01.md` and complete `lesson01.py`. Record the verified GitHub commit in `DOCUMENTATION.md` and push the updated record. | Due before class at Lesson 4 |

@@ -11,11 +11,6 @@ kernelspec:
 
 # Lesson 12 · Objects and classes
 
-**PEX1 checkpoint** · Demonstrate count validation and show one accepted
-record and one rejected record. Run one completed test pair from
-`test_student.py`. Show the condition you changed and the expected result
-you checked for each call.
-
 :::{admonition} Lesson objectives
 :class: learning-objectives
 
@@ -30,16 +25,15 @@ you checked for each call.
 
 | Term | Meaning | Example |
 |---|---|---|
+| **Alias** | A second name for the same object | Set `a = [2]` and `b = a`. After `b.append(3)`, both names refer to the list `[2, 3]`. |
 | **Class** | A type that defines what its objects can do | Python’s `list` class gives every list the ability to add items with `append` and remove them with `pop`. |
+| **Class attribute** | A value defined on the class that instances can share | Define `unit = "km"` in your `Route` class. Instances such as `Route()` can read that default unless they have their own `unit`. |
+| **Encapsulation** | Keeping state together with the operations that maintain it | A bank account’s `withdraw` method checks the balance before subtracting funds. The caller requests an amount and the account enforces the limit. |
 | **Instance** | One object of a particular class | `first = list()` and `second = list()` create two separate lists. Adding an item to `first` leaves `second` empty. |
 | **Instance attribute** | A value stored on one object and accessed with a dot | If your `Timer` class stores elapsed seconds on each timer, `clock.seconds` can be `12` while another timer still reads `0`. |
-| **Class attribute** | A value defined on the class that instances can share | Define `unit = "km"` in your `Route` class. Instances such as `Route()` can read that default unless they have their own `unit`. |
-| **State** | The values an object remembers between calls | A counter starts at 0. Call its `increment()` method twice and it remembers 2 for the next call. |
-| **Method** | A function defined on a class that you can call through an object | With `names = ["Jo"]`, `names.append("Mo")` changes the list to `["Jo", "Mo"]` and returns `None`. |
-| **Encapsulation** | Keeping state together with the operations that maintain it | A bank account’s `withdraw` method checks the balance before subtracting funds. The caller requests an amount and the account enforces the limit. |
-| **Receiver** | The object that receives a method call | With `city = "Denver"`, the string stored in `city` receives the call `city.upper()`. It returns `"DENVER"` and leaves `city` unchanged. |
-| **Alias** | A second name for the same object | Set `a = [2]` and `b = a`. After `b.append(3)`, both names refer to the list `[2, 3]`. |
 | **Invariant** | A rule that holds when an object is created and after each operation | A 24-hour clock keeps its hour between 0 and 23. Advancing one hour from 23 brings it back to 0. |
+| **Method** | A function defined on a class that you can call through an object | With `names = ["Jo"]`, `names.append("Mo")` changes the list to `["Jo", "Mo"]` and returns `None`. |
+| **State** | The values an object remembers between calls | A counter starts at 0. Call its `increment()` method twice and it remembers 2 for the next call. |
 
 (l12-how-python-calls-dunder-methods)=
 ### How Python calls dunder methods
@@ -54,19 +48,20 @@ objects respond to familiar Python operations.
 Python calls these methods **implicitly**. You write the operation,
 and Python calls the corresponding method for you.
 
-- **Create a pen.** When you write `red = Pen("red")`, Python creates a
-  pen and calls `__init__` to set its color and starting distance.
-- **Display a brush.** Later in this lesson, `print(brush)` uses
-  `__str__` to get the text to display. The method returns a string
-  and `print` displays it.
+- **Create an object.** Suppose your `Timer` class accepts a starting
+  time in seconds. With `clock = Timer(12)`, Python creates the timer
+  and calls `__init__` to set its starting value.
+- **Display an object.** If `Timer.__str__` returns `"12 s"`, then
+  `print(clock)` displays `12 s`. Python gets the text from `__str__`.
 
-A call like `red.draw(-6)` is **explicit**. You name the method
-`draw` yourself. Look for both kinds of calls in the first `Pen` example.
+If `Timer` also defines `reset`, you call it by name with `clock.reset()`.
+This call is **explicit**.
 
 ### Class syntax and special methods
 
-When you call an instance method, Python supplies the object as the
-first argument. By convention the method calls that parameter `self`.
+The object receiving a method call is the **receiver**. For a list called
+`names`, the receiver in `names.append("Jo")` is that list. When you call an instance method, Python supplies
+the receiver as the first argument. By convention that parameter is `self`.
 
 | Syntax | How to read it |
 |---|---|
@@ -84,9 +79,9 @@ first argument. By convention the method calls that parameter `self`.
 
 `class`, `def` and `is` are Python keywords. Python recognizes the exact spelling of each special
 method. If you write `_init_` with only one underscore on each side,
-Python treats it as an ordinary method. In the first example,
-`Pen("red")` would then raise `TypeError` because the class has no
-initializer that accepts a color.
+Python treats it as an ordinary method. With that spelling in `Timer`,
+`Timer(12)` would raise `TypeError` because the class has no initializer
+that accepts a starting time.
 
 ## Choosing a representation
 
@@ -438,8 +433,12 @@ Switch blue back to the default to see it follow the class again.
 :::{admonition} Browser experiment B · Change the default or one pen
 :class: experiment
 
-Predict each pair of styles. Then comment out `blue.style = "dotted"`
-and rerun. Compare the last pair with the diagram.
+To display the red pen, `print(red)` uses its `__str__` method.
+Inside that method, `self.style` looks up the style at the time of
+printing. Which pen will still use the class default?
+
+Predict the last two lines. Then comment out `blue.style = "dotted"`
+and rerun. Compare the two descriptions with the diagram.
 :::
 
 ```{code-cell} python
@@ -449,6 +448,10 @@ class Pen:
 
     def __init__(self, color):
         self.color = color
+
+    def __str__(self):
+        # Read the current style when the pen is displayed.
+        return f"{self.color} pen, {self.style}"
 
 
 red = Pen("red")
@@ -463,6 +466,10 @@ print(red.style, blue.style)
 
 Pen.style = "dashed"
 print(red.style, blue.style)
+
+# Ask each pen to describe itself after the default changes.
+print(red)
+print(blue)
 ```
 
 Expected output
@@ -471,6 +478,8 @@ Expected output
 solid solid
 solid dotted
 dashed dotted
+red pen, dashed
+blue pen, dotted
 ```
 
 | After statement | Source of `red.style` | Source of `blue.style` | Printed pair |
@@ -479,17 +488,22 @@ dashed dotted
 | `blue.style = "dotted"` | Class | Instance | `solid dotted` |
 | `Pen.style = "dashed"` | Class | Instance | `dashed dotted` |
 
-The blue pen’s own setting **shadows** the class attribute. Python
-finds the instance value first. Without that assignment the final
-pair becomes `dashed dashed`. Both pens already existed when the
-default changed.
+The red pen has no style of its own, so `self.style` reads
+`Pen.style`. The blue pen’s own setting **shadows** the class attribute.
+The same `__str__` method therefore describes two different styles.
+
+Without the assignment to `blue.style`, the final pair becomes
+`dashed dashed`. The last line changes to `blue pen, dashed`.
+Both pens already existed when the default changed.
 
 A different design would put `self.style = Pen.style` in `__init__`.
-That copies the current setting onto each new pen. With the dotted
-override restored, the last pair would be `solid dotted`. Only a pen
+That copies the current setting onto each new pen. With blue’s
+dotted override, the last pair would be `solid dotted`. Only a pen
 created after the change would start with `"dashed"`.
 
 [Python tutorial §9.3.5 · Class and instance variables](https://docs.python.org/3.11/tutorial/classes.html#class-and-instance-variables)
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P12.1</strong></a> · Compare two cursors after changing their class default.</p>
 
 ### Create one list per instance or share a single list
 
@@ -714,8 +728,6 @@ See [SWEBook §6.2.1 · The modularity principle](https://www.swebook.org/chapte
 
 [Python · The `__str__` method](https://docs.python.org/3.11/reference/datamodel.html#object.__str__)
 
-<p class="l01-practice"><strong>Try P12.1</strong> · In <code>practice/lesson12.md</code>, create two cursors and check which symbol each displays when the default changes.</p>
-
 ## Keeping related values consistent
 
 ### Track position and total distance separately
@@ -806,6 +818,8 @@ Adding `-9` to position 6 takes the pen three units left of zero.
 Adding `abs(-9)` to the distance counts all nine units traveled.
 `return self.position` sends back only the position. The caller saves
 that value in the `positions` list.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P12.2</strong></a> · Request a move past just one edge of the square. Compare the returned coordinates with the display.</p>
 
 ### Call one method from another
 
@@ -954,8 +968,6 @@ assertion. Restore `abs(delta)` to run the entire test again.
 explains how an exact expected result and a general property can
 catch different mistakes.
 
-<p class="l01-practice"><strong>Try P12.2</strong> · In <code>practice/lesson12.md</code>, move a cursor across an edge and compare its return value with its new display.</p>
-
 ### Save a reference or a snapshot
 
 Suppose you need to reconstruct what a pen showed after its first
@@ -1008,7 +1020,7 @@ result is `[(6, 6), (2, 10)]`. With `history.append(pen)`, both entries
 refer to the same pen. Reading either entry’s position at the end of the
 drawing would give `2`.
 
-<p class="l01-practice"><strong>Try P12.3</strong> · In <code>practice/lesson12.md</code>, record a cursor trail and check that each move contributes one snapshot.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P12.3</strong></a> · Check that each move adds one independent snapshot to a trail.</p>
 
 ## Troubleshooting
 
@@ -1030,20 +1042,18 @@ that assigns `self.notes = notes` stores the caller's list, so check
 whether both calls received the same list. To give every new pad its
 own empty list, create it inside `__init__`.
 
+## Practice and preparation
+
+**PEX1 checkpoint · Ungraded.** At the start of Lesson 12, aim to demonstrate count validation, one accepted and one rejected record, and a completed test pair in `test_student.py`.
+
+**Ungraded practice.** In HW3, follow `practice/lesson12.md` and edit `practice/lesson12.py`.
+
 ## Assignments and submission
 
-| Work in HW3 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson12.md` and `practice/lesson12.py` | `python check.py --practice 12` |
-| Homework | `lesson12.md` and `lesson12.py` | `python check.py --lesson 12` |
-
-**HW3 is due before class at Lesson 14.** To prepare for Check 3, aim to
-finish the Lesson 11 and 12 tasks before the next class. The final part
-of HW3 uses composition, which you’ll learn after the check.
-
-**Next lesson** · [Composition and interfaces](lesson13.ipynb).
-**Check 3** opens Lesson 13 and covers material through Lesson 12.
-Have the **provided Python quick reference** ready.
+| Check 3 | Review material through Lesson 12. Aim to finish the Lesson 11–12 tasks in HW3. Have the provided Python quick reference ready. | Start of [Lesson 13](lesson13.ipynb) |
+| HW3 | Follow `lesson12.md` and complete `lesson12.py`. Record the Task 12.2 boundary check in `DOCUMENTATION.md`. | Due before class at Lesson 14 |
 
 (l12-beyond)=
 ## Beyond the Lesson
@@ -1056,11 +1066,11 @@ to ask how full the pad is without depending on the name of
 that list. Decide what one item means first. Here, one note counts
 as one item regardless of how many characters it contains.
 
-The {ref}`dunder method <l12-how-python-calls-dunder-methods>`
+When you call `len(pad)`, Python looks up the special method
 [`__len__`](https://docs.python.org/3.11/reference/datamodel.html#object.__len__)
-gives `len` its meaning for your class. It must return
-a nonnegative integer. When a class has no `__bool__` method,
-Python also uses its length to decide whether an instance is truthy.
+on the class and passes it the pad. Return the number of notes as a
+nonnegative integer. Without a separate `__bool__` method, Python uses
+that length for `bool(pad)` too. Zero gives `False`. A positive length gives `True`.
 
 ```{code-cell} python
 class Pad:

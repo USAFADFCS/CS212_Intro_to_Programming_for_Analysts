@@ -49,34 +49,34 @@ your team's project. In Block 5, rehearse a clean start and defend a recommendat
 | [22 · Validate data](lesson22.ipynb) | Distinguish missing, malformed and ambiguous values | Finish HW5 and PEX2 |
 | [23 · Reproducible pipelines](lesson23.ipynb) | Design and test stages that protect the last good report | HW5 and PEX2 due before class, Check 5, open HW6 |
 | [24 · Visualization](lesson24.ipynb) | Explore a relationship and explain a finding with a chart | HW6 notebook and script |
-| [25 · Unfamiliar APIs](lesson25.ipynb) | Read an interface, test a default and challenge a recommendation | PEX2 code review |
-| [26 · Interactive applications](lesson26.ipynb) | Connect a tested figure function to user controls | Check 6 |
-| [27 · Responsible AI in software development](lesson27.ipynb) | Choose what to delegate, test an AI proposal and verify a repair | Finish HW6 |
-| [28 · Data programming studio](lesson28.ipynb) | Filter trips to and from a state, run a peer trial and rehearse PA3 | HW6 due before class |
-| [29 · Programming Assessment 3](lesson29.ipynb) | Testable content and assessment workflow | PA3, then PEX3 · Staff the travel desk |
+| [25 · Unfamiliar APIs](lesson25.ipynb) | Inspect ipywidgets and adapt a documented example | PEX2 code review |
+| [26 · Interactive applications with Streamlit](lesson26.ipynb) | Adapt a working script, connect controls and trace reruns | Check 6 |
+| [27 · Responsible AI-assisted development](lesson27.ipynb) | Write a bounded prompt and reusable skill, then verify a repair | Finish HW6 |
+| [28 · SQL and database programming](lesson28.ipynb) | Query SQLite from Python and rehearse PA3 separately | HW6 due before class |
+| [29 · Programming Assessment 3](lesson29.ipynb) | Testable content and assessment workflow | PA3, then PEX3 · Regional workshop planner |
 
 (block-4-programming-in-analytical-domains)=
 ## Block 4 · Analytical applications
 
-| Lesson | Focus | Bring or finish |
-|---|---|---|
-| [30 · Exploration](lesson30.ipynb) | Challenge a conclusion in a notebook | Local HW6 practice and PEX3 hand prediction |
-| [31 · SQL and clustering](lesson31.ipynb) | Summarize fleet records and group similar vehicles | PEX3 hourly and ranking checkpoint, local HW6 notebook |
-| [32 · Prediction](lesson32.ipynb) | Detect overfitting and classify low returns | Compare travel desk policies in PEX3 |
-| [33 · Project design](lesson33.ipynb) | Connect a user decision to testable components | PEX3 due before class, project kickoff |
-| [34 · Team development](lesson34.md) | Review a change and integrate it safely | Team repository |
-| [35 · Simulation](lesson35.ipynb) | Follow two temperatures through fixed time steps | PEX3 code review, then local HW6 notebook |
-| [36 · Optimization](lesson36.ipynb) | Compare greedy and optimal officer assignments | Project checkpoint |
-| [37 · Search and profiling](lesson37.ipynb) | Tune a simulator and measure runtime | Prepare for the GR |
-| [38 · Graded Review](lesson38.md) | Cumulative scope and preparation | Controlled GR |
+**Not yet published.**
+
+- [Lesson 30 · Analytical Software Design and Exploration](lesson30.md)
+- [Lesson 31 · Performance, Profiling and Scaling](lesson31.md)
+- [Lesson 32 · Numerical Integration and Continuous Simulation](lesson32.md)
+- [Lesson 33 · Final project launch and design studio](lesson33.md)
+- [Lesson 34 · Collaborative development with Git and GitHub](lesson34.md)
+- [Lesson 35 · Surrogate Modeling and Validation](lesson35.md)
+- [Lesson 36 · Choosing and Verifying OR-Tools Solvers](lesson36.md)
+- [Lesson 37 · Black-Box Optimization and Bayesian Search](lesson37.md)
+- [Lesson 38 · Graded Review](lesson38.md)
 
 ## Block 5 · Final project integration
 
-| Lesson | Focus | Bring or finish |
-|---|---|---|
-| [39 · Project integration](lesson39.md) | Test the integrated project on an unfamiliar case | Prepare for the demonstration |
-| [40 · Project rehearsal](lesson40.md) | Reproduce a decision from a clean start | Team repository and ungraded rehearsal |
-| [41 · Presentations and synthesis](lesson41.md) | Demonstrate and defend a recommendation | Final project due before class, then presentations |
+**Not yet published.**
+
+- [Lesson 39 · Integrated analytical software and project studio](lesson39.md)
+- [Lesson 40 · Final project studio](lesson40.md)
+- [Lesson 41 · Final project presentations and course synthesis](lesson41.md)
 
 ## Workspaces
 

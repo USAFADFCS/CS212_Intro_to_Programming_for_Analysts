@@ -25,11 +25,8 @@ kernelspec:
 
 ## Assessment scope
 
-Start with the {ref}`PA1 self-check in Lesson 9 <l09-pa1-self-check>`.
-Use the links below to revisit any skill that gave you trouble.
-In a worked example, change one input and predict the new result.
-Trace the line that explains the difference. Close the example and
-the TeachBook before the timer starts.
+**Before the assessment**, use the {ref}`self-check in Lesson 9 <l09-pa1-self-check>`
+to choose a skill to review. The links below take you to worked examples.
 
 | Skill | What you should be able to do |
 |---|---|
@@ -91,30 +88,23 @@ commit’s list of changes may show only `cases.csv`. Open the file list
 on the submitted branch to verify that both files are there and contain
 your final edits.
 
-## After PA1
+(after-pa1)=
+## Practice and preparation
 
-**PEX1 · Mission data validation and readiness reports** opens after PA1
-closes. Work in the PEX1 repository. Its `README.md` gives the requirements
-for each task. You can run, test and debug your program as you develop it.
+**Start PEX1 only after PA1 closes.** A site needs six radios and four kits.
+It has eight working radios and two kits. What would a report hide if it
+compared only the total number of items?
 
-In {ref}`Lesson 7 <l07-what-does-a-successful-conversion-prove>`, `"3"` and
-`"03"` represented the same number. Once both are integers, you can no
-longer tell which spelling you received. As you read a rule, decide
-whether you need the original text or just its numeric value.
+**PEX1 · Mission data validation and readiness reports.** Open the PEX1 `README.md`. As you run and test your code, distinguish {ref}`the original text from its numeric value <l07-what-does-a-successful-conversion-prove>`.
 
-| Skill to reuse | What to try |
-|---|---|
-| {ref}`Test a function passed to you <l09-passing-a-function-and-calling-it>` | Each paired test calls the same function twice through the supplied `api`. Choose two inputs that differ in one useful way and predict each result before running the test. |
-| {ref}`Trace consecutive records <l08-close-a-visit-and-add-its-minutes>` | Trace two records by hand. After the first, write down what the next decision needs. Use that information to predict the second result. |
-| {ref}`Explain a tie <l05-current-and-best-values>` | Compare two equal shortfalls. What decides which one appears first? Lesson 14 develops this ordering technique. |
+**PEX1 checkpoint · Ungraded.** At the start of [Lesson 12](lesson12.ipynb), aim to show count validation, one accepted and one rejected record, and a completed {ref}`test pair <l09-passing-a-function-and-calling-it>`.
 
-| Lesson | PEX1 milestone |
-|---|---|
-| 12 | Ungraded check-in. Aim to show count validation, one accepted and one rejected record, and a completed test pair. |
-| 15 | Code due before class |
-| 17 | Controlled code review |
+## Assignments and submission
 
-**Next lesson** · [Modules and software reuse](lesson11.ipynb).
+| Work | Where and what to do | When |
+|---|---|---|
+| PEX1 submission | Check {ref}`consecutive records <l08-close-a-visit-and-add-its-minutes>` and {ref}`ties <l05-current-and-best-values>`. Submit the exercise in its own repository. | Due before class at Lesson 15 |
+| Controlled PEX1 code review | Use `DESIGN.md` to prepare to explain your code. | Lesson 17 |
 
 (l10-beyond)=
 ## Beyond the Lesson
@@ -122,10 +112,9 @@ whether you need the original text or just its numeric value.
 <details class="beyond-lesson" id="beyond-10">
 <summary><strong>Did every check pass, or did no checks run?</strong><span>Optional · Ungraded · 3 min · After PA1 closes</span></summary>
 
-**Explore after PA1 closes.**
-Each preflight check records `True` for a pass and `False` for a
-failure. The monitor can also receive an empty list if it loses
-contact with the aircraft.
+An aircraft sends a list of preflight check results to a monitor. Each
+check reports `True` for a pass or `False` for a failure. If the monitor
+loses contact, it receives an empty list.
 
 How should the monitor distinguish a failed check from a lost connection?
 Read the two calls as questions about the results received.
@@ -169,7 +158,8 @@ Which answer distinguishes two failures from a lost connection?
 <details class="beyond-answer">
 <summary>Check your prediction</summary>
 
-The new line is `[False, False] False False`. Only `all` changes.
+The new line is `[False, False] False False`. Compared with the empty
+list, only the result of `all` changes.
 To require at least one result and no failures, use
 `len(results) > 0 and all(results)`. If a specific set of checks
 is mandatory, also verify that each required check reported.

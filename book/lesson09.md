@@ -25,12 +25,10 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Test case** | An input, the required behavior and a reason to try it | For a function that counts words, try `""`. Expect `0` to check that empty text is handled. |
-| **Expected result** | What the requirement says should happen | If an alarm must sound at 80 °C or hotter, a reading of exactly 80 °C should trigger it. |
-| **Actual result** | What you observe when you run the code | Your function should double a number. Calling `double(4)` returns `6`. The actual result is `6` even though the rule calls for `8`. |
 | **Assertion** | A claim the program can check | `assert len(["A", "B"]) == 2` passes silently. Change the expected count to `3` and Python raises `AssertionError`. |
 | **Callable** | An object you can call with parentheses | Assign `candidate = len`. Calling `candidate("tool")` now returns `4`. |
 | **Regression test** | A test kept to catch a previous defect if it returns | A search once skipped the first item. After fixing it, keep a test that looks for `"a"` in `["a", "b"]` and expects index `0`. |
+| **Test case** | An input, the required behavior and a reason to try it | For a function that counts words, try `""`. Expect `0` to check that empty text is handled. |
 
 ### Reading test code
 
@@ -53,15 +51,13 @@ skip assertions when it runs with optimization enabled.
 [Python · The assert statement](https://docs.python.org/3.11/reference/simple_stmts.html#the-assert-statement)
 · {ref}`Lesson 7 on checking a prediction with an assertion <l07-use-an-assertion-to-catch-a-wrong-answer>`
 
-**HW2 was due before class.** Use the local `practice/` folder for PA1
-preparation. Keep the submitted version unchanged.
-
 ## From requirements to tests
 
 (l09-choose-cases-that-distinguish-behaviors)=
 ### Choose cases that distinguish behaviors
 
-Choose inputs that could distinguish two plausible implementations.
+A **test case** pairs an input with an expected outcome. Choose an
+input that could distinguish two plausible implementations.
 Start with an ordinary input and ask where a different interpretation
 of the requirement would change the answer.
 
@@ -96,17 +92,18 @@ that insists on a particular response to `7` would add a rule of its own.
 
 ### Separate the expected and actual results
 
-Work out the expected result before running the function. If you use
-the function itself to calculate the expectation, the same error can
-appear on both sides of the comparison.
+The **expected result** comes from the requirement. The **actual result**
+is what the function returns. For `"tool"`, the last two letters are `"ol"`.
+If the function returns `"to"`, the two results have equal length but
+different contents.
 
 <div class="syntax-strip" role="group" aria-label="An assertion compares observed and required behavior">
 <code><span class="syntax-iterate">assert</span> <span class="syntax-result">actual</span> == <span class="syntax-select">expected</span></code>
 <div class="syntax-key"><span class="syntax-iterate">check this condition</span><span class="syntax-result">what the function returned</span><span class="syntax-select">what the requirement predicts</span></div>
 </div>
 
-For `"tool"`, compare the whole returned string with `"ol"`. Checking its length alone would let
-`"to"` pass even though those are the first two characters.
+Compare the full string. If you calculate the expected value by running
+the function under test, the same error can appear on both sides of `==`.
 
 (l09-value-and-type)=
 ### Values can compare equal while types differ
@@ -371,13 +368,14 @@ If the contract requires `None`, use `assert actual is None`.
 An empty string also evaluates to false, so `assert not actual` would
 accept both outcomes.
 
-<p class="l01-practice"><strong>Try P9.1</strong> · In <code>practice/lesson09.md</code>, test the masking function before repairing it.</p>
-
-A **PASS** for P9.1 means one of your assertions rejected the supplied
-buggy function. An incorrect expectation can do that too. Check each
-expected result against the written rule before changing the function.
+A test can reject a faulty function for the wrong reason. Suppose a
+test expects just `"l"` as the **last two letters** of `"tool"`. It rejects
+a function that returns `"to"` and also rejects the correct result `"ol"`.
+Check the expectation against the requirement before making a repair.
 
 [Python · Callable types](https://docs.python.org/3.11/library/collections.abc.html#collections.abc.Callable)
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P9.1</strong></a> · Test a supplied masking function before you repair it.</p>
 
 (l09-repair)=
 ## Diagnosing failures
@@ -429,12 +427,11 @@ evidence for expecting `"x"`.
 | The function raises an exception | The case may require an exception or the function may have failed early. | Read the traceback and inspect the input at the failing line. |
 | Two outcomes seem reasonable | The requirement may omit a boundary or tie rule. | State the input and both interpretations. Ask for clarification. |
 
-Keep a failing case that demonstrates a real defect. Repair the cause,
-rerun that case and then rerun earlier cases. A change that handles a
-short string could still break a long one. The earlier tests protect
-against that regression.
+Keep the case that exposed the defect as a **regression test**. After a
+repair for a one-character string, rerun that test and the earlier ones.
+If the repair breaks the result for `"tool"`, the longer case will catch it.
 
-<p class="l01-practice"><strong>Try P9.2</strong> · In <code>practice/lesson09.md</code>, repair the function and rerun your tests.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P9.2</strong></a> · Repair the masking function and rerun your tests.</p>
 
 (l09-pa1-review)=
 ## PA1 review of indexes and slices
@@ -531,7 +528,7 @@ return that one character.
 
 [Python · Sequence operations](https://docs.python.org/3.11/library/stdtypes.html#common-sequence-operations)
 
-<p class="l01-practice"><strong>Try P9.3</strong> · In <code>practice/lesson09.md</code>, test the first and last complete windows.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P9.3</strong></a> · Test the first and last complete windows.</p>
 
 (l09-loops)=
 ## PA1 review of loops and summaries
@@ -766,15 +763,6 @@ successes. Only one has a defined success rate.
 Testing `if sent:` would treat the first two cases alike. The value
 that determines whether division is possible is `attempts`.
 
-### Troubleshooting tests and summaries
-
-| Symptom | Likely cause | How to check |
-|---|---|---|
-| An obviously faulty function passes. | The test calls a different function. | Step into `candidate("tool")` and verify that the debugger opens the function you meant to test. |
-| A one-item count passes even when it returns `True`. | Equality accepts `True == 1`. | Check the required type and try two items. |
-| A peak is wrong with no updates. | The starting observation was skipped. | Trace `start = 8` with `updates = []`. Check that `peak` already holds 8 before the loop. |
-| A skipped batch reports 0%. | The calculation counts skipped files as attempts. | Compare `["skipped"]` with `["failed"]`. Only the second has an attempt. |
-
 (l09-pa1-self-check)=
 ## PA1 self-check and review path
 
@@ -798,26 +786,27 @@ your confidence with a state trace, a hand calculation or an assertion
 that now catches a mistake. If every item is Ready, choose a new boundary
 case and describe a defect it would expose.
 
+(troubleshooting-tests-and-summaries)=
+## Troubleshooting
+
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| An obviously faulty function passes. | The test calls a different function. | Step into `candidate("tool")` and verify that the debugger opens the function you meant to test. |
+| A one-item count passes even when it returns `True`. | Equality accepts `True == 1`. | Check the required type and try two items. |
+| A peak is wrong with no updates. | The starting observation was skipped. | Trace `start = 8` with `updates = []`. Check that `peak` already holds 8 before the loop. |
+| A skipped batch reports 0%. | The calculation counts skipped files as attempts. | Compare `["skipped"]` with `["failed"]`. Only the second has an attempt. |
+
 (local-practice-and-assessment-preparation)=
+## Practice and preparation
+
+**Ungraded practice.** In your local HW2 copy, follow `practice/lesson09.md` and edit only `practice/lesson09.py`. No submission is required.
+
 ## Assignments and submission
 
-Open `practice/lesson09.md` in HW2. Edit `practice/lesson09.py` and
-run these commands from the HW2 repository root. Run P9.1 before the
-repair and P9.2 afterward. The full practice check includes P9.3.
-
-```sh
-python check.py --task P9.1
-python check.py --task P9.2
-python check.py --practice 9
-python -m ruff check practice/lesson09.py
-git diff -- practice/lesson09.py
-```
-
-**Next lesson** · [Programming Assessment 1](lesson10.ipynb) is a
-**90-minute individual assessment**. The authorized reference is the
-**provided Python quick reference**. Close this book before the
-assessment. **USAFA GenAI Level 0** means no AI use. Complete the work
-without collaboration or outside assistance.
+| Work | Where and what to do | When |
+|---|---|---|
+| HW2 | Keep the submitted work unchanged. | Due before class at Lesson 9 |
+| PA1 | Individual, 90 minutes, USAFA GenAI Level 0. Close the TeachBook. Use only the provided Python quick reference. | [Lesson 10](lesson10.ipynb) |
 
 (l09-beyond)=
 ## Beyond the Lesson
@@ -837,7 +826,7 @@ and 0 for `False` in arithmetic.
 ```{code-cell} python
 from itertools import product
 
-# Generate every way three people could vote yes or no.
+# Generate all combinations of three sensor readings.
 for votes in product([False, True], repeat=3):
     # Each True contributes one vote to the total.
     if sum(votes) >= 2:

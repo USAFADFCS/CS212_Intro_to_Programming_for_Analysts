@@ -4,6 +4,8 @@
 
 USAFA · Department of Computer and Cyber Sciences · ESCS CS212 Team
 
+Lessons 1–29 are available. Blocks 4 and 5 list the lesson titles and link to placeholders until those blocks are released.
+
 | Block | Lessons |
 |---|---|
 | [Programming foundations](https://usafadfcs.github.io/CS212_Intro_to_Programming_for_Analysts/main/lesson01.html) | 1–10 |

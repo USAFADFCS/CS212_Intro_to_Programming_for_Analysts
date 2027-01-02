@@ -39,7 +39,7 @@ SAMPLE_FILES = {
     "lesson17": {"lesson17_exhibits.csv", "lesson17_zero.csv"},
     "lesson20": {"lesson20_runs.csv"},
     "lesson23": {"raw/items.csv", "raw/negative.csv", "lesson23_supplies.csv", "lesson23_batch.csv"},
-    "lesson27": {"Summit_old.csv", "Summit_new.csv"},
+    "lesson27": {"hours.csv"},
     "lesson28": {"lesson28_clips.csv"},
 }
 
@@ -50,9 +50,7 @@ MODULE_FILES = {
     "lesson11": {"signboard.py", "notices.py"},
     "lesson15": {"printing.py"},
     "lesson16": {"durations.py"},
-    "lesson33": {"studio33/dispatch.py"},
-    "lesson34": {"studio34/dispatch.py"},
-    "lesson39": {"studio39/report.py", "studio39/dispatch.py"},
+    "lesson27": {"report.py", "views.py", "test_views.py"},
 }
 MODULE = re.compile(
     r"<!-- module: ([\w./]+\.py) -->\n\n```(?:\{code-cell\} )?python\n(.*?)\n```",

@@ -11,9 +11,8 @@ kernelspec:
 
 # Lesson 7 · Debugging and explicit error policies
 
-**Complete Check 2 first.** Close the textbook during the check.
-Use the provided Python quick reference. After submitting, reopen
-this chapter and your **HW2** folder in VS Code.
+**Complete Check 2 first.** Keep the TeachBook closed during the check.
+Use the provided Python quick reference.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -29,14 +28,13 @@ this chapter and your **HW2** folder in VS Code.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Defect** | A mistake that can make a program violate a requirement | A program should read the last letter of `"CAT"`. Using index `1` gives `"A"` instead of `"T"`. |
-| **Exception** | A signal that interrupts normal execution | The string `"AB"` has positions 0 and 1. Asking for `"AB"[2]` raises `IndexError`. |
-| **Traceback** | A record of the calls leading to an exception | If `main()` calls `read_age()` and `int("ten")` fails there, the traceback shows the call in `main` and the failing line in `read_age`. |
+| **Assertion** | A statement that checks a prediction about the program | With `scores = [3, 7]`, `assert max(scores) == 7` passes silently. Expecting `8` would raise `AssertionError` in a normal run. |
 | **Breakpoint** | A place where the debugger pauses before executing a line | Set a breakpoint on `print(code[2])` in VS Code. If `code` holds `"AB"`, you can see that it lacks a third character before the lookup runs. |
-| **Validation** | Checking an input against its rules | A timer accepts whole seconds from 1 to 60. The program accepts `60` and rejects `61`. |
+| **Exception** | A signal that interrupts normal execution | The string `"AB"` has positions 0 and 1. Asking for `"AB"[2]` raises `IndexError`. |
 | **Handler** | Code that responds to a matching exception | If `int("ten")` raises `ValueError` inside a `try` block, a matching `except ValueError:` block can ask the user to enter digits. |
 | **Propagation** | An exception travels back through calls until a handler matches or execution stops | If `open("log.csv")` raises `FileNotFoundError` inside your `read_log()` function, Python checks for a handler there, then in its caller if needed. |
-| **Assertion** | A statement that checks a prediction about the program | With `scores = [3, 7]`, `assert max(scores) == 7` passes silently. Expecting `8` would raise `AssertionError` in a normal run. |
+| **Traceback** | A record of the calls leading to an exception | If `main()` calls `read_age()` and `int("ten")` fails there, the traceback shows the call in `main` and the failing line in `read_age`. |
+| **Validation** | Checking an input against its rules | A timer accepts whole seconds from 1 to 60. The program accepts `60` and rejects `61`. |
 
 ### Keywords for handling failures
 
@@ -160,9 +158,9 @@ it guessed.
 
 ### Distinguish syntax, runtime and logic errors
 
-An error can prevent a program from starting, interrupt a particular
-run, or produce a plausible but incorrect result. Each leaves different
-evidence.
+A **defect** is a mistake in the program. It can prevent a script from
+starting, interrupt a particular run or produce a plausible but incorrect
+result. Each failure leaves different evidence.
 
 | Defect | Example | First evidence to inspect |
 |---|---|---|
@@ -227,13 +225,14 @@ A breakpoint lets you distinguish the explanations.
    For `"A17"`, only the repaired function gives `"7"`. Keep a case
    with distinct second and third characters to catch a future error.
 
-**Debugging a function in another file.** For P7.1, a scratch script
-in the HW2 root can start with `from practice.lesson07 import choose_by_rank`.
-The dotted path points to `practice/lesson07.py`. The import makes
-`choose_by_rank` available in your script. Add a call using a practice
-input, set the breakpoint in the function and debug the scratch script.
+**Debugging across files.** Suppose `labels.py` contains just the two
+function definitions from the ticket example. In a separate file beside it,
+`from labels import ticket_message` makes the function available by name.
+Add `print(ticket_message("AB"))` there. Set a breakpoint on the lookup
+in `labels.py` and start the debugger in the file that makes the call.
+The debugger follows the call into `labels.py` and pauses before the error.
 
-<p class="l01-practice"><strong>Try P7.1</strong> · In <code>practice/lesson07.md</code>, use the debugger to find two errors.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P7.1</strong></a> · Use breakpoints to diagnose an exception and a silent error.</p>
 
 ## Handling exceptions
 
@@ -476,7 +475,7 @@ Use `raise ValueError(message)` when a value has the right type but
 violates an input rule. The caller can handle this error just as it
 handles a failed conversion.
 
-The previous helper converted `" 12 "` to the integer `12`. Now suppose
+The call `int(" 12 ")` returns the integer `12`. Now suppose
 the device supports just four delays in seconds. A setting of `0` turns
 off the delay. The other choices are `5`, `10` and `30`. A delay of `12`
 is a valid integer, but the device cannot use it.
@@ -576,7 +575,7 @@ four marks above produce the same integer.
 
 [Python · Integer conversion](https://docs.python.org/3.11/library/functions.html#int)
 
-<p class="l01-practice"><strong>Try P7.2</strong> · In <code>practice/lesson07.md</code>, distinguish a missing item from an invalid input.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P7.2</strong></a> · Distinguish a missing item from an invalid input.</p>
 
 (l07-use-an-assertion-to-catch-a-wrong-answer)=
 ### Use an assertion to catch a wrong answer
@@ -648,22 +647,15 @@ checks again to verify the repair.
 | Damaged data produces a default. | A broad handler catches a conversion error. | Trace `"slow"` through `try`. Which operation raises the exception and which handler catches it? |
 | An assertion passes despite a defect. | Two positions happen to hold the same value. | Compare `"A77"` with `"A17"`. Which ticket can distinguish the two indices? |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW2, follow `practice/lesson07.md` and edit `practice/lesson07.py`.
+
 ## Assignments and submission
 
-**Before repairing a parser**, choose a small input and use the
-written rule to predict its outcome. Write down the value or the
-exception you expect. Run the unchanged parser and record what
-actually happened. If the two disagree, trace the first decision
-that could explain the difference. Keep that input to try again
-after your edit.
-
-| Work in HW2 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson07.md` and `practice/lesson07.py` | `python check.py --practice 7` |
-| Homework | `lesson07.md` and `lesson07.py` | `python check.py --lesson 7` |
-
-**Next lesson** · [Programming problem-solving studio](lesson08.ipynb)
-combines the skills from this block. **HW2 is due before class at Lesson 9**.
+| HW2 | Follow `lesson07.md` and edit `lesson07.py`. Write the Task 7.1 cases before repairing the parser in Task 7.2. | Due before class at Lesson 9 |
 
 (l07-beyond)=
 ## Beyond the Lesson
@@ -671,14 +663,15 @@ combines the skills from this block. **HW2 is due before class at Lesson 9**.
 <details class="beyond-lesson" id="beyond-07">
 <summary><strong>How can an error report point to the right row?</strong><span>Optional · Ungraded · 5 min</span></summary>
 
-A conversion can tell you that `"late"` is invalid as an integer.
-The person fixing the file also needs a row number. **Exception
-chaining** lets you add that context and keep the original failure.
+A CSV stores delays in whole seconds. Row 7 contains `"late"`. The error
+from `int("late")` identifies the bad text. The person fixing the file
+also needs its row number. **Exception chaining** lets you add that
+context and keep the original failure.
 
 `except ValueError as cause` gives the caught error a local name.
 `raise ... from cause` connects a new error to that earlier one.
-The outer handler below prints both messages so you can inspect the
-chain without stopping the example.
+In the outer handler, `error.__cause__` retrieves the original error.
+Printing both messages shows where the conversion failed and why.
 
 ```{code-cell} python
 def read_delay(row, text):
@@ -705,12 +698,9 @@ Check delay on row 7
 invalid literal for int() with base 10: 'late'
 ```
 
-The first line points to row 7. The second explains what went wrong in
-that row. `error.__cause__` gives you the original `ValueError` supplied
-after `from`. Without the outer handler, Python displays both failures in
-its traceback.
-Add context where you know the record. Catch only failures you can
-explain or handle.
+The first line points to row 7. The second identifies the text Python
+could not convert. Without the outer handler, Python displays both
+failures in its traceback.
 
 **Try it.** Replace `"late"` with `"0"`. Does the outer handler run?
 

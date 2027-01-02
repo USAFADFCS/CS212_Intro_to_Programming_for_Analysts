@@ -35,27 +35,23 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Module** | An object that groups related names, often defined in one Python file | After `import math`, the call `math.sqrt(25)` finds the square root function in the `math` module and returns `5.0`. |
-| **Standard library** | Modules that come with Python | You can run `import statistics` and use `statistics.mean([2, 6])` to get `4` without installing a package. |
-| **Namespace** | A mapping from names to objects | After `import math`, you can set `pi = 3` in your script. The separate name `math.pi` still holds about `3.14159`. |
-| **Binding** | The association between a name and an object | After `import textwrap`, the name `textwrap` in your script refers to the imported module. |
-| **Alias** | Another name for an object | With `import statistics as stats`, `stats.mean([3, 7])` returns `5`. Python binds the shorter name `stats` in your script. |
+| **Alias** | Another name for an object | With `import statistics as stats`, `stats.mean([3, 7])` returns `5`. Use `stats` to refer to the module in this script. |
 | **Attribute** | A name you look up on an object | After `import sys`, the dot in `sys.executable` looks up the path to the running Python interpreter. |
-| **Interface** | What callers need to know to use a module | After `import math`, `math.ceil(2.1)` returns `3`. A caller can use this rounding rule without knowing the algorithm. |
-| **Refactoring** | Improving the structure of working code while preserving its observable behavior | Move two copies of a distance conversion into one helper. Both reports must still show 2 km as 2,000 m. |
 | **Characterization test** | A check that records what existing code does for a particular input | Before editing a formatter, record that it turns three spaces between “Gate” and “open” into one. A test can catch a change in that spacing. |
-| **Side effect** | An observable action beyond returning a value | If your file `status.py` contains `print("Ready")` outside any function, Python prints `Ready` the first time you import `status` in a fresh session. |
 | **Constant** | A named value intended to stay the same while a program runs | `SECONDS_PER_MINUTE = 60` names a conversion factor. Capitals tell readers to leave it unchanged. Python still allows reassignment. |
-| **Class** | A type that defines how to create and use a particular kind of object | Python’s `list` class gives every list methods such as `append`. You can add an item to a list of names or a list of numbers. |
-| **Instance** | One object of a particular class | Each call to `list()` creates a new empty list. Adding a name to one list leaves a second list empty. |
+| **Interface** | What callers need to know to use a module | After `import math`, `math.ceil(2.1)` returns `3`. A caller can use this rounding rule without knowing the algorithm. |
+| **Module** | An object that groups related names, often defined in one Python file | After `import math`, the call `math.sqrt(25)` finds the square root function in the `math` module and returns `5.0`. |
+| **Namespace** | A mapping from names to objects | After `import math`, you can set `pi = 3` in your script. The separate name `math.pi` still holds about `3.14159`. |
+| **Refactoring** | Improving the structure of working code while preserving its observable behavior | Move two copies of a distance conversion into one helper. Both reports must still show 2 km as 2,000 m. |
+| **Standard library** | Modules that come with Python | You can run `import statistics` and use `statistics.mean([2, 6])` to get `4` without installing a package. |
 
 ### Import syntax and inspection
 
-Recall {ref}`Lesson 1’s interpreter check <l01-troubleshoot-your-workspace>`.
-After `import sys`, the name `sys` refers to a module and the dot in
-`sys.version` looks up the version text on that module. The same dot
-can find a function. Whether you need the dot depends on how you import
-that function.
+In {ref}`Lesson 1’s interpreter check <l01-troubleshoot-your-workspace>`,
+`import sys` made the module available. The dot in `sys.version`
+retrieves text. A dot can also retrieve a function. After `import math`,
+`math.sqrt` refers to the function itself. Adding parentheses and an
+argument, as in `math.sqrt(9)`, calls it.
 
 | Statement or expression | What becomes available |
 |---|---|
@@ -115,22 +111,20 @@ Expected output
 4
 ```
 
-The two imports give you the names `math` and `statistics`. **Change `6` to `7`**
-and predict which output increases by one. The new sum is 13, so the new
-mean is `13 / 3`. Only a third of the increase shows up in the mean.
+**Change `6` to `7`.** The mean divides the sum by three, so raising
+one reading by 1 raises the mean by just one third.
 
 | Call | Original | After the edit |
 |---|---|---|
 | `math.fsum(values)` | `12.0` | `13.0` |
 | `statistics.mean(values)` | `4` | About `4.33` |
 
-**Why does only the original sum show a decimal point?** For integer inputs,
-`mean` returns an integer if the average is a whole number.
-Calculating `12 / 3` directly would instead give the float `4.0`.
+**Why `12.0` but `4`?** With integer inputs, `mean` returns an integer
+for a whole-number average. Ordinary division, `12 / 3`, returns the
+float `4.0`. The two results compare equal but have different types.
 
-In a fresh script with these imports, `mean(values)` raises `NameError`.
-The name `statistics` is available in the script. The name `mean` belongs
-to the module, so use `statistics.mean(values)` to reach it.
+Here `import statistics` defines the name `statistics`. A bare
+`mean(values)` raises `NameError`. Use `statistics.mean(values)`.
 
 (l11-compare-qualified-and-direct-imports)=
 ### Compare qualified and direct imports
@@ -170,12 +164,13 @@ Early [...]
 Early [...]
 ```
 
-The direct import alone binds only `shorten`. Changing the import changes how you
-reach the function. Once Python finds it, both calls pass the same text
-and width. The words `Early morning` take 13
-characters and the placeholder would bring the total to 19. The function
-drops whole words until the result fits. At a width of 19, the original
-message itself fits, so no placeholder is necessary.
+**Binding** associates a name with an object. The first import binds
+`textwrap` to the module. The second binds `shorten` to a function in
+that module. Both calls reach the same function.
+
+At width 14, `Early morning` plus `" [...]"` needs
+19 characters, so `shorten` drops another word. At width 19, the
+whole notice fits without a placeholder.
 
 [Python · Modules](https://docs.python.org/3.11/tutorial/modules.html)
 · [Text wrapping and shortening](https://docs.python.org/3.11/library/textwrap.html)
@@ -256,11 +251,9 @@ Early [...]
 | `shorten = "local label"` | The string `"local label"` | The original function |
 | The call to `tw.shorten(...)` | Still the string | The function just called |
 
-Assigning a string to
-`shorten` changes the local name. The function remains available through
-`tw.shorten`. At width 25, the second line becomes `Early morning train`.
-With the assignment commented out, both names still refer to the same function,
-so the first line changes to `True`.
+Reassigning `shorten` leaves `tw.shorten` available. At width 25,
+the second line becomes `Early morning train`. Without the assignment,
+the first line becomes `True` because both names refer to the same function.
 
 ### Read the two names in a keyword argument
 
@@ -296,10 +289,7 @@ a second line. By default, a word longer than the width can split
 across lines. For example, `tw.wrap("station", width=4)` returns
 `['stat', 'ion']`.
 
-Accept the **HW3** Classroom50 invitation and open the repository in VS Code.
-Keep PEX1 in its own repository.
-
-<p class="l01-practice"><strong>Try P11.1</strong> · In <code>practice/lesson11.md</code>, wrap a notice and check what happens to a long word.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P11.1</strong></a> · Wrap a notice and check what happens to a long word.</p>
 
 ## Reusing a rule across files
 
@@ -351,10 +341,8 @@ takes 16 characters. The single `…` brings the total to 17. Including
 (l11-decide-what-belongs-in-a-module)=
 ### Decide what belongs in a module
 
-An email digest now needs the same 18-character summaries. Copying
-`summary` into the email program would leave two places to update
-when the width changes. Moving the rule into a **module** gives both
-programs a common source for that decision.
+An email digest needs the same 18-character summaries. If both programs
+contain a copy of `summary`, a width change takes two edits.
 
 | Decision | Who should own it? | Reason |
 |---|---|---|
@@ -362,18 +350,15 @@ programs a common source for that decision.
 | Set the width and omission mark | A new file, `notices.py` | Both callers must follow the same rule. |
 | Choose which whole words fit | `textwrap.shorten` | The standard library already provides this operation. |
 
-A useful test for sharing code is to name the change that would
-require coordinated edits. Both displays must adopt the same change
-to the width. Changing the location label affects only the signboard.
+**Which changes must stay in sync?** Share the width rule in a module.
+Keep the location label on the signboard.
 
 ## Refactoring with tests
 
-In {ref}`Lesson 6 <l06-extract-one-reusable-function>`, you moved a repeated
-calculation into a function. Now the email digest needs to use `summary`
-without printing the signboard’s `Hall A` lines. The **refactor** should
-let you share that function and keep the signboard working. Record what
-the signboard prints today. After each edit, compare both lines with
-that record so you can tell which edit caused any difference.
+In {ref}`Lesson 6 <l06-extract-one-reusable-function>`, you extracted
+a repeated calculation. Here the digest must reuse `summary` without
+printing `Hall A`. Compare the signboard’s two lines after each edit
+to catch the first change in behavior.
 
 <div class="l04-map refactor-process" role="group" aria-label="Five steps for refactoring with a return path after a failed check">
 <div class="refactor-steps">
@@ -409,11 +394,9 @@ describe small changes you can explain and check individually.
 Recall {ref}`Lesson 9 on choosing test cases <l09-choose-cases-that-distinguish-behaviors>`.
 Which two message lengths would reveal a one-character error in the limit?
 
-The signboard already handles `"Open"` and `"West gate closed today"`.
-Run the original program with `"Gate closes at six"` and
-`"Gate closes at noon"` in the loop’s list instead. The first notice
-fits exactly. The second exceeds the limit by one character. Record the
-strings returned by `summary` separately from the location the loop adds.
+Replace the two original notices in the loop with `"Gate closes at six"`
+and `"Gate closes at noon"`. One fits exactly. The other is one character
+too long. Record each `summary` result without the location prefix.
 
 | Input | Characters | Return value at width 18 |
 |---|---:|---|
@@ -520,9 +503,8 @@ def summary(message):
 print(summary("West gate closed today"))
 ```
 
-The cell prints `West gate closed…`. In VS Code, run `python check_notices.py`
-again. Expect the same two signboard lines and four passing checks. You can now move the function knowing
-that the first edit preserved these results.
+The cell prints `West gate closed…`. In VS Code, `python check_notices.py`
+should still show both signboard lines and four passing checks.
 
 ### Refactor without changing the results
 
@@ -593,28 +575,37 @@ location, spaces and omission mark too.
 | `"Open"` | `Hall A · Open` | `Hall A · Open` |
 | `"West gate closed today"` | `Hall A · West gate closed…` | `Hall A · West gate closed…` |
 
-**Review the design.** The four assertions check the results for those
-inputs. Inspect the files as well. There should be one definition of
-`summary`, and the signboard should call it through `notices`. Leaving
-a copy in each file could pass every output check today and still
-require two edits when the rule changes.
+**Review the design.** Two copies of `summary` could pass every test.
+Verify that `notices.py` holds the only definition and the signboard
+calls that function.
+
+**Which decision belongs in a separate helper?** The signboard can
+shorten a notice. A display with multiple pages must keep every word.
+`textwrap.wrap` already decides which words fit on each line. A second
+helper can group those lines into pages. If the screen shows two lines
+at a time, where does the fifth line go?
+
+Read `list[list[str]]` from the outside in, as in
+{ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`.
+The outer list holds pages. Each inner list holds the lines on one page.
+Unlike the {ref}`complete windows in Lesson 9 <l09-complete-windows>`,
+a final page can be short. Lines A through E give
+`[["A", "B"], ["C", "D"], ["E"]]`. The last page is still a list.
+
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P11.2</strong></a> · Group wrapped lines into pages.</p>
 
 (which-file-supplies-the-width)=
 ### Look up global names in the defining module
 
-On the second pass through the loop, `text` holds `"West gate closed today"`.
-The call `notices.summary(text)` gives the function one argument. Inside
-`summary`, the parameter `message` refers to that same string.
+Back in `signboard.py`, the loop calls `notices.summary(text)` twice.
+On the second call, `message` receives `"West gate closed today"`.
+Who supplies the width?
 
-Where does Python get the width if the caller supplies only a message?
-Each module keeps its own names in a **namespace**. Since `summary`
-was defined in `notices.py`, Python looks there for `DEFAULT_WIDTH`.
-A variable with the same spelling in `signboard.py` belongs to a
-different namespace.
-
-Compare two edits. One adds `DEFAULT_WIDTH = 22` below the import in
-`signboard.py`. The other changes the existing assignment in `notices.py`.
-Each option starts from the original two files.
+Each module has a **namespace**, its own set of names. Python looks
+up `DEFAULT_WIDTH` in `notices.py` because that file defines `summary`.
+Use the controls below to try each change separately. First add
+`DEFAULT_WIDTH = 22` to the caller. Then try changing the existing
+constant in `notices.py` instead.
 
 <div class="l04-map namespace-demo" data-width-demo role="group" aria-label="Compare the caller and module namespaces for the long notice">
 <div class="l04-controls" hidden>
@@ -627,9 +618,8 @@ Each option starts from the original two files.
 <div role="status" aria-atomic="true"><div class="l04-operation"><strong>Output</strong><code>Hall A · West gate closed…</code></div><p>With 18 characters available, the last word does not fit.</p></div>
 </div>
 
-Setting the caller’s width to 22 leaves `notices.DEFAULT_WIDTH` at 18.
-Changing the value in `notices.py` makes `summary` return all 22
-characters. Every caller then gets the wider setting.
+An assignment in `signboard.py` leaves `notices.DEFAULT_WIDTH` at 18.
+Changing it in `notices.py` gives every caller the full 22 characters.
 
 (swe-l11)=
 ### Change a shared rule in one place
@@ -730,8 +720,9 @@ digit order. The first character is `9`, but the first row of the report
 should describe `2`. Counting and choosing the display order are
 separate operations.
 
-The `Counter` class creates a specialized dictionary that counts how
-often each distinct item occurs in an iterable. Each item becomes a
+A **class** defines a type of object. Calling `list()` creates an empty
+list. Calling `Counter("9A29")` creates a specialized dictionary that counts
+how often each distinct character occurs. Each item becomes a
 key, so Python must be able to use it as a dictionary key. The
 one-character strings here meet that requirement. Each count becomes
 the corresponding value.
@@ -803,15 +794,13 @@ in both rankings.
 (l11-reuse-settings-for-multiple-calls)=
 ### Reuse settings for multiple calls
 
-Use a function when a single call has all the information it needs.
-If a program repeatedly lays out different notices on the same two
-screens, it can keep one configured `TextWrapper` object for each screen.
-Each call to `TextWrapper(...)` creates a separate **instance**.
-Each instance remembers its own width between calls.
+When the width varies from call to call, pass it to `textwrap.wrap`.
+For two screens with fixed widths, import the class with
+`from textwrap import TextWrapper`. Call `TextWrapper(...)` once per
+screen. Each call creates an **instance** that remembers its own width.
 
-Read `narrow.wrap(message)` in two steps. The dot finds a **method**
-on the wrapper named `narrow`. Calling that method uses the width
-stored on that particular wrapper. `wrap` returns a list of lines.
+In `narrow.wrap(message)`, the dot finds the wrapper’s **method**.
+It uses the stored width and returns a list of lines.
 `fill` joins the lines into one string with newline characters.
 
 :::{admonition} Browser experiment B · Two layouts, one library
@@ -848,28 +837,28 @@ closed
 today
 ```
 
-At width 8, even `West gate` needs nine characters once you count the
-space. Each word ends up on its own line. At width 16, `West gate closed`
-fits exactly. Printing the string from `narrow.fill(message)` displays
-the four narrow lines.
-
-**After the width change**, only `narrow` has a new setting.
-`wide` was already 16 characters wide. Now both calls to `wrap` return
-the same two lines, and `print(narrow.fill(message))` displays them on
-separate lines. `fill` supplies the newline character between them.
+At width 8, even `West gate` needs nine characters including the space,
+so each word gets its own line. At width 16, `West gate closed` fits
+exactly. Changing `narrow.width` to 16 leaves `wide` untouched. Both
+wrappers now produce two lines. Which method would you use to count
+the lines? `len(narrow.wrap(message))` counts lines, while
+`len(narrow.fill(message))` counts characters, including the newline.
 
 | What the caller needs | Method | Result at width 16 |
 |---|---|---|
 | Lines to group into pages | `wrap` | `['West gate closed', 'today']` |
 | A block of text to print | `fill` | `"West gate closed\ntoday"` |
 
-**Which notice uses the fewest lines?** For an eight-character screen,
-set `narrow.width = 8` and use `len(narrow.wrap(message))` to measure
-how many lines each notice needs. In
-{ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, the
-highest score won. Here the fewest lines win. Ties still go to the
-earlier entry. On the 8-character display, compare A, `West gate closed
-today`, with B, `West gate`, and C, `Gate open`.
+**What if each page holds two lines?** At width 8 the four lines
+need two pages. At width 16 the same words fit on one page.
+Only the way the words wrap has changed. The page helper still
+groups two lines at a time.
+
+**Which notice uses the fewest lines?** Set `narrow.width = 8` and
+compare `len(narrow.wrap(message))` for A, `West gate closed today`,
+B, `West gate`, and C, `Gate open`. As in
+{ref}`Lesson 5’s athletic event <l05-current-and-best-values>`, keep the
+earlier entry on a tie.
 
 <figure class="lesson-flow">
 <figcaption>Track the winning notice as well as its length</figcaption>
@@ -880,21 +869,8 @@ today`, with B, `West gate`, and C, `Gate open`.
 </ol>
 </figure>
 
-A check of the winning line count alone would accept either B or C.
-To detect a tie resolved in the wrong order, check that B wins. A strict
-`<` comparison keeps B because C has exactly as many lines.
-
-**Read `list[list[str]]` from the outside in**, as in
-{ref}`Lesson 4 on nested type hints <l04-reading-nested-type-hints>`.
-The outer list holds pages. Each page holds lines. Each line is a string.
-
-In {ref}`Lesson 9 on complete windows <l09-complete-windows>`, a short
-final slice could be unusable. Here a partially filled page still belongs
-on the screen. With two lines per page, five lines need three pages.
-For lines A through E, the result is `[["A", "B"], ["C", "D"], ["E"]]`.
-The last page still holds a list, even with just one line.
-
-<p class="l01-practice"><strong>Try P11.2</strong> · In <code>practice/lesson11.md</code>, group wrapped lines into pages.</p>
+A line count of two could mean B or C. Check the winner too. A strict
+`<` keeps B when C ties it.
 
 ## Running a file and importing it
 
@@ -910,6 +886,8 @@ the top-level statements. Look at where each operation lives.
 | Body of `summary` | When a caller uses the function. |
 | Top-level `print`, `input` or file write | Immediately. A prompt can stop a checker before it reaches `summary`. |
 
+An action such as printing a line or writing a file is a **side effect**.
+Importing a function should let the caller choose when these actions happen.
 Keep a standalone demonstration behind a **main guard**. Python sets
 `__name__` (“dunder name,” with two underscores at each end) in each
 module. The guard checks whether Python is running the file directly
@@ -939,12 +917,15 @@ normally reuses that copy. Editing the width on disk and importing again
 can leave you testing the old value. Restart the interpreter and check
 `notices.DEFAULT_WIDTH` before comparing the two displays.
 
-In HW3, `from practice.lesson11 import preview` finds the function in
-`practice/lesson11.py`. The dot separates the folder name from the
-module name. From the HW3 root, `from lesson11 import preview` would
-look in the graded file `lesson11.py`, which has no `preview` function.
+**What if two files have the same name?** Suppose a project contains
+`notices.py` and a subfolder `archive` with its own `notices.py`.
+From a script at the project root, `from notices import summary` selects
+the current version. In `from archive.notices import summary`, the dot
+tells Python to look for `notices` inside `archive`. To compare both versions,
+import the older one under a different name with
+`from archive.notices import summary as old_summary`.
 
-<p class="l01-practice"><strong>Try P11.3</strong> · In <code>practice/lesson11.md</code>, check the working preview, refactor it to reuse the page layout rule, then try it from a second file.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P11.3</strong></a> · Refactor a working preview, then call it from a second file.</p>
 
 [Python · The main guard](https://docs.python.org/3.11/library/__main__.html)
 
@@ -1011,12 +992,10 @@ otherwise hide a missing name.
 
 ### Check which file Python loaded
 
-Python usually searches a script’s own folder before the standard
-library directories. A local file called `textwrap.py` can hide the
-standard module. For a module loaded from a file, `__file__` gives
-its path. Live Code shows the browser’s Python installation. To check
-your own script, run the same two statements in the Python interpreter
-from your script’s folder in VS Code.
+Python usually searches the script’s folder before the standard library.
+A local `textwrap.py` can hide the standard module. Check its `__file__`
+path from your script’s folder in VS Code. Live Code shows the browser’s
+installation instead.
 
 ```{code-cell} python
 import textwrap
@@ -1024,10 +1003,9 @@ import textwrap
 print(textwrap.__file__)
 ```
 
-Look for `textwrap.py` at the end of the path. The folders depend on
-the interpreter. A path inside your project means Python found a local copy. Rename that
-file, restart the interpreter and repeat. The path should point to the Python
-installation’s `textwrap.py`.
+If the path points into your project, rename the local file, restart
+the interpreter and check again. Look for `textwrap.py` in the Python
+installation.
 
 **Unexpected output during import.** Run `python -c "import signboard"`.
 The guard in `notices.py` keeps its own demonstration quiet, but the
@@ -1035,27 +1013,18 @@ loop in `signboard.py` still prints both lines. Move the assignment to
 `today` and the loop under a main guard in `signboard.py`. Now importing
 it is quiet and `python signboard.py` still displays both lines.
 
+## Practice and preparation
+
+**Ungraded practice.** Accept the HW3 Classroom50 invitation. In HW3, follow `practice/lesson11.md` and edit `practice/lesson11.py`.
+
+**PEX1 checkpoint · Ungraded.** At the start of [Lesson 12](lesson12.ipynb), aim to show count validation, one accepted and one rejected record, and a completed test pair.
+
 ## Assignments and submission
 
-| Work in HW3 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson11.md` and `practice/lesson11.py` | `python check.py --practice 11` |
-| Homework | `lesson11.md`, `map_tools.py` and `lesson11.py` | `python check.py --lesson 11` |
-
-**Connect this to PEX1.** Compare a call through `api` in
-`test_student.py` with a call through an imported module. In both
-cases the name before the dot tells you where to look for the
-function. In PEX1, the checker supplies `api` to your test.
-
-**HW3 covers Lessons 11–13 and is due before class at Lesson 14.**
-
-**Next lesson** · [Objects and classes](lesson12.ipynb).
-
-**For the PEX1 checkpoint**
-
-- Demonstrate count validation and show one accepted and one rejected record.
-- Bring a completed test pair. Show which condition changed and what
-  you checked in both calls.
+| HW3 | Follow `lesson11.md` and complete `map_tools.py` and `lesson11.py`. | Due before class at Lesson 14 |
+| PEX1 | Work in the separate PEX1 repository. In `test_student.py`, the checker supplies `api` so your tests can call your functions. | Due before class at Lesson 15 |
 
 (l11-beyond)=
 ## Beyond the Lesson
@@ -1064,12 +1033,13 @@ function. In PEX1, the checker supplies `api` to your test.
 <summary><strong>Can one function remember the signboard settings?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
 A gate sign fits 14 characters. The operations desk can display 22.
-Both use `textwrap.shorten` to fit a notice into one line. Can you
-set the usual width once and still make an exception for the desk?
+When a notice is too long, Python’s `textwrap.shorten` drops whole
+words from the end until the remaining text and an omission mark fit. Can you set one
+default width and still make an exception for the desk?
 
 `functools.partial` lets you save some arguments for later calls. In `partial(shorten, width=14, placeholder="…")`, pass
-`shorten` itself. Python saves the settings and waits for the message.
-Calling `notice(message)` then does the work of
+`shorten` itself. Python returns a callable with those settings saved.
+Name it `notice`. Calling `notice(message)` then does the work of
 `shorten(message, width=14, placeholder="…")`.
 
 ```{code-cell} python

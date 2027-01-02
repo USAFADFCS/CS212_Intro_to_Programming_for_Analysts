@@ -26,17 +26,16 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Interface** | How a caller uses a function | Python’s `divmod(17, 5)` accepts two numbers and returns the pair `(3, 2)`, the whole quotient and remainder. |
-| **Contract** | What the caller must supply and what the function promises | A timer requires the end time to be at least the start time. Equal times must give zero elapsed seconds. |
-| **Side effect** | A change visible outside the call | With `tasks = ["read"]`, calling `tasks.append("write")` returns `None`. The list now holds `["read", "write"]`. |
-| **Scope** | Where Python can look up a name | Two functions can each have a parameter named `start`. Assigning `start = 0` in one leaves the other function’s `start` alone. |
-| **Decomposition** | Dividing work into tasks with distinct responsibilities | To produce a weather report, one function reads temperatures from a file, a second computes the mean and a third formats it as `"18 °C"`. |
-| **Refactoring** | Restructuring code while preserving its behavior | Two reports convert seconds to minutes. Move the conversion into one function and check that both reports still show 90 seconds as 1.5 minutes. |
-| **Recursion** | Solving a problem by calling the same function on a smaller problem | A countdown function displays `3` and calls itself with `2`. Each call reduces the count by one until a call reaches zero and stops. |
-| **Stack** | A collection where the last item added is the first one removed (last in, first out) | With `history = ["A", "B"]`, `history.pop()` removes and returns `"B"`. The next call returns `"A"`. |
-| **Call stack** | The active function calls, including callers waiting for results | While `report()` waits for `total()` to finish, Python keeps both calls on the {ref}`stack <l06-call-stack>`. When `total()` returns, `report()` resumes. |
 | **Base case** | An input the function can handle without calling itself | A function that counts files in a folder can return `0` immediately for an empty folder. |
+| **Call stack** | A record of active function calls, with the most recent call on top | Suppose `report()` calls `total()` to add prices. Python keeps both calls on the {ref}`stack <l06-call-stack>`. When `total()` returns, `report()` resumes where it left off. |
+| **Contract** | What the caller must supply and what the function promises | A timer accepts start and end times in seconds, with the end at or after the start. A call with two times of 45 seconds must return `0`. |
+| **Decomposition** | Dividing work into tasks with distinct responsibilities | To produce a weather report, one function reads temperatures from a file, a second computes the mean and a third formats it as `"18 °C"`. |
+| **Interface** | How a caller uses a function | Python’s `divmod(17, 5)` accepts two numbers and returns the pair `(3, 2)`, the whole quotient and remainder. |
+| **Recursion** | Solving a problem by calling the same function on a smaller problem | A countdown function displays `3` and calls itself with `2`. Each call reduces the count by one until a call reaches zero and stops. |
 | **Recursive case** | An input whose answer depends on a call to the same function on a smaller input | A sum function can add `[3, 5, 7]` by calling itself on `[5, 7]` and adding `3` to the result. |
+| **Refactoring** | Restructuring code while preserving its behavior | Two reports convert seconds to minutes. Move the conversion into one function and check that both reports still show 90 seconds as 1.5 minutes. |
+| **Scope** | Where Python can look up a name | Two functions can each have a parameter named `start`. Assigning `start = 0` in one leaves the other function’s `start` alone. |
+| **Side effect** | A change visible outside the call | With `tasks = ["read"]`, calling `tasks.append("write")` returns `None`. The list now holds `["read", "write"]`. |
 
 ### Keywords and built-in functions
 
@@ -369,7 +368,7 @@ Padding alone leaves `"WXYZ"` one character too long. When you check a
 fixed-width field, check `len(field)` and use `repr(field)` to inspect
 trailing spaces.
 
-<p class="l01-practice"><strong>Try P6.1</strong> · In <code>practice/lesson06.md</code>, format text to a specified width.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P6.1</strong></a> · Format a line of text to a specified width.</p>
 
 ## Decomposition and refactoring
 
@@ -402,9 +401,9 @@ print(f"{minutes} min {seconds} sec")
 1 min 0 sec
 ```
 
-The first event lasts `147 - 10 = 137` seconds, the same duration that
-`travel_seconds(2, 17)` produced earlier. The second lasts exactly 60
-seconds. Its remaining seconds field must be zero.
+The first event lasts `147 - 10 = 137` seconds. Two whole minutes
+account for 120 seconds, leaving 17. The second lasts exactly
+60 seconds, so the remaining seconds field must be zero.
 
 Only the input times change. The script repeats the subtraction, the
 conversion and the format. A third event would require another copy of
@@ -572,15 +571,16 @@ If you only needed the text report, the first function might have been enough.
 · [SWEBook · Coupling and cohesion](https://www.swebook.org/chapters/06-design-and-architecture/index.html#622-coupling-and-cohesion)
 · [Python · Tuple unpacking](https://docs.python.org/3.11/tutorial/datastructures.html#tuples-and-sequences)
 
-<p class="l01-practice"><strong>Try P6.2</strong> · In <code>practice/lesson06.md</code>, build a display card with your line helper.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P6.2</strong></a> · Build a display card using your line formatter.</p>
 
 ## Recursion and base cases
 
 ### Represent folders and files with lists and strings
 
-The timer problem split into two different jobs, calculating and
-formatting. A folder search splits into smaller versions of the **same**
-job. That is the reason to consider recursion here.
+Decomposition can give two functions different jobs, such as calculating
+a duration and formatting it. **Recursion** is useful when a smaller
+part of the problem needs the **same** operation. For example, searching
+a folder may require searching a folder inside it.
 
 A search needs to determine whether a folder contains a file named
 `"brief.txt"`, either directly or inside any subfolder. The number of
@@ -971,7 +971,7 @@ path passes through only `root`.
 [Python · Lists as stacks](https://docs.python.org/3.11/tutorial/datastructures.html#using-lists-as-stacks)
 · [Python · RecursionError](https://docs.python.org/3.11/library/exceptions.html#RecursionError)
 
-<p class="l01-practice"><strong>Try P6.3</strong> · In <code>practice/lesson06.md</code>, trace the deepest path through nested containers.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P6.3</strong></a> · Trace and repair a count of nesting levels.</p>
 
 ## Troubleshooting
 
@@ -984,18 +984,16 @@ path passes through only `root`.
 | Recursion repeats the same input. | The recursive call searches the same folder again. | In `contains_file`, compare the argument with `node` and `child`. Is the next problem smaller? |
 | A search misses later folders. | The first unsuccessful child ends the search. | Check the indentation of `return False`. Try a match in the second folder. |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW2, follow `practice/lesson06.md` and edit `practice/lesson06.py`.
+
 ## Assignments and submission
 
-| Work in HW2 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson06.md` and `practice/lesson06.py` | `python check.py --practice 6` |
-| Homework | `lesson06.md` and `lesson06.py` | `python check.py --lesson 6` |
-
-**HW2 is due before class at Lesson 9.**
-
-**Next lesson** · [Debugging and explicit error policies](lesson07.ipynb)
-begins with **Check 2** on material through Lesson 6. Bring the
-provided Python quick reference.
+| HW2 | Follow `lesson06.md` and complete `lesson06.py`. | Due before class at Lesson 9 |
+| Check 2 | Review material through Lesson 6 using the provided Python quick reference. | Start of [Lesson 7](lesson07.ipynb) |
 
 (l06-beyond)=
 ## Beyond the Lesson
@@ -1003,9 +1001,14 @@ provided Python quick reference.
 <details class="beyond-lesson" id="beyond-06">
 <summary><strong>How does a function accept a changing number of arguments?</strong><span>Optional · Ungraded · 5 min</span></summary>
 
-A station can send two readings now and five later. It might also
-label the batch with a site or a shift. Read each star in context. A definition
-collects values and a call can unpack them.
+A weather station reports temperatures in °C. One message contains
+two readings, 12 and 9. Another contains five. The sender can also attach
+labels such as `site="Mesa"` or `shift="day"`. How can one function
+accept a varying number of readings and labels?
+
+Python uses stars to **collect** arguments in a function definition and
+to **unpack** collections in a call. A positional argument supplies a
+value by order. A keyword argument supplies a name and value.
 
 | Syntax | In a function definition | In a call |
 |---|---|---|
@@ -1014,8 +1017,7 @@ collects values and a call can unpack them.
 
 `args` and `kwargs` are conventional names. The stars do the work,
 so you can choose names that describe the data. Here `*readings`
-and `**labels` take those roles. For another example of unpacking
-in a call, see {ref}`Lesson 5’s station records <l05-beyond>`.
+and `**labels` take those roles.
 
 ```{code-cell} python
 # Python packs extra values into a tuple and named ones into a dict.
@@ -1056,6 +1058,6 @@ catch a typo such as `siet=`.
 
 </details>
 
-[Python · Arbitrary argument lists](https://docs.python.org/3.11/tutorial/controlflow.html#arbitrary-argument-lists)
+{ref}`Compare unpacking into zip <l05-beyond>` · [Python · Arbitrary argument lists](https://docs.python.org/3.11/tutorial/controlflow.html#arbitrary-argument-lists)
 
 </details>

@@ -12,9 +12,7 @@ kernelspec:
 # Lesson 4 · Structures, copies, and NumPy arrays
 
 **Complete Check 1 first.** It covers Lessons 1–3. Close the textbook
-and use the provided Python quick reference during the check. After
-submitting, accept the HW2 Classroom50 invitation, clone your repository
-and open it in VS Code.
+and use the provided Python quick reference during the check.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -30,16 +28,15 @@ and open it in VS Code.
 
 | Term | Meaning | Example |
 |---|---|---|
+| **Alias** | Another name for the same object | After `a = [1]` and `b = a`, calling `b.append(2)` makes `a` show `[1, 2]` too. |
+| **Deep copy** | A copy that also copies nested objects as needed | After `from copy import deepcopy`, copy `rows = [[1], [2]]` with `draft = deepcopy(rows)`. Calling `draft[0].append(3)` leaves `rows[0]` at `[1]`. |
+| **Hashable** | An object has a stable integer hash for lookups. Equal hashable objects have the same hash. | Python accepts `"Oak"` as a dictionary key because strings are hashable. Using the list `["Oak"]` as a key raises `TypeError`. |
+| **Immutable** | An object is immutable if its contents cannot change in place | With `pair = (3, 4)`, trying `pair[0] = 9` raises `TypeError`. The tuple still holds `(3, 4)`. |
 | **Index** | A position in a sequence, starting at zero | If `names = ["Oak", "Elm"]`, then `names[1]` is `"Elm"`. The first position is `0`. |
 | **Key** | A value used to look up an entry in a dictionary | In `seats = {"A": 12, "B": 8}`, the key `"B"` lets you look up room B’s capacity. `seats["B"]` gives `8`. |
-| **Object** | A value in memory with a type and an identity | Create `a = ["A"]` and `b = ["A"]` separately. The lists have equal contents, but editing `a` leaves `b` unchanged. |
-| **Reference** | A connection from a name or a position in a collection to an object | After `row = ["A"]` and `plan = [row]`, both `row` and `plan[0]` refer to the same list. |
 | **Mutable** | An object is mutable if you can change it in place | Start with `row = ["A", "B"]`. Calling `row.append("C")` gives the same list a third item. |
-| **Immutable** | An object is immutable if its contents cannot change in place | With `pair = (3, 4)`, trying `pair[0] = 9` raises `TypeError`. The tuple still holds `(3, 4)`. |
-| **Hashable** | An object has a stable integer hash for lookups. Equal hashable objects have the same hash. | Python accepts `"Oak"` as a dictionary key because strings are hashable. Using the list `["Oak"]` as a key raises `TypeError`. |
-| **Alias** | Another name for the same object | After `a = [1]` and `b = a`, calling `b.append(2)` makes `a` show `[1, 2]` too. |
+| **Reference** | A connection from a name or a position in a collection to an object | With `row = ["A"]` and `plan = [row]`, both `row` and `plan[0]` refer to one list. Appending `"B"` to `row` makes `plan[0]` show `["A", "B"]` too. |
 | **Shallow copy** | A new outer container that refers to the same elements | With `rows = [[1], [2]]`, set `draft = rows.copy()`. Calling `draft[0].append(3)` changes the first row to `[1, 3]` in both lists. |
-| **Deep copy** | A copy that also copies nested objects as needed | After `from copy import deepcopy`, copy `rows = [[1], [2]]` with `draft = deepcopy(rows)`. Calling `draft[0].append(3)` leaves `rows[0]` at `[1]`. |
 | **Shape** | The size of an array along each axis | An array with two rows and three columns has shape `(2, 3)`. It holds six values. |
 
 ### Keywords and built-in functions
@@ -68,24 +65,21 @@ and open it in VS Code.
 (setup-04)=
 ## Install NumPy
 
-The Lesson 4 practice and homework files use **NumPy** to work with
-rows and columns of numbers. NumPy is a package you add to Python, so
-install it in the environment that will run your files.
+With **NumPy**, you can add 10 to every seat count in an array
+with a single expression.
+To run the examples locally, select Python 3.11.4 in VS Code and
+open a new terminal.
 
-With the course Python 3.11.4 interpreter selected, open a new VS Code
-terminal and run these commands once.
-
-The first command installs NumPy. In the second command, `python -c`
-runs the Python code inside the quotes. The import gives NumPy a
-short name, `np`. Read `np.__version__` as the version value stored
-in the NumPy module. The double underscores are part of its name.
+The first command installs NumPy. The second uses `python -c` to run
+the quoted code. It imports NumPy as `np` and displays the module’s
+version. The double underscores are part of `__version__`.
 
 ```sh
 python -m pip install numpy==2.4.6
 python -c "import numpy as np; print(np.__version__)"
 ```
 
-Check for `2.4.6` before running either file.
+The second command should print `2.4.6`.
 
 If the version check fails, use the **Python: Select Interpreter**
 command in VS Code. Open a new terminal and check which Python
@@ -94,14 +88,12 @@ and interpreter checks. The browser runs its own Python environment.
 
 ## Choosing a collection
 
-Decide which facts you need to preserve. A list of bookings can record
-two visits to the same room. A set of room names can tell you which
-rooms were used, but the number and order of the visits disappear.
+**What do you need to remember about room visits?**
+The list `items = ["A", "A", "B"]` records every visit in order. `seen = set(items)` keeps only distinct labels.
 
-Suppose `items = ["A", "A", "B"]` records three visits, `seen = set(items)`
-collects the distinct labels and `rooms = {"A": "lab", "B": "studio"}`
-translates labels into room names. For seat counts, use `import numpy as np`
-and `seats = np.array([[2, 4, 6], [1, 3, 5]])`.
+For room names, use `rooms = {"A": "lab", "B": "studio"}`.
+For seat counts, use `import numpy as np` and
+`seats = np.array([[2, 4, 6], [1, 3, 5]])`.
 
 | Structure | How you access a value | What can change | Example use |
 |---|---|---|---|
@@ -143,17 +135,13 @@ studio
 studio
 ```
 
-Position 1 means “the second item.” Key `"B"` means “the value attached
-to this label.” A dictionary membership check looks for a key.
+A list preserves order and allows duplicates. Appending `"store"` leaves
+`"studio"` at index 1. Add `names.insert(0, "hall")` before the first
+`print`. Inserting at index 0 shifts each existing item right one place,
+so index 1 now gives `"lab"`.
 
-Appending `"store"` at the end leaves `"studio"` in position 1.
-A list preserves order and allows duplicates. Try adding
-`names.insert(0, "hall")` before the first `print` in the list example.
-The call to `insert` puts `"hall"` at index 0 and shifts the existing
-items one place to the right. The room at index 1 becomes `"lab"`.
-In the dictionary example, adding
-another key leaves `rooms["B"]` unchanged. Assigning to an existing key,
-such as `rooms["B"] = "hall"`, replaces its value.
+Adding a new key leaves `rooms["B"]` unchanged. Assigning to that key,
+as in `rooms["B"] = "hall"`, replaces its value.
 
 (l04-get)=
 ### Looking up a key with a default
@@ -233,11 +221,9 @@ B studio
 A lab
 ```
 
-The insertion order puts B first. To list the rooms in label
-order, replace the loop header with `for label in sorted(rooms):`
-and the body with `print(label, rooms[label])`. Now `A lab` comes
-first. `sorted(rooms)` produces a new list of keys and leaves the
-directory in its original order.
+For alphabetical order, change the loop header to `for label in sorted(rooms):`
+and the body to `print(label, rooms[label])`. Now `A lab` comes first.
+`sorted` creates a new list of keys, leaving the directory unchanged.
 
 (l04-conditional)=
 ### Choosing a value with inline `if/else`
@@ -342,14 +328,12 @@ where the condition decides whether it is safe to read the first item.
 (l04-set-membership-and-duplicates)=
 ### Set membership and duplicates
 
-Use `set()` to start an empty set. Empty braces `{}` create a
-dictionary. A set literal such as `{"red", "blue"}` lists the members
-inside braces without keys or colons.
+`set()` creates an empty set. Empty braces `{}` create a dictionary.
+A set literal such as `{"red", "blue"}` lists members without colons.
 
-Each study group has a color. A room log records the group’s color
-every time it visits. To send one notice per group, you need only the
-distinct colors. Predict how many members the set will have
-after processing the repeated `"blue"` and adding `"green"`.
+A room log records visits by group color. Blue visited twice and
+red once. Green just arrived. How many notices should you send
+if each group needs one?
 
 ```{code-cell} python
 seen = set(["blue", "red", "blue"])
@@ -367,24 +351,21 @@ Expected output
 True
 ```
 
-The set keeps just one copy of `"blue"`. The call to `sorted` produces
-a list for display. A set itself has no positional indexing.
+The set keeps `"blue"` once and has no positional indexing.
+`sorted` returns a list for display.
 
-Change `"green"` to `"red"` on line 2. The set already contains
-`"red"`, so the sorted list now shows just `['blue', 'red']`. You cannot
-recover the two visits by the blue group from the set. To count
-visits, keep the log or update a count for each color as visits occur.
+Replace `seen.add("green")` with `seen.add("red")`. Red is already
+present, so the sorted result is `['blue', 'red']`. To recover
+visit counts, keep the log or track each color’s count separately.
 
 ### What a tuple keeps fixed
 
-A tuple can hold any Python objects, including lists. Each position in
-the tuple holds a **reference** to an object. Once the tuple exists,
-Python keeps those references fixed. Each object still follows the
-rules of its own type.
+A Python **object** has a type and an identity. A tuple fixes each
+position’s **reference** to an object. An object such as a list can
+still change in place.
 
-In a different directory, `"B"` identifies a whole building with rooms
-on floors 2 and 3. The tuple below groups the
-building label with a list of floors. Follow the reference at index 1.
+In the campus map, building `"B"` has floors 2 and 3. Follow the tuple’s
+reference at index 1 to the list of floors.
 
 ```{code-cell} python
 floors = [2, 3]
@@ -422,9 +403,8 @@ still refer to the same list.
 (l04-hashable-dictionary-keys-and-set-members)=
 ### Hashable dictionary keys and set members
 
-If every building has a floor 2, that floor number alone cannot identify
-a location. The pair `("B", 2)` can. Why use a tuple for that key when
-the list `["B", 2]` holds the same information?
+Many buildings have a floor 2. Why use `("B", 2)` as a location
+key when `["B", 2]` holds the same information?
 
 A dictionary uses a key’s **hash**, an integer, to narrow the search,
 then compares possible matches for equality. If a key’s hash changed
@@ -438,15 +418,12 @@ requires hashable keys and set members.
 | `["B", 2]` | No | Lists are mutable and unhashable. |
 | `("B", [2, 3])` | No | The tuple is immutable, but it contains an unhashable list. |
 
-Python computes a tuple’s hash from the hashes of its elements.
-`hash(("B", 2))` succeeds because both the string and the integer
-have hashes. `hash(("B", [2, 3]))` raises `TypeError` because Python
-cannot hash the list. The tuple is immutable, yet it cannot serve as a key.
+Python builds a tuple’s hash from its elements’ hashes.
+`hash(("B", 2))` succeeds. `hash(("B", [2, 3]))` raises `TypeError`
+because Python cannot hash the nested list.
 
-A dictionary can still use a list as a **value**. In
-`rooms = {("B", 2): ["studio", "lab"]}`, the key is the building and
-floor. Calling `rooms[("B", 2)].append("office")` updates the rooms
-on that floor without changing the key.
+A list works as a **value**. With `rooms = {("B", 2): ["studio", "lab"]}`,
+`rooms[("B", 2)].append("office")` adds a room without changing the key.
 
 [Python tutorial · Data structures](https://docs.python.org/3.11/tutorial/datastructures.html#dictionaries)
 · [Python glossary · Hashable](https://docs.python.org/3.11/glossary.html#term-hashable)
@@ -520,13 +497,10 @@ In an assignment, the **last index** identifies the entry that changes.
 (l04-which-objects-does-a-copy-share)=
 ### Which objects does a copy share?
 
-Call the second plan `draft`. How you create it determines which lists you can safely edit.
-Use `is` to check whether two names refer to the same object and `==`
-to compare their values.
-
-The list method `.copy()` copies just the outer list. For a copy that
-also has its own rows, use `deepcopy`. The statement `from copy import deepcopy` makes
-that standard library function available.
+Call the new plan `draft`. Use `is` to check whether two names
+refer to one object and `==` to compare values. The list method
+`.copy()` copies only the outer list. To copy the rows as well, use
+`deepcopy(original)` after `from copy import deepcopy`.
 
 | How you start the draft | `draft is original` | `draft[0] is original[0]` |
 |---|---|---|
@@ -534,14 +508,12 @@ that standard library function available.
 | `draft = original.copy()` | `False` · new outer list | `True` · shared row |
 | `draft = deepcopy(original)` | `False` · new outer list | `False` · separate row |
 
-Before any edits, `draft == original` is `True` in all three cases.
-To predict whether editing the first seat will also change the original,
-check `draft[0] is original[0]`. That’s the row you’re about to edit.
+All three drafts start with `draft == original`. Will a change to
+the first seat appear in both plans? Check `draft[0] is original[0]`.
 
-**Follow the arrows** from the outer lists to the rows. When two arrows
-meet at one row, both plans see edits to its seats. Compare **Edit one
-seat** and **Replace a row** with each copy method. Each selection
-starts with the original seating plan.
+**Follow the arrows.** When they meet at one row, both plans share
+it. Try **Edit one seat** and **Replace a row** with each method.
+Each selection starts from the original plan.
 
 <div class="l04-map" data-row-map role="group" aria-label="Explore which rows the original plan and its copy share">
 <div class="l04-controls" hidden>
@@ -568,10 +540,11 @@ draft = original.copy()</code></div>
 :::{admonition} Browser experiment A · Predict the original plan
 :class: experiment
 
-Run the cell with a shallow copy. Change `draft[0][1] = "Z"` to `draft[0] = ["P", "Q"]`
-and run it again. For the third run, use `draft = deepcopy(original)`
-and `draft[0][1] = "Z"` to compare the same seat edit across both copy
-methods. Predict both identity tests before each run.
+Predict both identity tests before each run.
+
+1. Run the shallow copy with `draft[0][1] = "Z"`.
+2. Replace that edit with `draft[0] = ["P", "Q"]`.
+3. Restore `draft[0][1] = "Z"` and switch to `draft = deepcopy(original)`.
 :::
 
 ```{code-cell} python
@@ -601,13 +574,11 @@ same first row: True
 same second row: True
 ```
 
-- **Edit a seat in a shallow copy.** Both plans show `["A", "Z"]` in
-  the first row. Both identity tests are `True`.
-- **Replace a row in a shallow copy.** Only the draft shows `["P", "Q"]`.
-  The first test is `False`. The unchanged second row is still shared.
-- **Edit a seat in a deep copy.** The draft shows `["A", "Z"]` and
-  the original keeps `["A", "B"]`. Both tests are `False`. Even the
-  two rows that still display `["C", "D"]` are separate lists.
+| Draft edit | Effect on the original | Shared rows |
+|---|---|---|
+| Shallow copy, edit seat | Its first row also becomes `["A", "Z"]`. | Both |
+| Shallow copy, replace row | Only the draft shows `["P", "Q"]`. | Second only |
+| Deep copy, edit seat | The original keeps `["A", "B"]`. | Neither, even though both second rows show `["C", "D"]`. |
 
 [Python · Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
@@ -650,23 +621,19 @@ the same thing inside the function. Look at the caller’s result.
 | `row[1] = "Z"` | `['A', 'Z']` | `['A', 'Z']` |
 | `row = ["A", "Z"]` | `['A', 'Z']` | `['A', 'B']` |
 
-As the first version prints its result, `row` and `plan[0]` still
-refer to the same edited row. In the second version, `row` refers
-to a new list and `plan[0]` still points to the original row. Both
-versions return `None`. To check a function meant to change a list,
-inspect the caller’s list after the call.
+Only mutation changes the caller’s list. Rebinding points `row`
+at a new list and leaves `plan[0]` intact. Both versions return
+`None`, so check the caller’s list after the call.
 
 [Python tutorial · Defining functions](https://docs.python.org/3.11/tutorial/controlflow.html#defining-functions)
 
-<p class="l01-practice"><strong>Try P4.1</strong> · In <code>practice/lesson04.md</code>, copy a seating plan with independent rows.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P4.1</strong></a> · Copy a seating plan so each row can change independently.</p>
 
 ### Removing a key from a copy
 
-The lab is closed to visitors today. Remove room A from the tour while
-keeping it in the building directory. A shallow copy is enough here
-because removing a key changes only the dictionary that contains it.
-`tour.pop("A", None)` removes and returns the value for `"A"` if present.
-The second argument tells `pop` to return `None` if the key is missing.
+For a tour, remove the closed lab from a shallow copy of the directory.
+Removing a key changes only that dictionary. `tour.pop("A", None)`
+removes and returns A’s value or returns `None` if A is missing.
 
 ```{code-cell} python
 rooms = {"A": "lab", "B": "studio"}
@@ -685,12 +652,10 @@ lab
 True True
 ```
 
-The call to `pop` returns `"lab"` and removes `"A"` from `tour`.
-Both membership tests print `True`. Replace the `pop` assignment with
-`removed = tour.get("A")`. The first output is still `lab`,
-but the membership tests now print `False True` because `get` left
-the key in place. Both methods accept a default for a missing key.
-Without one, `pop` raises `KeyError` and `get` returns `None`.
+`pop` removes `"A"` from `tour`, giving `True True`.
+Try `removed = tour.get("A")`. You still see `lab`, but now
+`False True` shows that the key remains. Without a default,
+a missing key makes `pop` raise `KeyError` and `get` return `None`.
 
 ### Choosing a structure for a weekly schedule
 
@@ -750,12 +715,8 @@ DATA SET
 TES ATAD
 ```
 
-The first line displays `D T`. Index `0` counts from the beginning
-and `-1` counts back from the end.
-
-**Follow the space.** In `"DATA SET"`, the space is at index 4.
-Add `print(message[:4] + message[5:])` just after the line that prints
-the two slices. Which version puts a space between the words?
+**Follow the space.** Add `print(message[:4] + message[5:])` after
+the line that prints the two slices. Which version inserts a space?
 
 | Operation | Output | Where did the space come from? |
 |---|---|---|
@@ -825,11 +786,9 @@ character and raises `IndexError`.
 
 ### Look up a tuple and unpack its fields
 
-A booking code such as `"B-0042"` starts with the room label. The
-remaining digits identify the booking. The slice `"B-0042"[:1]` gives
-`"B"`, the key you need to look up the room’s name and capacity. Trace the lookup in
-`rooms["B"]` before assigning the two fields. Predict the result of
-the membership test `"C" in rooms`.
+In booking code `"B-0042"`, the first character identifies the
+room. `"B-0042"[:1]` gives `"B"`. Use that key to look up two
+fields. Will `"C" in rooms` succeed?
 
 ```{code-cell} python
 rooms = {"A": ("lab", 24), "B": ("studio", 12)}
@@ -850,32 +809,26 @@ studio 12
 False
 ```
 
-The lookup `rooms["B"]` returns the tuple `("studio", 12)`.
-**Unpacking** assigns the two elements in order, so `name` becomes
-`"studio"` and `capacity` becomes `12`. The first print shows `studio 12`.
+`rooms["B"]` returns `("studio", 12)`. **Unpacking** assigns
+`"studio"` to `name` and `12` to `capacity`.
 
-The dictionary's keys are `"A"` and `"B"`. Testing `"C" in rooms`
-returns `False`. Replacing `"C"` with `"studio"` still gives `False`
-because the name is inside a value. Testing `"B" in rooms` gives `True`.
+`in` checks keys. `"B"` passes. Both `"C"` and `"studio"` fail,
+even though `"studio"` appears inside a value.
 
-<p class="l01-practice"><strong>Try P4.2</strong> · In <code>practice/lesson04.md</code>, combine a slice with a catalog lookup.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P4.2</strong></a> · Use part of an item code for a catalog lookup.</p>
 
 (l04-arrays)=
 ## NumPy arrays
 
 ### Rows, columns and shape
 
-A NumPy **array** stores elements with a common data type, its `dtype`.
-When you see `values: np.ndarray` in a function header, the caller
-should supply a NumPy array. The hint alone leaves the dimensions and
-element type open. Check those in the function’s input requirements.
+A NumPy **array** stores elements with a common type, its `dtype`.
+A type hint of `values: np.ndarray` asks for an array. Check the
+function requirements for the dimensions and element type.
 
-A room directory works well when you know a label. Now suppose you need
-to compare open seats for two rooms over three time slots. A grid lets
-you read across a row for one room or down a column for one time slot.
-
-After `import numpy as np`, take the first room’s seat counts and set
-`values = np.array([2, 4, 6])`.
+Compare open seats across two rooms (rows) and three time slots
+(columns). Start with just the first room. After `import numpy as np`,
+set `values = np.array([2, 4, 6])`.
 
 | Syntax | Role |
 |---|---|
@@ -936,17 +889,14 @@ Expected output
 [[12, 14, 16], [11, 13, 15]]
 ```
 
-The first selection gives one value at row 1, column 2. The second
-reads column 0 into a one-dimensional array. Adding 10 produces a new
-two-dimensional array. The original keeps its values.
+`matrix[1, 2]` selects one value. `matrix[:, 0]` returns the first
+column as a one-dimensional array. `matrix + 10` creates a new
+two-dimensional array and leaves `matrix` unchanged.
 
-Add `print(matrix[:, 1].shape)` at the end of the cell and run it.
-Then change that line to `print(matrix[:, 1:2].shape)` and run it again.
-Both selections contain 4 and 3. Why does the shape change?
-
-A single integer index removes that axis. A slice preserves it, even
-when it includes only one column. The comma in `(3,)` marks a tuple
-with one item, so this shape means one axis of length 3.
+Add `print(matrix[:, 1].shape)` and run the cell. Replace it with
+`print(matrix[:, 1:2].shape)` and rerun. Both selections contain
+4 and 3, but a single integer index removes an axis while a slice
+preserves it. The comma in `(3,)` marks a one-item tuple.
 
 | Selection | Values shown as lists | Shape |
 |---|---|---|
@@ -1071,18 +1021,13 @@ The selected column has shape `(2,)`.
 | 0 | `[2, 4, 6]` | `[False, True, True]` |
 | 1 | `[1, 3, 5]` | `[False, False, True]` |
 
-The **4** passes because the comparison includes equality. The group can
-use room 0 in slot 1 or 2, or room 1 in slot 2. Changing the test to
-`grid > 4` would wrongly exclude the exact fit in room 0.
+The group fits in room 0 at slots 1 and 2 and in room 1 at slot 2.
+`grid > 4` would exclude the exact fit at row 0, column 1.
 
-To try a different seat count for the middle slot, the program edits
-`column[0]`. Position 0 in that column corresponds to row 0, column 1
-in the grid. The question is whether the two positions still share data.
-
-**After the edit**, add `print(column[0], grid[0, 1])` at the end.
-Read the {ref}`conditional expression <l04-conditional>` on line 5
-from the middle. `copy_column` selects the left side for `True` and
-the right side for `False`. Python evaluates only the selected side.
+`column[0]` selects that exact seat count. Does the column share storage
+with the grid? Read the {ref}`conditional expression <l04-conditional>`
+on line 5 from the middle. Then add `print(column[0], grid[0, 1])`
+at the end and compare both settings.
 
 | Setting | What line 5 selects | After `column[0] = 99` |
 |---|---|---|
@@ -1106,7 +1051,7 @@ The copy has its own storage, so `values[1]` stays at `2`.
 [NumPy · Indexing](https://numpy.org/doc/2.4/user/basics.indexing.html)
 · [NumPy · Copies and views](https://numpy.org/doc/2.4/user/basics.copies.html)
 
-<p class="l01-practice"><strong>Try P4.3</strong> · In <code>practice/lesson04.md</code>, update a row in an availability map.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P4.3</strong></a> · Update one row of a NumPy availability map.</p>
 
 ## Troubleshooting
 
@@ -1118,16 +1063,18 @@ The copy has its own storage, so `values[1]` stays at `2`.
 | Editing a copy changes the original. | A shallow copy shares rows or an array slice shares storage. | Test list rows with `is`. Repeat the array edit using `.copy()` on the slice. |
 | Correct values, wrong shape | An integer index removed an axis. | Compare `matrix[:, 1].shape` and `matrix[:, 1:2].shape`. |
 
+## Practice and preparation
+
+**After Check 1.** Accept the HW2 Classroom50 invitation. {ref}`Clone the repository <git-first-copy>` and open it in VS Code.
+
+**Ungraded practice.** In HW2, follow `practice/lesson04.md` and edit `practice/lesson04.py`.
+
 ## Assignments and submission
 
-| Work in HW2 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson04.md` and `practice/lesson04.py` | `python check.py --practice 4` |
-| Homework | `lesson04.md` and `lesson04.py` | `python check.py --lesson 4` |
-
-**HW2 is due before class at Lesson 9.**
-
-**Next lesson** · [Iteration and data-processing patterns](lesson05.ipynb).
+| HW1 | Submit the completed assignment in its own repository. | Due before class at Lesson 4 |
+| HW2 | Follow `lesson04.md` and complete `lesson04.py`. Record help in `DOCUMENTATION.md`. | Due before class at Lesson 9 |
 
 (l04-beyond)=
 ## Beyond the Lesson
@@ -1135,9 +1082,10 @@ The copy has its own storage, so `values[1]` stays at `2`.
 <details class="beyond-lesson" id="beyond-04">
 <summary><strong>What changes when you turn rows into columns?</strong><span>Optional · Ungraded · 3 min</span></summary>
 
-Two sensors take a reading at each of three times. Each row below
-belongs to one sensor. To compare both sensors at the same instant,
-it would be useful to have one row **per time**.
+Two sensors each record three temperatures in °C. The first records
+2, 4 and 6. The second records 1, 3 and 5 at the same times. How can
+you turn one row per sensor into one row **per time** so that you
+can compare the two readings side by side?
 
 For a two-dimensional NumPy array, `.T` swaps the row and column
 positions. This is called a **transpose**. Read `readings.T` as an
@@ -1174,7 +1122,7 @@ The middle row pairs 4 and 3 from the second observation time.
 Why did the original 4 change? The transpose is a **view**.
 `by_time[1, 0]` and `readings[0, 1]` both refer to the first sensor’s
 second reading. Writing `40` through either name changes that same value.
-Revisit {ref}`shared array storage <l04-boolean-masks-and-shared-storage>`.
+The shape changes, but the two arrays share storage.
 
 **Try it.** Use `by_time = readings.T.copy()`. Which line of output changes?
 

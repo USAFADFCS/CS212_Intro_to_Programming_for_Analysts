@@ -28,16 +28,15 @@ Use the provided Python quick reference.
 
 | Term | Meaning | Example |
 |---|---|---|
+| **Characterization test** | A test that records what existing code does | Before editing a heading formatter, check that `"  Hi  "` currently becomes `"Hi"`. Save that result in a test. |
 | **Code smell** | A visible clue that a design may be hard to change | Three reports use separate copies of a rounding rule. A change to two decimal places requires three edits. |
 | **Cohesion** | How closely the work inside one component belongs together | A date formatter checks the month and pads single digits. Both tasks help it display a date such as `"2027-01-05"`. |
 | **Coupling** | What one component needs to know about another | A calculator reads `row["clip"]["sec"]`. Renaming the field `"sec"` breaks the calculation even though the units stay the same. |
 | **Interface** | How a caller uses a component | Your `minute_parts` function accepts seconds and returns minutes and leftover seconds. `minute_parts(65)` returns `(1, 5)`. |
-| **Wrapper** | A function that accepts a familiar input and passes work to another function | Your `total_price(order)` accepts an order such as `{"prices": [4, 6]}` and returns `sum(order["prices"])`. The caller gets `10` without having to look up the prices. |
-| **Predicate** | A function that returns `True` or `False` | A function called `has_text` checks for at least one character other than whitespace. `has_text(" ")` returns `False`. |
-| **Side effect** | An observable action beyond the return value | If a function calls `items.clear()` on the list you pass in, you see an empty list after the call. |
 | **Observable behavior** | What a caller can observe, including side effects | With `scores = [9, 2]`, `sorted(scores)` returns `[2, 9]` and leaves `scores` unchanged. A test can check both facts. |
+| **Predicate** | A function that returns `True` or `False` | A function called `has_text` checks for at least one character other than whitespace. `has_text(" ")` returns `False`. |
 | **Refactoring** | Improving internal structure while preserving required behavior | Move a repeated conversion into one helper. Both reports should still show 90 minutes as 1.5 hours. |
-| **Characterization test** | A test that records what existing code does | Before editing a heading formatter, check that `"  Hi  "` currently becomes `"Hi"`. Save that result in a test. |
+| **Side effect** | An observable action beyond the return value | If a function calls `items.clear()` on the list you pass in, you see an empty list after the call. |
 
 ### Python syntax for durations, strings and lists
 
@@ -296,7 +295,8 @@ This is [refactoring under green tests](https://www.swebook.org/chapters/15-main
 If a test fails, undo the most recent edit, confirm the earlier
 version passes and try a smaller change.
 
-The original function is now a **wrapper**. It translates the archive's
+A **wrapper** keeps the caller’s familiar interface while delegating
+work to a second function. Here the original function translates the archive's
 input into the helper's input. The stopwatch calls `minute_parts(65)`
 directly and gets `(1, 5)`.
 
@@ -374,7 +374,7 @@ string. [Python · Annotating tuples](https://docs.python.org/3.11/library/typin
   An alias follows later edits. A shallow copy preserves the old order
   while sharing the items inside.
 
-<p class="l01-practice"><strong>Try P16.1</strong> · In <code>practice/lesson16.md</code>, record the running order and check that the original entries survive the call unchanged.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P16.1</strong></a> · Record the running order and check that the original entries stay unchanged.</p>
 
 (l16-review-refactoring)=
 ## Extracting a helper without changing behavior
@@ -548,7 +548,7 @@ in `has_caption` and rerun pytest. The helper test passes. Both caller tests fai
 to `row["caption"]` and confirm all three tests pass. A test of the helper
 alone cannot exercise a caller’s lookup.
 
-<p class="l01-practice"><strong>Try P16.2</strong> · In <code>practice/lesson16.md</code>, extract the scheduling decision and test the helper before changing its caller.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P16.2</strong></a> · Extract the decision for one act and test it before changing the caller.</p>
 
 ### Equal return values can hide a side effect
 
@@ -819,7 +819,7 @@ only have to update `stamp`.”
 2. **Rerun the original tests.** Check each caller’s behavior on the
    cases you selected.
 
-<p class="l01-practice"><strong>Try P16.3</strong> · In <code>practice/lesson16.md</code>, reconnect the running order, rerun its tests and explain which decisions remain in the caller.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P16.3</strong></a> · Reconnect the schedule, rerun its tests and explain which decisions remain in the caller.</p>
 
 ## Troubleshooting
 
@@ -831,23 +831,16 @@ only have to update `stamp`.”
 | A shared calculation still behaves differently in two places | A caller still uses the old expression. | Search for that expression and trace each caller to the helper. |
 | Importing a helper prints a demonstration | The module runs display code at the top level. | Import it in a fresh interpreter. Look for calls outside the main guard. |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW4, follow `practice/lesson16.md` and edit `practice/lesson16.py`. Keep your tests across all three tasks.
+
 ## Assignments and submission
 
-Keep your practice tests across all three tasks. For the graded work,
-run `python check.py --task 16.2` before changing the reports to
-capture the original behavior.
-
-| Work in HW4 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson16.md` and `practice/lesson16.py` | `python check.py --practice 16` |
-| Homework | `lesson16.md`, `lesson16.py` and `weather_tools.py` | `python check.py --lesson 16` |
-
-**HW4 is due before class at Lesson 18.**
-
-**Next lesson** · [DataFrames and selection](lesson17.ipynb) starts with
-the **PEX1 code review**. Revisit your submitted code before class.
-Be ready to trace intermediate values, explain a rejected input and
-describe how a changed requirement could affect a caller.
+| PEX1 code review | Revisit your submitted code and `DESIGN.md`. Be ready to explain a decision and trace its effect on a caller. | Start of [Lesson 17](lesson17.ipynb) |
+| HW4 | Follow `lesson16.md`. Check the original reports before changing `lesson16.py` and `weather_tools.py`. | Due before class at Lesson 18 |
 
 (l16-beyond)=
 ## Beyond the Lesson
@@ -862,17 +855,20 @@ are `1 + 1 + 1`, `1 + 2` and `2 + 1`. Order matters.
 Group the paths by their **first** move. With `n` meters left,
 a one-meter move leaves `n - 1` and a two-meter move leaves `n - 2`.
 Add the two counts. At 1 meter there is just one move. At 0 meters
-there is exactly one way to finish — stop. These are the base cases
-for {ref}`the recursive calls <l06-call-stack>`. Use nonnegative
-whole numbers for `n`.
+there is exactly one way to finish by making no more moves.
+The function `ways(n)` calls itself for shorter distances. At 0 and 1 it
+returns 1 directly, so the {ref}`recursive calls <l06-call-stack>` stop.
+Use nonnegative whole numbers for `n`.
 
 Start at 5 meters. The moves `1, 2` and `2, 1` both leave 2 meters to go.
 The two paths are different, but there’s only one question left to answer
 for both of them. How many ways can the rover cover those last 2 meters?
+
 **Memoization** means remembering a result for reuse. The
 {ref}`decorator <l15-decorators>` `@lru_cache(maxsize=8)` wraps the
 function with storage for up to eight recent inputs and their answers.
-A **miss** runs the body. A **hit** returns a saved answer. When the
+A **miss** means the answer is absent, so Python runs the function
+body. A **hit** returns a saved answer. When the
 cache fills, the least recently used entry makes room for the next one.
 Call `ways.cache_info()` after the calculation to read both counters.
 The number of misses tells you how many times the function body ran.
@@ -892,7 +888,7 @@ def ways(n):
     return ways(n - 1) + ways(n - 2)
 
 
-# Request the total for a route with five steps left.
+# Count the routes that cover exactly five meters.
 print("Routes", ways(5))
 
 # Inspect the cache after a single top-level call.
@@ -926,8 +922,8 @@ versions still give eight routes because each branch contributes its
 count even when that count was saved earlier.
 
 Keep caching when the answer depends only on the inputs and the
-function repeats enough work to justify storing results. Cache keys
-must be {ref}`hashable <l04-hashable-dictionary-keys-and-set-members>`.
+function repeats enough work to justify storing results. The inputs must be usable as {ref}`dictionary keys <l04-hashable-dictionary-keys-and-set-members>`.
+An integer distance works. A list of moves would raise `TypeError`.
 A function reading a live sensor could return an old measurement
 on a cache hit.
 

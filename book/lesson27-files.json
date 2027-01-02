@@ -1,4 +1,3 @@
 {
-  "Summit_new.csv": "serial,time,result\n01A01,12:00,OK\n01A01,12:15,REJECT\n",
-  "Summit_old.csv": "kit_id,minute,status\n01A01,540,FAIL\n"
+  "hours.csv": "airport,hour,affected\nDEN,8,10\nDEN,9,2\nCOS,9,10\nCOS,8,2\n"
 }

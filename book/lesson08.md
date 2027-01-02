@@ -25,12 +25,10 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Event** | One action recorded at a particular time | A timing system records `(12, "lap")` when a runner finishes a lap 12 seconds into a sprint. |
-| **State** | Information a program remembers between events | A music player remembers the track and the 42-second mark when you pause. It uses both to resume playback. |
-| **Transition** | A change from one state to another | A door sensor reports `"closed"`. Opening the door changes its reading to `"open"`. |
 | **Accumulator** | A value updated as more data arrives | A runner has covered `km = 5`. After a 2 km lap, `km += 2` brings the total to 7. |
 | **Contract** | What a function can assume and what it must do | Your CSV reader requires a header row. If a file contains just that header, the reader promises to return `[]`. |
-| **Side effect** | A change visible outside a function | A function writes `"ready"` to `status.txt`. Another program can read that text after the function returns. |
+| **State** | Information a program remembers between events | A music player remembers the track and the 42-second mark when you pause. It uses both to resume playback. |
+| **Transition** | A change from one state to another | A door sensor reports `"closed"`. Opening the door changes its reading to `"open"`. |
 
 (python-tools-for-the-gate-log)=
 ### Dictionary operations and CSV output
@@ -66,7 +64,8 @@ Guessing an answer would make the test as uncertain as the code.
 ## 1. Define the task
 
 A training facility records a badge ID whenever someone enters or leaves
-through a gate. At the end of a shift, staff want to know **how many
+through a gate. Each scan is one **event**, such as an entry at minute 5.
+At the end of a shift, staff want to know **how many
 minutes each badge holder spent inside** and which scans need review.
 
 **Clarify a missing rule.** What if someone never scans out? Counting through the
@@ -186,8 +185,9 @@ ordered sequence of events with numeric times.
 | `summarize(scans)` | The list of scans | A totals dictionary, an entry-time dictionary and a list of flagged scans |
 | `write_totals(path, totals)` | A different filename and the completed totals | A CSV report with one row per badge that completed a visit |
 
-A change to the heading belongs in `write_totals`. You should be able to
-keep both the reader and the matching rules exactly as they are.
+Writing the report is a **side effect**. You can check the result by
+opening the file. To check the matching rules in `summarize`, inspect
+the returned values directly. A change to the heading affects only `write_totals`.
 
 **Plan the check before you implement the function.** Use the three scans
 from step 2. The expected tuple has three parts, in order.
@@ -339,7 +339,7 @@ reading a record, before the program gets to validate its fields.
 
 [Python · Strict CSV parsing](https://docs.python.org/3.11/library/csv.html#csv.Dialect.strict)
 
-<p class="l01-practice"><strong>Try P8.1</strong> · In <code>practice/lesson08.md</code>, write a valid catalog row and a row with one invalid field. Predict the reader’s response to each.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P8.1</strong></a> · Predict which catalog records the reader should accept.</p>
 
 ### Distinguish a missing key from minute zero
 
@@ -392,8 +392,9 @@ decision depends on the presence of a key.
 ### Close a visit and add its minutes
 
 For an open visit, `entered.pop(badge)` returns the saved minute and
-removes that entry. To update a running total, add the duration to
-`totals.get(badge, 0)`. The default lets a first visit start from zero.
+removes that entry. Each badge’s total is an **accumulator**. Add the
+visit duration to `totals.get(badge, 0)` and save the new sum. The default
+lets a first visit start from zero.
 
 :::{admonition} Browser experiment B · Replace or accumulate
 :class: experiment
@@ -480,7 +481,7 @@ extends that history to `[(0, 15), (20, 40)]`. `B04` needs its own list,
 `[(5, 25)]`. Sharing a single list would make each badge appear to have
 made the other badge’s visits.
 
-<p class="l01-practice"><strong>Try P8.2</strong> · In <code>practice/lesson08.md</code>, trace two titles in one section. Choose a structure that keeps both.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P8.2</strong></a> · Index two titles in the same section without losing either one.</p>
 
 ### Choose the output order
 
@@ -566,9 +567,9 @@ Opening a file with `"w"` clears its previous contents immediately.
 </ol>
 </figure>
 
-The gate example writes to the current folder. To practice creating a
-separate destination without touching the log, use a scratch folder
-called `art_show` with a subfolder called `labels`.
+What if the destination folder is missing? Suppose a report of exhibit
+labels belongs in `art_show/labels`. Create both folders before opening
+the report for writing.
 **If the output folder is missing**, use a `Path` object to represent
 its location. With a `Path` on the left, `/` joins path components.
 
@@ -609,7 +610,7 @@ looking in the original one for a report that never arrived.
 
 [Python · Creating a directory](https://docs.python.org/3.11/library/pathlib.html#pathlib.Path.mkdir)
 
-<p class="l01-practice"><strong>Try P8.3</strong> · In <code>practice/lesson08.md</code>, predict the report for a small catalog, then connect the helpers and compare the file with your prediction.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P8.3</strong></a> · Predict a catalog report, then compare it with the file your helpers produce.</p>
 
 (run-the-complete-gate-report)=
 ### Connect the reader, calculation and writer
@@ -718,18 +719,13 @@ B04,20
 (follow-the-three-calls)=
 ### Trace data across function calls
 
-1. **Read.** `read_scans` closes the source after collecting its lines.
-   Unpacking each record into three names raises `ValueError` for the
-   wrong field count. `int` raises `ValueError` for a minute such as
-   `"late"`. The explicit check rejects negative minutes, blank IDs
-   and unknown event names.
-2. **Match.** `summarize` starts with empty collections for every run.
-   The two successful branches change the state for one badge. The
-   `else` branch records the two invalid transitions. At the end,
-   `entered` contains exactly the visits that never closed.
-3. **Write.** `write_totals` receives only the completed minutes. A badge
-   that completed one visit and then entered again can appear in both
-   `totals` and `entered`. Its unfinished visit contributes no minutes.
+1. **Read.** `read_scans` rejects a row with the wrong number of fields,
+   a noninteger or negative minute, a blank ID or an unknown event.
+   A `ValueError` here stops the program before it opens the report.
+2. **Match.** Each call to `summarize` starts fresh. The two invalid scans
+   go to `issues`. Only visits still open remain in `entered`.
+3. **Write.** `write_totals` receives completed minutes. A badge can
+   appear in both `totals` and `entered` if its owner came back.
 
 **For a large log,** use `reader = csv.reader(source)` inside `with`
 and keep the header check and loop there too. This avoids storing all
@@ -738,16 +734,14 @@ the raw lines alongside the parsed scans.
 Try one more entry without changing the original file. Insert
 `scans.append((45, "A17", "IN"))` immediately after
 `scans = read_scans("lesson08_gate.csv")` and rerun the cell.
-The file still reports 35 minutes for `A17`, and `entered` becomes
-`{'C12': 30, 'A17': 45}`.
-The report answers how much completed time the log documents. The
-open visits answer which entries still lack a matching exit.
+
+Why does the report still show 35 minutes for `A17`? The new entry
+changes `entered` to `{'C12': 30, 'A17': 45}`. Only a matching exit
+can add minutes to the report.
 
 ### Choose a case that exposes a defect
 
-Use small inputs to distinguish a mistake in the calculation from a
-mistake in reading or writing. These three checks call `summarize`
-directly, so you can test the matching rules without a file.
+Call `summarize` directly to isolate matching errors from file errors.
 
 ```{code-cell} python
 def summarize(scans):
@@ -795,22 +789,16 @@ Expected output
 All three cases passed.
 ```
 
-The final message appears only if every assertion passes. In the
-second case, reverse the two scans while
-keeping both times at zero. The exit now comes first, so it goes on the
-review list. The entry remains open. The result is
-`({}, {"A17": 0}, [(0, "A17", "OUT")])`, so the original assertion fails.
-To see the three parts, add `print(summarize(scans))` just before that
-assertion. Put `"IN"` before `"OUT"` again so the second check passes
-and Python can reach the third case.
+Try each change separately. A failed assertion stops the cell, so
+start the next trial with the original scans and matching rule.
 
-To see the third case catch a defect,
-remove `and badge not in entered` from the first branch of
-`summarize`. The second entry now overwrites minute 0 with minute 8.
-The assertion expecting 15 fails because the calculation gives 7.
-Restore the condition and rerun all three checks. Keep the duplicate
-case in the test set. It will expose the same error if a later edit
-brings it back.
+| Change | What the failed check reveals |
+|---|---|
+| Reverse the two minute-zero scans in case 2. | The exit goes to review and the entry stays open. Add `print(summarize(scans))` before the assertion to see `({}, {"A17": 0}, [(0, "A17", "OUT")])`. |
+| Remove `and badge not in entered` from the first branch. | In case 3, the duplicate entry replaces minute 0 with minute 8. The visit now lasts 7 minutes instead of 15. |
+
+Keep the duplicate-entry test. It catches the same defect if a later
+edit reintroduces it.
 
 ## 5. Refine and repeat
 
@@ -826,25 +814,17 @@ actions inside each branch unchanged.
 | Entry condition | `if event == "IN" and not inside:` |
 | Exit condition | `elif event == "OUT" and inside:` |
 
-Compute `inside` again for **every** scan. At minute 15, `inside` is
-`True` for `A17`, so the exit closes a visit. At minute 18 the same
-badge scans out again. This time `inside` is `False`, so the exit goes on
-the review list. Rerun the three checks. To compare the full report
-with the trace, apply the same refactor in the complete program using
-the original log. All results should stay the same.
-That is **refactoring**. The next change requires a new result.
+Recompute `inside` for **every** scan. The exit at minute 15 closes
+the visit for `A17`. By minute 18, `inside` is `False`, so the second
+exit goes to review. Rerun the three checks and compare the full report
+with the original trace. This **refactoring** should preserve every result.
 
 (change-the-report-without-changing-the-visits)=
 ### Filter after aggregation
 
-Check which unit the selection rule applies to. Filtering visits before
-adding them answers a different question from filtering each person’s
-total after adding the visits.
-
-The staff now want a report showing only badges with **at least 30
-completed minutes**. Neither visit for `A17` lasts 30 minutes, but
-together they total 35. Filtering individual visits would remove the
-only qualifying badge.
+The staff now want badges with **at least 30 completed minutes**.
+The two visits for `A17` last 15 and 20 minutes. Filtering visits first
+would discard both. Filtering each badge’s total keeps `A17` with 35 minutes.
 
 Apply the new rule to the completed totals. The
 {ref}`dictionary loop from Lesson 4 <l04-dict-loop>` supplies one
@@ -933,14 +913,10 @@ badge,minutes
 A17,35
 ```
 
-The saved file now contains the header and `A17,35`. The printed
-`Completed` dictionary still includes `B04` with 20 minutes. Only the
-writer receives `selected`. The two visits of 15 and 20 minutes show
-why filtering belongs **after** matching.
-
-In the complete program, `qualifying_totals` belongs between matching
-and writing. Use the totals returned by `summarize` as its input. The
-same matching checks should still pass after you filter the report.
+The file contains only the header and `A17,35`. The original `totals` still
+includes `B04` with 20 minutes. In the complete program, pass the totals
+from `summarize` to `qualifying_totals`, then send only `selected` to the
+writer. The matching tests should still pass.
 
 ### Use the process on your next problem
 
@@ -963,18 +939,17 @@ problem you are solving.
 | The total shows only the latest visit. | The new duration replaced the running total. | Trace `A17` at minute 40. The prior 15 plus 20 should give 35. |
 | A bad header erases an earlier report. | The destination opened in `"w"` mode before validation. | Trace the calls. Does a failed header check stop the program before the writer opens? |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW2, follow `practice/lesson08.md` and edit `practice/lesson08.py`.
+
+**PA1 preparation.** Keep your local HW2 copy for the ungraded testing exercises in [Lesson 9](lesson09.ipynb).
+
 ## Assignments and submission
 
-| Work in HW2 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson08.md` and `practice/lesson08.py` | `python check.py --practice 8` |
-| Homework | `lesson08.md` and `lesson08.py` | `python check.py --lesson 8` |
-| Full homework | All graded lessons | `python check.py` |
-
-**HW2 is due before class at Lesson 9.**
-
-**Next lesson** · [Testing fundamentals and PA1 preparation](lesson09.ipynb).
-Keep your HW2 clone for local practice. PA1 follows at Lesson 10.
+| HW2 | Follow `lesson08.md` and complete `lesson08.py`. Submit Lessons 4–8 together with `DOCUMENTATION.md`. | Due before class at Lesson 9 |
 
 (l08-beyond)=
 ## Beyond the Lesson

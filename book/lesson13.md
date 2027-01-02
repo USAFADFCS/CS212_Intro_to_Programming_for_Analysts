@@ -11,9 +11,8 @@ kernelspec:
 
 # Lesson 13 · Composition and interfaces
 
-**Complete Check 3 first.** Keep the textbook closed during the check
-and use the provided Python quick reference. After submitting the check,
-reopen **HW3** in VS Code for today’s practice and homework.
+**Complete Check 3 first.** Keep the TeachBook closed during the check.
+Use the provided Python quick reference.
 
 :::{admonition} Lesson objectives
 :class: learning-objectives
@@ -29,35 +28,34 @@ reopen **HW3** in VS Code for today’s practice and homework.
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Interface** | The public attributes and operations an object offers its callers | A file offers `read()` and `close()`. A caller can read the contents and close the file without knowing how data is stored. |
-| **Contract** | What a caller must supply, what it receives and which state may change | A password checker takes a string, returns `True` or `False` and must never print the password. |
-| **Abstraction** | Describing what a caller needs while leaving out implementation details | Calling `len("abc")` gives `3`. You can use that length without knowing how Python stores the characters. |
-| **Composition** | Building an object from other objects it uses | A weather station holds a thermometer object. You can replace that instrument and keep the station. |
-| **Delegation** | Asking another object to perform part of an operation | A report’s `save` method asks a file object to write the text by calling `file.write(text)`. |
-| **Duck typing** | Using an object through the operations it supports | A function that calls `items.append(3)` can accept a list or your own object with a compatible `append` method. |
-| **Inheritance** | Defining a specialized class that can use behavior from a base class | If your `Truck` class inherits from `Vehicle`, a truck can use the `start` method defined in `Vehicle`. |
-| **Subclass** | The class that extends a base class | In `class Square(Rectangle):`, `Square` is the subclass. It can specialize how a rectangle’s sides are set. |
-| **Override** | A subclass supplies its own version of an inherited method | A `Cat` subclass of `Animal` defines its own `speak` method. Calling `speak()` on a cat now returns `"meow"`. |
-| **Coupling** | How much one part of a program depends on details of another | A report reads `person.last_name` directly. Renaming that attribute to `surname` requires a change to the report. |
 | **Cohesion** | How closely the responsibilities within one part fit together | A timer’s `start`, `stop` and `reset` methods all manage elapsed time. Sending an email belongs elsewhere. |
+| **Composition** | Building an object from other objects it uses | A weather station holds a thermometer object. You can replace that instrument and keep the station. |
+| **Contract** | What a caller must supply, what it receives and which state may change | A password checker takes a string, returns `True` or `False` and must never print the password. |
+| **Coupling** | How much one part of a program depends on details of another | A report reads `person.last_name` directly. Renaming that attribute to `surname` requires a change to the report. |
+| **Duck typing** | Using an object through the operations it supports | A function that calls `items.append(3)` can accept a list or your own object with a compatible `append` method. |
+| **Generator** | An iterator that computes values on demand and remembers where it paused | Given `g = (n * 2 for n in [3, 4])`, `next(g)` gives `6`. Now `list(g)` gives only `[8]`. |
+| **Inheritance** | Defining a specialized class that can use behavior from a base class | If your `Truck` class inherits from `Vehicle`, a truck can use the `start` method defined in `Vehicle`. |
+| **Interface** | The public attributes and operations an object offers its callers | A file offers `read()` and `close()`. A caller can read the contents and close the file without knowing how data is stored. |
+| **Override** | A subclass supplies its own version of an inherited method | A `Cat` subclass of `Animal` defines its own `speak` method. Calling `speak()` on a cat now returns `"meow"`. |
 | **Shallow copy** | A new container holding references to the original items | With `a = [[1]]` and `b = a.copy()`, `b[0].append(2)` changes the shared inner list. Both outer lists now show `[[1, 2]]`. |
+| **Subclass** | The class that extends a base class | In `class Truck(Vehicle):`, `Truck` is the subclass. It can add a cargo limit while keeping the start method from `Vehicle`. |
 
 ### Class syntax and method calls
 
 | Syntax | How to read it |
 |---|---|
 | `class Truck(Vehicle):` | Start a new class, `Truck`, that inherits the methods of your existing `Vehicle` class. |
-| `items: list[object]` | Annotate a name for a list that can hold different kinds of objects, such as `[3, "A"]`. The hint alone creates no list. |
 | `self.sensor = sensor` | In a station’s initializer, store a reference to the supplied sensor so later methods can use it. |
 | `self.clock.reset()` | In a display method, find the clock stored on this display and ask that clock to reset itself. |
+| `type(x) is int` | For `x = True`, the exact type is `bool`, so this gives `False`. |
+| `isinstance(True, int)` | This returns `True` because `bool` is a subclass of `int`. Python accepts subclasses in this check. |
+| `items: list[object]` | Annotate a name for a list that can hold different kinds of objects, such as `[3, "A"]`. The hint alone creates no list. |
+| `a is b` | With `a = [3]` and `b = a.copy()`, this gives `False`. Copying made a distinct list. |
+| `names.reverse()` | For `names = ["Li", "Jo"]`, the method changes the list to `["Jo", "Li"]` and returns `None`. |
+| `next(items, None)` | If `items = (n for n in [5])`, the first call gives `5`. With no values left, the second call gives the default `None`. |
 | `super().speak()` | Suppose `Cat` inherits from `Animal` and overrides `speak`. Inside `Cat.speak`, this calls `Animal.speak` on the same cat. Calling `self.speak()` there would start the override again. |
 | `super().__init__(label)` | Suppose `Button` inherits from `Control`. Inside `Button.__init__`, this runs `Control.__init__` on the new button so it can store a label such as `"Save"`. |
 | `pass` | As the entire indented body of `class Truck(Vehicle):`, this does nothing. A truck can use your `Vehicle` methods unchanged. |
-| `type(x) is int` | For `x = True`, the exact type is `bool`, so this gives `False`. |
-| `isinstance(True, int)` | This returns `True` because `bool` is a subclass of `int`. Python accepts subclasses in this check. |
-| `a is b` | With `a = [3]` and `b = a.copy()`, this gives `False`. Copying made a distinct list. |
-| `names.reverse()` | For `names = ["Li", "Jo"]`, the method changes the list to `["Jo", "Li"]` and returns `None`. |
-| `doubles = (n * 2 for n in [3, 4])` | The expression inside the parentheses creates a generator that produces one value at a time. The first `next(doubles)` computes `6`. The next call computes `8`. A list comprehension would compute both values immediately. |
 
 (l13-review-composition)=
 ## Composition and inheritance
@@ -87,7 +85,9 @@ operation lets them work together.
 (define-the-contract-between-the-square-and-the-tile)=
 ### Specify a method contract
 
-The **abstraction** behind `face()` is the character showing on a tile.
+A caller needs the character showing on a tile. It can ignore whether
+the tile stores a letter or computes a digit. Hiding that detail behind
+`face()` gives both kinds of tile one useful **abstraction**.
 The signature `def face(self) -> str:` tells the caller to expect a
 string. A type hint leaves its length unspecified, and Python does
 not check the hint at runtime. The **contract** fills in the details
@@ -122,7 +122,9 @@ when to add brackets.
 - **Inheritance.** Read `class Star(Tile):` as “Star inherits from Tile.”
   Python looks for `face` on `Star` first. If it finds a new version,
   that **override** runs. Otherwise the search continues to `Tile`.
-- **Composition.** `self.tile.face()` sends the call to the object the square holds.
+- **Composition.** The square holds a tile. It asks that tile for the
+  character with `self.tile.face()`. Passing this part of the work to
+  another object is **delegation**.
 
 Predict which method supplies the character each time the square is drawn.
 
@@ -454,7 +456,7 @@ Both arrangements can use `self.tile = tile` in Python. To determine
 which relationship you intend, ask whether the tile should continue to
 exist when its square goes away. A reference alone cannot tell you that.
 
-<p class="l01-practice"><strong>Try P13.1</strong> · In <code>practice/lesson13.md</code>, check that a quotation reflects a later edit to its source.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P13.1</strong></a> · Check whether a quotation reflects an edit to its source.</p>
 
 ## Sharing objects and copying containers
 
@@ -610,25 +612,72 @@ deep-copy example from Lesson 4.
 
 [Python · Shallow and deep copies](https://docs.python.org/3.11/library/copy.html)
 
-<p class="l01-practice"><strong>Try P13.2</strong> · In <code>practice/lesson13.md</code>, rearrange a page while preserving the caller’s list and sharing its components.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P13.2</strong></a> · Reorder a page while sharing its components and preserving the caller’s list.</p>
 
-### Read a generator expression inside a call
+(l13-generators)=
+(read-a-generator-expression-inside-a-call)=
+### Generator expressions and lazy evaluation
 
-In `show`, the square brackets build a list of characters for `join`.
-You may also see the same loop written directly inside the call.
-A **generator expression** produces values on demand. When `join`
-asks for the next character, the generator calls `face()` on the next
-tile. The generator keeps its place between requests.
+If a method supplies a sequence of values, can its caller read them
+twice? That depends on the object the method returns.
 
-| With a list comprehension | With a generator expression |
+Recall {ref}`the list and the total in Lesson 5 <l05-generators>`.
+A list comprehension `[expression for item in items]` computes and
+stores every result immediately. A generator expression
+`(expression for item in items)` defers each calculation until a caller
+asks for that result. This is **lazy evaluation**.
+
+Use `next` to request one value, just as you did with
+{ref}`an open file in Lesson 3 <l03-streaming>`. The generator keeps
+its position. A loop or `list` picks up where `next` stopped.
+
+```{code-cell} python
+values = [3, 4]
+saved = [n * 2 for n in values]
+doubles = (n * 2 for n in values)
+
+# Ask for the first result, then change the unread input.
+print(next(doubles))
+values[1] = 5
+
+# Compare the saved results with what the generator can still supply.
+print(saved)
+print(list(doubles))
+print(list(doubles))
+```
+
+Expected output
+
+```text
+6
+[6, 8]
+[10]
+[]
+```
+
+| Call | What happened? |
 |---|---|
-| `"".join([tile.face() for tile in row])` | `"".join(tile.face() for tile in row)` |
-| Build the list, then pass it to `join`. | Pass an iterable that produces each character as `join` requests it. |
+| `next(doubles)` | Python doubled 3 and paused before reading the second item. |
+| `print(saved)` | The list already holds 6 and 8. Editing `values` leaves those numbers alone. |
+| First `list(doubles)` | The second item is now 5. Only its double, 10, remains. |
+| Second `list(doubles)` | The generator is **exhausted**. There is nothing left to collect. |
 
-In experiment B, use `second = first.copy()` and try the generator
-expression in `show`. Both forms produce `"AB"` for the first row and
-`"ZB"` after the edit. What happens if you ask the same generator for a
-second pass? The brackets make an empty result visible.
+A generator can save memory when the caller processes one item at a
+time because it avoids building an intermediate list. Calling `list` on it stores all remaining results. If a caller
+needs indexing or several passes over the same answers, keeping a list
+is often simpler.
+
+**How does a generator function work?** Use a function with `yield` when
+producing the next value takes several steps. For example, `return total`
+ends a call, while `yield total` supplies the current total and pauses
+the function with its local variables intact. {ref}`Step through a running total <l13-beyond>`
+to see what survives each pause.
+
+**Application to a class interface.** Suppose each tile in a row
+provides a `face()` method that returns one character. The display
+function can ask each tile for that character as it joins the row.
+As with `sum`, the parentheses of the call surround the generator
+expression.
 
 ```{code-cell} python
 class Letter:
@@ -636,32 +685,37 @@ class Letter:
         self.letter = letter
 
     def face(self):
-        # Use the supplied character as the face.
+        # Let the caller read this tile's character.
         return self.letter
+
+
+def show(row):
+    # Each call creates a fresh generator over the row.
+    return "".join(tile.face() for tile in row)
 
 
 row = [Letter("A"), Letter("B")]
 
-# Request each face only when the generator advances.
+# Consume one face before joining the remaining characters.
 faces = (tile.face() for tile in row)
+print(next(faces))
+print("".join(faces))
 
-# Pass the same generator to join twice.
-print("[" + "".join(faces) + "]")
-print("[" + "".join(faces) + "]")
+# Display the whole row twice.
+print(show(row), show(row))
 ```
 
 Expected output
 
 ```text
-[AB]
-[]
+A
+B
+AB AB
 ```
 
-The first `join` consumes both characters. The next `join` starts where
-the first stopped, with no tiles left. It returns `""`, so only the
-brackets appear. Replace the `faces` assignment with
-`faces = [tile.face() for tile in row]`. A list can be read again,
-so both lines now show `[AB]`.
+The first request consumes `"A"`, so `"".join(faces)` sees only `"B"`.
+Both calls to `show` start at the first tile because each creates a new
+generator over the same list.
 
 [Python tutorial · Generator expressions](https://docs.python.org/3.11/tutorial/classes.html#generator-expressions)
 
@@ -980,7 +1034,7 @@ needs only `face()`.
 [Python · Inheritance](https://docs.python.org/3.11/tutorial/classes.html#inheritance)
 · [The `super` built-in](https://docs.python.org/3.11/library/functions.html#super)
 
-<p class="l01-practice"><strong>Try P13.3</strong> · In <code>practice/lesson13.md</code>, render a page of different components and verify the order after an edit.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P13.3</strong></a> · Render different components together and verify their order after an edit.</p>
 
 ## Troubleshooting
 
@@ -1000,37 +1054,89 @@ original option, the same tiles should still display as `[*]` and `[?]`.
 Checking both settings verifies that changing the border preserves the
 tile's visibility rule.
 
+## Practice and preparation
+
+**Ungraded practice.** In HW3, follow `practice/lesson13.md` and edit `practice/lesson13.py`.
+
 ## Assignments and submission
 
-| Work in HW3 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson13.md` and `practice/lesson13.py` | `python check.py --practice 13` |
-| Homework | `lesson13.md` and `lesson13.py` | `python check.py --lesson 13` |
-| Full homework | Lessons 11–13 | `python check.py` |
-
-**HW3 is due before class at Lesson 14.** Complete `DOCUMENTATION.md`,
-commit and push your work, then verify the commit on GitHub.
-
-**Next lesson** · [Algorithms, data structures, and efficiency](lesson14.ipynb).
-**PEX1 is due before class at Lesson 15.**
+| HW3 | Follow `lesson13.md` and complete `lesson13.py`. Submit Lessons 11–13 with `DOCUMENTATION.md`. | Due before class at [Lesson 14](lesson14.ipynb) |
+| PEX1 | Use the submission checklist in the PEX1 `README.md`. Submit separately from HW3. | Due before class at Lesson 15 |
 
 (l13-beyond)=
 ## Beyond the Lesson
 
 <details class="beyond-lesson" id="beyond-13">
-<summary><strong>How can a loop visit every tile on a board?</strong><span>Optional · Ungraded · 5 min</span></summary>
+<summary><strong>How does a generator remember a running total?</strong><span>Optional · Ungraded · 5 min</span></summary>
 
-The {ref}`board with an empty row <l13-visit-a-board-one-row-at-a-time>`
-stores tiles in rows. A caller spelling out the letters only cares
-about the order of the tiles. Give the board a public rule for
-iteration so that each caller can write `for tile in board`.
+A gate records 4 arrivals in the first minute, 3 in the second and 5 in
+the third. How can a function update a display after each minute
+without storing a list of every total so far?
 
-When `for tile in board` begins, Python calls the dunder method
-[`__iter__`](https://docs.python.org/3.11/reference/datamodel.html#object.__iter__)
-to get an iterator. Here the
-method is a **generator**. The keyword `yield` sends one tile to
-the caller and pauses the method. When the loop requests the next
-tile, the method resumes where it left off.
+A **generator function** contains `yield`. Calling it creates an
+iterator without running the body. Each `next` runs the body until
+`yield` supplies a value. The function pauses there, keeping its loop
+position and local variables. The next request resumes just after
+`yield`. An ordinary `return` would end the call.
+
+```{code-cell} python
+def running_totals(counts):
+    total = 0
+    for count in counts:
+        total += count
+
+        # Send the current total to the caller and pause.
+        yield total
+
+
+totals = running_totals([4, 3, 5])
+
+# Request one total, then check what remains after each pass.
+print(next(totals))
+print(list(totals))
+print(list(totals))
+```
+
+Expected output
+
+```text
+4
+[7, 12]
+[]
+```
+
+Why does the first list start at 7? The first call to `next` already
+took 4. The generator kept `total = 4`, so it adds 3 to 4 when
+`list` asks for the next value.
+
+**Predict the fourth call.** Step through one `next` at a time.
+After the display reaches 12, what will another `next` do? Then
+choose **next() then list()** to replay the code above. The trace
+uses the original counts. **Back** reviews a previous step. In Python,
+call `running_totals` again to start a fresh pass.
+
+<div id="generator-trace" class="algorithm-trace" data-trace="totals" role="group" aria-label="Step through a generator that tracks arrivals">
+<p>Creating the generator leaves the body waiting. The first three calls to <code>next(totals)</code> yield 4, 7 and 12. The fourth reaches the end and raises <code>StopIteration</code>. In the example above, <code>list</code> collects 7 and 12 and handles that signal. A second <code>list</code> finds no remaining values.</p>
+</div>
+
+**Try it.** Change the middle count to zero. Predict both lists
+before you run the edited cell.
+
+<details class="beyond-answer">
+<summary>Check your prediction</summary>
+
+The three lines show `4`, `[4, 9]` and `[]`. A minute with no arrivals
+still produces a total. The loop adds zero and reaches `yield` again.
+
+</details>
+
+**Apply it to a class.** A board holds rows of letters. A caller wants
+to visit every tile in row order, skipping empty rows. When a loop starts,
+Python calls the board’s [`__iter__` method](https://docs.python.org/3.11/reference/datamodel.html#object.__iter__)
+to get an iterator. Making that method a generator function gives each
+new loop its own pass.
 
 ```{code-cell} python
 class Board:
@@ -1038,7 +1144,7 @@ class Board:
         self.rows = rows
 
     def __iter__(self):
-        # Visit the rows in order and yield one tile at a time.
+        # Visit every tile in one row before moving to the next.
         for row in self.rows:
             for tile in row:
                 yield tile
@@ -1046,41 +1152,24 @@ class Board:
 
 board = Board([["A", "B"], [], ["C", "D", "E"]])
 
-# The for loop asks Python to call the board's __iter__ method.
-for tile in board:
-    print(tile, end="")
-
-# Start a new line and let list request another traversal.
-print()
+# Each call asks the board for a fresh iterator.
+print(list(board))
 print(list(board))
 ```
 
 Expected output
 
 ```text
-ABCDE
+['A', 'B', 'C', 'D', 'E']
 ['A', 'B', 'C', 'D', 'E']
 ```
 
-The empty row yields nothing. `list(board)` starts another pass with
-a fresh iterator. The `end=""` argument keeps the letters together
-on one line, and `print()` ends that line. Document this order as part of the interface.
-If a caller needs row boundaries, offer a way to iterate over rows too.
+Both calls start at `"A"`. The board keeps its rows and supplies a new
+generator each time. By contrast, `list(totals)` asks the **same**
+generator for whatever it has left.
 
-**Try it.** Replace `yield tile` with `return tile`. Does the first loop still print the first letter?
-
-<details class="beyond-answer">
-<summary>Check your prediction</summary>
-
-No. There is no longer a `yield`, so the method immediately returns
-the string `"A"`. Python requires `__iter__` to return an iterator.
-The string `"A"` is iterable. You could get an iterator from `iter("A")`,
-but here `__iter__` returns the string itself. The `for` statement
-raises `TypeError` before the loop body runs.
-
-</details>
-
-[Python 3.11 · Special method names (dunder methods)](https://docs.python.org/3.11/reference/datamodel.html#special-method-names)
-· [Generators](https://docs.python.org/3.11/tutorial/classes.html#generators)
+[Python tutorial · Generators](https://docs.python.org/3.11/tutorial/classes.html#generators)
+· [Python · next](https://docs.python.org/3.11/library/functions.html#next)
+· [Python · Special method names](https://docs.python.org/3.11/reference/datamodel.html#special-method-names)
 
 </details>

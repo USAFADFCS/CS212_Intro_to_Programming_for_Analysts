@@ -25,19 +25,18 @@ kernelspec:
 
 | Term | Meaning | Example |
 |---|---|---|
-| **Test runner** | A tool that finds test functions, runs them and reports failures | Running `python -m pytest` can find a test in `test_printing.py` and report exactly which check failed. |
+| **Assertion** | A claim the program can check | `assert len(["A", "B"]) == 2` passes. Replacing `2` with `3` raises `AssertionError`. |
+| **Boundary** | A limit or a point where a rule changes | A thermostat switches on below 18 °C. Test 17.9 °C and 18 °C to check exactly where it switches. |
 | **Collection** | The step when pytest finds the tests to run | `python -m pytest --collect-only` lists the tests pytest found without running the test functions. |
 | **Decorator** | A callable that Python applies to a function or class when it defines it | After `import pytest`, put `@pytest.mark.parametrize("n", [-2, 3])` directly above `def test_abs(n):`. Pytest runs the test once for each value of `n`. |
-| **Unit test** | A check of one small piece of behavior in isolation | In pytest, `assert initials("Ada Lovelace") == "AL"` checks your name formatter directly. It needs no roster file. |
-| **Test case** | A starting state, an action and an expected outcome | Start with `names = ["Lee"]`. After `names.append("Kim")`, expect `["Lee", "Kim"]` in that order. |
-| **Fixture** | A resource or setup that pytest provides for a test | In `def test_save(tmp_path):`, pytest recognizes the parameter name `tmp_path`. It creates a fresh folder for this test and passes its path to the function. Two tests can each write `report.csv` in their own folder without overwriting each other’s files. {ref}`See a fixture in use <l15-read-a-test-that-requests-a-fixture>`. |
-| **Test oracle** | An independent source for the expected result | One kilometer equals 1,000 meters by definition. That rule gives the expected answer `1500` for your conversion function `km_to_m(1.5)`. |
-| **Assertion** | A claim the program can check | `assert len(["A", "B"]) == 2` passes. Replacing `2` with `3` raises `AssertionError`. |
 | **Equivalence class** | A group of inputs handled by the same rule | If a password must have at least eight characters, lengths 1 through 7 all fail the same length check. |
-| **Boundary** | A limit or a point where a rule changes | A thermostat switches on below 18 °C. Test 17.9 °C and 18 °C to check exactly where it switches. |
-| **Test suite** | Tests you run together | `python -m pytest tests/` can run all the tests for reading, sorting and saving files in your project’s `tests` folder. |
+| **Fixture** | A resource or setup that pytest provides for a test | In `def test_save(tmp_path):`, pytest recognizes the parameter name `tmp_path`. It creates a fresh folder for this test and passes its path to the function. Two tests can each write `report.csv` in their own folder without overwriting each other’s files. {ref}`See a fixture in use <l15-read-a-test-that-requests-a-fixture>`. |
 | **Regression** | A change that breaks behavior that used to work | A date parser used to accept February 29, 2024. After an edit it rejects that valid leap day. |
 | **Regression test** | A test kept to detect a defect if it returns | After fixing a search that crashed on an empty list, keep a test verifying that your `find_first([], "A")` returns `None`. |
+| **Test case** | A starting state, an action and an expected outcome | Start with `names = ["Lee"]`. After `names.append("Kim")`, expect `["Lee", "Kim"]` in that order. |
+| **Test oracle** | An independent source for the expected result | One kilometer equals 1,000 meters by definition. That rule gives the expected answer `1500` for your conversion function `km_to_m(1.5)`. |
+| **Test runner** | A tool that finds test functions, runs them and reports failures | Running `python -m pytest` can find a test in `test_printing.py` and report exactly which check failed. |
+| **Unit test** | A check of one small piece of behavior in isolation | In pytest, `assert initials("Ada Lovelace") == "AL"` checks your name formatter directly. It needs no roster file. |
 
 ### Python and pytest syntax
 
@@ -67,9 +66,6 @@ validation and `raise` in the application. The test checks that promise.
 
 ## Running tests in VS Code
 
-**PEX1 was due before class.** Use a separate scratch folder for the
-print shop examples so the submitted project stays unchanged.
-
 (setup-15)=
 ### Install pytest
 
@@ -80,17 +76,17 @@ python -m pip install pytest==8.4.2
 python -m pytest --version
 ```
 
-Check for `pytest 8.4.2`. Use this terminal for the test files below.
-The browser experiments use ordinary Python so you can trace each
-input and result without installing pytest in the browser.
+Check for `pytest 8.4.2`. Run test files in this terminal.
+Browser experiments use ordinary Python and need no pytest installation.
 
 ### Test discovery and selection
 
-In Lesson 12 a failed assertion stopped the pen script. If the pen got
-both its position and its distance wrong, you might see only the first
-problem. Put distinct behaviors in separate test functions and pytest
-can report several failures in one run. **Pytest is the caller.** It
-finds the tests during a step called **collection**.
+If a pen’s position check fails, a later assertion in the same
+function never checks the distance traveled. Separate test functions
+let pytest report both failures.
+
+**Pytest is the caller.** It finds the tests during *collection*,
+then runs the selected tests together as a *test suite*.
 
 <figure class="lesson-flow">
 <figcaption>How pytest finds and runs tests</figcaption>
@@ -101,12 +97,11 @@ finds the tests during a step called **collection**.
 </ol>
 </figure>
 
-**Give each test a distinct name.** Use `test_`
-followed by the behavior you want to protect. If two definitions share
-a name, the second replaces the first during import. Pytest sees only
-the second test. As in Lesson 11, statements at the top level run on
-import. Keep prompts and demonstration calls out of the way so collection
-can finish, even when you ask pytest only to list tests.
+**Give each test a distinct name.** Follow `test_` with the behavior
+under test. During import, a second definition with the same name
+replaces the first. Even `--collect-only` imports files, so top-level
+prompts can stall discovery. Keep them under a main guard,
+`if __name__ == "__main__":`, so they run only on direct execution.
 
 **Try these files in a scratch folder.** A print shop fits eight labels
 per sheet. Eight labels need one sheet and nine need two. The sheet
@@ -169,11 +164,11 @@ sheet. Eight labels fit exactly, so the shop would waste a sheet.
 | Select tests matching `partial` | `python -m pytest -q test_printing.py -k partial` |
 | Run the folder's discovered tests | `python -m pytest -q` |
 
-The double colon separates a filename from an exact test name.
-The `-k` option can select several tests by part of a name. In HW4,
-`practice/lesson15.py` falls outside the usual filename patterns.
-Naming the file explicitly with `python -m pytest -q practice/lesson15.py`
-from the HW4 root lets pytest collect the tests inside.
+Use `::` for an exact test name and `-k` for partial matches.
+In discovery patterns such as `test_*.py`, `*` matches any sequence
+of characters. A folder search skips `checks.py`. If that
+file defines `test_partial_sheet`, you can still run the test with
+`python -m pytest -q checks.py`.
 
 [pytest · Selecting and running tests](https://docs.pytest.org/en/8.4.x/how-to/usage.html)
 
@@ -192,20 +187,16 @@ a partially filled sheet counts, and an empty job uses no paper.
 | 3 | Derive an expectation for each case. | A sketch with eight labels on one sheet and five on the next gives two sheets for 13. |
 | 4 | Identify a mistake each test could expose. | A calculation that always adds a sheet fails at 8. A calculation that counts only full sheets fails at 9. |
 
-If the contract specifies what to do on invalid input, include a test
-for that behavior. The sheet calculation assumes a nonnegative count.
-That assumption gives us no expected result for `sheets(-1)`. Later,
-the length example specifies exactly which exception to expect.
+Test invalid input when the contract specifies a response.
+The shop’s rule leaves `sheets(-1)` undefined. Later, a length
+requirement specifies which exception to expect.
 
 ### Calculate the expected result independently
 
 In {ref}`Lesson 9 <l09-check-the-expected-result-independently>`, you checked a sum
-by hand. Here a hand-drawn layout is one possible **test oracle**.
-For nine labels,
-place eight on the first sheet and one on the second. You can now
-check the program’s result against a count you obtained independently.
-If you copy the program's arithmetic into the test, the same error
-can appear on both sides of the comparison.
+by hand. Here a sketch provides a **test oracle**. Put eight labels on
+one sheet and the ninth on another. This gives an independent answer.
+Copying the function’s arithmetic into the test could repeat its mistake.
 
 <div class="syntax-strip" role="group" aria-label="A comparison checks the observed sheet count against a prediction.">
 <code>assert <span class="syntax-result">sheets(9)</span> <span class="syntax-iterate">==</span> <span class="syntax-select">2</span></code>
@@ -246,23 +237,19 @@ passed
 failed
 ```
 
-A positive answer such as 1 or 9 passes `test_count`. Only the second
-test checks the exact number of sheets. The loop catches `AssertionError`
-so you can see both outcomes.
+Any positive count passes `test_count`. Only `test_partial_sheet`
+requires two sheets. Catching `AssertionError` lets both checks run.
 
-**Try the same defect with pytest.** In the scratch folder, temporarily
-replace the body of `sheets` in `printing.py` with `return 1`. Rerun
-`test_printing.py` to see pytest report the mismatch between 1 and 2.
-Set the body back to `return labels // 8 + 1` so you can test the original
-defect on other inputs.
+**Try the defect with pytest.** In `printing.py`, replace the body of
+`sheets` with `return 1`. Run `python -m pytest -q test_printing.py` to
+see the mismatch. Restore `return labels // 8 + 1` for the next experiment.
 
 This deliberate change is a small example of
 [mutation testing](https://www.swebook.org/chapters/10-testing/index.html#1015-mutation-testing-grading-your-suite).
 It checks whether a test would detect a specific faulty implementation.
 
-Pytest treats a test that finishes normally as passing. A test that
-only prints a comparison can therefore pass even when it prints `False`.
-Use `assert` so pytest can identify the failed claim.
+A test can print `False` and still pass if it finishes normally.
+Use `assert` to signal failure.
 
 (swe-l15)=
 ### Choose a case on each side of a transition
@@ -312,14 +299,12 @@ Expected output
 9 expected 2 got 2 True
 ```
 
-The comparisons fail for 0 and 8. In `printing.py`, the expression
-`labels // 8 + 1` always adds a sheet. For
-seven and nine labels that extra sheet holds the leftover labels.
-For eight, `8 // 8` already counts the only sheet needed. The added case
-gives `2 + 1` instead of 2. All three failures leave a remainder of zero.
+The original comparisons fail at 0 and 8. The `+ 1` in
+`labels // 8 + 1` accounts for leftovers at 7 and 9, but wastes
+a sheet when the remainder is zero. Adding the 16-label case exposes
+the same defect again. The calculation gives `2 + 1` instead of `2`.
 
-A new test should capture the reason for the failure. Add this to
-`test_printing.py`, then run the entire file again.
+Add a test for the exact fit to `test_printing.py`.
 
 ```python
 def test_full_sheet_needs_no_extra_paper():
@@ -327,17 +312,16 @@ def test_full_sheet_needs_no_extra_paper():
     assert sheets(8) == 1
 ```
 
-<p class="l01-practice"><strong>Try P15.1</strong> · In <code>practice/lesson15.md</code>, write a test that exposes a search defect. Keep the failing case.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P15.1</strong></a> · Write a test that exposes an error in a search for the last matching position.</p>
 
 (l15-review-tests)=
 ## Reading failures and protecting a repair
 
 ### Use the requirement to interpret a mismatch
 
-Back in the scratch folder, `test_printing.py` now contains two tests.
-Run `python -m pytest -q test_printing.py`. If the partial-sheet test
-comes first, the progress line begins `.F`. The dot marks a pass and
-the `F` marks a failure. These lines come from the failure report.
+In the scratch folder, run `python -m pytest -q test_printing.py`.
+With the partial-sheet test first, expect `.F` for one pass and one
+failure. Find these lines in the report.
 
 ```text
 >       assert sheets(8) == 1
@@ -345,15 +329,13 @@ E       assert 2 == 1
 E        +  where 2 = sheets(8)
 ```
 
-The `>` points to the assertion in your file. Read the lines beginning
-with `E` as pytest’s explanation of that failure. In `2 == 1`, the
-left side is the observed count because the test put `sheets(8)` on
-the left.
+The `>` marks your assertion. Lines beginning with `E` explain the
+failure. The observed count appears first in `2 == 1` because the
+test put `sheets(8)` on the left.
 
-The summary names the failed test as
-`test_printing.py::test_full_sheet_needs_no_extra_paper`. Read the
-report from the test name to the comparison. Then use the requirement
-to decide what needs to change.
+Start with the failed test named in the summary,
+`test_printing.py::test_full_sheet_needs_no_extra_paper`. Compare
+the evidence with the requirement before changing either file.
 
 | Evidence | Interpretation |
 |---|---|
@@ -362,10 +344,9 @@ to decide what needs to change.
 | `where 2 = sheets(8)` | The implementation returned two. |
 | Eight labels fit on one sheet. | The requirement supports the test. Repair the calculation. |
 
-To repeat just the failing case, run
-`python -m pytest -q test_printing.py -k full_sheet`. The report should
-now include `1 failed, 1 deselected`. The other test still exists.
-The filter leaves it out of this run.
+Run `python -m pytest -q test_printing.py -k full_sheet`.
+Expect `1 failed, 1 deselected`. The filter skips the other test
+for this run.
 
 (l15-keep-the-failing-case-as-a-regression-test)=
 ### Keep the failing case as a regression test
@@ -379,12 +360,11 @@ filter and run both tests.
 | `labels // 8 + 1` | 2, fails | 2, passes |
 | `labels // 8` | 1, passes | 1, fails |
 
-The second version introduces a **regression**. A partial sheet used
-to count, and now the ninth label has nowhere to go. Keep both tests.
-The eight-label test first reproduces the defect. Once the repair
-passes, that same case becomes a **regression test** that catches the
-defect if it returns. [SWEBook §10.1.7](https://www.swebook.org/chapters/10-testing/index.html#1017-debugging-from-failure-to-regression-test)
-describes how to turn a failure into a lasting check.
+The second calculation introduces a **regression**. The ninth label
+used to get a sheet and now has nowhere to go. Keep both tests.
+After the repair, the eight-label case becomes a **regression test**
+that detects the original defect if it returns. See
+[SWEBook §10.1.7](https://www.swebook.org/chapters/10-testing/index.html#1017-debugging-from-failure-to-regression-test).
 
 In `printing.py`, use `divmod(labels, 8)` to get the number of full
 sheets and the number of labels left over. Add a sheet only when
@@ -434,25 +414,20 @@ Counting only full sheets misses the partial sheets at 7 and 9. The
 remainder rule passes all five cases. For the empty job, `divmod(0, 8)`
 gives `(0, 0)`, so the function returns zero without a special case.
 
-Keep unrelated behaviors in separate named test functions. The first
-failed assertion stops that function. Pytest normally continues to
-the next test, so a failure in one behavior need not hide a failure
-in another.
+Give unrelated behaviors separate tests so a failed assertion in one
+cannot hide a failure in the other.
 
 (l15-decorators)=
 ### Read a decorator from definition to call
 
-The five sheet checks share one calculation and differ only in their
-inputs and expected counts. Pytest can attach a table of those cases to
-one test using a **decorator**. First trace a simpler decorator called
-`register`. It adds a function to a list so another part of the program
-can run it later. The list starts empty.
+Pytest uses a **decorator** to attach several cases to one test.
+To see when that happens, trace a simpler decorator, `register`.
+It saves functions in a list for later use.
 
-A decorator runs when Python reaches the definition. Read
-`@register` above `def decorated():` as an instruction to pass the newly
-defined function to `register` and bind its return value to `decorated`.
-Follow the two versions below. In each, `register` gets the function
-itself. Each function body waits for a call.
+When Python reaches `@register` above `def decorated():`, it passes
+the newly defined function to `register` and assigns the returned
+object to `decorated`. Compare that shorthand with the explicit
+`check = register(check)`. Neither form calls the saved function.
 
 ```{code-cell} python
 checks = []
@@ -547,17 +522,14 @@ because the list kept the original function.
 
 ### Run one check on several inputs
 
-The two tests protect eight and nine labels. The empty job and the
-second exact fit from experiment A still need checks. One option is a
-separate named test for each case. When only the inputs and expected
-answers vary, pytest can also run one **parametrized test** for each
-row of a table.
+The current tests cover eight and nine labels. To add cases such
+as an empty job or a second exact fit, use a **parametrized test**.
+The assertion stays the same while the arguments vary.
 
-Try this alternative in `test_sheet_cases.py` alongside `printing.py`.
-In `@pytest.mark.parametrize(...)`, the parentheses configure the
-decorator with the argument names and rows. The decorator attaches
-that information to the function. Later, pytest collects one test
-case for each row and calls the function with that row’s arguments.
+Save `test_sheet_cases.py` beside `printing.py`. The parentheses in
+`@pytest.mark.parametrize(...)` supply the argument names and rows.
+The decorator attaches them to the test function. Pytest collects
+one case per row and calls the function with that row’s arguments.
 
 ```python
 import pytest
@@ -573,9 +545,8 @@ def test_sheet_count(labels, expected):
     assert sheets(labels) == expected
 ```
 
-Each tuple supplies `labels` first and `expected` second. For
-example, `(9, 2)` leads to `test_sheet_count(9, 2)`. Inside that test,
-`labels` is `9` and `expected` is `2`. The assertion checks `sheets(9) == 2`.
+Each tuple supplies `labels`, then `expected`. The row `(9, 2)`
+produces the call `test_sheet_count(9, 2)`, which checks `sheets(9) == 2`.
 
 1. **Run** `python -m pytest -q test_sheet_cases.py` with the repaired
    function. Expect seven passes.
@@ -594,15 +565,12 @@ example, `(9, 2)` leads to `test_sheet_count(9, 2)`. Inside that test,
 (l15-read-a-test-that-requests-a-fixture)=
 ### Read a test that requests a fixture
 
-A test can depend on a resource that needs preparing before each run.
-For example, checking a printed notice requires a file to read and a
-way to collect the text that appeared on screen. A **fixture** is a resource pytest supplies
-to a test that asks for it by name. Compare `labels` and `expected`,
-which got their values from a row of data, with `tmp_path` and `capsys`
-below. There’s no table of cases here. Pytest recognizes the fixture
-names and prepares both resources before calling the test. Each run
-creates its own notice, so a file left behind by another run can’t
-change the result.
+How can a test read a file and check what appeared on screen?
+A **fixture** is a resource pytest prepares for a test. Earlier,
+`labels` and `expected` came from a table. Here the parameter names
+`tmp_path` and `capsys` tell pytest which resources to supply before
+it calls the test. A fresh directory keeps a previous run’s files
+from affecting the result.
 
 | Fixture | What pytest supplies | What to trace |
 |---|---|---|
@@ -631,9 +599,8 @@ def test_notice(tmp_path, capsys):
     assert captured.out.splitlines() == ["Open"]
 ```
 
-The test creates its own temporary `notice.txt`. The entire file is
-the four characters `Open`. The newline in the captured output comes
-from `print`, so there is no input file to download for this example.
+The test creates its own file containing just `Open`. The newline in
+`"Open\n"` comes from `print`.
 
 | Expression | What it does in this test |
 |---|---|
@@ -701,7 +668,7 @@ must also agree with the rule.
 [pytest · Interpreting assertions](https://docs.pytest.org/en/8.4.x/how-to/assert.html)
 · [Python · Quotient and remainder](https://docs.python.org/3.11/library/functions.html#divmod)
 
-<p class="l01-practice"><strong>Try P15.2</strong> · In <code>practice/lesson15.md</code>, repair the search and rerun your original test.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P15.2</strong></a> · Repair the search and rerun the failing test.</p>
 
 ## Choosing the right expectation
 
@@ -806,13 +773,11 @@ indentation to see which checks actually run.
 </ol>
 </figure>
 
-An assertion inside the block after `remove` would never run when
-the call raises. **Change only the expected queue to `[42, 41]`.**
-Pytest still accepts the exception. The failing assertion now shows
-that the queue stayed in its original order. The assertion should expect
-`[41, 42]`. If a cancellation routine accidentally removed job 41
-before looking for 99, catching `ValueError` would leave 41 missing.
-That is why this test also checks the queue.
+If you placed the assertion inside `with` after `remove`, raising
+`ValueError` would skip it. **Change only the expected queue to `[42, 41]`.** Pytest
+accepts the exception, but the assertion fails because the queue is
+still `[41, 42]`. A separate state check can catch a cancellation
+that drops job 41 before rejecting job 99.
 
 [pytest · Checking exceptions](https://docs.pytest.org/en/8.4.x/how-to/assert.html#assertions-about-expected-exceptions)
 
@@ -1067,7 +1032,7 @@ a submission.
    `assert waiting == 1` fails even though `printer.jobs` still holds `[41]`.
 3. Restore the indentation and rerun both tests.
 
-<p class="l01-practice"><strong>Try P15.3</strong> · In <code>practice/lesson15.md</code>, test a sketch’s return value, remaining history and independence from another sketch.</p>
+<p class="l01-practice"><a href="#practice-and-preparation"><strong>Try P15.3</strong></a> · Test a sketch’s return value, remaining history and independence from another sketch.</p>
 
 ## Troubleshooting
 
@@ -1081,20 +1046,17 @@ a submission.
 | A test fails only in the full suite | Another test left shared state behind. | Run the test alone, then after its predecessor. Inspect mutable class attributes. |
 | An assertion fails after a repair | The repair changed another case or the expectation is wrong. | Derive the expected result from the requirement. Verify the starting state and rerun the case. |
 
+## Practice and preparation
+
+**Ungraded practice.** In HW4, follow `practice/lesson15.md` and edit `practice/lesson15.py`.
+
 ## Assignments and submission
 
-| Work in HW4 | Files | Check from the repository root |
+| Work | Where and what to do | When |
 |---|---|---|
-| Practice | `practice/lesson15.md` and `practice/lesson15.py` | `python check.py --practice 15` |
-| Homework | `lesson15.md`, `test_lesson15.py` and `lesson15.py` | `python check.py --lesson 15` |
-
-`python -m pytest -q test_lesson15.py` runs the homework tests directly.
-
-**HW4 is due before class at Lesson 18.**
-
-**Next lesson** · [Design and refactoring](lesson16.ipynb) starts with
-**Check 4** on material through Lesson 15. Bring the provided Python
-quick reference.
+| PEX1 | Submit the project in its own repository. | Due before class at Lesson 15 |
+| Check 4 | Review object collections and pytest through Lesson 15. Bring the provided Python quick reference. | Start of [Lesson 16](lesson16.ipynb) |
+| HW4 | Follow `lesson15.md`. Work in `test_lesson15.py` before repairing `lesson15.py`. Record your explanation in `DOCUMENTATION.md`. | Due before class at Lesson 18 |
 
 (l15-beyond)=
 ## Beyond the Lesson
@@ -1107,9 +1069,10 @@ specification allows **one centimeter of error per reading**.
 If one reading is two centimeters high and the next is two centimeters
 low, their average error is zero even though both miss the limit.
 
-Start with the {ref}`single measurement check <l15-comparing-a-measured-value>`.
-Use `zip` to compare each measured distance to the matching target.
-`abs` gives the size of a difference regardless of its sign. The
+Check each reading against its target. All distances are in meters,
+so a reading passes when `abs(value - target) <= 0.01`. The built-in
+`abs` gives the size of the error regardless of its sign. Use `zip`
+to pair each reading with its target in the order recorded. The
 `strict=True` option makes unequal list lengths an error. Otherwise
 `zip` would stop when the shorter list ran out, leaving a missing
 reading unchecked.
@@ -1133,8 +1096,9 @@ True
 
 In a pytest test, `pytest.approx` can compare a **whole sequence**
 in order. Set `abs=0.01` for the limit in meters and `rel=0` so
-the allowance stays the same at each distance. Save this example in
-`test_range.py` in VS Code with the {ref}`lesson’s pytest setup <setup-15>`.
+the allowance stays the same at each distance. Save the test below
+in `test_range.py` in a scratch folder. Run it in a Python environment
+with {ref}`pytest installed <setup-15>`.
 
 ```python
 import pytest
